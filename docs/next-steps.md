@@ -8,7 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **25 November 2026**, after the icon browser review run
+Last updated: **29 November 2026**, after the 0.5.0 release (PP-265) and
+the render-fidelity run (PP-255 … PP-264); before that **25 November 2026**, after the icon browser review run
 (PP-245 … PP-252); before that **18 November 2026**, after control-free exports (PP-227),
 Structurizr's text size in JSON layouts (PP-228), a key to merged lines
 (PP-229) and the picomatch advisory on PP-213; before that **9 November 2026**,
@@ -26,11 +27,11 @@ folded into Diagrams as an editor panel (PP-214).
 
 | | |
 |---|---|
-| PyPI | **0.4.0** — published 9 Nov 2026, tagged `v0.4.0` (PP-216). 0.3.0 was 13 Sep 2026 |
+| PyPI | **0.5.0** — published 29 Nov 2026, tagged `v0.5.0` (PP-265). 0.4.0 was 9 Nov 2026 |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
 | Open PRs | **None** |
-| Next release | **0.5.0, the icon release**: Tabler, the logo picker and the icon browser (PP-231 … PP-252). **Not to be cut until the user has tried the features and said so** |
+| Next release | None planned. 0.5.0 shipped the icons, logo, colours and render fidelity; `docs/MIGRATION.md` has the list |
 | Open `PP` tickets | PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
