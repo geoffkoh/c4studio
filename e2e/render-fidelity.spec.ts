@@ -105,3 +105,36 @@ for (const [file, key] of VIEWS) {
     expect(missing).toEqual([]);
   });
 }
+
+for (const [file, key] of VIEWS) {
+  test(`the legend in ${file} ${key} is the Studio's, in size and place`, async ({ page }) => {
+    const payload = await open(page, file, key);
+    await expect(page.locator(".legend")).toBeVisible();
+    const studio = await page.evaluate(() => {
+      const viewport = document.querySelector(".react-flow__viewport") as HTMLElement;
+      const zoom = new DOMMatrix(getComputedStyle(viewport).transform).a;
+      const legend = document.querySelector(".legend") as HTMLElement;
+      const node = legend.closest(".react-flow__node") as HTMLElement;
+      const at = new DOMMatrix(getComputedStyle(node).transform);
+      const box = legend.getBoundingClientRect();
+      return { x: at.e, y: at.f, width: box.width / zoom, height: box.height / zoom };
+    });
+    const svg = await renderSvg(payload, {});
+    // The panel: drawn half a pixel in, so its 1px border is inside it.
+    const match = svg.match(
+      /<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" rx="6" fill="#ffffff"/,
+    );
+    expect(match).not.toBeNull();
+    const [x, y, width, height] = match!.slice(1).map(Number);
+    const render = { x: x - 0.5, y: y - 0.5, width: width + 1, height: height + 1 };
+    // The width is its labels' width: summed glyph by glyph here, kerned
+    // in pairs by the browser, which takes a fraction of a pixel off some
+    // labels ("Relationship" is 0.6px narrower on the canvas).
+    const tolerance = { x: 0.5, y: 0.5, width: 1, height: 0.5 };
+    for (const side of ["x", "y", "width", "height"] as const) {
+      expect(Math.abs(render[side] - studio[side]), `${side}: ${render[side]} vs ${studio[side]}`).toBeLessThan(
+        tolerance[side],
+      );
+    }
+  });
+}
