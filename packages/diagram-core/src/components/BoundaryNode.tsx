@@ -1,6 +1,8 @@
 import { memo, useCallback, type MouseEvent } from "react";
 import { NodeResizer, useStore, useStoreApi, type NodeProps } from "reactflow";
 
+import { boundaryMeta } from "../nodeMetrics";
+
 // A resized boundary must always enclose its children (plus breathing room
 // and label space) and never collapse below a sensible floor.
 const MIN_WIDTH = 220;
@@ -51,8 +53,7 @@ export interface BoundaryNodeData {
  * on double-click; expanded elements show a − control to collapse.
  */
 function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeData>) {
-  const typeLabel = data.boundaryLabel ?? data.boundaryType;
-  const meta = data.technology ? `${typeLabel}: ${data.technology}` : typeLabel;
+  const meta = boundaryMeta(data);
   const collapsible = Boolean(
     (data.expanded || data.collapsible) && data.onToggleExpand,
   );

@@ -236,6 +236,19 @@ export function metaLine(data: NodeTextData): string | null {
 }
 
 /**
+ * The bracketed part of a boundary's label: what it is, and its
+ * technology when it has one, as `[Deployment Node: Pod]` (PP-260).
+ */
+export function boundaryMeta(data: {
+  boundaryLabel?: string;
+  boundaryType?: string;
+  technology?: string;
+}): string {
+  const type = data.boundaryLabel ?? data.boundaryType ?? "";
+  return data.technology ? `${type}: ${data.technology}` : type;
+}
+
+/**
  * Split `text` into at most `maxLines` lines that fit `maxWidth`, marking
  * a clipped final line with an ellipsis as the CSS line clamp does.
  */

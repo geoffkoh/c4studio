@@ -90,8 +90,8 @@ checked subset with its disclaimer.
   - ~~**`Diamond`.**~~ Done in PP-259: the render falls back to the
     rounded box, as the Studio does. A real diamond in both would need
     a taller slot for the text; not asked for.
-  - **A deployment node's technology** shows in the Studio's boundary
-    label (`[Deployment Node: Pod]`), not in the render's.
+  - ~~**A deployment node's technology.**~~ Done in PP-260: one
+    `boundaryMeta` helper labels boundaries in both.
   - **`routing Orthogonal`** takes a different route: the render's
     passes through a box (FIX Engine in `line_styles`).
   - **An `opacity` relationship style** fades the label in the render,

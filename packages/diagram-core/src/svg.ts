@@ -49,6 +49,7 @@ import {
   NODE_PAD_TOP,
   NODE_WIDTH,
   PERSON_HEAD,
+  boundaryMeta,
   PERSON_PAD_TOP,
   isPersonNode,
   measureText,
@@ -720,7 +721,7 @@ function paintBoundary(node: Placed): string {
     opacity !== undefined && opacity < 100
       ? ` opacity="${round(Math.max(0, opacity) / 100)}"`
       : "";
-  const meta = node.data.boundaryLabel;
+  const meta = boundaryMeta(node.data);
   const type = meta
     ? `<tspan font-weight="400" font-style="italic" opacity="0.85"> [${escapeXml(meta)}]</tspan>`
     : "";

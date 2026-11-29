@@ -9510,6 +9510,14 @@ function metaLine(data) {
 	return data.technology ? `[${kindLabel}: ${data.technology}]` : `[${kindLabel}]`;
 }
 /**
+* The bracketed part of a boundary's label: what it is, and its
+* technology when it has one, as `[Deployment Node: Pod]` (PP-260).
+*/
+function boundaryMeta(data) {
+	const type = data.boundaryLabel ?? data.boundaryType ?? "";
+	return data.technology ? `${type}: ${data.technology}` : type;
+}
+/**
 * Split `text` into at most `maxLines` lines that fit `maxWidth`, marking
 * a clipped final line with an ellipsis as the CSS line clamp does.
 */
@@ -10971,7 +10979,7 @@ function paintBoundary(node) {
 	const label = escapeXml(node.data.label ?? "");
 	const opacity = node.data.opacity;
 	const fade = opacity !== void 0 && opacity < 100 ? ` opacity="${round(Math.max(0, opacity) / 100)}"` : "";
-	const meta = node.data.boundaryLabel;
+	const meta = boundaryMeta(node.data);
 	const type = meta ? `<tspan font-weight="400" font-style="italic" opacity="0.85"> [${escapeXml(meta)}]</tspan>` : "";
 	const markup = `<rect x="${round(node.x)}" y="${round(node.y)}" width="${round(node.width)}" height="${round(node.height)}" rx="${BOUNDARY_RADIUS}" ry="${BOUNDARY_RADIUS}" fill="${BOUNDARY_FILL}" stroke="${BOUNDARY_STROKE}" stroke-width="2" stroke-dasharray="6 4"/><text x="${round(node.x + 12)}" y="${round(node.y + node.height - 9)}" font-family="${FONT}" font-size="${BOUNDARY_LABEL_SIZE}" font-weight="600" fill="${BOUNDARY_LABEL_COLOUR}">${label}${type}</text>`;
 	return fade ? `<g${fade}>${markup}</g>` : markup;
