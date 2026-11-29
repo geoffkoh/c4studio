@@ -792,10 +792,10 @@ function paintEdge(
   placed: Map<string, Placed>,
   lineStyle: LineStyle | undefined,
   curveOffset: number | undefined,
-): string {
+): { line: string; label: string } {
   const source = placed.get(edge.source);
   const target = placed.get(edge.target);
-  if (!source || !target) return "";
+  if (!source || !target) return { line: "", label: "" };
 
   // The canvas's own geometry (PP-222): the same line style, the same
   // offset between parallel lines, the same label point.
@@ -834,7 +834,7 @@ function paintEdge(
     `stroke-width="${strokeWidth}"${dash}${opacity} ` +
     `marker-end="url(#${arrowMarkerId(colour)})"/>`;
 
-  if (!edge.label) return path;
+  if (!edge.label) return { line: path, label: "" };
 
   // The offset is stored relative to the computed point, not absolutely,
   // so a label dragged clear of a crossing line stays clear of it after a
@@ -852,9 +852,6 @@ function paintEdge(
   const width = widest + 2 * EDGE_LABEL_INSET_X;
   const height = lines.length * EDGE_LABEL_LEADING + 4;
   const top = cy - height / 2;
-  // The plate fades with its line: a crisp label over a faded
-  // relationship reads as the label belonging to something else, which is
-  // exactly what a perspective is trying to say it does not.
   const label =
     `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" ` +
     `height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` +
@@ -870,8 +867,13 @@ function paintEdge(
       )
       .join("");
   // A style's opacity fades the line and leaves its label readable, as on
-  // the canvas (PP-262); only a dimmed edge's label fades.
-  return path + (edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label);
+  // the canvas (PP-262). A dimmed edge's label fades with it: crisp over a
+  // faded line, it would read as belonging to something the perspective
+  // says it does not.
+  return {
+    line: path,
+    label: edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label,
+  };
 }
 
 /** Path data with every number rounded, as the rest of this file writes. */
@@ -1229,19 +1231,22 @@ export async function renderSvg(
   );
   const shift = `translate(${round(padding - minX)},${round(padding + titleHeight - minY)})`;
 
-  // Boundaries first so they sit behind their children, then edges, then
-  // the leaf nodes — the SPA's stacking order.
+  // The canvas's stacking order: boundaries behind their children, then
+  // lines, the leaf nodes, and the lines' labels above everything, as
+  // React Flow's label layer puts them (PP-263).
   const boundaries = boxes.filter((b) => b.isBoundary);
   const leaves = boxes.filter((b) => !b.isBoundary);
   const lineStyle = asLineStyle(payload.lineStyle);
   const offsets = curveOffsets(payload.edges);
 
+  const painted = payload.edges.map((edge) =>
+    paintEdge(edge, placed, lineStyle, offsets.get(edge.id)),
+  );
   const body = [
     ...boundaries.map(paintBoundary),
-    ...payload.edges.map((edge) =>
-      paintEdge(edge, placed, lineStyle, offsets.get(edge.id)),
-    ),
+    ...painted.map((edge) => edge.line),
     ...leaves.map(paintNode),
+    ...painted.map((edge) => edge.label),
     // Dragged chrome rides inside the diagram's own transform, which is
     // what makes its stored coordinates mean the same thing here as on
     // the canvas they were dragged on.
