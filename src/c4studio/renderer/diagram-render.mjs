@@ -9446,7 +9446,9 @@ var SHAPE_EXTRA_PAD_X = {
 	Circle: 8,
 	Ellipse: 8,
 	Pipe: 12,
-	Hexagon: 22
+	Hexagon: 22,
+	MobileDevicePortrait: 6,
+	MobileDeviceLandscape: 8
 };
 /** c4studio's own type, as `.node` and its children set it. */
 var DEFAULT_TYPOGRAPHY = {
@@ -10742,6 +10744,7 @@ function place(nodes) {
 		const isPerson = !isBoundary && isPersonNode(data);
 		const width = Number(node.style?.width ?? 200);
 		const drawn = isBoundary || node.style?.height ? void 0 : nodeDrawnBox(data, width);
+		const bodyTop = isBoundary ? 0 : (drawn ?? nodeDrawnBox(data, width)).bodyTop;
 		placed.set(node.id, {
 			id: node.id,
 			x,
@@ -10750,6 +10753,7 @@ function place(nodes) {
 			height: Number(node.style?.height ?? drawn?.height ?? 0),
 			isBoundary,
 			isPerson,
+			bodyTop,
 			...drawn ? { textTop: drawn.bodyTop + drawn.textTop } : {},
 			data
 		});
@@ -10775,15 +10779,34 @@ function outlineOf(data, fill) {
 	const width = data.strokeWidth ?? 1;
 	return ` fill="${fill}" stroke="${data.stroke || NODE_STROKE}" stroke-width="${width}"` + dashArray(data.border, width);
 }
-/** The box outline, honouring the Structurizr shape where SVG can. */
+/** A rectangle with its own radius at each corner, clockwise from the
+top left, as CSS's `border-radius` takes them; `[rx, ry]` per corner. */
+function roundedRect(x, y, width, height, [tl, tr, br, bl]) {
+	const r = round;
+	return `M ${r(x + tl[0])} ${r(y)} L ${r(x + width - tr[0])} ${r(y)} A ${r(tr[0])} ${r(tr[1])} 0 0 1 ${r(x + width)} ${r(y + tr[1])} L ${r(x + width)} ${r(y + height - br[1])} A ${r(br[0])} ${r(br[1])} 0 0 1 ${r(x + width - br[0])} ${r(y + height)} L ${r(x + bl[0])} ${r(y + height)} A ${r(bl[0])} ${r(bl[1])} 0 0 1 ${r(x)} ${r(y + height - bl[1])} L ${r(x)} ${r(y + tl[1])} A ${r(tl[0])} ${r(tl[1])} 0 0 1 ${r(x + tl[0])} ${r(y)} Z`;
+}
+/** `.node--mobile-*`'s thick sides, 7px of translucent black. */
+var DEVICE_FRAME = 7;
+var DEVICE_FRAME_FILL = ` fill="#000000" fill-opacity="0.28" fill-rule="evenodd"`;
+/**
+* The box outline, drawn as the Studio's CSS draws each shape
+* (`.node--*` in `index.css`) so `c4 render` matches it (PP-258). `node`
+* is the box itself; a cap, tab or title bar goes in the room above it.
+* The pseudo-elements that draw those are `content-box` (the global
+* `border-box` rule does not reach `::before`), so their 1px borders add
+* to the heights the CSS gives them.
+*/
 function shapeMarkup(node, fill) {
 	const { x, y, width, height } = node;
 	const stroke = outlineOf(node.data, fill);
+	const outlined = Boolean(node.data.border || node.data.stroke || node.data.strokeWidth !== void 0);
+	const plain = ` fill="${fill}"`;
+	const path = (d, attrs = stroke) => `<path d="${d}"${attrs}/>`;
 	switch (node.data.shape) {
 		case "Circle":
 		case "Ellipse": return `<ellipse cx="${round(x + width / 2)}" cy="${round(y + height / 2)}" rx="${round(width / 2)}" ry="${round(height / 2)}"${stroke}/>`;
 		case "Hexagon": {
-			const inset = width * .12;
+			const inset = width * .25;
 			return `<polygon points="${[
 				[x + inset, y],
 				[x + width - inset, y],
@@ -10791,7 +10814,7 @@ function shapeMarkup(node, fill) {
 				[x + width - inset, y + height],
 				[x + inset, y + height],
 				[x, y + height / 2]
-			].map(([px, py]) => `${round(px)},${round(py)}`).join(" ")}"${stroke}/>`;
+			].map(([px, py]) => `${round(px)},${round(py)}`).join(" ")}"${outlined ? stroke : plain}/>`;
 		}
 		case "Diamond": return `<polygon points="${[
 			[x + width / 2, y],
@@ -10800,10 +10823,43 @@ function shapeMarkup(node, fill) {
 			[x, y + height / 2]
 		].map(([px, py]) => `${round(px)},${round(py)}`).join(" ")}"${stroke}/>`;
 		case "Cylinder":
-		case "Bucket":
-		case "Pipe": {
-			const ry = 10;
-			return `<path d="M ${round(x)} ${round(y + ry)} L ${round(x)} ${round(y + height - ry)} A ${round(width / 2)} ${ry} 0 0 0 ${round(x + width)} ${round(y + height - ry)} L ${round(x + width)} ${round(y + ry)} Z"${stroke}/><ellipse cx="${round(x + width / 2)}" cy="${round(y + ry)}" rx="${round(width / 2)}" ry="${ry}"${stroke}/>`;
+		case "Bucket": {
+			const rx = Math.min(55, width / 2);
+			return path(roundedRect(x, y, width, height, [
+				[0, 0],
+				[0, 0],
+				[rx, 14],
+				[rx, 14]
+			])) + `<ellipse cx="${round(x + width / 2)}" cy="${round(y + 2)}" rx="${round(width / 2)}" ry="13"${stroke}/>`;
+		}
+		case "Pipe": return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="18" ry="${round(height / 2)}"${stroke}/>`;
+		case "Folder": {
+			const tabWidth = .42 * (width - 2) + 2;
+			const tab = (closed) => `M ${round(x)} ${round(y + 3)} L ${round(x)} ${round(y - 4)} A 6 6 0 0 1 ${round(x + 6)} ${round(y - 10)} L ${round(x + tabWidth - 6)} ${round(y - 10)} A 6 6 0 0 1 ${round(x + tabWidth)} ${round(y - 4)} L ${round(x + tabWidth)} ${round(y + 3)}` + (closed ? " Z" : "");
+			return path(roundedRect(x, y, width, height, [
+				[0, 0],
+				[6, 6],
+				[6, 6],
+				[6, 6]
+			])) + path(tab(true), plain) + path(tab(false), stroke.replace(/ fill="[^"]*"/, " fill=\"none\""));
+		}
+		case "WebBrowser":
+		case "Window": {
+			const bar = roundedRect(x, y - 13, width, 14, [
+				[6, 6],
+				[6, 6],
+				[0, 0],
+				[0, 0]
+			]);
+			return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="6" ry="6"${stroke}/>` + path(bar, ` fill="#000000" fill-opacity="0.22"`) + `<text x="${round(x + 8)}" y="${round(y - 3.5)}" font-size="7" fill="#ffffff" fill-opacity="0.85">\u2022 \u2022 \u2022</text>`;
+		}
+		case "MobileDevicePortrait":
+		case "MobileDeviceLandscape": {
+			const outer = `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="16" ry="16"${stroke}/>`;
+			if (outlined) return outer;
+			const [sx, sy] = node.data.shape === "MobileDevicePortrait" ? [DEVICE_FRAME, 1] : [1, DEVICE_FRAME];
+			const inner = roundedRect(x + sx, y + sy, width - 2 * sx, height - 2 * sy, Array(4).fill([16 - sx, 16 - sy]));
+			return outer + path(`${roundedRect(x, y, width, height, Array(4).fill([16, 16]))} ${inner}`, DEVICE_FRAME_FILL);
 		}
 		case "Box": return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}"${stroke}/>`;
 		default: {
@@ -10822,12 +10878,11 @@ function paintNode(node) {
 	const fill = fillOf(node.data);
 	const colour = node.data.textColor || TEXT_COLOUR;
 	const parts = [];
-	const bodyTop = node.isPerson ? node.y + 38 - 16 : node.y;
-	const body = node.isPerson ? {
+	const body = {
 		...node,
-		y: bodyTop,
-		height: node.height - 22
-	} : node;
+		y: node.y + node.bodyTop,
+		height: node.height - node.bodyTop
+	};
 	if (node.isPerson) parts.push(`<circle cx="${round(node.x + node.width / 2)}" cy="${round(node.y + 19)}" r="19"${outlineOf(node.data, fill)}/>`);
 	parts.push(shapeMarkup(body, fill));
 	const centreX = node.x + node.width / 2;
@@ -11157,8 +11212,8 @@ async function renderSvg(payload, options = {}) {
 	const diagramHeight = maxY - minY;
 	const titleHeight = drawTitle && !draggedTitle ? titleRow + TITLE_GAP : 0;
 	const legend = drawLegend && !draggedLegend ? paintLegend(entries, notes, padding, padding + titleHeight + diagramHeight + LEGEND_GAP) : null;
-	const width = round(Math.max(diagramWidth, legend ? legend.width : 0) + 2 * padding);
-	const height = round(titleHeight + diagramHeight + (legend ? LEGEND_GAP + legend.height : 0) + 2 * padding);
+	const width = Math.ceil(Math.max(diagramWidth, legend ? legend.width : 0) + 2 * padding);
+	const height = Math.ceil(titleHeight + diagramHeight + (legend ? LEGEND_GAP + legend.height : 0) + 2 * padding);
 	const shift = `translate(${round(padding - minX)},${round(padding + titleHeight - minY)})`;
 	const boundaries = boxes.filter((b) => b.isBoundary);
 	const leaves = boxes.filter((b) => !b.isBoundary);
