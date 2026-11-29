@@ -97,8 +97,8 @@ checked subset with its disclaimer.
     points. PP-261 checks every line on six views against `renderSvg`.
   - ~~**An `opacity` relationship style.**~~ Done in PP-262: it fades
     the line only; a label fades only on a dimmed edge, to 0.15.
-  - **Edge labels under boxes** in the render: a dynamic view's step
-    number can be covered ("3." in `OrderLifecycle`).
+  - ~~**Edge labels under boxes.**~~ Done in PP-263: the render paints
+    labels last, above the boxes, as React Flow's label layer does.
   - Not fidelity, seen on the way: container instances are drawn with
     the `Container Instance` default, not the container's own style,
     where upstream inherits the container's tags; and dotted

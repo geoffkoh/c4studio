@@ -58,3 +58,15 @@ def test_a_line_without_the_shown_perspective_fades_its_label_too() -> None:
     svg = render_view(workspace, view, show_legend=False, perspective="owner")
     # No relationship in the sample carries a perspective.
     assert len(re.findall(r'<g opacity="0.15">', svg)) == 8
+
+
+def test_line_labels_are_painted_above_the_boxes() -> None:
+    """As React Flow's label layer has them: a box hid a step's number."""
+    svg = _render("line_styles.dsl", "OrderLifecycle")
+    plates = [m.start() for m in re.finditer(r'fill="rgba\(255,255,255,0.92\)"', svg)]
+    boxes = [
+        svg.rindex(f">{name}<")
+        for name in ("Order Manager", "Smart Router", "FIX Engine", "Trading Venue")
+    ]
+    assert len(plates) == 8
+    assert min(plates) > max(boxes)
