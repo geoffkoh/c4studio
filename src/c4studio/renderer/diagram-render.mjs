@@ -10816,12 +10816,6 @@ function shapeMarkup(node, fill) {
 				[x, y + height / 2]
 			].map(([px, py]) => `${round(px)},${round(py)}`).join(" ")}"${outlined ? stroke : plain}/>`;
 		}
-		case "Diamond": return `<polygon points="${[
-			[x + width / 2, y],
-			[x + width, y + height / 2],
-			[x + width / 2, y + height],
-			[x, y + height / 2]
-		].map(([px, py]) => `${round(px)},${round(py)}`).join(" ")}"${stroke}/>`;
 		case "Cylinder":
 		case "Bucket": {
 			const rx = Math.min(55, width / 2);

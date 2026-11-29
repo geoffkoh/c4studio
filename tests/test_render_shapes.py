@@ -86,3 +86,10 @@ def test_a_hexagon_is_cut_at_a_quarter(svg: str) -> None:
     assert len(hexagons) == 1
     xs = [float(pair.split(",")[0]) for pair in hexagons[0].split()]
     assert xs[0] - min(xs) == pytest.approx(50)
+
+
+def test_a_diamond_is_the_studios_rounded_box(svg: str) -> None:
+    """The Studio has no diamond rule; its name ran off a diamond's points."""
+    points = re.findall(r'<polygon points="([^"]+)"', svg)
+    assert [p for p in points if len(p.split()) == 4] == []
+    assert "Discount Rules" in svg
