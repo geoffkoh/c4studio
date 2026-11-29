@@ -85,9 +85,8 @@ checked subset with its disclaimer.
   reference:
   - ~~**Box height.**~~ Done in PP-257: `c4 render` draws the Studio's
     box (`nodeDrawnBox`), not the reserved slot.
-  - **Shapes only the Studio draws:** `WebBrowser`/`Window` (title bar),
-    `MobileDevicePortrait`/`Landscape` (device frame), `Folder` (tab),
-    `Pipe` (a horizontal pill; the render draws a cylinder).
+  - ~~**Shapes only the Studio draws.**~~ Done in PP-258: each shape is
+    drawn from its `index.css` rule, cylinder and hexagon included.
   - **`Diamond`** is a plain box in the Studio, and a diamond in the
     render that clips the name ("iscount Rul").
   - **A deployment node's technology** shows in the Studio's boundary

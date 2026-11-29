@@ -138,6 +138,9 @@ const SHAPE_EXTRA_PAD_X: Record<string, number> = {
   Ellipse: 8,
   Pipe: 12,
   Hexagon: 22,
+  // `.node--mobile-portrait`'s 7px sides; `-landscape`'s 20px padding.
+  MobileDevicePortrait: 6,
+  MobileDeviceLandscape: 8,
 };
 
 /** The subset of node data that affects how much room the text needs. */
