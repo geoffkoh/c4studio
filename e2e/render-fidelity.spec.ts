@@ -8,6 +8,10 @@ import { nodeDrawnBox } from "../packages/diagram-core/src/nodeMetrics";
  * is the reference: every element in these samples, measured on the
  * canvas, must be the box the arithmetic says (PP-257).
  */
+// The text is wrapped from glyph widths measured in the macOS system
+// font; elsewhere the browser's own font breaks lines in other places.
+test.skip(process.platform !== "darwin", "the glyph table is the macOS system font");
+
 const VIEWS: [file: string, key: string][] = [
   ["shapes_gallery.dsl", "Containers"],
   ["shapes_gallery.dsl", "Context"],
