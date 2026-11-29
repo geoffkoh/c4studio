@@ -5,7 +5,40 @@ compatibility work (PP-31 → PP-35) and how to adapt existing code.
 
 ---
 
-## Unreleased: resizable element boxes (PP-224)
+## 0.5.0 — icons, logos, colours, and renders that match the Studio (PP-217 … PP-264)
+
+Nothing needs action. The icon browser, Tabler pack, workspace logo and
+colour editing are additive; see the Studio guide. Rendered output
+changes, as described below: `c4 render`, `c4 publish` and the VS Code
+preview now draw what the Studio draws.
+
+### Renders match the Studio (PP-257 … PP-264)
+
+Nothing needs action, but rendered SVGs change, each time towards the
+canvas:
+
+- **Boxes shrink to their text** (PP-257), where they used to keep a
+  fixed minimum height. Positions are unchanged: the layout reserves the
+  same slot for each box as before.
+- **Shapes are drawn as the Studio's CSS draws them** (PP-258): cylinder,
+  bucket, pipe, folder, browser, window, mobile devices and hexagon.
+  `Diamond` is a rounded box, as in the Studio (PP-259).
+- **A boundary's label names its technology** (PP-260).
+- **An `opacity` relationship style fades the line, not its label**
+  (PP-262); labels are painted above boxes (PP-263).
+- **The legend is the Studio's size and sits where the Studio puts it**
+  (PP-264): columns as wide as their labels, 48px below the layout,
+  rather than fixed 220px columns in a band under the diagram.
+- **The document's width and height are whole pixels.**
+
+### Icons (PP-232 … PP-252)
+
+`icon` in an element style can name an image file; it is read and
+embedded when the DSL is parsed, so it shows in every renderer. A style
+for `Workspace:Icon` sets the workspace's logo, drawn before each
+diagram's title. `branding { logo }` is still parsed but not drawn.
+
+### Resizable element boxes (PP-224)
 
 Nothing needs action. Elements can now be resized in the Studio, as
 boundaries could. A resized box's size is saved in the layout sidecar's
@@ -13,7 +46,7 @@ boundaries could. A resized box's size is saved in the layout sidecar's
 used, so older sidecars load unchanged and older versions of c4studio
 read the position and ignore the size.
 
-## Unreleased: text wraps where the canvas wraps it (PP-223)
+### Text wraps where the canvas wraps it (PP-223)
 
 Nothing needs action. `c4 render`, `c4 publish` and the VS Code preview
 used to break a box's text sooner than the Studio, so rendered
@@ -22,7 +55,7 @@ does. Box heights are measured the same way, so a box whose text needed
 fewer lines than was estimated is a little shorter, in the Studio and in
 renders, and an automatic layout can shift slightly.
 
-## Unreleased: `c4 render` draws the Studio's line style (PP-222)
+### `c4 render` draws the Studio's line style (PP-222)
 
 Nothing needs action, but rendered SVGs change:
 
@@ -38,7 +71,7 @@ Nothing needs action, but rendered SVGs change:
 - **Two relationships between the same pair** are bowed apart, as in the
   Studio, rather than drawn on one line.
 
-## Unreleased: layouts from workspace JSON (PP-220)
+### Layouts from workspace JSON (PP-220)
 
 Nothing needs action. A workspace `.json` that Structurizr laid out is
 now drawn with that layout: element positions, line bend points, and

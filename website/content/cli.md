@@ -21,6 +21,8 @@ c4 <command> --help
 | Get Structurizr JSON | `c4 export` |
 | List views or perspectives, for scripts | `c4 list-views`, `c4 list-perspectives` |
 
+`c4 render`, `c4 publish` and the VS Code preview draw what the Studio draws: the same layout, box sizes, shapes, lines, labels and legend. Where the two ever differ, the Studio is right and the renderer is the bug.
+
 ## Lint rules
 
 `c4 lint` asks whether a model is a *good* model, where `c4 check` only asks whether it parses. Every finding is a warning, because a model that breaks a house style still renders, so the exit code is what gates CI: 1 on any finding, or 0 with `--exit-zero`.

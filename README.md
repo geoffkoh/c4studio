@@ -477,7 +477,11 @@ the Studio's problems list and the VS Code Problems panel.
 `c4 render` draws diagrams as standalone SVG with no browser
 and no server — for CI, docs-as-code pipelines and static sites. Layout is
 the same code the web app runs, so positions match what you see in the
-viewer, including any layout you have saved for a view.
+viewer, including any layout you have saved for a view. The Studio is the
+reference for everything else too: box heights, shapes, lines, labels and
+the legend are drawn as the canvas draws them, and a browser test holds
+the two together on the samples built for it (`shapes_gallery.dsl`,
+`line_styles.dsl`, `icons_and_groups.dsl`, `deployment_flow.dsl`).
 
 ```bash
 uv run c4 render architecture.dsl -o diagrams/   # one .svg per view
@@ -522,7 +526,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: geoffkoh/c4studio@v0.4.0
+      - uses: geoffkoh/c4studio@v0.5.0
         id: diagrams
         with:
           workspace: docs/architecture.dsl
