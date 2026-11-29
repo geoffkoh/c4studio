@@ -467,17 +467,6 @@ function shapeMarkup(node: Placed, fill: string): string {
         .join(" ");
       return `<polygon points="${points}"${outlined ? stroke : plain}/>`;
     }
-    case "Diamond": {
-      const points = [
-        [x + width / 2, y],
-        [x + width, y + height / 2],
-        [x + width / 2, y + height],
-        [x, y + height / 2],
-      ]
-        .map(([px, py]) => `${round(px)},${round(py)}`)
-        .join(" ");
-      return `<polygon points="${points}"${stroke}/>`;
-    }
     case "Cylinder":
     case "Bucket": {
       // `border-radius: 0 0 55px 55px / 0 0 14px 14px`, and a cap 24px
@@ -565,6 +554,9 @@ function shapeMarkup(node: Placed, fill: string): string {
     }
     case "Box":
       return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}"${stroke}/>`;
+    // Diamond, Terminal, Shell and Component have no rule of their
+    // own in the Studio, which draws them as the rounded box (PP-259). A
+    // diamond drawn here alone cut its name off at the points.
     default: {
       const radius = node.isPerson ? PERSON_RADIUS : NODE_RADIUS;
       return (

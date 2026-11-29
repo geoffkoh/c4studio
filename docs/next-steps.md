@@ -87,8 +87,9 @@ checked subset with its disclaimer.
     box (`nodeDrawnBox`), not the reserved slot.
   - ~~**Shapes only the Studio draws.**~~ Done in PP-258: each shape is
     drawn from its `index.css` rule, cylinder and hexagon included.
-  - **`Diamond`** is a plain box in the Studio, and a diamond in the
-    render that clips the name ("iscount Rul").
+  - ~~**`Diamond`.**~~ Done in PP-259: the render falls back to the
+    rounded box, as the Studio does. A real diamond in both would need
+    a taller slot for the text; not asked for.
   - **A deployment node's technology** shows in the Studio's boundary
     label (`[Deployment Node: Pod]`), not in the render's.
   - **`routing Orthogonal`** takes a different route: the render's
