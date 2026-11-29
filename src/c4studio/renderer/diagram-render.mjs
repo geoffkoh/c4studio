@@ -10648,7 +10648,8 @@ function applyPerspective(payload, name) {
 			anyFaded = true;
 			return {
 				...edge,
-				opacity: FADED_OPACITY
+				opacity: FADED_OPACITY,
+				dimmed: true
 			};
 		}
 		return {
@@ -10708,6 +10709,8 @@ var EDGE_LABEL_LEADING = 12;
 var EDGE_LABEL_COLOUR = "#6b7684";
 var EDGE_LABEL_BG = "rgba(255,255,255,0.92)";
 var EDGE_LABEL_BORDER = "#e2e5ea";
+/** `.edge-label--future`: a dimmed edge's label, faded less than its line. */
+var DIMMED_LABEL_OPACITY = .15;
 /**
 * The title row from its top-left corner: the logo, then the text centred
 * on it, as `.diagram-title` lays them out with flexbox in the Studio.
@@ -11025,9 +11028,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const colour = edge.color || "#707070";
 	const strokeWidth = edge.thickness ?? 2;
 	const lineStyleOfStroke = edge.lineStyle === "solid" || edge.lineStyle === "dashed" || edge.lineStyle === "dotted" ? edge.lineStyle : EDGE_LINE_STYLE;
-	const dash = lineStyleOfStroke === "dashed" ? ` stroke-dasharray="${round(strokeWidth * 5)} ${round(strokeWidth * 3)}"` : lineStyleOfStroke === "dotted" ? ` stroke-dasharray="${round(strokeWidth)} ${round(strokeWidth * 2.5)}"` : "";
-	const opacity = edge.opacity !== void 0 ? ` opacity="${edge.opacity / 100}"` : "";
-	const path = `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${dash}${opacity} marker-end="url(#${arrowMarkerId(colour)})"/>`;
+	const path = `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${lineStyleOfStroke === "dashed" ? ` stroke-dasharray="${round(strokeWidth * 5)} ${round(strokeWidth * 3)}"` : lineStyleOfStroke === "dotted" ? ` stroke-dasharray="${round(strokeWidth)} ${round(strokeWidth * 2.5)}"` : ""}${edge.opacity !== void 0 ? ` opacity="${edge.opacity / 100}"` : ""} marker-end="url(#${arrowMarkerId(colour)})"/>`;
 	if (!edge.label) return path;
 	const cx = geometry.labelX + (edge.labelOffset?.[0] ?? 0);
 	const cy = geometry.labelY + (edge.labelOffset?.[1] ?? 0);
@@ -11036,7 +11037,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const height = lines.length * EDGE_LABEL_LEADING + 4;
 	const top = cy - height / 2;
 	const label = `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + lines.map((line, i) => textLine(line, cx, top + 2 + EDGE_LABEL_LEADING * i + EDGE_LABEL_LEADING / 2 + 3.5, EDGE_LABEL_SIZE, EDGE_LABEL_COLOUR)).join("");
-	return path + (opacity ? `<g${opacity}>${label}</g>` : label);
+	return path + (edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label);
 }
 /** Path data with every number rounded, as the rest of this file writes. */
 /** Path data with rounded numbers, in one spelling — `M 1 2 L 3 4` — so

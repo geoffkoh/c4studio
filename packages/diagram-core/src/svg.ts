@@ -127,6 +127,9 @@ export interface GraphPayloadEdge {
   thickness?: number;
   /** Percentage, as Structurizr spells it (0–100). */
   opacity?: number;
+  /** Faded for want of the shown perspective: the label fades too, as
+      `.edge-label--future` fades it on the canvas. */
+  dimmed?: boolean;
 }
 
 export interface LegendEntry {
@@ -243,6 +246,8 @@ const EDGE_LABEL_LEADING = 12;
 const EDGE_LABEL_COLOUR = "#6b7684"; // --muted
 const EDGE_LABEL_BG = "rgba(255,255,255,0.92)";
 const EDGE_LABEL_BORDER = "#e2e5ea"; // --border
+/** `.edge-label--future`: a dimmed edge's label, faded less than its line. */
+const DIMMED_LABEL_OPACITY = 0.15;
 
 interface Point {
   x: number;
@@ -864,7 +869,9 @@ function paintEdge(
         ),
       )
       .join("");
-  return path + (opacity ? `<g${opacity}>${label}</g>` : label);
+  // A style's opacity fades the line and leaves its label readable, as on
+  // the canvas (PP-262); only a dimmed edge's label fades.
+  return path + (edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label);
 }
 
 /** Path data with every number rounded, as the rest of this file writes. */

@@ -234,7 +234,7 @@ export function applyPerspective(
     const shown = edge.perspectives?.find((p) => p.name === name);
     if (!shown) {
       anyFaded = true;
-      return { ...edge, opacity: FADED_OPACITY };
+      return { ...edge, opacity: FADED_OPACITY, dimmed: true };
     }
     return { ...edge, ...(shown.color ? { color: shown.color } : {}) };
   });

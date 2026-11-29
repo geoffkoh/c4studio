@@ -95,8 +95,8 @@ checked subset with its disclaimer.
   - ~~**`routing Orthogonal`.**~~ Fixed by PP-257: the same router took
     another route because the render's taller boxes moved the end
     points. PP-261 checks every line on six views against `renderSvg`.
-  - **An `opacity` relationship style** fades the label in the render,
-    not in the Studio.
+  - ~~**An `opacity` relationship style.**~~ Done in PP-262: it fades
+    the line only; a label fades only on a dimmed edge, to 0.15.
   - **Edge labels under boxes** in the render: a dynamic view's step
     number can be covered ("3." in `OrderLifecycle`).
   - Not fidelity, seen on the way: container instances are drawn with
