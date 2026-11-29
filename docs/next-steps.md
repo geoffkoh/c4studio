@@ -80,11 +80,11 @@ checked subset with its disclaimer.
 - **Studio vs `c4 render`, compared on the PP-255 samples**
   (`shapes_gallery`, `line_styles`, `icons_and_groups`,
   `deployment_flow`). Positions match exactly; icons, the logo, tints,
-  groups, line colours, dashes and thickness match. What differs, none
-  of it ticketed yet, waiting on the user's choice:
-  - **Box height.** `c4 render` draws `nodeHeight()` (a 110 px floor,
-    150 for a person); the Studio's `.node` shrinks to its text (73 to
-    100 px) inside the slot dagre reserved for 110. Every diagram has it.
+  groups, line colours, dashes and thickness match. The user chose to
+  fix every difference below, in order, with the Studio as the
+  reference:
+  - ~~**Box height.**~~ Done in PP-257: `c4 render` draws the Studio's
+    box (`nodeDrawnBox`), not the reserved slot.
   - **Shapes only the Studio draws:** `WebBrowser`/`Window` (title bar),
     `MobileDevicePortrait`/`Landscape` (device frame), `Folder` (tab),
     `Pipe` (a horizontal pill; the render draws a cylinder).

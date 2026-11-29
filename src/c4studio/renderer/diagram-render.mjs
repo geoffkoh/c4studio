@@ -9582,6 +9582,74 @@ function nodeContentHeight(data, width = 200) {
 	return Math.ceil(height);
 }
 /**
+* What `index.css` gives `.node` per shape, beyond its 10px padding and
+* 1px border: the room above the box that a cap, tab or title bar is
+* drawn in, and the padding and border that differ.
+*/
+var SHAPE_CSS = {
+	Cylinder: {
+		above: 12,
+		padTop: 16
+	},
+	Bucket: {
+		above: 12,
+		padTop: 16
+	},
+	Folder: { above: 12 },
+	WebBrowser: { above: 14 },
+	Window: { above: 14 },
+	Circle: {
+		padTop: 18,
+		padBottom: 18,
+		minHeight: 130
+	},
+	Ellipse: {
+		padTop: 18,
+		padBottom: 18,
+		minHeight: 130
+	},
+	Hexagon: { border: 0 },
+	MobileDevicePortrait: {
+		padTop: 14,
+		padBottom: 14
+	},
+	MobileDeviceLandscape: { border: 7 }
+};
+/**
+* The node exactly as the Studio's CSS draws it, for an element with no
+* size of its own (PP-257).
+*
+* `nodeHeight` is the slot dagre reserves, with a floor and some slack so
+* text can never overlap the rank below; the Studio draws a box only as
+* tall as its text, at the top of that slot. This is that box, worked out
+* the way the browser lays it out: `border-box` sizing, each field's lines
+* at its CSS line-height, the shape's own padding, border and margin. So
+* `c4 render` draws what the Studio shows, and lines end where they do
+* there.
+*/
+function nodeDrawnBox(data, width = 200) {
+	const person = isPersonNode(data);
+	const css = !person && SHAPE_CSS[data.shape ?? ""] || {};
+	const border = data.border || data.stroke || data.strokeWidth !== void 0 ? data.strokeWidth ?? 1 : css.border ?? 1;
+	const padTop = person ? 20 : css.padTop ?? 10;
+	const padBottom = css.padBottom ?? 10;
+	const lines = nodeTextLines(data, textWidth(data, width));
+	const type = nodeTypography(data);
+	let text = data.icon ? 36 : 0;
+	text += lines.label.length * type.label * 1.25;
+	if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
+	if (lines.description.length) text += type.descriptionGap + lines.description.length * type.description * 1.35;
+	const natural = 2 * border + padTop + padBottom + text;
+	const box = Math.max(natural, css.minHeight ?? 0);
+	const textTop = border + padTop + (box - natural) / 2;
+	const bodyTop = person ? 22 : css.above ?? 0;
+	return {
+		height: bodyTop + box,
+		bodyTop,
+		textTop
+	};
+}
+/**
 * How tall a node must be to show its text without clipping it.
 *
 * Never smaller than the kind's floor, so short-labelled nodes keep the
@@ -10595,7 +10663,6 @@ function applyPerspective(payload, name) {
 var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 var NODE_RADIUS = 8;
 var PERSON_RADIUS = 18;
-var PERSON_HEAD = 38;
 var NODE_STROKE = "rgba(0,0,0,0.12)";
 var FALLBACK_FILL = "#78909c";
 var TEXT_COLOUR = "#ffffff";
@@ -10673,14 +10740,17 @@ function place(nodes) {
 		const data = node.data ?? {};
 		const isBoundary = node.type === "boundary";
 		const isPerson = !isBoundary && isPersonNode(data);
+		const width = Number(node.style?.width ?? 200);
+		const drawn = isBoundary || node.style?.height ? void 0 : nodeDrawnBox(data, width);
 		placed.set(node.id, {
 			id: node.id,
 			x,
 			y,
-			width: Number(node.style?.width ?? 200),
-			height: Number(node.style?.height ?? nodeHeight(data)),
+			width,
+			height: Number(node.style?.height ?? drawn?.height ?? 0),
 			isBoundary,
 			isPerson,
+			...drawn ? { textTop: drawn.bodyTop + drawn.textTop } : {},
 			data
 		});
 	}
@@ -10752,13 +10822,13 @@ function paintNode(node) {
 	const fill = fillOf(node.data);
 	const colour = node.data.textColor || TEXT_COLOUR;
 	const parts = [];
-	const bodyTop = node.isPerson ? node.y + PERSON_HEAD - 16 : node.y;
+	const bodyTop = node.isPerson ? node.y + 38 - 16 : node.y;
 	const body = node.isPerson ? {
 		...node,
 		y: bodyTop,
 		height: node.height - 22
 	} : node;
-	if (node.isPerson) parts.push(`<circle cx="${round(node.x + node.width / 2)}" cy="${round(node.y + PERSON_HEAD / 2)}" r="${PERSON_HEAD / 2}"${outlineOf(node.data, fill)}/>`);
+	if (node.isPerson) parts.push(`<circle cx="${round(node.x + node.width / 2)}" cy="${round(node.y + 19)}" r="19"${outlineOf(node.data, fill)}/>`);
 	parts.push(shapeMarkup(body, fill));
 	const centreX = node.x + node.width / 2;
 	const innerWidth = textWidth(node.data, node.width);
@@ -10768,7 +10838,7 @@ function paintNode(node) {
 	const metaLines = meta ? wrap(meta, innerWidth, type.meta, 2) : [];
 	const descriptionLines = node.data.description ? wrap(node.data.description, innerWidth, type.description, 4) : [];
 	const padTop = node.isPerson ? 20 : 10;
-	let cursor = body.y + padTop;
+	let cursor = node.textTop !== void 0 ? node.y + node.textTop - 1 : body.y + padTop;
 	if (node.data.fontSize) {
 		const text = (node.data.icon?.startsWith("data:") ? 36 : 0) + labelLines.length * type.labelLeading + (metaLines.length ? type.metaGap + metaLines.length * type.metaLeading : 0) + (descriptionLines.length ? type.descriptionGap + descriptionLines.length * type.descriptionLeading : 0);
 		cursor = body.y + Math.max(padTop, (body.height - text) / 2);
