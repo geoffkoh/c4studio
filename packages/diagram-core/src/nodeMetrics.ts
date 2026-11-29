@@ -341,6 +341,83 @@ export function nodeContentHeight(data: NodeTextData, width: number = NODE_WIDTH
   return Math.ceil(height);
 }
 
+/** `.person__head`: 38px, pulled 16px into the box below it. */
+export const PERSON_HEAD = 38;
+export const PERSON_HEAD_DROP = PERSON_HEAD - 16;
+
+/**
+ * What `index.css` gives `.node` per shape, beyond its 10px padding and
+ * 1px border: the room above the box that a cap, tab or title bar is
+ * drawn in, and the padding and border that differ.
+ */
+const SHAPE_CSS: Record<
+  string,
+  { above?: number; padTop?: number; padBottom?: number; border?: number; minHeight?: number }
+> = {
+  Cylinder: { above: 12, padTop: 16 },
+  Bucket: { above: 12, padTop: 16 },
+  Folder: { above: 12 },
+  WebBrowser: { above: 14 },
+  Window: { above: 14 },
+  Circle: { padTop: 18, padBottom: 18, minHeight: 130 },
+  Ellipse: { padTop: 18, padBottom: 18, minHeight: 130 },
+  Hexagon: { border: 0 },
+  MobileDevicePortrait: { padTop: 14, padBottom: 14 },
+  MobileDeviceLandscape: { border: 7 },
+};
+
+/** Where a node's box and text sit, and how tall it is drawn. */
+export interface DrawnBox {
+  /** The whole node: what the canvas measures and lines attach to. */
+  height: number;
+  /** From the node's top to its box's: a person's head, a cylinder's cap. */
+  bodyTop: number;
+  /** From the box's top to its first line of text (icon included). */
+  textTop: number;
+}
+
+/**
+ * The node exactly as the Studio's CSS draws it, for an element with no
+ * size of its own (PP-257).
+ *
+ * `nodeHeight` is the slot dagre reserves, with a floor and some slack so
+ * text can never overlap the rank below; the Studio draws a box only as
+ * tall as its text, at the top of that slot. This is that box, worked out
+ * the way the browser lays it out: `border-box` sizing, each field's lines
+ * at its CSS line-height, the shape's own padding, border and margin. So
+ * `c4 render` draws what the Studio shows, and lines end where they do
+ * there.
+ */
+export function nodeDrawnBox(
+  data: NodeTextData & { border?: string; stroke?: string; strokeWidth?: number },
+  width: number = NODE_WIDTH,
+): DrawnBox {
+  const person = isPersonNode(data);
+  const css = (!person && SHAPE_CSS[data.shape ?? ""]) || {};
+  // An outline from an element style is set inline, on every side.
+  const outlined = data.border || data.stroke || data.strokeWidth !== undefined;
+  const border = outlined ? (data.strokeWidth ?? 1) : (css.border ?? NODE_BORDER);
+  const padTop = person ? PERSON_PAD_TOP : (css.padTop ?? NODE_PAD_TOP);
+  const padBottom = css.padBottom ?? NODE_PAD_BOTTOM;
+
+  const lines = nodeTextLines(data, textWidth(data, width));
+  const type = nodeTypography(data);
+  // The CSS line-heights, which the leadings above round to whole pixels.
+  let text = data.icon ? ICON_ALLOWANCE : 0;
+  text += lines.label.length * type.label * 1.25;
+  if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
+  if (lines.description.length) {
+    text += type.descriptionGap + lines.description.length * type.description * 1.35;
+  }
+
+  const natural = 2 * border + padTop + padBottom + text;
+  const box = Math.max(natural, css.minHeight ?? 0);
+  // A circle centres its text in whatever height is left over.
+  const textTop = border + padTop + (box - natural) / 2;
+  const bodyTop = person ? PERSON_HEAD_DROP : (css.above ?? 0);
+  return { height: bodyTop + box, bodyTop, textTop };
+}
+
 /**
  * How tall a node must be to show its text without clipping it.
  *

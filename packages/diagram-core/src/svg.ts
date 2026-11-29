@@ -48,11 +48,12 @@ import {
   META_MAX_LINES,
   NODE_PAD_TOP,
   NODE_WIDTH,
+  PERSON_HEAD,
   PERSON_PAD_TOP,
   isPersonNode,
   measureText,
   metaLine,
-  nodeHeight,
+  nodeDrawnBox,
   nodeTypography,
   textWidth,
   wrap,
@@ -190,7 +191,6 @@ const FONT =
 
 const NODE_RADIUS = 8;
 const PERSON_RADIUS = 18;
-const PERSON_HEAD = 38;
 
 const NODE_STROKE = "rgba(0,0,0,0.12)";
 const FALLBACK_FILL = "#78909c";
@@ -256,6 +256,9 @@ interface Placed {
   height: number;
   isBoundary: boolean;
   isPerson: boolean;
+  /** From the node's top to its first line of text; absent on a box with
+      a size of its own, which centres its text as Structurizr does. */
+  textTop?: number;
   data: GraphPayloadNode["data"];
 }
 
@@ -342,16 +345,19 @@ function place(nodes: Node[]): Map<string, Placed> {
     const data = (node.data ?? {}) as GraphPayloadNode["data"];
     const isBoundary = node.type === "boundary";
     const isPerson = !isBoundary && isPersonNode(data);
+    const width = Number(node.style?.width ?? NODE_WIDTH);
+    // A box with no size of its own is drawn as the Studio draws it: as
+    // tall as its text, at the top of the slot dagre reserved (PP-257).
+    const drawn = isBoundary || node.style?.height ? undefined : nodeDrawnBox(data, width);
     placed.set(node.id, {
       id: node.id,
       x,
       y,
-      width: Number(node.style?.width ?? NODE_WIDTH),
-      // Same measurement dagre reserved space with, so the drawn box is
-      // the box the layout planned for.
-      height: Number(node.style?.height ?? nodeHeight(data)),
+      width,
+      height: Number(node.style?.height ?? drawn?.height ?? 0),
       isBoundary,
       isPerson,
+      ...(drawn ? { textTop: drawn.bodyTop + drawn.textTop } : {}),
       data,
     });
   }
@@ -493,7 +499,9 @@ function paintNode(node: Placed): string {
     : [];
 
   const padTop = node.isPerson ? PERSON_PAD_TOP : NODE_PAD_TOP;
-  let cursor = body.y + padTop;
+  // The baselines below were tuned from the padding's edge, inside the
+  // 1px border the Studio's text also sits within.
+  let cursor = node.textTop !== undefined ? node.y + node.textTop - 1 : body.y + padTop;
   // A box Structurizr sized keeps its text centred in it, as Structurizr
   // draws it (PP-228); every other box grew to fit its text, top down.
   if (node.data.fontSize) {

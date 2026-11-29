@@ -10,6 +10,7 @@ import {
 
 import {
   NODE_WIDTH,
+  PERSON_HEAD_DROP,
   metaLine,
   nodeContentHeight,
   nodeTooltip,
@@ -80,10 +81,6 @@ export interface ElementNodeData {
 
 /** Narrowest a box can be resized to; its height floor is its text's. */
 const MIN_ELEMENT_WIDTH = 100;
-
-/** How far a person's body starts below the top of its node: the head is
-    38px and overlaps the body by 16, as `svg.ts` draws it. */
-const PERSON_HEAD_DROP = 22;
 
 /** Hover text for a perspective badge: its name, description and value. */
 export function perspectiveHint(perspective: PerspectiveBadge): string {

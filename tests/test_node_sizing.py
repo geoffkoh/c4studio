@@ -109,8 +109,10 @@ def test_the_technology_is_not_cut_mid_word(svg: str) -> None:
 @needs_node
 def test_the_wordy_node_grows_and_the_terse_one_does_not(svg: str) -> None:
     heights = {h for _, _, _, h in _element_boxes(svg)}
-    # The short container sits on the 110px floor; the wordy one is taller.
-    assert 110 in heights
+    # Each box is as tall as its text, as the Studio draws it (PP-257):
+    # the short container under the 110px slot dagre reserves for it, the
+    # wordy one well over.
+    assert min(heights) < 110
     assert max(heights) > 110
 
 
