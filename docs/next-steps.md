@@ -99,6 +99,12 @@ checked subset with its disclaimer.
     the line only; a label fades only on a dimmed edge, to 0.15.
   - ~~**Edge labels under boxes.**~~ Done in PP-263: the render paints
     labels last, above the boxes, as React Flow's label layer does.
+  - ~~**The legend larger than the Studio's.**~~ Done in PP-264: the
+    render had fixed 220px columns and 22px rows (904x156 against the
+    Studio's 479x136 on the shapes gallery). `legendLayout` now works the
+    grid out as `.legend`'s CSS does, and an undragged legend sits at
+    `chromePlacement`, as on the canvas. `render-fidelity.spec.ts`
+    checks size and place on six views.
   - Not fidelity, seen on the way: container instances are drawn with
     the `Container Instance` default, not the container's own style,
     where upstream inherits the container's tags; and dotted

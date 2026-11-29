@@ -9683,6 +9683,8 @@ var BOUNDARY_PAD_TOP = 28;
 var BOUNDARY_PAD_BOTTOM = 56;
 var DEFAULT_RANK_SEPARATION = 90;
 var DEFAULT_NODE_SEPARATION = 60;
+var TITLE_OFFSET = 64;
+var LEGEND_OFFSET = 48;
 /**
 * The space a node needs, measured from its own text rather than assumed.
 *
@@ -9849,6 +9851,60 @@ async function layoutGraph(nodes, edges, direction = "TB", spacing) {
 function needsAutoLayout(nodes) {
 	const parents = new Set(nodes.map((n) => n.parentId).filter(Boolean));
 	return nodes.some((n) => !n.position && !parents.has(n.id));
+}
+/**
+* Adapt stored (absolute) positions to React Flow's nested-node model.
+*
+* Stored layouts are absolute — they predate boundaries — while a child of
+* a boundary is positioned relative to it. Boundaries without a stored
+* size are re-derived from their children's bounding box.
+*
+* Nesting is handled to any depth, innermost first, because every level
+* has to be measured before the level above it can be. It used to give up
+* and re-run auto-layout as soon as one boundary sat inside another, which
+* is *every grouped container view* — so arranging such a diagram, saving
+* it and reloading quietly threw the arrangement away (PP-181).
+*
+* Async despite doing no asynchronous work: it stands in for
+* `layoutGraph`, whose engine is swappable and may well be.
+*/
+/**
+* Where the title and legend go: above and below the laid-out diagram.
+*
+* Computed from the real nodes only, then the chrome is appended — it must
+* never take part in the layout it describes, nor be saved as if it were a
+* model element.
+*/
+function chromePlacement(nodes) {
+	let minX = Number.POSITIVE_INFINITY;
+	let minY = Number.POSITIVE_INFINITY;
+	let maxY = Number.NEGATIVE_INFINITY;
+	for (const node of nodes) {
+		const height = Number(node.style?.height ?? nodeSize(node).height);
+		minX = Math.min(minX, node.position.x);
+		minY = Math.min(minY, node.position.y);
+		maxY = Math.max(maxY, node.position.y + height);
+	}
+	if (!Number.isFinite(minX)) return {
+		title: {
+			x: 0,
+			y: 0
+		},
+		legend: {
+			x: 0,
+			y: 0
+		}
+	};
+	return {
+		title: {
+			x: minX,
+			y: minY - TITLE_OFFSET
+		},
+		legend: {
+			x: minX,
+			y: maxY + LEGEND_OFFSET
+		}
+	};
 }
 async function normalizeStoredPositions(nodes, edges) {
 	const { parentOf, childrenOf } = buildHierarchy(nodes);
@@ -10686,22 +10742,28 @@ var TITLE_SIZE = 18;
 var TITLE_COLOUR = "#172b4d";
 var TITLE_GAP = 20;
 var LEGEND_SWATCH = 14;
-var LEGEND_ROW = 22;
 var LEGEND_LABEL_SIZE = 11;
 var LEGEND_LABEL_COLOUR = "#44546f";
-var LEGEND_GAP = 24;
-var LEGEND_PAD = 12;
-var LEGEND_COLUMN_WIDTH = 220;
 var LEGEND_MAX_ROWS = 6;
 var BADGE_SIZE = 10;
 var BADGE_HEIGHT = 16;
-var LEGEND_MAX_LABEL_LINES = 2;
+var LEGEND_PAD_Y = 10;
+var LEGEND_PAD_X = 12;
+var LEGEND_BORDER = 1;
+var LEGEND_ROW_GAP = 6;
+var LEGEND_COLUMN_GAP = 22;
+var LEGEND_SWATCH_GAP = 8;
+var LEGEND_LABEL_MAX_WIDTH = 200;
+var LEGEND_LEADING = 13;
+/** `.legend__swatch--line`, the miniature relationship. */
+var LEGEND_LINE_SWATCH = {
+	width: 18,
+	height: 12
+};
 var NOTE_LINE_WIDTH = 420;
-var NOTE_MAX_LINES = 3;
 var NOTE_GAP = 6;
 var NOTE_RULE_GAP = 8;
 var NOTE_MARKER_GAP = 6;
-var NOTE_LEADING = 13;
 var ARROW = 10;
 var EDGE_LABEL_SIZE = 10;
 /** `normal` line height at 10px, as the canvas lays a wrapped label out. */
@@ -11069,13 +11131,10 @@ var LEGEND_LINE_DASH = {
 * row does not depend on a marker def existing for this colour.
 */
 function legendLineSwatch(entry, x, y) {
-	const size = LEGEND_SWATCH;
 	const colour = entry.colour || "#707070";
 	const width = Math.min(entry.thickness ?? 2, LEGEND_LINE_MAX_WIDTH);
 	const dash = LEGEND_LINE_DASH[entry.lineStyle === "solid" || entry.lineStyle === "dashed" || entry.lineStyle === "dotted" ? entry.lineStyle : EDGE_LINE_STYLE];
-	const mid = y + size / 2;
-	const head = x + size + 4;
-	return `<path d="M${round(x)} ${round(mid)} H${round(head - 6)}" fill="none" stroke="${colour}" stroke-width="${width}"${dash}/><path d="M${round(head - 7)} ${round(mid - 3.5)} L${round(head)} ${round(mid)} L${round(head - 7)} ${round(mid + 3.5)} Z" fill="${colour}"/>`;
+	return `<path d="M${round(x)} ${round(y + 6)} H${round(x + 11)}" fill="none" stroke="${colour}" stroke-width="${width}"${dash}/><path d="M${round(x + 10)} ${round(y + 2.5)} L${round(x + 17)} ${round(y + 6)} L${round(x + 10)} ${round(y + 9.5)} Z" fill="${colour}"/>`;
 }
 /** A miniature of the node shape, so the swatch reads as what it explains. */
 function legendSwatch(entry, x, y) {
@@ -11106,48 +11165,81 @@ function legendSwatch(entry, x, y) {
 	}
 }
 /**
-* Lay the legend out in columns of at most LEGEND_MAX_ROWS, so a themed
-* deployment view with a dozen service styles grows sideways instead of
-* doubling the height of the image.
+* The legend's size and grid, worked out as the browser lays out
+* `.legend` (PP-264): `e2e/render-fidelity.spec.ts` holds it to the
+* canvas. Columns fill down six rows at a time, so a themed deployment
+* view with a dozen styles grows sideways rather than doubling the
+* image's height.
 */
-function paintLegend(entries, notes, x, y) {
-	const labelWidth = 186;
-	const labels = entries.map((entry) => wrap(entry.label, labelWidth, LEGEND_LABEL_SIZE, LEGEND_MAX_LABEL_LINES));
-	const rows = Math.min(entries.length, LEGEND_MAX_ROWS);
-	const columns = Math.ceil(entries.length / LEGEND_MAX_ROWS);
-	const rowHeight = labels.some((lines) => lines.length > 1) ? 35 : LEGEND_ROW;
-	const rowsHeight = rows * rowHeight;
-	const markerWidth = Math.max(0, ...notes.map((note) => measureText(noteMarker(note.marker), LEGEND_LABEL_SIZE, true)));
-	const noteLines = notes.map((note) => note.relationships.flatMap((relationship) => wrap(noteLine(relationship), NOTE_LINE_WIDTH, LEGEND_LABEL_SIZE, NOTE_MAX_LINES)));
-	const notesWidth = notes.length ? markerWidth + NOTE_MARKER_GAP + Math.max(...noteLines.flat().map((line) => measureText(line, LEGEND_LABEL_SIZE))) : 0;
-	const notesHeight = notes.length ? noteLines.reduce((sum, lines) => sum + lines.length * NOTE_LEADING, 0) + (notes.length - 1) * NOTE_GAP + (entries.length ? 16 : 0) : 0;
-	const width = Math.max(entries.length ? columns * LEGEND_COLUMN_WIDTH : 0, notesWidth) + 24;
-	const height = rowsHeight + notesHeight + 24;
-	const parts = [`<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="6" fill="#ffffff" stroke="${EDGE_LABEL_BORDER}"/>`];
+function legendLayout(entries, notes) {
+	const swatch = (entry) => entry.kind === "relationship" ? LEGEND_LINE_SWATCH : {
+		width: LEGEND_SWATCH,
+		height: LEGEND_SWATCH
+	};
+	const labels = entries.map((entry) => wrap(entry.label, LEGEND_LABEL_MAX_WIDTH, LEGEND_LABEL_SIZE, Number.POSITIVE_INFINITY));
+	const labelWidth = (lines) => lines.length > 1 ? LEGEND_LABEL_MAX_WIDTH : Math.min(LEGEND_LABEL_MAX_WIDTH, measureText(lines[0] ?? "", LEGEND_LABEL_SIZE));
+	const columns = [];
+	const rows = [];
 	entries.forEach((entry, index) => {
 		const column = Math.floor(index / LEGEND_MAX_ROWS);
 		const row = index % LEGEND_MAX_ROWS;
-		const cellX = x + LEGEND_PAD + column * LEGEND_COLUMN_WIDTH;
-		const cellY = y + LEGEND_PAD + row * rowHeight;
-		parts.push(legendSwatch(entry, cellX, cellY + 3));
+		const cell = swatch(entry);
+		columns[column] = Math.max(columns[column] ?? 0, cell.width + LEGEND_SWATCH_GAP + labelWidth(labels[index]));
+		rows[row] = Math.max(rows[row] ?? 0, cell.height, labels[index].length * LEGEND_LEADING);
+	});
+	const sum = (values, gap) => values.length ? values.reduce((a, b) => a + b, 0) + gap * (values.length - 1) : 0;
+	const gridWidth = sum(columns, LEGEND_COLUMN_GAP);
+	while (entries.length && rows.length < LEGEND_MAX_ROWS) rows.push(0);
+	const gridHeight = sum(rows, LEGEND_ROW_GAP);
+	const markerWidth = Math.max(0, ...notes.map((note) => measureText(noteMarker(note.marker), LEGEND_LABEL_SIZE, true)));
+	const noteLines = notes.map((note) => note.relationships.flatMap((relationship) => wrap(noteLine(relationship), NOTE_LINE_WIDTH, LEGEND_LABEL_SIZE, Number.POSITIVE_INFINITY)));
+	const notesWidth = notes.length ? markerWidth + NOTE_MARKER_GAP + Math.max(...noteLines.flat().map((line) => measureText(line, LEGEND_LABEL_SIZE))) : 0;
+	const notesHeight = notes.length ? sum(noteLines.map((lines) => lines.length * LEGEND_LEADING), NOTE_GAP) + (entries.length ? 17 : 0) : 0;
+	return {
+		width: Math.max(gridWidth, notesWidth) + 26,
+		height: gridHeight + notesHeight + 22,
+		labels,
+		columns,
+		rows,
+		noteLines,
+		markerWidth
+	};
+}
+function paintLegend(entries, notes, x, y) {
+	const { width, height, labels, columns, rows, noteLines, markerWidth } = legendLayout(entries, notes);
+	const left = x + LEGEND_BORDER + LEGEND_PAD_X;
+	const top = y + LEGEND_BORDER + LEGEND_PAD_Y;
+	const parts = [`<rect x="${round(x + .5)}" y="${round(y + .5)}" width="${round(width - 1)}" height="${round(height - 1)}" rx="6" fill="#ffffff" stroke="${EDGE_LABEL_BORDER}"/>`];
+	const offset = (values, index, gap) => values.slice(0, index).reduce((a, b) => a + b + gap, 0);
+	const baseline = 10.410499999999999;
+	entries.forEach((entry, index) => {
+		const column = Math.floor(index / LEGEND_MAX_ROWS);
+		const row = index % LEGEND_MAX_ROWS;
+		const cellX = left + offset(columns, column, LEGEND_COLUMN_GAP);
+		const cellY = top + offset(rows, row, LEGEND_ROW_GAP);
+		const swatch = entry.kind === "relationship" ? LEGEND_LINE_SWATCH : {
+			width: LEGEND_SWATCH,
+			height: LEGEND_SWATCH
+		};
+		parts.push(legendSwatch(entry, cellX, cellY + (rows[row] - swatch.height) / 2));
+		const textTop = cellY + (rows[row] - labels[index].length * LEGEND_LEADING) / 2;
 		labels[index].forEach((line, lineIndex) => {
-			parts.push(textLine(line, cellX + LEGEND_SWATCH + 8, cellY + LEGEND_SWATCH - 2 + lineIndex * 13, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 400, "start"));
+			parts.push(textLine(line, cellX + swatch.width + LEGEND_SWATCH_GAP, textTop + lineIndex * LEGEND_LEADING + baseline, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 400, "start"));
 		});
 	});
-	let noteY = y + LEGEND_PAD + rowsHeight;
+	let noteY = top + (rows.length ? offset(rows, rows.length, LEGEND_ROW_GAP) - LEGEND_ROW_GAP : 0);
 	if (notes.length && entries.length) {
 		noteY += NOTE_RULE_GAP;
-		parts.push(`<line x1="${round(x + LEGEND_PAD)}" y1="${round(noteY)}" x2="${round(x + width - LEGEND_PAD)}" y2="${round(noteY)}" stroke="${EDGE_LABEL_BORDER}"/>`);
-		noteY += NOTE_RULE_GAP;
+		parts.push(`<line x1="${round(left)}" y1="${round(noteY + .5)}" x2="${round(x + width - LEGEND_BORDER - LEGEND_PAD_X)}" y2="${round(noteY + .5)}" stroke="${EDGE_LABEL_BORDER}"/>`);
+		noteY += 9;
 	}
 	notes.forEach((note, index) => {
-		const textX = x + LEGEND_PAD + markerWidth + NOTE_MARKER_GAP;
-		const baseline = noteY + LEGEND_LABEL_SIZE;
-		parts.push(textLine(noteMarker(note.marker), x + LEGEND_PAD, baseline, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 600, "start"));
+		const textX = left + markerWidth + NOTE_MARKER_GAP;
+		parts.push(textLine(noteMarker(note.marker), left, noteY + baseline, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 600, "start"));
 		noteLines[index].forEach((line, lineIndex) => {
-			parts.push(textLine(line, textX, baseline + lineIndex * NOTE_LEADING, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 400, "start"));
+			parts.push(textLine(line, textX, noteY + lineIndex * LEGEND_LEADING + baseline, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 400, "start"));
 		});
-		noteY += noteLines[index].length * NOTE_LEADING + NOTE_GAP;
+		noteY += noteLines[index].length * LEGEND_LEADING + NOTE_GAP;
 	});
 	return {
 		markup: parts.join(""),
@@ -11190,10 +11282,11 @@ async function renderSvg(payload, options = {}) {
 	const padding = options.padding ?? 24;
 	if (options.perspective) payload = applyPerspective(payload, options.perspective);
 	const { nodes, edges } = toFlow(payload);
-	const placed = place(needsAutoLayout(payload.nodes) ? await layoutGraph(nodes, edges, payload.rankDirection ?? "TB", {
+	const positioned = needsAutoLayout(payload.nodes) ? await layoutGraph(nodes, edges, payload.rankDirection ?? "TB", {
 		rankSeparation: payload.rankSeparation,
 		nodeSeparation: payload.nodeSeparation
-	}) : await normalizeStoredPositions(nodes, edges));
+	}) : await normalizeStoredPositions(nodes, edges);
+	const placed = place(positioned);
 	const boxes = [...placed.values()];
 	if (boxes.length === 0) return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>`;
 	const title = options.title ?? "";
@@ -11202,8 +11295,9 @@ async function renderSvg(payload, options = {}) {
 	const notes = payload.notes ?? [];
 	const drawLegend = (entries.length > 0 || notes.length > 0) && options.showLegend !== false;
 	const draggedTitle = drawTitle ? payload.chrome?.title : void 0;
-	const draggedLegend = drawLegend ? payload.chrome?.legend : void 0;
-	const legendSize = drawLegend ? paintLegend(entries, notes, 0, 0) : null;
+	const placement = chromePlacement(positioned).legend;
+	const legendAt = drawLegend ? payload.chrome?.legend ?? [placement.x, placement.y] : void 0;
+	const legendSize = drawLegend ? legendLayout(entries, notes) : null;
 	const logo = drawTitle && payload.workspaceIcon?.src.startsWith("data:") ? payload.workspaceIcon : void 0;
 	const logoSpace = logo ? logoWidth(logo) + 10 : 0;
 	const titleRow = logo ? Math.max(TITLE_SIZE, 28) : TITLE_SIZE;
@@ -11219,13 +11313,12 @@ async function renderSvg(payload, options = {}) {
 		maxY = Math.max(maxY, y + h);
 	};
 	if (draggedTitle) include(draggedTitle[0], draggedTitle[1], titleWidth, titleRow);
-	if (draggedLegend && legendSize) include(draggedLegend[0], draggedLegend[1], legendSize.width, legendSize.height);
+	if (legendAt && legendSize) include(legendAt[0], legendAt[1], legendSize.width, legendSize.height);
 	const diagramWidth = maxX - minX;
 	const diagramHeight = maxY - minY;
 	const titleHeight = drawTitle && !draggedTitle ? titleRow + TITLE_GAP : 0;
-	const legend = drawLegend && !draggedLegend ? paintLegend(entries, notes, padding, padding + titleHeight + diagramHeight + LEGEND_GAP) : null;
-	const width = Math.ceil(Math.max(diagramWidth, legend ? legend.width : 0) + 2 * padding);
-	const height = Math.ceil(titleHeight + diagramHeight + (legend ? LEGEND_GAP + legend.height : 0) + 2 * padding);
+	const width = Math.ceil(diagramWidth + 2 * padding);
+	const height = Math.ceil(titleHeight + diagramHeight + 2 * padding);
 	const shift = `translate(${round(padding - minX)},${round(padding + titleHeight - minY)})`;
 	const boundaries = boxes.filter((b) => b.isBoundary);
 	const leaves = boxes.filter((b) => !b.isBoundary);
@@ -11238,12 +11331,12 @@ async function renderSvg(payload, options = {}) {
 		...leaves.map(paintNode),
 		...painted.map((edge) => edge.label),
 		draggedTitle ? paintTitle(title, logo, draggedTitle[0], draggedTitle[1]) : "",
-		draggedLegend && legendSize ? paintLegend(entries, notes, draggedLegend[0], draggedLegend[1]).markup : ""
+		legendAt ? paintLegend(entries, notes, legendAt[0], legendAt[1]).markup : ""
 	].join("");
 	const heading = drawTitle && !draggedTitle ? paintTitle(title, logo, padding, padding) : "";
 	const background = options.background === null ? "" : `<rect width="100%" height="100%" fill="${options.background ?? "#ffffff"}"/>`;
 	const titleTag = title ? `<title>${escapeXml(title)}</title>` : "";
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">` + titleTag + `<defs>${arrowMarkerDefs(payload.edges)}${tintFilterDefs(payload.nodes)}</defs>` + background + heading + `<g transform="${shift}">${body}</g>` + (legend ? legend.markup : "") + `</svg>\n`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">` + titleTag + `<defs>${arrowMarkerDefs(payload.edges)}${tintFilterDefs(payload.nodes)}</defs>` + background + heading + `<g transform="${shift}">${body}</g></svg>\n`;
 }
 // src/cli.ts
 /**

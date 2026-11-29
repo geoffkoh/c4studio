@@ -26,6 +26,7 @@ import {
   EDGE_WIDTH,
 } from "./edgeDefaults";
 import {
+  chromePlacement,
   layoutGraph,
   needsAutoLayout,
   normalizeStoredPositions,
@@ -213,30 +214,35 @@ const TITLE_SIZE = 18;
 const TITLE_COLOUR = "#172b4d";
 const TITLE_GAP = 20;
 const LEGEND_SWATCH = 14;
-const LEGEND_ROW = 22;
 const LEGEND_LABEL_SIZE = 11;
 const LEGEND_LABEL_COLOUR = "#44546f";
-const LEGEND_GAP = 24;
-const LEGEND_PAD = 12;
-const LEGEND_COLUMN_WIDTH = 220;
 const LEGEND_MAX_ROWS = 6;
 // The perspective value badge, matching `.node__perspective` in the app.
 const BADGE_SIZE = 10;
 const BADGE_HEIGHT = 16;
-//: A row label is usually a tag and fits one line; a `c4studio.legend`
-//: caption is prose and does not, so rows take a second line when any
-//: label needs it. Uniform across the grid, so the rows stay aligned.
-const LEGEND_MAX_LABEL_LINES = 2;
-// The key to merged lines under the swatches (PP-229), matching
-// `.legend__notes` in the web app: 420px lines, 6px between entries, and
-// an 8px rule above it when there are swatches.
+// The legend as `.legend` and its children lay it out in the Studio
+// (PP-264): a grid filled down six rows at a time, each column as wide as
+// its widest row, 6px between rows and 22 between columns, inside 10px by
+// 12px of padding and a 1px border. A label is at most 200px wide and
+// wraps past it; a note line at 420. Text is 11px at the font's `normal`
+// line height, which the browser rounds to whole pixels: 13, measured.
+const LEGEND_PAD_Y = 10;
+const LEGEND_PAD_X = 12;
+const LEGEND_BORDER = 1;
+const LEGEND_ROW_GAP = 6;
+const LEGEND_COLUMN_GAP = 22;
+const LEGEND_SWATCH_GAP = 8;
+const LEGEND_LABEL_MAX_WIDTH = 200;
+const LEGEND_LEADING = 13;
+/** `.legend__swatch--line`, the miniature relationship. */
+const LEGEND_LINE_SWATCH = { width: 18, height: 12 };
+// The key to merged lines under the swatches (PP-229), `.legend__notes`:
+// 6px between notes and between a marker and its lines, and a rule 8px
+// below the swatches with 8px under it.
 const NOTE_LINE_WIDTH = 420;
-const NOTE_MAX_LINES = 3;
 const NOTE_GAP = 6;
 const NOTE_RULE_GAP = 8;
 const NOTE_MARKER_GAP = 6;
-const NOTE_LEADING = LEGEND_LABEL_SIZE + 2;
-
 // From edgeDefaults.ts, which deliberately imports no reactflow so this
 // headless path can share it. They used to be separate copies.
 const ARROW = 10;
@@ -904,7 +910,6 @@ const LEGEND_LINE_DASH: Record<string, string> = {
  * row does not depend on a marker def existing for this colour.
  */
 function legendLineSwatch(entry: LegendEntry, x: number, y: number): string {
-  const size = LEGEND_SWATCH;
   const colour = entry.colour || EDGE_COLOUR;
   const width = Math.min(entry.thickness ?? EDGE_WIDTH, LEGEND_LINE_MAX_WIDTH);
   const lineStyle =
@@ -916,15 +921,13 @@ function legendLineSwatch(entry: LegendEntry, x: number, y: number): string {
   // Swatch-scale dashes, not the edge's width-scaled ones: an 18px line
   // at the real ratios fits a single dash and reads as solid, which is
   // the one thing the row exists to distinguish. Same patterns the
-  // element border swatch uses.
+  // element border swatch uses. The geometry is the Studio's 18x12 SVG.
   const dash = LEGEND_LINE_DASH[lineStyle];
-  const mid = y + size / 2;
-  const head = x + size + 4;
   return (
-    `<path d="M${round(x)} ${round(mid)} H${round(head - 6)}" fill="none" ` +
+    `<path d="M${round(x)} ${round(y + 6)} H${round(x + 11)}" fill="none" ` +
     `stroke="${colour}" stroke-width="${width}"${dash}/>` +
-    `<path d="M${round(head - 7)} ${round(mid - 3.5)} L${round(head)} ${round(mid)} ` +
-    `L${round(head - 7)} ${round(mid + 3.5)} Z" fill="${colour}"/>`
+    `<path d="M${round(x + 10)} ${round(y + 2.5)} L${round(x + 17)} ${round(y + 6)} ` +
+    `L${round(x + 10)} ${round(y + 9.5)} Z" fill="${colour}"/>`
   );
 }
 
@@ -986,72 +989,127 @@ function legendSwatch(entry: LegendEntry, x: number, y: number): string {
   }
 }
 
-/**
- * Lay the legend out in columns of at most LEGEND_MAX_ROWS, so a themed
- * deployment view with a dozen service styles grows sideways instead of
- * doubling the height of the image.
- */
-function paintLegend(
-  entries: LegendEntry[],
-  notes: MergedNote[],
-  x: number,
-  y: number,
-): { markup: string; width: number; height: number } {
-  const labelWidth = LEGEND_COLUMN_WIDTH - LEGEND_SWATCH - 20;
-  const labels = entries.map((entry) =>
-    wrap(entry.label, labelWidth, LEGEND_LABEL_SIZE, LEGEND_MAX_LABEL_LINES),
-  );
-  const rows = Math.min(entries.length, LEGEND_MAX_ROWS);
-  const columns = Math.ceil(entries.length / LEGEND_MAX_ROWS);
-  const rowHeight = labels.some((lines) => lines.length > 1)
-    ? LEGEND_ROW + LEGEND_LABEL_SIZE + 2
-    : LEGEND_ROW;
-  const rowsHeight = rows * rowHeight;
+/** Where everything in the legend goes, as the Studio's CSS puts it. */
+export interface LegendLayout {
+  width: number;
+  height: number;
+  labels: string[][];
+  columns: number[];
+  rows: number[];
+  noteLines: string[][];
+  markerWidth: number;
+}
 
-  // Each note: its marker, then one wrapped paragraph per relationship.
+/**
+ * The legend's size and grid, worked out as the browser lays out
+ * `.legend` (PP-264): `e2e/render-fidelity.spec.ts` holds it to the
+ * canvas. Columns fill down six rows at a time, so a themed deployment
+ * view with a dozen styles grows sideways rather than doubling the
+ * image's height.
+ */
+export function legendLayout(entries: LegendEntry[], notes: MergedNote[]): LegendLayout {
+  const swatch = (entry: LegendEntry) =>
+    entry.kind === "relationship"
+      ? LEGEND_LINE_SWATCH
+      : { width: LEGEND_SWATCH, height: LEGEND_SWATCH };
+  const labels = entries.map((entry) =>
+    wrap(entry.label, LEGEND_LABEL_MAX_WIDTH, LEGEND_LABEL_SIZE, Number.POSITIVE_INFINITY),
+  );
+  // A label that wraps is as wide as it may be; one that fits, its own.
+  const labelWidth = (lines: string[]) =>
+    lines.length > 1
+      ? LEGEND_LABEL_MAX_WIDTH
+      : Math.min(LEGEND_LABEL_MAX_WIDTH, measureText(lines[0] ?? "", LEGEND_LABEL_SIZE));
+  const columns: number[] = [];
+  const rows: number[] = [];
+  entries.forEach((entry, index) => {
+    const column = Math.floor(index / LEGEND_MAX_ROWS);
+    const row = index % LEGEND_MAX_ROWS;
+    const cell = swatch(entry);
+    columns[column] = Math.max(
+      columns[column] ?? 0,
+      cell.width + LEGEND_SWATCH_GAP + labelWidth(labels[index]),
+    );
+    rows[row] = Math.max(rows[row] ?? 0, cell.height, labels[index].length * LEGEND_LEADING);
+  });
+  const sum = (values: number[], gap: number) =>
+    values.length ? values.reduce((a, b) => a + b, 0) + gap * (values.length - 1) : 0;
+  const gridWidth = sum(columns, LEGEND_COLUMN_GAP);
+  // `grid-template-rows: repeat(6, auto)` makes six rows however few are
+  // used, and an empty one still has its gap.
+  while (entries.length && rows.length < LEGEND_MAX_ROWS) rows.push(0);
+  const gridHeight = sum(rows, LEGEND_ROW_GAP);
+
   const markerWidth = Math.max(
     0,
     ...notes.map((note) => measureText(noteMarker(note.marker), LEGEND_LABEL_SIZE, true)),
   );
   const noteLines = notes.map((note) =>
     note.relationships.flatMap((relationship) =>
-      wrap(noteLine(relationship), NOTE_LINE_WIDTH, LEGEND_LABEL_SIZE, NOTE_MAX_LINES),
+      wrap(noteLine(relationship), NOTE_LINE_WIDTH, LEGEND_LABEL_SIZE, Number.POSITIVE_INFINITY),
     ),
   );
   const notesWidth = notes.length
     ? markerWidth +
       NOTE_MARKER_GAP +
-      Math.max(
-        ...noteLines.flat().map((line) => measureText(line, LEGEND_LABEL_SIZE)),
-      )
+      Math.max(...noteLines.flat().map((line) => measureText(line, LEGEND_LABEL_SIZE)))
     : 0;
   const notesHeight = notes.length
-    ? noteLines.reduce((sum, lines) => sum + lines.length * NOTE_LEADING, 0) +
-      (notes.length - 1) * NOTE_GAP +
-      (entries.length ? 2 * NOTE_RULE_GAP : 0)
+    ? sum(
+        noteLines.map((lines) => lines.length * LEGEND_LEADING),
+        NOTE_GAP,
+      ) + (entries.length ? 2 * NOTE_RULE_GAP + 1 : 0)
     : 0;
 
-  const width =
-    Math.max(entries.length ? columns * LEGEND_COLUMN_WIDTH : 0, notesWidth) +
-    2 * LEGEND_PAD;
-  const height = rowsHeight + notesHeight + 2 * LEGEND_PAD;
+  return {
+    width: Math.max(gridWidth, notesWidth) + 2 * (LEGEND_PAD_X + LEGEND_BORDER),
+    height: gridHeight + notesHeight + 2 * (LEGEND_PAD_Y + LEGEND_BORDER),
+    labels,
+    columns,
+    rows,
+    noteLines,
+    markerWidth,
+  };
+}
 
+function paintLegend(
+  entries: LegendEntry[],
+  notes: MergedNote[],
+  x: number,
+  y: number,
+): { markup: string; width: number; height: number } {
+  const layout = legendLayout(entries, notes);
+  const { width, height, labels, columns, rows, noteLines, markerWidth } = layout;
+  const left = x + LEGEND_BORDER + LEGEND_PAD_X;
+  const top = y + LEGEND_BORDER + LEGEND_PAD_Y;
+  // The border is inside the box, as CSS draws it.
   const parts = [
-    `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" ` +
-      `rx="6" fill="#ffffff" stroke="${EDGE_LABEL_BORDER}"/>`,
+    `<rect x="${round(x + 0.5)}" y="${round(y + 0.5)}" width="${round(width - 1)}" ` +
+      `height="${round(height - 1)}" rx="6" fill="#ffffff" stroke="${EDGE_LABEL_BORDER}"/>`,
   ];
+  const offset = (values: number[], index: number, gap: number) =>
+    values.slice(0, index).reduce((a, b) => a + b + gap, 0);
+  // A label's baseline in a line box `LEGEND_LEADING` tall, as CSS
+  // centres the glyphs in it.
+  const baseline = LEGEND_LEADING / 2 + LINE_BOX_BASELINE * LEGEND_LABEL_SIZE;
   entries.forEach((entry, index) => {
     const column = Math.floor(index / LEGEND_MAX_ROWS);
     const row = index % LEGEND_MAX_ROWS;
-    const cellX = x + LEGEND_PAD + column * LEGEND_COLUMN_WIDTH;
-    const cellY = y + LEGEND_PAD + row * rowHeight;
-    parts.push(legendSwatch(entry, cellX, cellY + 3));
+    const cellX = left + offset(columns, column, LEGEND_COLUMN_GAP);
+    const cellY = top + offset(rows, row, LEGEND_ROW_GAP);
+    // `.legend__row` centres the swatch and the label in the row.
+    const swatch =
+      entry.kind === "relationship"
+        ? LEGEND_LINE_SWATCH
+        : { width: LEGEND_SWATCH, height: LEGEND_SWATCH };
+    parts.push(legendSwatch(entry, cellX, cellY + (rows[row] - swatch.height) / 2));
+    const textTop = cellY + (rows[row] - labels[index].length * LEGEND_LEADING) / 2;
     labels[index].forEach((line, lineIndex) => {
       parts.push(
         textLine(
           line,
-          cellX + LEGEND_SWATCH + 8,
-          cellY + LEGEND_SWATCH - 2 + lineIndex * (LEGEND_LABEL_SIZE + 2),
+          cellX + swatch.width + LEGEND_SWATCH_GAP,
+          textTop + lineIndex * LEGEND_LEADING + baseline,
           LEGEND_LABEL_SIZE,
           LEGEND_LABEL_COLOUR,
           1,
@@ -1062,23 +1120,23 @@ function paintLegend(
     });
   });
 
-  let noteY = y + LEGEND_PAD + rowsHeight;
+  let noteY = top + (rows.length ? offset(rows, rows.length, LEGEND_ROW_GAP) - LEGEND_ROW_GAP : 0);
   if (notes.length && entries.length) {
     noteY += NOTE_RULE_GAP;
     parts.push(
-      `<line x1="${round(x + LEGEND_PAD)}" y1="${round(noteY)}" ` +
-        `x2="${round(x + width - LEGEND_PAD)}" y2="${round(noteY)}" stroke="${EDGE_LABEL_BORDER}"/>`,
+      `<line x1="${round(left)}" y1="${round(noteY + 0.5)}" ` +
+        `x2="${round(x + width - LEGEND_BORDER - LEGEND_PAD_X)}" y2="${round(noteY + 0.5)}" ` +
+        `stroke="${EDGE_LABEL_BORDER}"/>`,
     );
-    noteY += NOTE_RULE_GAP;
+    noteY += 1 + NOTE_RULE_GAP;
   }
   notes.forEach((note, index) => {
-    const textX = x + LEGEND_PAD + markerWidth + NOTE_MARKER_GAP;
-    const baseline = noteY + LEGEND_LABEL_SIZE;
+    const textX = left + markerWidth + NOTE_MARKER_GAP;
     parts.push(
       textLine(
         noteMarker(note.marker),
-        x + LEGEND_PAD,
-        baseline,
+        left,
+        noteY + baseline,
         LEGEND_LABEL_SIZE,
         LEGEND_LABEL_COLOUR,
         1,
@@ -1091,7 +1149,7 @@ function paintLegend(
         textLine(
           line,
           textX,
-          baseline + lineIndex * NOTE_LEADING,
+          noteY + lineIndex * LEGEND_LEADING + baseline,
           LEGEND_LABEL_SIZE,
           LEGEND_LABEL_COLOUR,
           1,
@@ -1100,7 +1158,7 @@ function paintLegend(
         ),
       );
     });
-    noteY += noteLines[index].length * NOTE_LEADING + NOTE_GAP;
+    noteY += noteLines[index].length * LEGEND_LEADING + NOTE_GAP;
   });
   return { markup: parts.join(""), width, height };
 }
@@ -1166,14 +1224,15 @@ export async function renderSvg(
 
   // Chrome the user dragged in the Studio is in diagram coordinates and
   // may sit anywhere — including over the diagram, which is a choice
-  // someone made. Undragged chrome keeps this renderer's own placement:
-  // title in a band above, legend below, neither able to overlap an
-  // element however dense the graph is.
+  // someone made. An undragged title keeps this renderer's band above
+  // the diagram; an undragged legend goes where the Studio puts it,
+  // `chromePlacement`'s point below the layout (PP-264).
   const draggedTitle = drawTitle ? payload.chrome?.title : undefined;
-  const draggedLegend = drawLegend ? payload.chrome?.legend : undefined;
-  // Measured by painting it once; the result is a string, so this costs
-  // nothing worth avoiding.
-  const legendSize = drawLegend ? paintLegend(entries, notes, 0, 0) : null;
+  const placement = chromePlacement(positioned).legend;
+  const legendAt: [number, number] | undefined = drawLegend
+    ? (payload.chrome?.legend ?? [placement.x, placement.y])
+    : undefined;
+  const legendSize = drawLegend ? legendLayout(entries, notes) : null;
   // The logo rides with the title: before it in the band, or wherever the
   // title was dragged. Only a `data:` URI is drawn, as for node icons.
   const logo =
@@ -1197,38 +1256,19 @@ export async function renderSvg(
   if (draggedTitle) {
     include(draggedTitle[0], draggedTitle[1], titleWidth, titleRow);
   }
-  if (draggedLegend && legendSize) {
-    include(
-      draggedLegend[0],
-      draggedLegend[1],
-      legendSize.width,
-      legendSize.height,
-    );
+  if (legendAt && legendSize) {
+    include(legendAt[0], legendAt[1], legendSize.width, legendSize.height);
   }
   const diagramWidth = maxX - minX;
   const diagramHeight = maxY - minY;
 
   const titleHeight = drawTitle && !draggedTitle ? titleRow + TITLE_GAP : 0;
-  const legend =
-    drawLegend && !draggedLegend
-      ? paintLegend(
-          entries,
-          notes,
-          padding,
-          padding + titleHeight + diagramHeight + LEGEND_GAP,
-        )
-      : null;
 
   // Whole pixels, rounded up: boxes are drawn to the fraction the CSS
   // gives them (PP-257), and a fractional document size is one some
   // viewers and converters refuse.
-  const width = Math.ceil(Math.max(diagramWidth, legend ? legend.width : 0) + 2 * padding);
-  const height = Math.ceil(
-    titleHeight +
-      diagramHeight +
-      (legend ? LEGEND_GAP + legend.height : 0) +
-      2 * padding,
-  );
+  const width = Math.ceil(diagramWidth + 2 * padding);
+  const height = Math.ceil(titleHeight + diagramHeight + 2 * padding);
   const shift = `translate(${round(padding - minX)},${round(padding + titleHeight - minY)})`;
 
   // The canvas's stacking order: boundaries behind their children, then
@@ -1247,13 +1287,11 @@ export async function renderSvg(
     ...painted.map((edge) => edge.line),
     ...leaves.map(paintNode),
     ...painted.map((edge) => edge.label),
-    // Dragged chrome rides inside the diagram's own transform, which is
-    // what makes its stored coordinates mean the same thing here as on
-    // the canvas they were dragged on.
+    // Chrome in the diagram's own coordinates rides inside its transform,
+    // which is what makes a dragged position mean the same thing here as
+    // on the canvas it was dragged on.
     draggedTitle ? paintTitle(title, logo, draggedTitle[0], draggedTitle[1]) : "",
-    draggedLegend && legendSize
-      ? paintLegend(entries, notes, draggedLegend[0], draggedLegend[1]).markup
-      : "",
+    legendAt ? paintLegend(entries, notes, legendAt[0], legendAt[1]).markup : "",
   ].join("");
 
   // Only the band; a dragged title is painted with the body, in the
@@ -1275,7 +1313,6 @@ export async function renderSvg(
     background +
     heading +
     `<g transform="${shift}">${body}</g>` +
-    (legend ? legend.markup : "") +
     `</svg>\n`
   );
 }
