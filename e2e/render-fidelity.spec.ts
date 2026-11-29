@@ -1,12 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { nodeDrawnBox } from "../packages/diagram-core/src/nodeMetrics";
+import { renderSvg, type GraphPayload } from "../packages/diagram-core/src/svg";
 
 /**
- * `c4 render` draws each box from `nodeDrawnBox`, worked out from the
- * Studio's CSS rather than measured (it runs with no DOM). So the Studio
- * is the reference: every element in these samples, measured on the
- * canvas, must be the box the arithmetic says (PP-257).
+ * `c4 render` draws what the Studio draws, and the Studio is the
+ * reference. Each box comes from `nodeDrawnBox`, worked out from the
+ * Studio's CSS rather than measured (the renderer has no DOM): every
+ * element in these samples, measured on the canvas, must be the box the
+ * arithmetic says (PP-257). And every line on the canvas must be a line
+ * `renderSvg` draws, which is what `c4 render` calls (PP-261).
  */
 // The text is wrapped from glyph widths measured in the macOS system
 // font; elsewhere the browser's own font breaks lines in other places.
@@ -52,13 +55,12 @@ async function open(page: Page, file: string, key: string) {
   await page.getByRole("button", { name: title, exact: true }).first().click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({ timeout: 20_000 });
   await page.waitForLoadState("networkidle");
-  const payload = await (await page.request.get(`/api/views/${key}/graph`)).json();
-  return payload.nodes as { id: string; size?: unknown; data: Parameters<typeof nodeDrawnBox>[0] & { kind: string } }[];
+  return (await (await page.request.get(`/api/views/${key}/graph`)).json()) as GraphPayload;
 }
 
 for (const [file, key] of VIEWS) {
   test(`every box in ${file} ${key} is drawn as tall as the Studio draws it`, async ({ page }) => {
-    const nodes = (await open(page, file, key)).filter((n) => n.data.kind !== "boundary" && !n.size);
+    const nodes = (await open(page, file, key)).nodes.filter((n) => n.data.kind !== "boundary" && !n.size);
     expect(nodes.length).toBeGreaterThan(2);
     const measured = await page.evaluate(() => {
       // To the fraction of a pixel: `offsetHeight` rounds, which would hide
@@ -76,5 +78,30 @@ for (const [file, key] of VIEWS) {
       .map((n) => ({ label: n.data.label, studio: measured[n.id], render: nodeDrawnBox(n.data).height }))
       .filter((n) => n.studio === undefined || Math.abs(n.studio - n.render) > 0.1);
     expect(off).toEqual([]);
+  });
+}
+
+/** A path's numbers: its commands differ in spacing, not in meaning. */
+const numbers = (d: string) => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+
+for (const [file, key] of VIEWS) {
+  test(`every line in ${file} ${key} is drawn where the Studio draws it`, async ({ page }) => {
+    const payload = await open(page, file, key);
+    // Lines are drawn once their boxes are measured.
+    let studio: string[] = [];
+    await expect
+      .poll(async () => {
+        studio = await page.evaluate(() =>
+          [...document.querySelectorAll(".react-flow__edge-path")].map((p) => p.getAttribute("d") ?? ""),
+        );
+        return studio.length;
+      })
+      .toBeGreaterThan(0);
+    const svg = await renderSvg(payload, { showLegend: false });
+    const drawn = [...svg.matchAll(/<path d="([^"]+)" fill="none" stroke=/g)].map((m) => numbers(m[1]));
+    // Within half a pixel: the renderer writes coordinates to two places.
+    const near = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 0.5);
+    const missing = studio.filter((d) => !drawn.some((r) => near(numbers(d), r)));
+    expect(missing).toEqual([]);
   });
 }
