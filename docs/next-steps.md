@@ -92,8 +92,9 @@ checked subset with its disclaimer.
     a taller slot for the text; not asked for.
   - ~~**A deployment node's technology.**~~ Done in PP-260: one
     `boundaryMeta` helper labels boundaries in both.
-  - **`routing Orthogonal`** takes a different route: the render's
-    passes through a box (FIX Engine in `line_styles`).
+  - ~~**`routing Orthogonal`.**~~ Fixed by PP-257: the same router took
+    another route because the render's taller boxes moved the end
+    points. PP-261 checks every line on six views against `renderSvg`.
   - **An `opacity` relationship style** fades the label in the render,
     not in the Studio.
   - **Edge labels under boxes** in the render: a dynamic view's step
