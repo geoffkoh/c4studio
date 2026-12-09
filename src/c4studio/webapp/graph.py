@@ -16,6 +16,7 @@ from c4studio.graph.view_graph import (
     build_view_graph,
     effective_layout,
     implicit_tag,
+    layout_engine,
     perspective_names,
     rank_direction,
     shown_properties,
@@ -335,4 +336,6 @@ def react_flow_graph(
         "rankDirection": direction,
         "rankSeparation": rank_separation,
         "nodeSeparation": node_separation,
+        # Which engine lays out what has no stored position (PP-277).
+        "layoutEngine": layout_engine(workspace, view),
     }

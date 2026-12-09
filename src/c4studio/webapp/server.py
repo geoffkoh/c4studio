@@ -110,6 +110,7 @@ from c4studio.models import View, Workspace
 from c4studio.models.enums import ColorScheme
 from c4studio.parser.dsl import ParseError, parse_dsl
 from c4studio.parser.locations import element_locations, style_locations
+from c4studio.render import renderer_script
 from c4studio.style_edit import (
     StyleEditError,
     add_element_tag,
@@ -1146,6 +1147,24 @@ def create_app(
         except templates.TemplateError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         return {"name": name, "content": content}
+
+    @app.get("/api/vendor/elk.bundled.js")
+    def elk_bundle() -> FileResponse:
+        """Serve elkjs for views laid out with the ELK engine (PP-277).
+
+        The one copy in the package, beside the headless renderer that
+        also loads it: the SPA bundle leaves it out, and fetches it only
+        when a view asks for ELK. Under ``/api`` so the Vite dev server's
+        proxy reaches it too.
+        """
+        path = renderer_script().parent / "elk.bundled.js"
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="elkjs is not built")
+        return FileResponse(
+            path,
+            media_type="text/javascript",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
 
     @app.get("/api/capabilities")
     def capabilities(state: AppState = Depends(_get_state)) -> dict[str, Any]:

@@ -480,3 +480,33 @@ export const EDGE_LABEL_MAX_WIDTH = 160;
 
 /** `.edge-label`'s horizontal padding plus border, each side. */
 export const EDGE_LABEL_INSET_X = 6;
+
+/** An edge label's font size; from edgeDefaults.ts' `.edge-label`. */
+export const EDGE_LABEL_SIZE = 10;
+
+/** `normal` line height at 10px, as the canvas lays a wrapped label out. */
+export const EDGE_LABEL_LEADING = 12;
+
+/**
+ * The plate an edge label draws as: wrapped as the canvas wraps it, plus
+ * padding. `c4 render` paints exactly this box, and the ELK layout engine
+ * reserves it between ranks so labels have somewhere to go (PP-277).
+ */
+export function edgeLabelBox(text: string): {
+  lines: string[];
+  width: number;
+  height: number;
+} {
+  const lines = wrap(
+    text,
+    EDGE_LABEL_MAX_WIDTH - 2 * EDGE_LABEL_INSET_X,
+    EDGE_LABEL_SIZE,
+    Number.POSITIVE_INFINITY,
+  );
+  const widest = Math.max(...lines.map((line) => measureText(line, EDGE_LABEL_SIZE)));
+  return {
+    lines,
+    width: widest + 2 * EDGE_LABEL_INSET_X,
+    height: lines.length * EDGE_LABEL_LEADING + 4,
+  };
+}

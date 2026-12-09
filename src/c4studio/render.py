@@ -148,6 +148,7 @@ def render_view(
     show_legend: bool = True,
     perspective: str | None = None,
     layout_source: Path | None = None,
+    layout_engine: str | None = None,
 ) -> str:
     """Render ``view`` as a standalone SVG document.
 
@@ -179,6 +180,11 @@ def render_view(
             is not validated here; one nothing carries fades the diagram
             whole, which is the honest answer to "does anything here have
             it?" and what the viewer's picker does too.
+        layout_engine: ``dagre`` or ``elk``, overriding the
+            ``c4studio.layout.engine`` property for this render. Like the
+            property it only places what has no stored position, so with a
+            saved arrangement it changes nothing unless ``layout_source``
+            is ``None``.
 
     Returns:
         A complete SVG document.
@@ -195,6 +201,8 @@ def render_view(
         )
 
     payload = _payload_with_layout(workspace, view, layout_source)
+    if layout_engine is not None:
+        payload["layoutEngine"] = layout_engine
     # Theme icons are remote URLs; embedding them here keeps the rendered
     # file self-contained and keeps the Node side off the network.
     inline_icons(payload)

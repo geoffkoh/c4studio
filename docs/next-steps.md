@@ -8,8 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **9 December 2026**, after the network-security sample run
-(PP-266 … PP-275); before that **29 November 2026**, after the 0.5.0 release (PP-265) and
+Last updated: **9 December 2026**, after the ELK layout engine (PP-277),
+which followed the network-security sample run (PP-266 … PP-275); before that **29 November 2026**, after the 0.5.0 release (PP-265) and
 the render-fidelity run (PP-255 … PP-264); before that **25 November 2026**, after the icon browser review run
 (PP-245 … PP-252); before that **18 November 2026**, after control-free exports (PP-227),
 Structurizr's text size in JSON layouts (PP-228), a key to merged lines
@@ -44,6 +44,30 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### A second layout engine: ELK (PP-277)
+
+After a side-by-side comparison on the network-security sample, ELK
+(elkjs 0.12.2) joined dagre as an auto-layout engine. dagre stays the
+default, so no existing diagram moved.
+
+- **Choosing:** `c4studio.layout.engine` `dagre|elk` in a view's
+  `properties`, or the workspace's for every view; `c4 render
+  --layout-engine` for one render; the Studio's **Reset layout** menu
+  (With dagre / With ELK) for a one-off try. `c4 lint` reports a bad value
+  (`invalid-layout-engine`).
+- **Shipping:** `elk.bundled.js` is copied beside the headless renderer by
+  the build and committed. It is the only copy: the renderer loads it from
+  disk and the server serves it to the SPA, which fetches it only for an
+  ELK view. Wheel 0.96 → 1.47 MB; the SPA and renderer bundles did not
+  grow. EPL-2.0, so the licence expression is now `MIT AND EPL-2.0`.
+- **Layout:** one pass over the whole hierarchy with edge-label sizes, at
+  half the rank separation between layers (labels take layers of their
+  own). A boundary with a `c4studio.autolayout` hint gets its own run —
+  ELK silently ignores a direction on a nested box otherwise.
+- **Not done:** ELK's own orthogonal edge routes are computed and thrown
+  away; lines are still drawn by c4studio's routing. Feeding them in as
+  waypoints is the natural follow-up if auto-routing is wanted.
 
 ### Deployment views to upstream, and a network-security sample (PP-266 … PP-275)
 

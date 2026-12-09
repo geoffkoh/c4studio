@@ -11,6 +11,7 @@
 import dagre from "dagre";
 import type { Edge, Node } from "reactflow";
 
+import { elkPlacement, type ElkLoader } from "./layoutElk";
 import {
   ICON_ALLOWANCE,
   NODE_MIN_HEIGHT,
@@ -75,6 +76,30 @@ export interface Spacing {
   rankSeparation?: number;
   /** Distance between nodes within a rank. */
   nodeSeparation?: number;
+}
+
+/**
+ * The auto-layout engines, chosen per view by the `c4studio.layout.engine`
+ * property (PP-277). dagre is the default and what every diagram used
+ * before the choice existed.
+ */
+export type LayoutEngine = "dagre" | "elk";
+
+export const LAYOUT_ENGINES: readonly LayoutEngine[] = ["dagre", "elk"];
+
+/** A layout engine name from untrusted input, or undefined if it is none. */
+export function asLayoutEngine(value: unknown): LayoutEngine | undefined {
+  return LAYOUT_ENGINES.find((engine) => engine === value);
+}
+
+export interface LayoutOptions extends Spacing {
+  /** Which engine to run; dagre when absent. */
+  engine?: LayoutEngine;
+  /**
+   * How this host loads elkjs. Without one, a request for ELK falls back
+   * to dagre — elkjs is loaded on demand, never bundled (see layoutElk.ts).
+   */
+  loadElk?: ElkLoader;
 }
 
 function dagreLevel(
@@ -150,10 +175,10 @@ function ancestorAtLevel(
  * nesting depth) to fit their children. Child positions are relative to
  * their parent, as React Flow expects for nested nodes.
  *
- * **Async by contract, synchronous by implementation.** dagre computes
- * this inline, but every caller awaits, so an engine with an asynchronous
- * API (elkjs) can replace this without touching a single call site — see
- * the layout-engine decision in `docs/roadmap.md`.
+ * **Async by contract.** dagre computes inline; ELK (`options.engine`,
+ * PP-277) is asynchronous, which is why every caller already awaited.
+ * ELK lays out the whole hierarchy in one pass; dagre goes level by
+ * level, below.
  *
  * Still on `dagre@0.8.5` deliberately. The maintained `@dagrejs/dagre`
  * fork is not coordinate-compatible: it breaks cycles differently, which
@@ -166,6 +191,62 @@ export async function layoutGraph(
   nodes: Node[],
   edges: Edge[],
   direction: RankDirection = "TB",
+  options?: LayoutOptions,
+): Promise<Node[]> {
+  if (options?.engine === "elk") {
+    const placed = await layoutWithElk(nodes, edges, direction, options);
+    if (placed) return placed;
+  }
+  return layoutWithDagre(nodes, edges, direction, options);
+}
+
+/**
+ * The ELK engine, or null when elkjs cannot be had here — the caller
+ * then lays the graph out with dagre rather than not at all.
+ */
+async function layoutWithElk(
+  nodes: Node[],
+  edges: Edge[],
+  direction: RankDirection,
+  options: LayoutOptions,
+): Promise<Node[] | null> {
+  if (!options.loadElk) {
+    console.warn("c4studio: ELK layout is not available here; using dagre");
+    return null;
+  }
+  let placement;
+  try {
+    placement = await elkPlacement(
+      nodes,
+      edges,
+      direction,
+      {
+        rankSeparation: options.rankSeparation ?? DEFAULT_RANK_SEPARATION,
+        nodeSeparation: options.nodeSeparation ?? DEFAULT_NODE_SEPARATION,
+      },
+      { top: BOUNDARY_PAD_TOP, bottom: BOUNDARY_PAD_BOTTOM, side: BOUNDARY_PAD_X },
+      await options.loadElk(),
+    );
+  } catch (error) {
+    console.warn(
+      `c4studio: ELK layout failed (${error instanceof Error ? error.message : String(error)}); using dagre`,
+    );
+    return null;
+  }
+  return nodes.map((node) => {
+    const size = placement.groupSizes.get(node.id);
+    return {
+      ...node,
+      position: placement.positions.get(node.id) ?? { x: 0, y: 0 },
+      ...(size ? { style: { ...node.style, ...size } } : {}),
+    };
+  });
+}
+
+async function layoutWithDagre(
+  nodes: Node[],
+  edges: Edge[],
+  direction: RankDirection,
   spacing?: Spacing,
 ): Promise<Node[]> {
   const { parentOf, childrenOf } = buildHierarchy(nodes);

@@ -226,6 +226,9 @@ export interface GraphData {
       the view declares none. */
   rankSeparation?: number;
   nodeSeparation?: number;
+  /** The view's auto-layout engine from `c4studio.layout.engine`:
+      `dagre` (default) or `elk` (PP-277). */
+  layoutEngine?: string;
   /** Distinct element styles used by this view, for the legend. */
   legend?: GLegendEntry[];
   /** What each merged line's `[n]` stands for, keyed in the legend
