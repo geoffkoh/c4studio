@@ -1035,9 +1035,18 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
         return s is not None and s.id == scope
 
     def relevant_system(system_id: str) -> bool:
-        return not scope or system_id == scope
+        # Upstream refuses an instance of the scoped system itself ("The
+        # software system in scope cannot be added to a deployment view"):
+        # the scope is drawn as its container instances. Every *other*
+        # system's instance belongs — it is what the scope talks to.
+        return system_id != scope
 
     def subtree_relevant(dn: DeploymentNode) -> bool:
+        # Upstream's addElementInstancesAndDeploymentNodesAndInfrastructureNodes:
+        # a branch is kept for an infrastructure node as much as for an
+        # instance, so a DMZ holding only a firewall still draws.
+        if dn.infrastructure_nodes:
+            return True
         if any(relevant_container(i.container_id) for i in dn.container_instances):
             return True
         if any(
