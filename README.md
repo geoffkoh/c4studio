@@ -492,6 +492,11 @@ Each diagram carries its own title and a legend of the styles it actually
 uses, so an exported file explains itself to someone who did not build it.
 Pass `--no-title` or `--no-legend` to leave either out.
 
+Auto-layout uses dagre unless a view or the workspace asks for ELK with
+the `c4studio.layout.engine` property; `--layout-engine elk` (or `dagre`)
+overrides that for one render. ELK ships inside the package, so it needs
+nothing extra installed.
+
 The output is self-contained: no external fonts or stylesheets, and theme
 icons (the AWS/Azure/GCP service logos) are fetched once and embedded as
 `data:` URIs, so a file renders identically wherever it is opened — even

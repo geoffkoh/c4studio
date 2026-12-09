@@ -27,19 +27,22 @@ import {
 } from "./edgeDefaults";
 import {
   chromePlacement,
+  asLayoutEngine,
   layoutGraph,
   needsAutoLayout,
   normalizeStoredPositions,
   type RankDirection,
 } from "./layout";
+import { type ElkLoader } from "./layoutElk";
 import { type Pins } from "./orthogonal";
 import { asLineStyle, curveOffsets, edgeGeometry, type LineStyle } from "./edgePath";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "./logo";
 import { noteLine, noteMarker, type MergedNote } from "./notes";
 import { applyPerspective, type Perspective } from "./perspective";
 import {
-  EDGE_LABEL_INSET_X,
-  EDGE_LABEL_MAX_WIDTH,
+  EDGE_LABEL_LEADING,
+  EDGE_LABEL_SIZE,
+  edgeLabelBox,
   DESC_MAX_LINES,
   ICON_ALLOWANCE,
   ICON_MARGIN_BOTTOM,
@@ -154,6 +157,8 @@ export interface GraphPayload {
   /** Spacing the view declared via `autoLayout`, honoured by the layout. */
   rankSeparation?: number;
   nodeSeparation?: number;
+  /** `c4studio.layout.engine` for this view: `dagre` (default) or `elk`. */
+  layoutEngine?: string;
   /** Distinct styles used by this view, derived in the graph layer. */
   legend?: LegendEntry[];
   /** What each merged line's `[n]` stands for (PP-229), keyed in the
@@ -185,6 +190,9 @@ export interface RenderOptions {
   background?: string | null;
   /** `<title>` element, for accessibility and image viewers. */
   title?: string;
+  /** How to load elkjs when the payload asks for the ELK engine; without
+      one such a view is laid out with dagre (PP-277). */
+  loadElk?: ElkLoader;
 }
 
 // ---------------------------------------------------------------------------
@@ -246,9 +254,6 @@ const NOTE_MARKER_GAP = 6;
 // From edgeDefaults.ts, which deliberately imports no reactflow so this
 // headless path can share it. They used to be separate copies.
 const ARROW = 10;
-const EDGE_LABEL_SIZE = 10;
-/** `normal` line height at 10px, as the canvas lays a wrapped label out. */
-const EDGE_LABEL_LEADING = 12;
 const EDGE_LABEL_COLOUR = "#6b7684"; // --muted
 const EDGE_LABEL_BG = "rgba(255,255,255,0.92)";
 const EDGE_LABEL_BORDER = "#e2e5ea"; // --border
@@ -848,15 +853,7 @@ function paintEdge(
   const cx = geometry.labelX + (edge.labelOffset?.[0] ?? 0);
   const cy = geometry.labelY + (edge.labelOffset?.[1] ?? 0);
   // Wrapped as the canvas wraps it, never cut (PP-222).
-  const lines = wrap(
-    edge.label,
-    EDGE_LABEL_MAX_WIDTH - 2 * EDGE_LABEL_INSET_X,
-    EDGE_LABEL_SIZE,
-    Number.POSITIVE_INFINITY,
-  );
-  const widest = Math.max(...lines.map((line) => measureText(line, EDGE_LABEL_SIZE)));
-  const width = widest + 2 * EDGE_LABEL_INSET_X;
-  const height = lines.length * EDGE_LABEL_LEADING + 4;
+  const { lines, width, height } = edgeLabelBox(edge.label);
   const top = cy - height / 2;
   const label =
     `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" ` +
@@ -1181,6 +1178,8 @@ function toFlow(payload: GraphPayload): { nodes: Node[]; edges: Edge[] } {
     id: e.id,
     source: e.source,
     target: e.target,
+    // The ELK engine reserves room for labels between ranks.
+    data: { label: e.label },
   }));
   return { nodes, edges };
 }
@@ -1206,6 +1205,8 @@ export async function renderSvg(
     ? await layoutGraph(nodes, edges, payload.rankDirection ?? "TB", {
         rankSeparation: payload.rankSeparation,
         nodeSeparation: payload.nodeSeparation,
+        engine: asLayoutEngine(payload.layoutEngine),
+        loadElk: options.loadElk,
       })
     : await normalizeStoredPositions(nodes, edges);
 

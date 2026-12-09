@@ -30,6 +30,8 @@ from c4studio.graph.view_graph import (
     BADGE_COLOUR_PROPERTY,
     HEX_COLOUR,
     ICON_TINT_PROPERTY,
+    LAYOUT_ENGINE_PROPERTY,
+    LAYOUT_ENGINES,
     WORKSPACE_ICON_TAG,
     icon_tint_is_valid,
 )
@@ -404,6 +406,34 @@ class InvalidIconTint:
                 yield "", message
 
 
+class InvalidLayoutEngine:
+    """A ``c4studio.layout.engine`` that names no layout engine.
+
+    The diagram falls back to dagre, so without this a typo (``"elkk"``)
+    would look like a setting that does nothing (PP-277).
+    """
+
+    code = "invalid-layout-engine"
+    summary = "c4studio.layout.engine is not one of: " + ", ".join(LAYOUT_ENGINES)
+
+    def check(self, workspace: Workspace) -> Iterable[tuple[str, str]]:
+        allowed = ", ".join(LAYOUT_ENGINES)
+        value = workspace.properties.get(LAYOUT_ENGINE_PROPERTY)
+        if value is not None and value.strip().lower() not in LAYOUT_ENGINES:
+            yield (
+                "",
+                f"workspace: {LAYOUT_ENGINE_PROPERTY} {value!r} is not one of {allowed}",
+            )
+        for view in workspace.views:
+            value = view.properties.get(LAYOUT_ENGINE_PROPERTY)
+            if value is not None and value.strip().lower() not in LAYOUT_ENGINES:
+                message = (
+                    f"view {view.key!r}: {LAYOUT_ENGINE_PROPERTY} {value!r} "
+                    f"is not one of {allowed}"
+                )
+                yield "", message
+
+
 class NamingConvention:
     """Element names that do not match a configured pattern.
 
@@ -443,6 +473,7 @@ def default_rules(config: LintConfig) -> list[Rule]:
         UnusedStyle(),
         InvalidBadgeColour(),
         InvalidIconTint(),
+        InvalidLayoutEngine(),
         NamingConvention(config.naming),
     ]
     return [rule for rule in rules if config.wants(rule.code)]

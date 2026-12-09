@@ -10,6 +10,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | --- | --- | --- |
 | `c4studio.autolayout` | Element property | Lays out the children of a boundary in their own direction. |
 | `c4studio.autolayout.<group>` | View property | The same, for a group inside a view. |
+| `c4studio.layout.engine` | View or workspace property | Picks the auto-layout engine: `dagre` (default) or `elk`. |
 | `c4studio.legend` | Style property | Replaces the legend label for elements or relationships with that style. |
 | `c4studio.badge` | Element style property | Colours the properties badge for elements with that tag. |
 | `c4studio.iconTint` | Element style property | Draws a one-colour icon in the box's text colour, or a colour you name. |
@@ -57,6 +58,47 @@ workspace "Layout hints" {
 ```
 
 The diagram as a whole runs top to bottom, the Shop boundary arranges its children left to right, and the Backend group stacks its three containers vertically.
+
+## Layout engine: `c4studio.layout.engine`
+
+c4studio can lay a diagram out with either of two engines:
+
+- **dagre**, the default, lays out one boundary at a time.
+- **ELK** lays out the whole nesting in one pass and leaves room between ranks for line labels. It suits deployment views with deeply nested nodes and long labels, such as firewall rules.
+
+Set the engine for every view in the workspace's `properties`, and override it in a view's own:
+
+```dsl
+workspace "Engines" {
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+    model {
+        u = person "User"
+        s = softwareSystem "Shop" {
+            web = container "Web"
+            api = container "API"
+        }
+        u -> web "Browses"
+        web -> api "Calls"
+    }
+    views {
+        systemContext s "Context" {
+            include *
+            properties {
+                "c4studio.layout.engine" "dagre"
+            }
+        }
+        container s "Containers" {
+            include *
+        }
+    }
+}
+```
+
+- `autoLayout` direction and spacing apply under either engine, and so do `c4studio.autolayout` hints.
+- The engine only places what has no saved position. To see a view you have already arranged under the other engine, use **Reset layout → With ELK** (or **With dagre**) in the Studio, or `c4 render --no-layout --layout-engine elk`.
+- A value other than `dagre` or `elk` falls back to dagre, and `c4 lint` reports it.
 
 ## Legend labels: `c4studio.legend`
 

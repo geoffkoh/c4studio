@@ -163,6 +163,23 @@ The `@dagrejs/dagre` migration this section originally prescribed was
 **tried and reverted** — see the measurement below. It is not the free
 hygiene upgrade it looked like.
 
+**Update, December 2026 (PP-277): elkjs adopted, as a second engine
+beside dagre rather than a replacement.** The second trigger below fired:
+`samples/network_security.dsl`'s deployment view, with long firewall-rule
+labels on lines between deeply nested nodes, lost labels under dagre. ELK
+was compared side by side first; given its labels' sizes it placed them
+clear of each other, where dagre does not reserve room for them. dagre stays the
+default, so no existing auto-layout moved; `c4studio.layout.engine`
+chooses per view or per workspace. The weight question below was answered
+by shipping `elk.bundled.js` **once**, beside the headless renderer, which
+loads it from disk while the server serves the same file to the SPA on
+demand: the wheel grew from 0.96 MB to 1.47 MB, and neither bundle grew.
+ELK's own edge routes are not used yet — lines are drawn by c4studio's
+own routing under either engine. Feeding them through as waypoints is the
+obvious next step if orthogonal auto-routing is wanted.
+
+The original triggers, kept for the record:
+
 **Adopt elkjs when one of these happens**, and not merely because it
 would be nicer:
 

@@ -1376,6 +1376,54 @@ def rank_direction(workspace: Workspace, view: View) -> str:
     return _RANK_DIRECTIONS.get(layout.rank_direction, "TB")
 
 
+#: Chooses the auto-layout engine (PP-277): in a view's ``properties`` for
+#: that view, in the workspace's for every view. A c4studio extension —
+#: upstream's ``autoLayout`` has no engine argument — so it lives in a
+#: property, which upstream ignores and the JSON round trip keeps.
+LAYOUT_ENGINE_PROPERTY = "c4studio.layout.engine"
+
+#: The engines the layout code knows; the first is the default.
+LAYOUT_ENGINES = ("dagre", "elk")
+
+
+def declared_layout_engine(workspace: Workspace, view: View) -> tuple[str, str] | None:
+    """Where ``view``'s engine is declared, and the raw value declared.
+
+    The view's own property wins, then (for a filtered view) its base
+    view's, then the workspace's.
+
+    Returns:
+        ``(scope, value)`` with scope ``"view"`` or ``"workspace"``, or
+        ``None`` when nothing declares one.
+    """
+    candidates = [view]
+    if view.type == ViewType.FILTERED:
+        base = base_view(workspace, view)
+        if base is not None:
+            candidates.append(base)
+    for candidate in candidates:
+        raw = candidate.properties.get(LAYOUT_ENGINE_PROPERTY)
+        if raw is not None:
+            return "view", raw
+    raw = workspace.properties.get(LAYOUT_ENGINE_PROPERTY)
+    if raw is not None:
+        return "workspace", raw
+    return None
+
+
+def layout_engine(workspace: Workspace, view: View) -> str:
+    """The auto-layout engine for ``view``: ``dagre`` or ``elk``.
+
+    An unrecognised value falls back to the default rather than failing
+    the render; ``c4 lint`` reports it (``invalid-layout-engine``).
+    """
+    declared = declared_layout_engine(workspace, view)
+    if declared is None:
+        return LAYOUT_ENGINES[0]
+    value = declared[1].strip().lower()
+    return value if value in LAYOUT_ENGINES else LAYOUT_ENGINES[0]
+
+
 def _filtered_data(
     workspace: Workspace, view: View, expand: set[str] | None
 ) -> GraphData:

@@ -30,7 +30,8 @@ features that assume a hosted multi-user deployment.
 - **Frontend:** an npm **workspace** at the repo root. `packages/diagram-core`
   holds the renderer-agnostic diagram layer (layout, React Flow node/edge
   components, image export); `frontend/` is the Vite + React SPA that consumes
-  it. React Flow + dagre for graph layout; CodeMirror 6 for the DSL editor,
+  it. React Flow for the canvas, and dagre or ELK (elkjs) for auto-layout,
+  chosen per view by `c4studio.layout.engine` (PP-277); CodeMirror 6 for the DSL editor,
   which is a `frontend/` dependency **only** — `diagram-core` is bundled into
   the headless Node renderer and must never need a DOM. `npm run build` writes to
   `src/c4studio/webapp/static/` — a **committed** bundle, so the wheel
@@ -58,7 +59,8 @@ features that assume a hosted multi-user deployment.
 | `src/c4studio/webapp/assistant.py` | The assistant. Opt-in, lazily imports the optional `anthropic` extra, reads the key at the moment of use, returns text and executes nothing. |
 | `src/c4studio/render.py` | Headless SVG rendering: builds the same graph payload the web app serves and pipes it to the bundled Node renderer. The **only** thing in the project that needs Node at runtime. |
 | `src/c4studio/renderer/diagram-render.mjs` | **Committed build artefact** — `diagram-core` bundled for Node, so the wheel can render without npm. Rebuilt by the root `npm run build`; never edit by hand. |
-| `packages/diagram-core/` | The renderer-agnostic diagram layer: `layout.ts` (compound dagre, **async by contract** so the engine can be swapped), the React Flow node/edge components, `export.ts` (PNG/SVG), `edgePaint.ts`, and `edgePath.ts` (each line's
+| `src/c4studio/renderer/elk.bundled.js` + `elkjs-LICENSE.md` | **Committed, copied** from `node_modules/elkjs` by `packages/diagram-core/scripts/copy-elk.mjs` during the build (PP-277). The wheel's **one** copy of ELK: the renderer `require`s it from beside itself, and the server serves it to the SPA at `GET /api/vendor/elk.bundled.js`. Neither bundle may contain elkjs — `tests/test_layout_engine.py` checks. It is EPL-2.0, hence `license = "MIT AND EPL-2.0"` and its licence among the wheel's license files. |
+| `packages/diagram-core/` | The renderer-agnostic diagram layer: `layout.ts` (`layoutGraph`, **async**; compound dagre level by level, or `layoutElk.ts` — ELK over the whole hierarchy, given an `ElkLoader` by the host, which is how elkjs stays out of both bundles), the React Flow node/edge components, `export.ts` (PNG/SVG), `edgePaint.ts`, and `edgePath.ts` (each line's
 geometry, shared with the headless renderer). `glyphWidths.ts` is
 **generated** by `scripts/measure-glyphs.mjs` — the font's measured
 widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about the API or app state — that is what lets the headless renderer and the embedded surfaces reuse it. |
@@ -200,11 +202,13 @@ project; leave it alone.
   rule and the reason several roadmap items are shaped the way they are (e.g.
   headless rendering must reuse existing layout code rather than pull in a
   renderer; the file tree's virtualisation and the assistant's diff are both
-  hand-written for this reason). Two dependencies have been added since, each
-  agreed explicitly before it went in: `anthropic`, as an **optional extra**,
-  and `@codemirror/search` (PP-225), the editor's find bar. The browser's own
+  hand-written for this reason). Three dependencies have been added since, each
+  agreed explicitly before it went in: `anthropic`, as an **optional extra**;
+  `@codemirror/search` (PP-225), the editor's find bar — the browser's own
   find cannot see the editor's off-screen lines, and the package is from the
-  same maintainer as the other `@codemirror/*` packages.
+  same maintainer as the other `@codemirror/*` packages; and `elkjs`
+  (PP-277), the second layout engine, shipped once in the wheel rather
+  than in either bundle, after a side-by-side comparison with dagre.
 - **Unsupported DSL features fail soft.** `!script`, `!plugin`, `!components`,
   unknown `!directives` and unrecognised blocks are never executed — they are
   skipped whole and recorded as structured `Diagnostic`s in

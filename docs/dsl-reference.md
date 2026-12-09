@@ -885,6 +885,7 @@ not know. Nothing here changes the grammar.
 | --- | --- | --- |
 | `c4studio.autolayout` | On an element with children (a system or container drawn as a boundary) | Lays that boundary's children out in its own direction: `tb`, `bt`, `lr`, `rl`. |
 | `c4studio.autolayout.<group name>` | In a **view's** `properties` | The same, for a group — groups have no properties of their own, so the hint lives on the view. |
+| `c4studio.layout.engine` | In a **view's** `properties`, or the **workspace's** for every view | The auto-layout engine (PP-277): `dagre` (the default) or `elk`. A view's value beats the workspace's; a filtered view uses its base view's. It only places what has no saved position. Anything else falls back to dagre and is reported by `c4 lint` (`invalid-layout-engine`). |
 | `c4studio.legend` | In a style's `properties` | Replaces that style's legend row label with a sentence. |
 | `c4studio.badge` | In an **element** style's `properties` | Colours the Studio's properties badge (the ⓘ on an element that has properties) for elements with that tag: `#rgb` or `#rrggbb`. Without it the badge is the element's text colour. The "i" is drawn black or white, whichever reads on it. Anything but hex is ignored and reported by `c4 lint` (`invalid-badge-colour`). |
 | `c4studio.iconTint` | In an **element** style's `properties` | Draws the style's icon in one colour, keeping its shape (PP-234): `true` for the element's text colour, `#rgb`/`#rrggbb` for that colour, `false` to turn off a broader style's tint. For one-colour glyphs; a multi-colour icon would become a silhouette, so it is never applied unasked, except to an SVG that paints only in `currentColor` (Tabler, Lucide, Feather), which is tinted to the text colour unless the property says `false` (PP-239). Anything else is ignored and reported by `c4 lint` (`invalid-icon-tint`). |
@@ -928,6 +929,47 @@ workspace "Extensions" {
     }
 }
 ```
+
+**Choosing the layout engine.** dagre lays a diagram out one boundary at
+a time; ELK lays out the whole nesting in one pass and leaves room
+between ranks for line labels, which suits deployment views with many
+nested nodes and long labels. Set it for every view in the workspace's
+`properties` and override it per view:
+
+```dsl
+workspace "Engines" {
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+    model {
+        u = person "User"
+        s = softwareSystem "Shop" {
+            web = container "Web"
+            api = container "API"
+        }
+        u -> web "Browses"
+        web -> api "Calls"
+    }
+    views {
+        systemContext s "Context" {
+            include *
+            properties {
+                "c4studio.layout.engine" "dagre"
+            }
+        }
+        container s "Containers" {
+            include *
+            autoLayout lr
+        }
+    }
+}
+```
+
+`autoLayout`'s direction and spacing apply under either engine, as do
+`c4studio.autolayout` hints: a hinted boundary, and everything inside it,
+is laid out level by level as dagre would. `c4 render --layout-engine
+elk|dagre` overrides the property for one render, and the Studio's
+**Reset layout** menu re-runs the layout with either engine.
 
 ---
 
@@ -1045,7 +1087,7 @@ reported and the file is parsed without them.
 | `c4 impact <file> <identifier>` | What else is involved when an element changes: what depends on it, what it depends on, and which views draw it. `--json`, `--depth N`. |
 | `c4 lint <file>` | Check the model against standards — orphans, missing descriptions and technologies, duplicate relationships, styles that match nothing, badge colours that are not hex. Exits 1 on any finding, so it gates CI; `--exit-zero` reports without failing. |
 | `c4 webapp <file-or-dir>` | The Studio on `127.0.0.1:8090`; add `--viewer` for read-only, `--dynamic-perspectives` to allow perspective URL fetches. |
-| `c4 render <file> -o out/` | Standalone SVGs. `--view <key>`, `--perspective <name>`, `--no-layout`, `--no-title`, `--no-legend`. Needs Node. |
+| `c4 render <file> -o out/` | Standalone SVGs. `--view <key>`, `--perspective <name>`, `--no-layout`, `--layout-engine dagre\|elk`, `--no-title`, `--no-legend`. Needs Node. |
 | `c4 generate <file>` | Mermaid C4 diagrams. |
 | `c4 export <file>` | Structurizr workspace JSON, which round-trips with structurizr.com and Lite. |
 | `c4 list-views <file> --json` | The views, default first — the shape `/api/views` returns. |

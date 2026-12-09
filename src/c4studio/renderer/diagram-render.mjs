@@ -1,3 +1,7 @@
+// c4studio headless renderer: generated from packages/diagram-core by `npm run build`. Do not edit.
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 // \0rolldown/runtime.js
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -9678,6 +9682,181 @@ function nodeBox(data) {
 		height: nodeHeight(data)
 	};
 }
+/**
+* The plate an edge label draws as: wrapped as the canvas wraps it, plus
+* padding. `c4 render` paints exactly this box, and the ELK layout engine
+* reserves it between ranks so labels have somewhere to go (PP-277).
+*/
+function edgeLabelBox(text) {
+	const lines = wrap(text, 148, 10, Number.POSITIVE_INFINITY);
+	return {
+		lines,
+		width: Math.max(...lines.map((line) => measureText(line, 10))) + 12,
+		height: lines.length * 12 + 4
+	};
+}
+// src/layoutElk.ts
+var ELK_DIRECTIONS = {
+	TB: "DOWN",
+	BT: "UP",
+	LR: "RIGHT",
+	RL: "LEFT"
+};
+/**
+* Lay the graph out with ELK.
+*
+* One pass over the whole hierarchy (`INCLUDE_CHILDREN`), so a line
+* between two deeply nested elements is placed knowing where both ends
+* are — the recursive dagre layout only ever sees one level at a time.
+* Edge labels are given their drawn size, so ranks are spread far enough
+* apart for the labels to sit between them.
+*
+* A boundary with a `c4studio.autolayout` hint (node data
+* `rankDirection`) is the exception: it, and everything inside it, is laid
+* out level by level in its own direction, as the dagre engine lays out
+* every boundary.
+*/
+async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
+	const childrenOf = /* @__PURE__ */ new Map();
+	const parentOf = /* @__PURE__ */ new Map();
+	for (const node of nodes) {
+		const key = node.parentNode ?? void 0;
+		if (node.parentNode) parentOf.set(node.id, node.parentNode);
+		const siblings = childrenOf.get(key) ?? [];
+		siblings.push(node);
+		childrenOf.set(key, siblings);
+	}
+	const spacingOptions = {
+		"elk.spacing.nodeNode": String(spacing.nodeSeparation),
+		"elk.layered.spacing.nodeNodeBetweenLayers": String(Math.round(spacing.rankSeparation / 2)),
+		"elk.spacing.edgeNode": "24",
+		"elk.spacing.edgeEdge": "16",
+		"elk.spacing.edgeLabel": "4"
+	};
+	const runOptions = {
+		...spacingOptions,
+		"elk.algorithm": "layered",
+		"elk.edgeRouting": "ORTHOGONAL",
+		"elk.edgeLabels.inline": "true",
+		"elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX"
+	};
+	function hintOf(id) {
+		const hint = (byId.get(id)?.data)?.rankDirection;
+		return hint === "TB" || hint === "BT" || hint === "LR" || hint === "RL" ? hint : void 0;
+	}
+	const byId = new Map(nodes.map((n) => [n.id, n]));
+	const isGroup = (id) => (childrenOf.get(id)?.length ?? 0) > 0;
+	const separate = /* @__PURE__ */ new Set();
+	const markSeparate = (id) => {
+		separate.add(id);
+		for (const child of childrenOf.get(id) ?? []) if (isGroup(child.id)) markSeparate(child.id);
+	};
+	const findHinted = (parentId) => {
+		for (const child of childrenOf.get(parentId) ?? []) {
+			if (!isGroup(child.id)) continue;
+			if (hintOf(child.id) !== void 0) markSeparate(child.id);
+			else findHinted(child.id);
+		}
+	};
+	findHinted(void 0);
+	/** Ancestors of `id`, nearest first, ending with `undefined` (the root). */
+	const ancestors = (id) => {
+		const chain = [];
+		for (let at = parentOf.get(id); at !== void 0; at = parentOf.get(at)) chain.push(at);
+		chain.push(void 0);
+		return chain;
+	};
+	const elkNodes = /* @__PURE__ */ new Map();
+	function build(node, around) {
+		const children = childrenOf.get(node.id);
+		if (!children || children.length === 0) {
+			const leaf = {
+				id: node.id,
+				...nodeBox(node.data ?? {})
+			};
+			elkNodes.set(node.id, leaf);
+			return leaf;
+		}
+		const own = separate.has(node.id) ? hintOf(node.id) ?? around : around;
+		const group = {
+			id: node.id,
+			layoutOptions: {
+				...separate.has(node.id) ? {
+					...runOptions,
+					"elk.hierarchyHandling": "SEPARATE_CHILDREN",
+					"elk.direction": ELK_DIRECTIONS[own]
+				} : spacingOptions,
+				"elk.padding": `[top=${padding.top},left=${padding.side},bottom=${padding.bottom},right=${padding.side}]`
+			},
+			children: children.map((child) => build(child, own))
+		};
+		elkNodes.set(node.id, group);
+		return group;
+	}
+	const graph = {
+		id: "__root__",
+		layoutOptions: {
+			...runOptions,
+			"elk.direction": ELK_DIRECTIONS[direction],
+			"elk.hierarchyHandling": "INCLUDE_CHILDREN",
+			"elk.padding": "[top=0,left=0,bottom=0,right=0]"
+		},
+		children: (childrenOf.get(void 0) ?? []).map((n) => build(n, direction)),
+		edges: []
+	};
+	for (const edge of edges) {
+		if (!byId.has(edge.source) || !byId.has(edge.target)) continue;
+		const sourceUp = ancestors(edge.source);
+		const targetUp = ancestors(edge.target);
+		if (edge.source === edge.target) continue;
+		if (sourceUp.includes(edge.target) || targetUp.includes(edge.source)) continue;
+		const common = sourceUp.find((id) => targetUp.includes(id));
+		const run = common !== void 0 && separate.has(common) ? common : void 0;
+		const lift = (end, up) => {
+			const opaque = up.slice(0, up.indexOf(run)).filter((id) => id !== void 0 && separate.has(id));
+			return opaque.length > 0 ? opaque[opaque.length - 1] : end;
+		};
+		const source = lift(edge.source, sourceUp);
+		const target = lift(edge.target, targetUp);
+		if (source === target) continue;
+		const text = edge.data?.label;
+		const box = text ? edgeLabelBox(text) : void 0;
+		const container = run === void 0 ? graph : elkNodes.get(run);
+		(container.edges ??= []).push({
+			id: edge.id,
+			sources: [source],
+			targets: [target],
+			...text && box ? { labels: [{
+				text,
+				width: box.width,
+				height: box.height
+			}] } : {}
+		});
+	}
+	const laid = await elk.layout(graph);
+	const positions = /* @__PURE__ */ new Map();
+	const groupSizes = /* @__PURE__ */ new Map();
+	const walk = (parent) => {
+		for (const child of parent.children ?? []) {
+			positions.set(child.id, {
+				x: child.x ?? 0,
+				y: child.y ?? 0
+			});
+			if (child.children && child.children.length > 0) {
+				groupSizes.set(child.id, {
+					width: child.width ?? 0,
+					height: child.height ?? 0
+				});
+				walk(child);
+			}
+		}
+	};
+	walk(laid);
+	return {
+		positions,
+		groupSizes
+	};
+}
 // src/layout.ts
 var BOUNDARY_PAD_X = 28;
 var BOUNDARY_PAD_TOP = 28;
@@ -9695,6 +9874,11 @@ var LEGEND_OFFSET = 48;
 */
 function nodeSize(node) {
 	return nodeBox(node.data ?? {});
+}
+var LAYOUT_ENGINES = ["dagre", "elk"];
+/** A layout engine name from untrusted input, or undefined if it is none. */
+function asLayoutEngine(value) {
+	return LAYOUT_ENGINES.find((engine) => engine === value);
 }
 function dagreLevel(items, edges, direction, spacing) {
 	const g = new import_dagre.default.graphlib.Graph();
@@ -9750,10 +9934,10 @@ function ancestorAtLevel(id, parentId, parentOf) {
 * nesting depth) to fit their children. Child positions are relative to
 * their parent, as React Flow expects for nested nodes.
 *
-* **Async by contract, synchronous by implementation.** dagre computes
-* this inline, but every caller awaits, so an engine with an asynchronous
-* API (elkjs) can replace this without touching a single call site — see
-* the layout-engine decision in `docs/roadmap.md`.
+* **Async by contract.** dagre computes inline; ELK (`options.engine`,
+* PP-277) is asynchronous, which is why every caller already awaited.
+* ELK lays out the whole hierarchy in one pass; dagre goes level by
+* level, below.
 *
 * Still on `dagre@0.8.5` deliberately. The maintained `@dagrejs/dagre`
 * fork is not coordinate-compatible: it breaks cycles differently, which
@@ -9762,7 +9946,52 @@ function ancestorAtLevel(id, parentId, parentOf) {
 * decision to take on its own merits, not a side effect of a dependency
 * upgrade.
 */
-async function layoutGraph(nodes, edges, direction = "TB", spacing) {
+async function layoutGraph(nodes, edges, direction = "TB", options) {
+	if (options?.engine === "elk") {
+		const placed = await layoutWithElk(nodes, edges, direction, options);
+		if (placed) return placed;
+	}
+	return layoutWithDagre(nodes, edges, direction, options);
+}
+/**
+* The ELK engine, or null when elkjs cannot be had here — the caller
+* then lays the graph out with dagre rather than not at all.
+*/
+async function layoutWithElk(nodes, edges, direction, options) {
+	if (!options.loadElk) {
+		console.warn("c4studio: ELK layout is not available here; using dagre");
+		return null;
+	}
+	let placement;
+	try {
+		placement = await elkPlacement(nodes, edges, direction, {
+			rankSeparation: options.rankSeparation ?? DEFAULT_RANK_SEPARATION,
+			nodeSeparation: options.nodeSeparation ?? DEFAULT_NODE_SEPARATION
+		}, {
+			top: BOUNDARY_PAD_TOP,
+			bottom: BOUNDARY_PAD_BOTTOM,
+			side: BOUNDARY_PAD_X
+		}, await options.loadElk());
+	} catch (error) {
+		console.warn(`c4studio: ELK layout failed (${error instanceof Error ? error.message : String(error)}); using dagre`);
+		return null;
+	}
+	return nodes.map((node) => {
+		const size = placement.groupSizes.get(node.id);
+		return {
+			...node,
+			position: placement.positions.get(node.id) ?? {
+				x: 0,
+				y: 0
+			},
+			...size ? { style: {
+				...node.style,
+				...size
+			} } : {}
+		};
+	});
+}
+async function layoutWithDagre(nodes, edges, direction, spacing) {
 	const { parentOf, childrenOf } = buildHierarchy(nodes);
 	const positions = /* @__PURE__ */ new Map();
 	const groupSizes = /* @__PURE__ */ new Map();
@@ -10766,9 +10995,6 @@ var NOTE_GAP = 6;
 var NOTE_RULE_GAP = 8;
 var NOTE_MARKER_GAP = 6;
 var ARROW = 10;
-var EDGE_LABEL_SIZE = 10;
-/** `normal` line height at 10px, as the canvas lays a wrapped label out. */
-var EDGE_LABEL_LEADING = 12;
 var EDGE_LABEL_COLOUR = "#6b7684";
 var EDGE_LABEL_BG = "rgba(255,255,255,0.92)";
 var EDGE_LABEL_BORDER = "#e2e5ea";
@@ -11101,11 +11327,9 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	};
 	const cx = geometry.labelX + (edge.labelOffset?.[0] ?? 0);
 	const cy = geometry.labelY + (edge.labelOffset?.[1] ?? 0);
-	const lines = wrap(edge.label, 148, EDGE_LABEL_SIZE, Number.POSITIVE_INFINITY);
-	const width = Math.max(...lines.map((line) => measureText(line, EDGE_LABEL_SIZE))) + 12;
-	const height = lines.length * EDGE_LABEL_LEADING + 4;
+	const { lines, width, height } = edgeLabelBox(edge.label);
 	const top = cy - height / 2;
-	const label = `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + lines.map((line, i) => textLine(line, cx, top + 2 + EDGE_LABEL_LEADING * i + EDGE_LABEL_LEADING / 2 + 3.5, EDGE_LABEL_SIZE, EDGE_LABEL_COLOUR)).join("");
+	const label = `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + lines.map((line, i) => textLine(line, cx, top + 2 + 12 * i + 6 + 3.5, 10, EDGE_LABEL_COLOUR)).join("");
 	return {
 		line: path,
 		label: edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label
@@ -11268,7 +11492,8 @@ function toFlow(payload) {
 		edges: payload.edges.map((e) => ({
 			id: e.id,
 			source: e.source,
-			target: e.target
+			target: e.target,
+			data: { label: e.label }
 		}))
 	};
 }
@@ -11285,7 +11510,9 @@ async function renderSvg(payload, options = {}) {
 	const { nodes, edges } = toFlow(payload);
 	const positioned = needsAutoLayout(payload.nodes) ? await layoutGraph(nodes, edges, payload.rankDirection ?? "TB", {
 		rankSeparation: payload.rankSeparation,
-		nodeSeparation: payload.nodeSeparation
+		nodeSeparation: payload.nodeSeparation,
+		engine: asLayoutEngine(payload.layoutEngine),
+		loadElk: options.loadElk
 	}) : await normalizeStoredPositions(nodes, edges);
 	const placed = place(positioned);
 	const boxes = [...placed.values()];
@@ -11352,6 +11579,16 @@ async function renderSvg(payload, options = {}) {
 *                                 [--no-title] [--no-legend]
 *                                 [--perspective "Security"] < graph.json
 */
+/**
+* elkjs, loaded from the copy shipped beside this script in the Python
+* package (PP-277). The build leaves it out of this bundle so the wheel
+* carries one copy, which the Studio is served too. The path is computed
+* rather than written as a literal so the bundler does not inline it.
+*/
+async function loadElk() {
+	const here = dirname(fileURLToPath(import.meta.url));
+	return new (createRequire(import.meta.url)(join(here, "elk.bundled.js")))();
+}
 function parseArgs(argv) {
 	const options = {};
 	for (let i = 0; i < argv.length; i++) if (argv[i] === "--title") options.title = argv[++i];
@@ -11371,7 +11608,10 @@ async function main() {
 	const raw = await readStdin();
 	if (!raw.trim()) throw new Error("no graph payload on stdin");
 	const payload = JSON.parse(raw);
-	process.stdout.write(await renderSvg(payload, options));
+	process.stdout.write(await renderSvg(payload, {
+		...options,
+		loadElk
+	}));
 }
 main().catch((error) => {
 	process.stderr.write(`diagram-render: ${error instanceof Error ? error.message : String(error)}\n`);

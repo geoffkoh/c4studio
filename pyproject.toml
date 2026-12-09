@@ -7,8 +7,11 @@ name = "c4studio"
 version = "0.5.0"
 description = "Parse Structurizr DSL/JSON and generate C4 diagrams in Mermaid, with a CLI and a React web app"
 readme = "README.md"
-license = "MIT"
-license-files = ["LICENSE"]
+# MIT for c4studio itself. The wheel also ships elkjs unmodified
+# (src/c4studio/renderer/elk.bundled.js, PP-277), which is EPL-2.0 —
+# hence the expression, and its licence text among the license files.
+license = "MIT AND EPL-2.0"
+license-files = ["LICENSE", "src/c4studio/renderer/elkjs-LICENSE.md"]
 authors = [{ name = "Geoffrey Koh" }]
 requires-python = ">=3.13"
 keywords = ["structurizr", "c4", "architecture", "diagrams", "dsl"]

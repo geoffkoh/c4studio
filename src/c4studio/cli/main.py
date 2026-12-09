@@ -12,7 +12,7 @@ from c4studio import templates
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.generators.flowchart import FlowchartGenerator
 from c4studio.generators.mermaid import MermaidGenerator
-from c4studio.graph.view_graph import perspective_names
+from c4studio.graph.view_graph import LAYOUT_ENGINES, perspective_names
 from c4studio.models import Workspace
 from c4studio.render import RenderError, render_view
 from c4studio.webapp.graph import is_supported, views_index
@@ -173,6 +173,16 @@ def generate(
         "does, and list its values in the legend."
     ),
 )
+@click.option(
+    "--layout-engine",
+    type=click.Choice(LAYOUT_ENGINES, case_sensitive=False),
+    default=None,
+    help=(
+        "Auto-layout engine for this render, overriding the views' "
+        "c4studio.layout.engine property. Only places what has no saved "
+        "position: combine with --no-layout to re-lay out an arranged view."
+    ),
+)
 def render(
     input_file: Path,
     output: Path | None,
@@ -182,6 +192,7 @@ def render(
     no_legend: bool,
     no_layout: bool,
     perspective: str | None,
+    layout_engine: str | None,
 ) -> None:
     """Render diagrams from INPUT_FILE as standalone SVG.
 
@@ -230,6 +241,7 @@ def render(
                 # The arrangement made in the Studio, unless asked for a
                 # fresh one. Sidecars sit beside the root source file.
                 layout_source=None if no_layout else input_file,
+                layout_engine=layout_engine.lower() if layout_engine else None,
             )
             if output is None:
                 click.echo(svg, nl=False)

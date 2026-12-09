@@ -7,10 +7,8 @@
  * same code back the Studio SPA, the headless SVG renderer and the
  * embedded surfaces (Confluence, github.dev).
  *
- * The layout entry point is deliberately **async** even though the dagre
- * implementation is synchronous inside — see the layout-engine decision in
- * `docs/roadmap.md`. Keeping the seam async is what makes swapping in an
- * asynchronous engine (elkjs) a swap rather than a refactor.
+ * The layout entry point is **async** because one of its two engines,
+ * ELK, is (PP-277); dagre is synchronous inside.
  */
 
 export {
@@ -21,9 +19,14 @@ export {
   NODE_WIDTH,
   NODE_HEIGHT,
   ICON_ALLOWANCE,
+  asLayoutEngine,
+  LAYOUT_ENGINES,
+  type LayoutEngine,
+  type LayoutOptions,
   type RankDirection,
   type Spacing,
 } from "./layout";
+export { type ElkEngine, type ElkLoader } from "./layoutElk";
 export {
   EDGE_PAINT,
   EDGE_COLOUR,

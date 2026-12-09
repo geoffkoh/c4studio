@@ -11,7 +11,25 @@
  *                                 [--perspective "Security"] < graph.json
  */
 
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import type { ElkEngine } from "./layoutElk";
 import { renderSvg, type GraphPayload } from "./svg";
+
+/**
+ * elkjs, loaded from the copy shipped beside this script in the Python
+ * package (PP-277). The build leaves it out of this bundle so the wheel
+ * carries one copy, which the Studio is served too. The path is computed
+ * rather than written as a literal so the bundler does not inline it.
+ */
+async function loadElk(): Promise<ElkEngine> {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const require = createRequire(import.meta.url);
+  const ELK = require(join(here, "elk.bundled.js")) as new () => ElkEngine;
+  return new ELK();
+}
 
 interface CliOptions {
   title?: string;
@@ -44,7 +62,7 @@ async function main(): Promise<void> {
   const raw = await readStdin();
   if (!raw.trim()) throw new Error("no graph payload on stdin");
   const payload = JSON.parse(raw) as GraphPayload;
-  process.stdout.write(await renderSvg(payload, options));
+  process.stdout.write(await renderSvg(payload, { ...options, loadElk }));
 }
 
 main().catch((error: unknown) => {

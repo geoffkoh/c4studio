@@ -45,6 +45,7 @@ import {
   insertStep,
   asLineStyle,
   curveOffsets,
+  asLayoutEngine,
   layoutGraph,
   nearestRun,
   needsAutoLayout,
@@ -54,6 +55,7 @@ import {
   withLiveValue,
   normalizeStoredPositions,
   type ElementNodeData,
+  type LayoutEngine,
   type LineStyle,
   type FloatingEdgeData,
   type Pins,
@@ -62,6 +64,7 @@ import {
   type Side,
   type WorkspaceLogo,
 } from "@c4studio/diagram-core";
+import { loadElk } from "../elk";
 import { marchingEdgeIds, marchingStyle } from "../marching";
 import { buildTrail, crumbLabel, drillTarget } from "../navigation";
 import { isTypingTarget } from "../shortcuts";
@@ -102,6 +105,22 @@ const EDGE_STYLES: { value: EdgeStyle; label: string }[] = [
   { value: "straight", label: "Straight" },
   { value: "step", label: "Step" },
   { value: "smoothstep", label: "Smooth step" },
+];
+
+/** The Reset layout menu: re-run auto-layout with either engine (PP-277).
+    The view's own engine is marked; the other is a one-off trial. */
+const LAYOUT_ENGINE_CHOICES: { value: LayoutEngine; label: string; title: string }[] = [
+  {
+    value: "dagre",
+    label: "With dagre",
+    title: "Lay the view out with dagre, level by level",
+  },
+  {
+    value: "elk",
+    label: "With ELK",
+    title:
+      "Lay the view out with ELK: the whole hierarchy at once, with room for line labels",
+  },
 ];
 
 // Synthetic group boundary ids from the backend's _insert_group_boundaries;
@@ -276,6 +295,7 @@ async function toFlow(
   onToggleExpand: (id: string, expand: boolean) => void,
   onGeometryChange: () => void,
   onShowDetails?: (id: string) => void,
+  engine?: LayoutEngine,
 ): Promise<{ nodes: Node[]; edges: Edge[] }> {
   const anyMissingPosition = needsAutoLayout(data.nodes);
   const trail = buildTrail(view, views, workspace);
@@ -355,6 +375,9 @@ async function toFlow(
     ? await layoutGraph(nodes, edges, data.rankDirection, {
         rankSeparation: data.rankSeparation,
         nodeSeparation: data.nodeSeparation,
+        // The toolbar's one-off choice, else the view's own (PP-277).
+        engine: engine ?? asLayoutEngine(data.layoutEngine),
+        loadElk,
       })
     : await normalizeStoredPositions(nodes, edges);
 
@@ -513,6 +536,13 @@ export function GraphPane({
   );
   // Bumped by "reset layout" to force a refetch of the current view.
   const [layoutEpoch, setLayoutEpoch] = useState(0);
+  // An engine picked from the Reset layout menu, for the view it was
+  // picked in (PP-277). Not saved: it lays the view out once, and the
+  // result is kept the way any arrangement is — by moving something.
+  const [engineOverride, setEngineOverride] = useState<{
+    key: string;
+    engine: LayoutEngine;
+  } | null>(null);
   // Expanded element ids and collapsed group ids, scoped to the view they
   // were toggled in. Before the first graph of a view arrives the state is
   // unknown (`null` from the memos below), which makes loadGraph omit the
@@ -1484,15 +1514,19 @@ export function GraphPane({
     saveCurrentLayout(edgesRef.current);
   }, [saveCurrentLayout]);
 
-  const handleResetLayout = useCallback(() => {
-    if (!view) return;
-    resetLayout(view.key)
-      .then(() => {
-        setLayoutState("idle");
-        setLayoutEpoch((epoch) => epoch + 1);
-      })
-      .catch(() => setLayoutState("failed"));
-  }, [view, resetLayout]);
+  const handleResetLayout = useCallback(
+    (engine?: LayoutEngine) => {
+      if (!view) return;
+      resetLayout(view.key)
+        .then(() => {
+          setLayoutState("idle");
+          setEngineOverride(engine ? { key: view.key, engine } : null);
+          setLayoutEpoch((epoch) => epoch + 1);
+        })
+        .catch(() => setLayoutState("failed"));
+    },
+    [view, resetLayout],
+  );
 
   const flushLayout = useCallback(
     () => saveCurrentLayout(edgesRef.current),
@@ -1828,6 +1862,7 @@ export function GraphPane({
           handleToggleExpand,
           saveCurrentLayout,
           showDetails,
+          engineOverride?.key === view.key ? engineOverride.engine : undefined,
         );
         if (cancelled) return;
         const sameView =
@@ -1864,6 +1899,7 @@ export function GraphPane({
     expandedIds,
     collapsedIds,
     layoutEpoch,
+    engineOverride,
     handleToggleExpand,
     saveCurrentLayout,
     showDetails,
@@ -2117,13 +2153,26 @@ export function GraphPane({
               <ToolbarMenu label="Export" title="Download this diagram" closeOnClick>
                 <ExportButtons viewKey={view.key} />
               </ToolbarMenu>
-              <button
-                className="edge-style__option"
+              <ToolbarMenu
+                label="Reset layout"
                 title="Discard saved positions and re-run auto-layout"
-                onClick={handleResetLayout}
+                closeOnClick
               >
-                Reset layout
-              </button>
+                {LAYOUT_ENGINE_CHOICES.map((choice) => {
+                  const own = (asLayoutEngine(payload?.layoutEngine) ?? "dagre") === choice.value;
+                  return (
+                    <button
+                      key={choice.value}
+                      className="edge-style__option"
+                      title={choice.title}
+                      onClick={() => handleResetLayout(own ? undefined : choice.value)}
+                    >
+                      {choice.label}
+                      {own ? " (this view's)" : ""}
+                    </button>
+                  );
+                })}
+              </ToolbarMenu>
               {layouts ? (
                 <LayoutsMenu
                   viewKey={view.key}
