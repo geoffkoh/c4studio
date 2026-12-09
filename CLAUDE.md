@@ -255,6 +255,10 @@ Tests alone are not sufficient for webapp or parser changes. Before opening a PR
    differently (PP-255): every shape, every relationship style, icons and
    groups, deployment and dynamic views. Render one and put it beside the
    Studio when touching `svg.ts`, `nodeMetrics.ts` or a node component.
+   `network_security.dsl` is the reference for network policy on a
+   deployment diagram — firewall rules and proxy routes as labels,
+   perspectives and `fw.*`/`proxy.*`/`net.*` properties (PP-269) — and is
+   pinned in `tests/test_samples/`.
 3. For frontend changes, rebuild the bundle and commit it — a stale
    `src/c4studio/webapp/static/` ships a broken UI.
 
