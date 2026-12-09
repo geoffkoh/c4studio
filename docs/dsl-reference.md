@@ -971,6 +971,14 @@ is laid out level by level as dagre would. `c4 render --layout-engine
 elk|dagre` overrides the property for one render, and the Studio's
 **Reset layout** menu re-runs the layout with either engine.
 
+ELK also routes the lines: right-angled, around the boxes, each label
+placed beside its line. The Studio saves those routes with the layout,
+so `c4 render` draws them, and keeps each one until a box at either end
+is moved or resized, or a line style is chosen from the toolbar; the line
+then follows the line style. A line into a boundary that has its own
+`c4studio.autolayout` direction keeps the automatic line, since ELK's
+route for it stops at the boundary.
+
 ---
 
 ## 11. What is *not* in the DSL

@@ -481,7 +481,7 @@ export function saveLayout(
   waypoints: Record<string, [number, number][]> = {},
   labels: Record<string, [number, number]> = {},
   chrome: Record<string, [number, number]> = {},
-  routing: Record<string, "orthogonal"> = {},
+  routing: Record<string, "orthogonal" | "elk"> = {},
   sides: Record<string, { source?: string; target?: string }> = {},
 ): Promise<LayoutResult> {
   return request<LayoutResult>(

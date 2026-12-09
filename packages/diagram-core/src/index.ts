@@ -13,6 +13,9 @@
 
 export {
   layoutGraph,
+  layoutGraphWithRoutes,
+  withLayoutRoute,
+  withoutLayoutRoute,
   normalizeStoredPositions,
   needsAutoLayout,
   chromePlacement,
@@ -23,6 +26,9 @@ export {
   LAYOUT_ENGINES,
   type LayoutEngine,
   type LayoutOptions,
+  type LayoutResult,
+  type EdgeRoute,
+  type RoutedEdgeFields,
   type RankDirection,
   type Spacing,
 } from "./layout";
@@ -58,9 +64,11 @@ export {
 } from "./nodeMetrics";
 export { insertionIndex } from "./waypoints";
 export {
+  asEdgeRouting,
   asLineStyle,
   curveOffsets,
   edgeGeometry,
+  type EdgeRouting,
   LINE_STYLES,
   type LineStyle,
 } from "./edgePath";

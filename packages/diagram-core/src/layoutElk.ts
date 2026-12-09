@@ -9,7 +9,12 @@
 
 import type { Edge, Node } from "reactflow";
 
-import { edgeLabelBox, nodeBox, type NodeTextData } from "./nodeMetrics";
+import {
+  edgeLabelBox,
+  NODE_WIDTH,
+  nodeDrawnBox,
+  type NodeTextData,
+} from "./nodeMetrics";
 
 /** The part of an ELK JSON graph node this engine writes and reads. */
 export interface ElkGraphNode {
@@ -23,12 +28,19 @@ export interface ElkGraphNode {
   edges?: ElkGraphEdge[];
 }
 
-/** The part of an ELK JSON edge this engine writes. */
+interface ElkPoint {
+  x: number;
+  y: number;
+}
+
+/** The part of an ELK JSON edge this engine writes, and what ELK adds. */
 export interface ElkGraphEdge {
   id: string;
   sources: string[];
   targets: string[];
-  labels?: { text: string; width: number; height: number }[];
+  labels?: { text: string; width: number; height: number; x?: number; y?: number }[];
+  /** The route ELK drew, in diagram coordinates (`elk.json.edgeCoords`). */
+  sections?: { startPoint: ElkPoint; endPoint: ElkPoint; bendPoints?: ElkPoint[] }[];
 }
 
 /** What `new ELK()` gives: an engine with an asynchronous `layout`. */
@@ -58,11 +70,27 @@ export interface BoundaryPadding {
   side: number;
 }
 
+/** A line as ELK drew it (PP-278). */
+export interface ElkRoute {
+  /** Start, bends and end, in diagram coordinates. */
+  points: ElkPoint[];
+  /** Where ELK put the label: its top-left, in diagram coordinates. */
+  label?: ElkPoint;
+}
+
 export interface ElkPlacement {
   /** Top-left of each node, relative to its parent as React Flow expects. */
   positions: Map<string, { x: number; y: number }>;
   /** The size ELK gave every boundary that has children. */
   groupSizes: Map<string, { width: number; height: number }>;
+  /** Every node's box in diagram coordinates, as ELK sized it. */
+  boxes: Map<string, { x: number; y: number; width: number; height: number }>;
+  /**
+   * The route of every line ELK drew between its own two ends. A line it
+   * drew to a boundary instead, because the end sits inside a separately
+   * laid out box, has none: that route stops short of the element.
+   */
+  routes: Map<string, ElkRoute>;
 }
 
 /**
@@ -164,11 +192,23 @@ export async function elkPlacement(
     return chain;
   };
 
+  // A box is given to ELK at the size it is drawn — its own, if it has
+  // one, else as tall as its text (PP-257) — not the taller slot dagre
+  // reserves. ELK routes a line to the box it was given, so a line into
+  // the slot's middle would miss the middle of the box on screen (PP-278).
+  const leafSize = (node: Node): { width: number; height: number } => {
+    const width = Number(node.style?.width) || NODE_WIDTH;
+    const height =
+      Number(node.style?.height) ||
+      nodeDrawnBox((node.data ?? {}) as NodeTextData, width).height;
+    return { width, height };
+  };
+
   const elkNodes = new Map<string, ElkGraphNode>();
   function build(node: Node, around: Direction): ElkGraphNode {
     const children = childrenOf.get(node.id);
     if (!children || children.length === 0) {
-      const leaf = { id: node.id, ...nodeBox((node.data ?? {}) as NodeTextData) };
+      const leaf = { id: node.id, ...leafSize(node) };
       elkNodes.set(node.id, leaf);
       return leaf;
     }
@@ -200,11 +240,16 @@ export async function elkPlacement(
       "elk.direction": ELK_DIRECTIONS[direction],
       "elk.hierarchyHandling": "INCLUDE_CHILDREN",
       "elk.padding": "[top=0,left=0,bottom=0,right=0]",
+      // Routes and labels in diagram coordinates, wherever ELK decides the
+      // line lives; by default each is relative to its own container.
+      "elk.json.edgeCoords": "ROOT",
     },
     children: (childrenOf.get(undefined) ?? []).map((n) => build(n, direction)),
     edges: [],
   };
 
+  // Lines ELK draws to a boundary in place of an end: no route to keep.
+  const lifted = new Set<string>();
   for (const edge of edges) {
     if (!byId.has(edge.source) || !byId.has(edge.target)) continue;
     const sourceUp = ancestors(edge.source);
@@ -227,6 +272,7 @@ export async function elkPlacement(
     const source = lift(edge.source, sourceUp);
     const target = lift(edge.target, targetUp);
     if (source === target) continue;
+    if (source !== edge.source || target !== edge.target) lifted.add(edge.id);
 
     const text = (edge.data as { label?: string } | undefined)?.label;
     const box = text ? edgeLabelBox(text) : undefined;
@@ -243,16 +289,41 @@ export async function elkPlacement(
 
   const positions = new Map<string, { x: number; y: number }>();
   const groupSizes = new Map<string, { width: number; height: number }>();
-  const walk = (parent: ElkGraphNode): void => {
+  const boxes = new Map<string, { x: number; y: number; width: number; height: number }>();
+  const routes = new Map<string, ElkRoute>();
+  const walk = (parent: ElkGraphNode, originX: number, originY: number): void => {
+    for (const edge of parent.edges ?? []) {
+      if (lifted.has(edge.id) || !edge.sections || edge.sections.length === 0) continue;
+      const points = edge.sections.flatMap((section, i) => [
+        ...(i === 0 ? [section.startPoint] : []),
+        ...(section.bendPoints ?? []),
+        section.endPoint,
+      ]);
+      const label = edge.labels?.[0];
+      routes.set(edge.id, {
+        points,
+        ...(label && label.x !== undefined && label.y !== undefined
+          ? { label: { x: label.x, y: label.y } }
+          : {}),
+      });
+    }
     for (const child of parent.children ?? []) {
-      positions.set(child.id, { x: child.x ?? 0, y: child.y ?? 0 });
+      const x = child.x ?? 0;
+      const y = child.y ?? 0;
+      positions.set(child.id, { x, y });
+      boxes.set(child.id, {
+        x: originX + x,
+        y: originY + y,
+        width: child.width ?? 0,
+        height: child.height ?? 0,
+      });
       if (child.children && child.children.length > 0) {
         groupSizes.set(child.id, { width: child.width ?? 0, height: child.height ?? 0 });
-        walk(child);
       }
+      walk(child, originX + x, originY + y);
     }
   };
-  walk(laid);
-  return { positions, groupSizes };
+  walk(laid, 0, 0);
+  return { positions, groupSizes, boxes, routes };
 }
 

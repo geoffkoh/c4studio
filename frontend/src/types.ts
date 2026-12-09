@@ -180,9 +180,10 @@ export interface GEdge {
   styleOrigins?: Partial<Record<"color" | "style", string>>;
   /** Manual bend points in flow coordinates, from the layout sidecar. */
   waypoints?: [number, number][];
-  /** Set once re-routed by dragging a segment (PP-196): `waypoints` are
-      then the corners of an orthogonal route. */
-  routing?: "orthogonal";
+  /** Set once re-routed by dragging a segment (PP-196), or `elk` while it
+      keeps the route ELK drew (PP-278): `waypoints` are then the corners
+      of an orthogonal route. */
+  routing?: "orthogonal" | "elk";
   /** A relationship style's `routing Orthogonal` (PP-209): drawn
       orthogonally whatever the toolbar's line style, but never saved. */
   styleRouting?: "orthogonal";

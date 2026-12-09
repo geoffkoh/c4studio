@@ -28,14 +28,21 @@ import {
 import {
   chromePlacement,
   asLayoutEngine,
-  layoutGraph,
+  layoutGraphWithRoutes,
   needsAutoLayout,
   normalizeStoredPositions,
+  withLayoutRoute,
   type RankDirection,
 } from "./layout";
 import { type ElkLoader } from "./layoutElk";
 import { type Pins } from "./orthogonal";
-import { asLineStyle, curveOffsets, edgeGeometry, type LineStyle } from "./edgePath";
+import {
+  asLineStyle,
+  curveOffsets,
+  edgeGeometry,
+  type EdgeRouting,
+  type LineStyle,
+} from "./edgePath";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "./logo";
 import { noteLine, noteMarker, type MergedNote } from "./notes";
 import { applyPerspective, type Perspective } from "./perspective";
@@ -113,9 +120,10 @@ export interface GraphPayloadEdge {
   target: string;
   label?: string;
   waypoints?: [number, number][];
-  /** Set when the edge was re-routed orthogonally, from the sidecar's
-      `routing` section (PP-196): `waypoints` are then the route's corners. */
-  routing?: "orthogonal";
+  /** Set when the edge was re-routed orthogonally (PP-196) or keeps ELK's
+      route (PP-278), from the sidecar's `routing` section: `waypoints` are
+      then the route's corners. */
+  routing?: EdgeRouting;
   /** A relationship style's `routing Orthogonal` (PP-209). */
   styleRouting?: "orthogonal";
   /** Sides a re-routed edge's ends are pinned to, from the sidecar's
@@ -1201,14 +1209,21 @@ export async function renderSvg(
   }
   const { nodes, edges } = toFlow(payload);
 
-  const positioned = needsAutoLayout(payload.nodes)
-    ? await layoutGraph(nodes, edges, payload.rankDirection ?? "TB", {
-        rankSeparation: payload.rankSeparation,
-        nodeSeparation: payload.nodeSeparation,
-        engine: asLayoutEngine(payload.layoutEngine),
-        loadElk: options.loadElk,
-      })
-    : await normalizeStoredPositions(nodes, edges);
+  let positioned: Node[];
+  if (needsAutoLayout(payload.nodes)) {
+    const laid = await layoutGraphWithRoutes(nodes, edges, payload.rankDirection ?? "TB", {
+      rankSeparation: payload.rankSeparation,
+      nodeSeparation: payload.nodeSeparation,
+      engine: asLayoutEngine(payload.layoutEngine),
+      loadElk: options.loadElk,
+    });
+    positioned = laid.nodes;
+    // ELK's lines and label places, as the Studio draws them (PP-278).
+    const routed = payload.edges.map((e) => withLayoutRoute(e, laid.routes.get(e.id)));
+    payload = { ...payload, edges: routed };
+  } else {
+    positioned = await normalizeStoredPositions(nodes, edges);
+  }
 
   const placed = place(positioned);
   const boxes = [...placed.values()];
