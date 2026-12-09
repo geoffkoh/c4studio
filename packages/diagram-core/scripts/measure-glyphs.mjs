@@ -8,7 +8,7 @@
 // taken at 100px came out 13% narrow at 10px.
 //
 // Run from the repo root, in the conda env that has Node:
-//   conda run -n pystructurizr --no-capture-output \
+//   conda run -n c4studio --no-capture-output \
 //     node packages/diagram-core/scripts/measure-glyphs.mjs
 //
 // It measures with whatever font the machine resolves the stack to, so run

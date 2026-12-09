@@ -54,9 +54,9 @@ The wheel ships `src/c4studio/webapp/static/` so end users never need Node.
 A stale bundle silently ships an old UI, so rebuild it for every Python release:
 
 ```bash
-# node/npm exist ONLY in the conda env "pystructurizr"
-conda run -n pystructurizr --no-capture-output npm install
-conda run -n pystructurizr --no-capture-output npm run build
+# node/npm exist ONLY in the conda env "c4studio"
+conda run -n c4studio --no-capture-output npm install
+conda run -n c4studio --no-capture-output npm run build
 git status --short src/c4studio/webapp/static   # commit any change
 ```
 
@@ -95,8 +95,8 @@ uvx --isolated --from c4studio==<version> c4 --version
 ## 5. VS Code extension
 
 ```bash
-conda run -n pystructurizr --no-capture-output npm --prefix editors/vscode install
-conda run -n pystructurizr --no-capture-output npm --prefix editors/vscode run package
+conda run -n c4studio --no-capture-output npm --prefix editors/vscode install
+conda run -n c4studio --no-capture-output npm --prefix editors/vscode run package
 ```
 
 `npm run package` runs `typecheck` → `esbuild` → `vsce package`, producing
