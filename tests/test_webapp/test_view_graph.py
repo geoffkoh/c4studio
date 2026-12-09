@@ -305,6 +305,95 @@ class TestDeploymentView:
         assert "etlInst" not in ids
 
 
+INFRA_DEPLOY_DSL = """
+workspace "Infra" {
+    model {
+        s = softwareSystem "Shop" {
+            api = container "API" "" "Python"
+        }
+        pay = softwareSystem "Payments" "" "External"
+        api -> pay "Charges cards with"
+
+        deploymentEnvironment "Production" {
+            deploymentNode "DMZ" "" "VLAN 10" {
+                fw = infrastructureNode "Firewall" "" "PA-3220"
+            }
+            deploymentNode "App" "" "VLAN 20" {
+                apiInst = containerInstance api
+            }
+            deploymentNode "Provider" "" "SaaS" {
+                payInst = softwareSystemInstance pay
+            }
+            deploymentNode "Self" "" "VM" {
+                shopInst = softwareSystemInstance s
+            }
+            fw -> apiInst "Allows"
+        }
+    }
+    views {
+        deployment s "Production" Scoped {
+            include *
+        }
+        deployment * "Production" Unscoped {
+            include *
+        }
+    }
+}
+"""
+
+
+class TestDeploymentViewInclusion:
+    """`include *` in a deployment view follows upstream's `DeploymentView`.
+
+    ``addElementInstancesAndDeploymentNodesAndInfrastructureNodes`` keeps a
+    deployment node when its subtree holds an infrastructure node, an
+    instance of *another* software system, or a container instance of the
+    system in scope. An instance of the scoped system itself is refused
+    ("The software system in scope cannot be added to a deployment view").
+    """
+
+    @pytest.fixture
+    def infra_workspace(self, tmp_path: Path) -> Workspace:
+        path = tmp_path / "infra.dsl"
+        path.write_text(INFRA_DEPLOY_DSL, encoding="utf-8")
+        return parse_dsl_file(path)
+
+    def _ids(self, workspace: Workspace, key: str) -> set[str]:
+        view = next(v for v in workspace.views if v.key == key)
+        return {n["id"] for n in build_view_graph(workspace, view)["nodes"]}
+
+    def test_infrastructure_only_branch_is_kept(
+        self, infra_workspace: Workspace
+    ) -> None:
+        ids = self._ids(infra_workspace, "Scoped")
+        assert {"dmz", "fw"} <= ids
+
+    def test_other_systems_instances_are_kept_in_a_scoped_view(
+        self, infra_workspace: Workspace
+    ) -> None:
+        ids = self._ids(infra_workspace, "Scoped")
+        assert {"provider", "payInst"} <= ids
+
+    def test_scoped_systems_own_instance_is_left_out(
+        self, infra_workspace: Workspace
+    ) -> None:
+        ids = self._ids(infra_workspace, "Scoped")
+        assert "shopInst" not in ids
+        assert "self" not in ids
+
+    def test_unscoped_view_keeps_every_instance(
+        self, infra_workspace: Workspace
+    ) -> None:
+        ids = self._ids(infra_workspace, "Unscoped")
+        assert {"fw", "apiInst", "payInst", "shopInst"} <= ids
+
+    def test_edges_reach_the_kept_elements(self, infra_workspace: Workspace) -> None:
+        view = next(v for v in infra_workspace.views if v.key == "Scoped")
+        pairs = _edge_pairs(build_view_graph(infra_workspace, view))
+        assert ("fw", "apiInst") in pairs
+        assert ("apiInst", "payInst") in pairs
+
+
 class TestContainerExpansion:
     @pytest.fixture
     def deploy_workspace(self, tmp_path: Path) -> Workspace:

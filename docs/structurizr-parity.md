@@ -32,7 +32,7 @@ inferring behaviour from this document when the two might disagree.
 | System landscape views | ✅ | ✅ | With enterprise boundary around internal elements |
 | System context / container / component views | ✅ | ✅ | Correct C4 semantics incl. implied-relationship lifting |
 | Dynamic views + animation steps | ✅ | ✅ | Ordered numbered steps; All/prev/next/play controls with step highlighting and dimming |
-| Deployment views | ✅ | ✅ | Nested deployment nodes, container/system instances, derived instance edges, environment + scope filtering |
+| Deployment views | ✅ | ✅ | Nested deployment nodes, container/system instances, derived instance edges, environment + scope filtering as upstream: infrastructure-only branches and other systems' instances kept, the scoped system's own instance left out |
 | Boundary nesting | ✅ | ✅ | Nested group nodes, any depth |
 | Expand element in place | ❌ (navigation only) | ✅ | Multiple containers expandable inside a container view — c4studio goes beyond the Java UI here |
 | Collapse a group to one node | ❌ | ✅ | Group boundaries collapse to a stand-in node with member edges lifted and merged; the − / ＋ toggle state persists in the layout sidecar (`expanded`/`collapsed` sections, PP-114). A merged line whose descriptions differ reads `N relationships [n]`, keyed in the legend and the details card, so an export says what it stands for (PP-229) |
