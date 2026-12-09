@@ -7,9 +7,8 @@
 // the system font changes its letter spacing at small sizes, and a table
 // taken at 100px came out 13% narrow at 10px.
 //
-// Run from the repo root, in the conda env that has Node:
-//   conda run -n c4studio --no-capture-output \
-//     node packages/diagram-core/scripts/measure-glyphs.mjs
+// Run from the repo root (Node is on PATH; see CLAUDE.md):
+//   node packages/diagram-core/scripts/measure-glyphs.mjs
 //
 // It measures with whatever font the machine resolves the stack to, so run
 // it where the diagrams are viewed. The committed table is macOS's SF Pro.

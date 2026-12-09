@@ -17,8 +17,7 @@ embeds it as a diagram preview.
 
 Published on PyPI as **`c4studio`**; the import package is `c4studio` and
 the CLI is `c4`. It was `pystructurizr-studio` / `pystructurizr` through 0.1.0
-— see `docs/MIGRATION.md`. The conda env that holds Node is `c4studio` too
-(PP-270).
+— see `docs/MIGRATION.md`.
 
 **Local-first by design.** No multi-user server, no auth, no workspace locking or
 branches. Sharing happens through git and generated artifacts. Do not propose
@@ -145,9 +144,9 @@ behind, at the cost of a manual step):
 ```bash
 git checkout -b chore/frontend-deps-<month>
 # apply the same version bumps to package.json by hand
-conda run -n c4studio --no-capture-output npm install
-conda run -n c4studio --no-capture-output npm --prefix editors/vscode install
-conda run -n c4studio --no-capture-output npm run build   # the part Dependabot cannot do
+npm install
+npm --prefix editors/vscode install
+npm run build   # the part Dependabot cannot do
 ```
 
 Then close the Dependabot PR pointing at yours. A bundler swap is exactly
@@ -155,21 +154,25 @@ where a green build and a broken app diverge, so verify beyond "it built":
 `npm run test:visual` including the screenshot baselines, and `c4 render`
 over a sample for the Node renderer artefact, which nothing else exercises.
 
-### Node is not on PATH
+### Node comes from pixi
 
-`node`/`npm`/`npx` are **only** available in the conda env `c4studio`
-(`/opt/miniconda3/envs/c4studio`). It was cloned from the older
-`pystructurizr` env (PP-270), which is kept because another project still
-uses it; do not use that one for work here. Any frontend or VS Code
-extension build must go through `c4studio`, e.g.:
+On this machine `node`/`npm`/`npx` (v26) are installed with **pixi global**
+in `~/.pixi/bin`, which `~/.zshrc` puts on `PATH`, so plain `npm …` works
+from the repo root, for the workspace (`packages/*`, `frontend/`) and
+`editors/vscode/` alike:
 
 ```bash
-conda run -n c4studio --no-capture-output npm install
-conda run -n c4studio --no-capture-output npm run build
+npm install
+npm run build
 ```
 
-Plain `npm ...` will fail with "command not found". This applies to the
-workspace (`packages/*`, `frontend/`) and `editors/vscode/` alike.
+Do not reach for a conda env to get Node. `conda run -n <env> npm …`
+resolves pixi's `node` anyway, because pixi is ahead of the env on `PATH`
+(found in PP-270/PP-271). The conda env `c4studio` also holds Node (v25),
+but only something that calls it **by path** uses it, for example
+`C4STUDIO_NODE=/opt/miniconda3/envs/c4studio/bin/node uv run c4 render …`.
+Keep it as that fallback. The older `pystructurizr` env belongs to another
+project; leave it alone.
 
 ## Rules & Coding Conventions
 
