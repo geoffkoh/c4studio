@@ -108,6 +108,12 @@ widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about 
   cannot see: that a pane has height, that chrome is not most of the
   window, that a breakpoint fires where the arithmetic said. **Rebuild the
   bundle first** or you are testing the previous one.
+  The test server serves `samples/` itself, so **move any local
+  `samples/**/*.layout.json` aside first** (they are gitignored per-user
+  state, and CI has none): saved positions, expansions and collapsed groups
+  fail about a dozen interaction specs (details card, impact, perspectives,
+  merged notes) that pass without them (PP-274). A Playwright bump also
+  needs `npx playwright install chromium` before the suite will launch.
   `npm run test:visual:update` rewrites the screenshot baselines — only
   when a layout change is intended, and look at the diff before accepting.
 - **Rebuild frontend:** `npm install && npm run build` **from the repo root** —
