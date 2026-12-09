@@ -54,6 +54,10 @@ from c4studio.models import (
     ViewType,
     Workspace,
 )
+from c4studio.models.replication import (
+    InstanceRelationship,
+    replicated_relationships,
+)
 from c4studio.parser.docs import load_decisions, load_sections, markdown_files
 from c4studio.parser.expressions import (
     evaluate as evaluate_expression,
@@ -637,10 +641,36 @@ class _Parser:
 
     def _resolve_pending_expressions(self, ws: Workspace) -> None:
         """Resolve deferred include/exclude expression lines against the model."""
+        replicated: dict[str, list[InstanceRelationship]] = {}
         for view, mode, tokens in self._pending_expressions:
+            candidates = ws.relationships
+            stand_ins: dict[int, InstanceRelationship] = {}
+            if view.type == ViewType.DEPLOYMENT:
+                # Upstream's deployment view selects among the relationships
+                # replicated onto instances, not the container-level ones,
+                # so `exclude "webInst->apiInst"` must find one to match.
+                env = view.environment
+                if env not in replicated:
+                    replicated[env] = list(replicated_relationships(ws, env))
+                extra: list[Relationship] = []
+                for copy in replicated[env]:
+                    stand_in = copy.as_relationship()
+                    stand_ins[id(stand_in)] = copy
+                    extra.append(stand_in)
+                candidates = [*ws.relationships, *extra]
             outcome = evaluate_expression(
-                parse_terms(tokens), ws, ws.relationships, self._resolve_id
+                parse_terms(tokens), ws, candidates, self._resolve_id
             )
+            if mode != "include":
+                for rel in outcome.relationships:
+                    inst_rel = stand_ins.get(id(rel))
+                    if inst_rel is not None and (
+                        inst_rel.pair not in view.excluded_instance_pairs
+                    ):
+                        view.excluded_instance_pairs.append(inst_rel.pair)
+                outcome.relationships = [
+                    r for r in outcome.relationships if id(r) not in stand_ins
+                ]
             if mode == "include":
                 for eid in sorted(outcome.element_ids):
                     if eid not in view.included_ids:

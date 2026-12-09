@@ -121,6 +121,11 @@ class View:
     include_expressions: list[str] = field(default_factory=list)
     exclude_expressions: list[str] = field(default_factory=list)
     excluded_relationship_ids: list[str] = field(default_factory=list)
+    #: Deployment views: replicated instance relationships an ``exclude``
+    #: matched, as ``(source instance id, destination instance id)``. They
+    #: have no relationship id to go in the field above, because c4studio
+    #: derives them rather than storing them (see ``models/replication.py``).
+    excluded_instance_pairs: list[tuple[str, str]] = field(default_factory=list)
     auto_layout: AutomaticLayout | None = None
     order: int = 0
     properties: dict[str, str] = field(default_factory=dict)

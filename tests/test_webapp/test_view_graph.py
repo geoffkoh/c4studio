@@ -394,6 +394,154 @@ class TestDeploymentViewInclusion:
         assert ("apiInst", "payInst") in pairs
 
 
+EXPR_DEPLOY_DSL = """
+workspace "Expr" {
+    model {
+        s = softwareSystem "Shop" {
+            web = container "Web" "" "React"
+            api = container "API" "" "Python"
+            db = container "DB" "" "Postgres"
+        }
+        web -> api "Calls" "HTTPS" "Logical"
+        api -> db "Reads" "SQL" "Logical"
+
+        deploymentEnvironment "Production" {
+            dmz = deploymentNode "DMZ" "" "VLAN 10" {
+                fw = infrastructureNode "Firewall" "" "PA" {
+                    tags "Firewall"
+                }
+                webInst = containerInstance web
+            }
+            app = deploymentNode "App" "" "VLAN 20" {
+                apiInst = containerInstance api
+            }
+            data = deploymentNode "Data" "" "VLAN 30" {
+                dbInst = containerInstance db
+            }
+            webInst -> fw "Through"
+            fw -> apiInst "Allows" {
+                tags "Rule"
+            }
+        }
+    }
+    views {
+        deployment s "Production" ExcludePair {
+            include *
+            exclude "webInst->apiInst"
+        }
+        deployment s "Production" ExcludeBySource {
+            include *
+            exclude "relationship.source==apiInst"
+        }
+        deployment s "Production" ExcludeReplicatedTag {
+            include *
+            exclude "relationship.tag==Logical"
+        }
+        deployment s "Production" ExcludeDeclaredTag {
+            include *
+            exclude "relationship.tag==Rule"
+        }
+        deployment s "Production" ExcludeElement {
+            include *
+            exclude fw
+        }
+        deployment s "Production" ExcludeNode {
+            include *
+            exclude data
+        }
+        deployment s "Production" ExcludeByTag {
+            include *
+            exclude "element.tag==Firewall"
+        }
+        deployment s "Production" IncludeOnly {
+            include dmz apiInst
+        }
+    }
+}
+"""
+
+
+class TestDeploymentViewExpressions:
+    """A deployment view's include/exclude lines apply, as upstream (PP-267).
+
+    Upstream replicates each container relationship onto the instance
+    pairs as an untagged relationship of its own, so a pair or
+    source/destination expression selects a replicated edge while
+    ``relationship.tag==`` does not.
+    """
+
+    @pytest.fixture
+    def expr_workspace(self, tmp_path: Path) -> Workspace:
+        path = tmp_path / "expr.dsl"
+        path.write_text(EXPR_DEPLOY_DSL, encoding="utf-8")
+        return parse_dsl_file(path)
+
+    def _graph(self, workspace: Workspace, key: str) -> JsonDict:
+        view = next(v for v in workspace.views if v.key == key)
+        return cast(JsonDict, build_view_graph(workspace, view))
+
+    def test_a_pair_expression_excludes_a_replicated_edge(
+        self, expr_workspace: Workspace
+    ) -> None:
+        pairs = _edge_pairs(self._graph(expr_workspace, "ExcludePair"))
+        assert ("webInst", "apiInst") not in pairs
+        assert ("apiInst", "dbInst") in pairs
+        assert ("webInst", "fw") in pairs
+
+    def test_a_source_expression_excludes_replicated_edges(
+        self, expr_workspace: Workspace
+    ) -> None:
+        pairs = _edge_pairs(self._graph(expr_workspace, "ExcludeBySource"))
+        assert ("apiInst", "dbInst") not in pairs
+        assert ("webInst", "apiInst") in pairs
+
+    def test_a_tag_on_the_container_relationship_does_not_reach_its_copies(
+        self, expr_workspace: Workspace
+    ) -> None:
+        pairs = _edge_pairs(self._graph(expr_workspace, "ExcludeReplicatedTag"))
+        # Upstream clears a replicated relationship's tags (setTags(null)).
+        assert ("webInst", "apiInst") in pairs
+        assert ("apiInst", "dbInst") in pairs
+
+    def test_a_tag_excludes_a_declared_deployment_relationship(
+        self, expr_workspace: Workspace
+    ) -> None:
+        pairs = _edge_pairs(self._graph(expr_workspace, "ExcludeDeclaredTag"))
+        assert ("fw", "apiInst") not in pairs
+        assert ("webInst", "fw") in pairs
+
+    def test_excluding_an_element_drops_it_and_its_edges(
+        self, expr_workspace: Workspace
+    ) -> None:
+        data = self._graph(expr_workspace, "ExcludeElement")
+        ids = {n["id"] for n in data["nodes"]}
+        assert "fw" not in ids
+        assert all("fw" not in pair for pair in _edge_pairs(data))
+
+    def test_excluding_a_deployment_node_drops_its_subtree(
+        self, expr_workspace: Workspace
+    ) -> None:
+        data = self._graph(expr_workspace, "ExcludeNode")
+        ids = {n["id"] for n in data["nodes"]}
+        assert "data" not in ids and "dbInst" not in ids
+        assert ("apiInst", "dbInst") not in _edge_pairs(data)
+
+    def test_an_element_tag_expression_excludes(
+        self, expr_workspace: Workspace
+    ) -> None:
+        ids = {n["id"] for n in self._graph(expr_workspace, "ExcludeByTag")["nodes"]}
+        assert "fw" not in ids
+        assert "dmz" in ids  # still holds webInst
+
+    def test_naming_elements_narrows_the_view(self, expr_workspace: Workspace) -> None:
+        data = self._graph(expr_workspace, "IncludeOnly")
+        ids = {n["id"] for n in data["nodes"]}
+        # A named deployment node brings its subtree; a named instance its
+        # parents. Nothing else.
+        assert ids == {"dmz", "fw", "webInst", "app", "apiInst"}
+        assert ("webInst", "apiInst") in _edge_pairs(data)
+
+
 class TestContainerExpansion:
     @pytest.fixture
     def deploy_workspace(self, tmp_path: Path) -> Workspace:

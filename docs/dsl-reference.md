@@ -399,6 +399,53 @@ deploymentEnvironment "Live" {
   model-level relationships are replicated between the instances
   automatically.
 
+### What a deployment view shows
+
+`include *` brings in, as upstream does: every infrastructure node, every
+container instance of the system in scope, every **other** system's
+software-system instance (never the scoped system's own), and the
+deployment nodes that hold them. `include`/`exclude` then narrow it:
+
+```dsl
+workspace "Network" {
+    model {
+        s = softwareSystem "Shop" {
+            web = container "Web"
+            api = container "API"
+        }
+        web -> api "Calls" "HTTPS"
+
+        live = deploymentEnvironment "Live" {
+            dmz = deploymentNode "DMZ" {
+                fw = infrastructureNode "Firewall"
+                webInstance = containerInstance web
+            }
+            app = deploymentNode "App" {
+                apiInstance = containerInstance api
+            }
+            webInstance -> fw "Calls the API through" "HTTPS"
+            fw -> apiInstance "Allows HTTPS" "TCP/443"
+        }
+    }
+    views {
+        deployment s live "ThroughTheFirewall" {
+            include *
+            // `web -> api` is copied onto the instances; hide the copy
+            // so the drawn path is the one through the firewall.
+            exclude "webInstance->apiInstance"
+        }
+    }
+}
+```
+
+- A replicated relationship is a relationship **between the instances**,
+  so select it by its instances: `"a->b"`, `relationship.source==a`,
+  `relationship.destination==b`.
+- It carries **no tags**, as upstream's copies do not: a tag on the
+  container relationship (`relationship.tag==…`) does not reach it.
+- Naming a deployment node in `include` or `exclude` takes its whole
+  subtree; naming an instance in `include` brings its parent nodes along.
+
 ---
 
 ## 5. Views

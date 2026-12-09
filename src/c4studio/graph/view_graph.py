@@ -42,6 +42,7 @@ from c4studio.models import (
     ViewType,
     Workspace,
 )
+from c4studio.models.replication import replicated_relationships
 from c4studio.themes import theme_styles
 
 # Rank direction as dagre and Mermaid both spell it.
@@ -1019,7 +1020,6 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
     """
     env = view.environment
     scope = view.element_id
-    parents = _parent_ids(workspace)
     systems = {s.id: s for s in workspace.software_systems}
     container_system: dict[str, SoftwareSystem] = {}
     containers: dict[str, Container] = {}
@@ -1041,22 +1041,43 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
         # system's instance belongs — it is what the scope talks to.
         return system_id != scope
 
-    def subtree_relevant(dn: DeploymentNode) -> bool:
+    included = set(view.included_ids)
+    excluded = set(view.excluded_ids)
+    # `include *` (or no include at all) means upstream's default set;
+    # only a view naming its elements narrows it.
+    explicit = bool(included) and not view.include_all
+
+    def selected(eid: str, chain: tuple[str, ...]) -> bool:
+        """Whether a leaf survives the view's own include/exclude lines.
+
+        Naming a deployment node includes or excludes its whole subtree,
+        as upstream's DeploymentView.add/remove(DeploymentNode) do.
+        """
+        if eid in excluded or excluded.intersection(chain):
+            return False
+        return not explicit or eid in included or bool(included.intersection(chain))
+
+    def subtree_relevant(dn: DeploymentNode, chain: tuple[str, ...] = ()) -> bool:
         # Upstream's addElementInstancesAndDeploymentNodesAndInfrastructureNodes:
         # a branch is kept for an infrastructure node as much as for an
         # instance, so a DMZ holding only a firewall still draws.
-        if dn.infrastructure_nodes:
-            return True
-        if any(relevant_container(i.container_id) for i in dn.container_instances):
+        chain = (*chain, dn.id)
+        if any(selected(i.id, chain) for i in dn.infrastructure_nodes):
             return True
         if any(
-            relevant_system(i.software_system_id) for i in dn.software_system_instances
+            relevant_container(i.container_id) and selected(i.id, chain)
+            for i in dn.container_instances
         ):
             return True
-        return any(subtree_relevant(child) for child in dn.children)
+        if any(
+            relevant_system(i.software_system_id) and selected(i.id, chain)
+            for i in dn.software_system_instances
+        ):
+            return True
+        return any(subtree_relevant(child, chain) for child in dn.children)
 
     nodes: list[GraphNode] = []
-    instance_refs: dict[str, str] = {}  # leaf id -> underlying model element id
+    instance_ids: set[str] = set()
     leaf_ids: set[str] = set()
     positions = _stored_positions(view)
 
@@ -1092,11 +1113,14 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
         )
         leaf_ids.add(eid)
 
-    def emit(dn: DeploymentNode, parent_id: str | None) -> None:
+    def emit(
+        dn: DeploymentNode, parent_id: str | None, chain: tuple[str, ...] = ()
+    ) -> None:
         if env and dn.environment and dn.environment != env:
             return
-        if not subtree_relevant(dn):
+        if not subtree_relevant(dn, chain):
             return
+        chain = (*chain, dn.id)
         boundary: GraphNode = {
             "id": dn.id,
             "data": {
@@ -1112,6 +1136,8 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
             boundary["parentId"] = parent_id
         nodes.append(place(boundary))
         for infra in dn.infrastructure_nodes:
+            if not selected(infra.id, chain):
+                continue
             leaf(
                 infra.id,
                 infra.name,
@@ -1122,7 +1148,7 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
                 dn.id,
             )
         for ssi in dn.software_system_instances:
-            if relevant_system(ssi.software_system_id):
+            if relevant_system(ssi.software_system_id) and selected(ssi.id, chain):
                 s = systems.get(ssi.software_system_id)
                 leaf(
                     ssi.id,
@@ -1133,9 +1159,9 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
                     list(ssi.tags) + (list(s.tags) if s else []),
                     dn.id,
                 )
-                instance_refs[ssi.id] = ssi.software_system_id
+                instance_ids.add(ssi.id)
         for ci in dn.container_instances:
-            if relevant_container(ci.container_id):
+            if relevant_container(ci.container_id) and selected(ci.id, chain):
                 c = containers.get(ci.container_id)
                 leaf(
                     ci.id,
@@ -1146,18 +1172,12 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
                     list(ci.tags) + (list(c.tags) if c else []),
                     dn.id,
                 )
-                instance_refs[ci.id] = ci.container_id
+                instance_ids.add(ci.id)
         for child in dn.children:
-            emit(child, dn.id)
+            emit(child, dn.id, chain)
 
     for dn in workspace.deployment_nodes:
         emit(dn, None)
-
-    # Invert instance refs for deriving instance-level edges from the model.
-    ref_instances: dict[str, list[str]] = {}
-    for inst_id, ref_id in instance_refs.items():
-        ref_instances.setdefault(ref_id, []).append(inst_id)
-    ref_ids = set(ref_instances)
 
     edges: list[GraphEdge] = []
     seen: set[tuple[str, str]] = set()
@@ -1165,6 +1185,8 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
     pair_counts: dict[tuple[str, str], int] = {}
 
     rel_styles = _relationship_styles(workspace)
+    excluded_rels = set(view.excluded_relationship_ids)
+    excluded_pairs = {tuple(p) for p in view.excluded_instance_pairs}
 
     def add_edge(src: str, dst: str, rel: Relationship) -> None:
         if src == dst or (src, dst) in seen:
@@ -1185,19 +1207,17 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
             }
         )
 
+    # Relationships declared directly between deployment elements.
     for rel in workspace.relationships:
-        # Relationships declared directly between deployment elements.
+        if rel.id and rel.id in excluded_rels:
+            continue
         if rel.source_id in leaf_ids and rel.destination_id in leaf_ids:
             add_edge(rel.source_id, rel.destination_id, rel)
-            continue
-        # Model relationships replicated onto every pair of instances.
-        src_ref = _lift(rel.source_id, ref_ids, parents)
-        dst_ref = _lift(rel.destination_id, ref_ids, parents)
-        if src_ref is None or dst_ref is None or src_ref == dst_ref:
-            continue
-        for src_inst in ref_instances[src_ref]:
-            for dst_inst in ref_instances[dst_ref]:
-                add_edge(src_inst, dst_inst, rel)
+    # Model relationships replicated onto every pair of instances (shared
+    # with the parser, which matched the view's excludes against them).
+    for inst_rel in replicated_relationships(workspace, env, instance_ids):
+        if inst_rel.pair not in excluded_pairs:
+            add_edge(inst_rel.source_id, inst_rel.destination_id, inst_rel.relationship)
 
     _apply_styles(workspace, nodes)
     return {"nodes": nodes, "edges": edges}
