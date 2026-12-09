@@ -399,6 +399,19 @@ _IMPLICIT_TAGS: dict[str, str] = {
 }
 
 
+#: The implicit tag of what an instance instantiates. Upstream's renderer
+#: styles an instance with that element's tags as well as its own
+#: (``getAllTagsForElement`` in structurizr-workspace.js), so
+#: ``element "Container"`` paints container instances too (PP-268). The
+#: custom tags already travel in the node's ``tags``; only the implicit one,
+#: never stored, has to be added here. Styling only: filtered views and the
+#: details card keep reading the instance's real tags.
+_INSTANCE_BASE_TAGS: dict[str, tuple[str, ...]] = {
+    "container-instance": ("Container",),
+    "system-instance": ("Software System",),
+}
+
+
 #: The element style upstream takes the workspace logo from: no element
 #: carries the tag, the style exists only for its ``icon`` (PP-237).
 #: structurizr-application 2026.02.01 replaced ``branding { logo }`` with it.
@@ -457,7 +470,12 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
         implicit = _IMPLICIT_TAGS.get(data.get("kind", ""))
         if implicit is None:
             continue
-        tags = {"Element", implicit, *data.get("tags", [])}
+        tags = {
+            "Element",
+            implicit,
+            *_INSTANCE_BASE_TAGS.get(data.get("kind", ""), ()),
+            *data.get("tags", []),
+        }
         show_metadata = True
         show_description = True
         # Every rule that matched, in resolution order, for the details

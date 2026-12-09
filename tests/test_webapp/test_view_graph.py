@@ -583,6 +583,82 @@ class TestContainerExpansion:
         assert [n["id"] for n in plain["nodes"]] == [n["id"] for n in expanded["nodes"]]
 
 
+INSTANCE_STYLE_DSL = """
+workspace "Instances" {
+    model {
+        s = softwareSystem "Shop" {
+            api = container "API" "" "Python"
+            db = container "DB" "" "PostgreSQL" "Database"
+        }
+        pay = softwareSystem "Payments"
+        api -> pay "Charges"
+        deploymentEnvironment "Live" {
+            deploymentNode "Host" {
+                apiInst = containerInstance api
+                dbInst = containerInstance db
+            }
+            deploymentNode "Provider" {
+                payInst = softwareSystemInstance pay
+            }
+        }
+    }
+    views {
+        deployment s "Live" Live {
+            include *
+        }
+        styles {
+            element "Container" {
+                background #438dd5
+            }
+            element "Software System" {
+                background #1168bd
+            }
+            element "Database" {
+                shape Cylinder
+            }
+        }
+    }
+}
+"""
+
+
+class TestInstanceStyles:
+    """An instance is styled with the tags of what it instantiates (PP-268).
+
+    Upstream's ``getAllTagsForElement`` prepends the container's (or the
+    software system's) tags, implicit ``Container``/``Software System``
+    included, to the instance's own.
+    """
+
+    @pytest.fixture
+    def nodes(self, tmp_path: Path) -> dict[str, JsonDict]:
+        path = tmp_path / "instances.dsl"
+        path.write_text(INSTANCE_STYLE_DSL, encoding="utf-8")
+        workspace = parse_dsl_file(path)
+        data = build_view_graph(workspace, workspace.views[0])
+        return {n["id"]: n for n in data["nodes"]}
+
+    def test_a_container_instance_takes_the_container_style(
+        self, nodes: dict[str, JsonDict]
+    ) -> None:
+        assert nodes["apiInst"]["data"]["background"] == "#438dd5"
+
+    def test_a_software_system_instance_takes_the_system_style(
+        self, nodes: dict[str, JsonDict]
+    ) -> None:
+        assert nodes["payInst"]["data"]["background"] == "#1168bd"
+
+    def test_custom_container_tags_still_apply(
+        self, nodes: dict[str, JsonDict]
+    ) -> None:
+        assert nodes["dbInst"]["data"]["shape"] == "Cylinder"
+        assert nodes["dbInst"]["data"]["background"] == "#438dd5"
+
+    def test_the_node_keeps_its_own_tags(self, nodes: dict[str, JsonDict]) -> None:
+        # Only styling widens; the tags shown on the card are the real ones.
+        assert "Container" not in nodes["apiInst"]["data"]["tags"]
+
+
 class TestTagBasedStyles:
     @pytest.fixture
     def styled_workspace(self, tmp_path: Path) -> Workspace:
