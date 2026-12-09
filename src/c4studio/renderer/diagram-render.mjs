@@ -7,12 +7,14 @@ var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
 var __copyProps = (to, from, except, desc) => {
-	if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
-		key = keys[i];
-		if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
-			get: ((k) => from[k]).bind(null, key),
-			enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-		});
+	if (from && typeof from === "object" || typeof from === "function") {
+		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+			desc = __getOwnPropDesc(from, key);
+			__defProp(to, key, {
+				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+				enumerable: !desc || desc.enumerable
+			});
+		}
 	}
 	return to;
 };
@@ -1153,7 +1155,7 @@ var require_isBuffer = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // ../../node_modules/lodash/_isIndex.js
 var require__isIndex = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/** Used as references for various `Number` constants. */
-	var MAX_SAFE_INTEGER = 9007199254740991;
+	var MAX_SAFE_INTEGER = 0x1fffffffffffff;
 	/** Used to detect unsigned integer values. */
 	var reIsUint = /^(?:0|[1-9]\d*)$/;
 	/**
@@ -1174,7 +1176,7 @@ var require__isIndex = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 // ../../node_modules/lodash/isLength.js
 var require_isLength = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/** Used as references for various `Number` constants. */
-	var MAX_SAFE_INTEGER = 9007199254740991;
+	var MAX_SAFE_INTEGER = 0x1fffffffffffff;
 	/**
 	* Checks if `value` is a valid array-like length.
 	*
@@ -8042,8 +8044,7 @@ var require_order = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	function sweepLayerGraphs(layerGraphs, biasRight) {
 		var cg = new Graph();
 		_.forEach(layerGraphs, function(lg) {
-			var root = lg.graph().root;
-			var sorted = sortSubgraph(lg, root, cg, biasRight);
+			var sorted = sortSubgraph(lg, lg.graph().root, cg, biasRight);
 			_.forEach(sorted.vs, function(v, i) {
 				lg.node(v).order = i;
 			});
@@ -10940,7 +10941,7 @@ function shapeMarkup(node, fill) {
 * of font size: the font's ascent less half its height, as CSS centres the
 * glyphs in the box. SF Pro's ascent is 0.952em and descent 0.241em.
 */
-var LINE_BOX_BASELINE = .952 - 1.193 / 2;
+var LINE_BOX_BASELINE = .952 - .5965;
 function paintNode(node) {
 	const fill = fillOf(node.data);
 	const colour = node.data.textColor || TEXT_COLOUR;
