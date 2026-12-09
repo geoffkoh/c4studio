@@ -17,8 +17,8 @@ embeds it as a diagram preview.
 
 Published on PyPI as **`c4studio`**; the import package is `c4studio` and
 the CLI is `c4`. It was `pystructurizr-studio` / `pystructurizr` through 0.1.0
-— see `docs/MIGRATION.md`. Only the conda env below still carries the old
-name.
+— see `docs/MIGRATION.md`. The conda env that holds Node is `c4studio` too
+(PP-270).
 
 **Local-first by design.** No multi-user server, no auth, no workspace locking or
 branches. Sharing happens through git and generated artifacts. Do not propose
@@ -145,9 +145,9 @@ behind, at the cost of a manual step):
 ```bash
 git checkout -b chore/frontend-deps-<month>
 # apply the same version bumps to package.json by hand
-conda run -n pystructurizr --no-capture-output npm install
-conda run -n pystructurizr --no-capture-output npm --prefix editors/vscode install
-conda run -n pystructurizr --no-capture-output npm run build   # the part Dependabot cannot do
+conda run -n c4studio --no-capture-output npm install
+conda run -n c4studio --no-capture-output npm --prefix editors/vscode install
+conda run -n c4studio --no-capture-output npm run build   # the part Dependabot cannot do
 ```
 
 Then close the Dependabot PR pointing at yours. A bundler swap is exactly
@@ -157,14 +157,15 @@ over a sample for the Node renderer artefact, which nothing else exercises.
 
 ### Node is not on PATH
 
-`node`/`npm`/`npx` are **only** available in the conda env `pystructurizr`
-(`/opt/miniconda3/envs/pystructurizr`) — an env name, deliberately not renamed
-with the product. Any frontend or VS Code extension build
-must go through it, e.g.:
+`node`/`npm`/`npx` are **only** available in the conda env `c4studio`
+(`/opt/miniconda3/envs/c4studio`). It was cloned from the older
+`pystructurizr` env (PP-270), which is kept because another project still
+uses it; do not use that one for work here. Any frontend or VS Code
+extension build must go through `c4studio`, e.g.:
 
 ```bash
-conda run -n pystructurizr --no-capture-output npm install
-conda run -n pystructurizr --no-capture-output npm run build
+conda run -n c4studio --no-capture-output npm install
+conda run -n c4studio --no-capture-output npm run build
 ```
 
 Plain `npm ...` will fail with "command not found". This applies to the

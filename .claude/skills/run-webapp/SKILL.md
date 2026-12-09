@@ -28,9 +28,9 @@ picker and switch between workspaces in the UI.
 changes do not need a rebuild. If you touched `frontend/`:
 
 ```bash
-# node/npm exist ONLY in the conda env "pystructurizr" — plain npm will not resolve
-conda run -n pystructurizr --no-capture-output npm install
-conda run -n pystructurizr --no-capture-output npm run build
+# node/npm exist ONLY in the conda env "c4studio" — plain npm will not resolve
+conda run -n c4studio --no-capture-output npm install
+conda run -n c4studio --no-capture-output npm run build
 ```
 
 The build writes into `src/c4studio/webapp/static/` — commit that output
