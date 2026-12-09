@@ -8,7 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **29 November 2026**, after the 0.5.0 release (PP-265) and
+Last updated: **9 December 2026**, after the network-security sample run
+(PP-266 … PP-275); before that **29 November 2026**, after the 0.5.0 release (PP-265) and
 the render-fidelity run (PP-255 … PP-264); before that **25 November 2026**, after the icon browser review run
 (PP-245 … PP-252); before that **18 November 2026**, after control-free exports (PP-227),
 Structurizr's text size in JSON layouts (PP-228), a key to merged lines
@@ -30,9 +31,9 @@ folded into Diagrams as an editor panel (PP-214).
 | PyPI | **0.5.0** — published 29 Nov 2026, tagged `v0.5.0` (PP-265). 0.4.0 was 9 Nov 2026 |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
-| Open PRs | **None** |
+| Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
 | Next release | None planned. 0.5.0 shipped the icons, logo, colours and render fidelity; `docs/MIGRATION.md` has the list |
-| Open `PP` tickets | PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
+| Open `PP` tickets | PP-272 (`c4 render` draws no perspective badge on edges), PP-273 (a deployment node's label can overrun its box), PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
 
@@ -44,37 +45,35 @@ The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
 
-### Icons and the workspace logo (PP-231 … PP-237, PP-242, PP-234)
+### Deployment views to upstream, and a network-security sample (PP-266 … PP-275)
 
-The details card now edits an element's look as **text edits** to the
-`styles` rules (`style_edit.py`, `POST /api/style`, saved through
-`PUT /api/source`): colours (PP-231) and the icon (PP-233), picked from
-`icons/` beside the workspace (`icon_library.py`). A style's `icon` may
-be a file path, resolved against the file the style is in and embedded
-as a `data:` URI at parse time, as upstream does (PP-232).
+A sample showing firewall rules and proxy routes exposed three
+deployment-view gaps against upstream; each was fixed first, one PR at a
+time, and the sample landed last.
 
-- **Workspace logo (PP-237):** an `element "Workspace:Icon" { icon … }`
-  style, upstream's 2026 replacement for `branding { logo }`. Drawn 28 px
-  tall before every diagram title (both renderers share
-  `diagram-core/logo.ts`), in the top bar and on the published site.
-  `icons.image_size` reads PNG/GIF/JPEG/SVG headers because the headless
-  renderer has no DOM to measure a wordmark.
-- **Icon tint (PP-234):** `"c4studio.iconTint" "true"|"#hex"|"false"`
-  draws a one-colour glyph in the text colour. CSS `mask` in the Studio
-  (html-to-image copies it into exports), an SVG 1.1 flood filter in
-  `svg.ts`. Opt-in because vendors' icons are multi-colour.
-  `samples/icons/outline/` holds one-colour glyphs drawn for the repo.
-- **Title click (PP-242):** React Flow's default `nodeDragThreshold` of 0
-  made a click on the title a zero-length drag, which pinned it in the
-  sidecar and cleared the selection. Now 3 px.
-
-**Licensing, settled 20 Nov:** AWS, Azure and Google Cloud icons may be
-used in diagrams but **not bundled**: their terms grant diagram and
-documentation use, not redistribution. Tabler (MIT) can ship; Simple
-Icons is CC0 artwork of other companies' trademarks, so only a curated,
-checked subset with its disclaimer.
-
----
+- **Inclusion (PP-266):** `include *` keeps branches that hold only
+  infrastructure nodes and other systems' instances, and leaves out the
+  scoped system's own instance, as upstream's `DeploymentView` does. The
+  rule for system instances had been inverted.
+- **Expressions (PP-267):** deployment views now apply
+  `include`/`exclude`. Container relationships copied onto instances are
+  derived once, in `models/replication.py`, for both the parser
+  (expression matching) and the graph (drawing); an excluded copy is
+  recorded on `View.excluded_instance_pairs`. Copies carry no tags, as
+  upstream's do, so they are excluded by instance pair, not by tag.
+- **Instance styles (PP-268):** container and system instances take the
+  `Container` / `Software System` styles of what they instantiate.
+- **The sample (PP-269):** `samples/network_security.dsl`, pinned in
+  `tests/test_samples/`. Summary on the edge label, allow/deny, route and
+  exposure as perspectives coloured with `Perspective:` styles, the full
+  record as `fw.*` / `proxy.*` / `net.*` properties.
+- **Toolchain (PP-270, PP-271):** Node actually comes from **pixi** on
+  `PATH`; the docs now say so (see *Traps*). The `c4studio` conda env
+  exists as a by-path fallback.
+- **Dependencies (PP-274, PP-275):** every Dependabot PR is merged, taken
+  over (#322 → #330) or closed as superseded (#219, #228, #272). The
+  extension's `minimatch` override is raised to `^11.0.8` for three new
+  advisories; both audits are at zero.
 
 ## Open now
 
@@ -199,6 +198,27 @@ Each of these cost time. The first few are from 13 September, the next
 from the perspectives run, and the e2e ones near the end from the October
 interface run; fuller context is in the tickets they name.
 
+- **`conda run -n <env> npm` does not run the env's Node.** pixi's
+  `~/.pixi/bin` is ahead of the env on `PATH`, so it resolves pixi's
+  `node`. Only a call by path (`C4STUDIO_NODE=…/envs/c4studio/bin/node`)
+  uses the env's. A cloned conda env can also come out with a different
+  `libsqlite3.dylib` symlink (two packages ship it) and a `node` that
+  crashes by path; `conda install --force-reinstall libsqlite=3.52.0`
+  fixed it (PP-271).
+- **Local layout sidecars fail the e2e suite.** `npm run test:visual`
+  serves `samples/`, and gitignored `*.layout.json` there (saved
+  positions, expansions, collapsed groups) fail about a dozen interaction
+  specs that pass on CI. Move them aside first, and put them back after
+  (PP-274).
+- **A Playwright bump needs its browser** (`npx playwright install
+  chromium`), and installing one build can remove the other, so a
+  comparison run on `main` then fails to launch. Read the error before
+  reading the count (PP-274).
+- **Dependabot security updates fail on an overridden transitive
+  dependency.** The "Dependabot Updates" runs for `minimatch` in
+  `/editors/vscode` failed because `overrides` pins it; the fix is to
+  raise the override by hand, after which the alerts close themselves
+  (PP-275).
 - **A check that cannot fail looks exactly like a check that passed.**
   Three happened in one day: a mutation test whose mutation did not compile
   (so the bundle never rebuilt and the *old* one was tested); a
