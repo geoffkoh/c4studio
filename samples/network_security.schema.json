@@ -1,4 +1,5 @@
 {
+  "$schema": "https://geoffkoh.github.io/c4studio/model-schema.json",
   "namespaces": {
     "fw": ["defaultPolicy", "ruleset", "logging", "ha", "zones", "ruleId", "action", "source", "destination", "protocol", "port", "nat", "ticket"],
     "net": ["cidr", "vlan", "ip", "port"],

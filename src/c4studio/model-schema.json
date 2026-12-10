@@ -1,0 +1,321 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://geoffkoh.github.io/c4studio/model-schema.json",
+  "title": "c4studio model schema",
+  "description": "House rules for a Structurizr model, checked by `c4 lint` and shown in the Studio. Named by the workspace property c4studio.schema. https://geoffkoh.github.io/c4studio/extensions.html#model-schema-c4studioschema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "This JSON Schema, so an editor can complete and check the file.",
+      "type": "string"
+    },
+    "namespaces": {
+      "description": "Closed property prefixes: a property `fw.x` on any element or relationship must be one of the keys listed for `fw`.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[^.]+$", "minLength": 1 },
+      "additionalProperties": { "$ref": "#/definitions/namespace" }
+    },
+    "rules": {
+      "description": "The rules. Each applies to the elements or the relationships its `match` selects, and reports each one that lacks what its `require` asks for.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/rule" }
+    }
+  },
+  "definitions": {
+    "name": { "type": "string", "minLength": 1 },
+    "names": {
+      "description": "One name, or a list of them.",
+      "anyOf": [
+        { "$ref": "#/definitions/name" },
+        { "type": "array", "items": { "$ref": "#/definitions/name" } }
+      ]
+    },
+    "severity": {
+      "description": "\"warning\" (the default) is reported; \"error\" also fails `c4 lint`, even under --exit-zero.",
+      "enum": ["warning", "error"]
+    },
+    "kind": {
+      "enum": [
+        "person",
+        "softwareSystem",
+        "container",
+        "component",
+        "element",
+        "deploymentNode",
+        "infrastructureNode",
+        "softwareSystemInstance",
+        "containerInstance"
+      ]
+    },
+    "namespace": {
+      "anyOf": [
+        {
+          "description": "The keys allowed after the prefix; an unknown one is a warning.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/name" }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["keys"],
+          "properties": {
+            "keys": {
+              "description": "The keys allowed after the prefix.",
+              "$ref": "#/definitions/names"
+            },
+            "severity": { "$ref": "#/definitions/severity" }
+          }
+        }
+      ]
+    },
+    "valueTest": {
+      "description": "true: the property is present. A string: it has exactly that value. An object: every test given holds.",
+      "anyOf": [
+        { "const": true },
+        { "$ref": "#/definitions/name" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "equals": {
+              "description": "Exactly this value.",
+              "$ref": "#/definitions/name"
+            },
+            "enum": {
+              "description": "One of these values.",
+              "anyOf": [
+                { "$ref": "#/definitions/name" },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "$ref": "#/definitions/name" }
+                }
+              ]
+            },
+            "pattern": {
+              "description": "A regular expression the value must contain a match for; anchor it with ^ and $ for a whole match.",
+              "type": "string",
+              "minLength": 1,
+              "format": "regex"
+            },
+            "format": {
+              "description": "integer, port (1-65535), ipv4, cidr (an IPv4 or IPv6 network with a /prefix) or url (http or https, with a host).",
+              "enum": ["integer", "port", "ipv4", "cidr", "url"]
+            }
+          }
+        }
+      ]
+    },
+    "valueTests": {
+      "description": "Property name to the test its value must pass.",
+      "type": "object",
+      "propertyNames": { "minLength": 1 },
+      "additionalProperties": { "$ref": "#/definitions/valueTest" }
+    },
+    "elementMatch": {
+      "description": "Which elements: every condition given must hold. {} matches every element.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "description": "The element is of this kind, or one of these kinds.",
+          "anyOf": [
+            { "$ref": "#/definitions/kind" },
+            { "type": "array", "items": { "$ref": "#/definitions/kind" } }
+          ]
+        },
+        "tags": {
+          "description": "The element carries every one of these tags, including tags its element has when it is an instance.",
+          "$ref": "#/definitions/names"
+        },
+        "properties": {
+          "description": "Each named property is present and passes its test.",
+          "$ref": "#/definitions/valueTests"
+        },
+        "environment": {
+          "description": "A deployment element in this deployment environment.",
+          "$ref": "#/definitions/name"
+        },
+        "inside": {
+          "description": "Some element it is nested in (a parent, a deployment node above it) matches this.",
+          "$ref": "#/definitions/elementMatch"
+        }
+      }
+    },
+    "relationshipMatch": {
+      "description": "Which relationships: every condition given must hold.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "description": "It starts at an element matching this.",
+          "$ref": "#/definitions/elementMatch"
+        },
+        "to": {
+          "description": "It ends at an element matching this.",
+          "$ref": "#/definitions/elementMatch"
+        },
+        "tags": {
+          "description": "It carries every one of these tags.",
+          "$ref": "#/definitions/names"
+        },
+        "properties": {
+          "description": "Each named property is present and passes its test.",
+          "$ref": "#/definitions/valueTests"
+        },
+        "derived": {
+          "description": "Also match relationships made from others: implied ones, and copies on instances. Off by default.",
+          "type": "boolean"
+        }
+      }
+    },
+    "incoming": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "description": "The relationship starts at an element matching this.",
+          "$ref": "#/definitions/elementMatch"
+        },
+        "tags": { "$ref": "#/definitions/names" },
+        "properties": { "$ref": "#/definitions/valueTests" },
+        "min": {
+          "description": "At least this many such relationships (default 1).",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "outgoing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "to": {
+          "description": "The relationship ends at an element matching this.",
+          "$ref": "#/definitions/elementMatch"
+        },
+        "tags": { "$ref": "#/definitions/names" },
+        "properties": { "$ref": "#/definitions/valueTests" },
+        "min": {
+          "description": "At least this many such relationships (default 1).",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "relationshipRequire": {
+      "description": "What every matched relationship must have.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "properties": {
+          "description": "Properties that must be present and pass their tests.",
+          "$ref": "#/definitions/valueTests"
+        },
+        "tags": {
+          "description": "Tags it must carry.",
+          "$ref": "#/definitions/names"
+        },
+        "description": {
+          "description": "It must have a description.",
+          "type": "boolean"
+        },
+        "technology": {
+          "description": "It must have a technology.",
+          "type": "boolean"
+        }
+      }
+    },
+    "elementRequire": {
+      "description": "What every matched element must have.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "properties": {
+          "description": "Properties that must be present and pass their tests.",
+          "$ref": "#/definitions/valueTests"
+        },
+        "tags": {
+          "description": "Tags it must carry.",
+          "$ref": "#/definitions/names"
+        },
+        "description": {
+          "description": "It must have a description.",
+          "type": "boolean"
+        },
+        "technology": {
+          "description": "It must have a technology.",
+          "type": "boolean"
+        },
+        "incoming": {
+          "description": "Relationships into the element it must have: one requirement, or a list of them that must all hold.",
+          "anyOf": [
+            { "$ref": "#/definitions/incoming" },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/definitions/incoming" }
+            }
+          ]
+        },
+        "outgoing": {
+          "description": "Relationships out of the element it must have: one requirement, or a list of them that must all hold.",
+          "anyOf": [
+            { "$ref": "#/definitions/outgoing" },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/definitions/outgoing" }
+            }
+          ]
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "match", "require"],
+      "properties": {
+        "id": {
+          "description": "Unique in the file. Findings are coded schema:<id>, which c4studio.lint.json and c4 lint --ignore/--select accept.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "description": {
+          "description": "Why the rule exists; quoted in every finding.",
+          "$ref": "#/definitions/name"
+        },
+        "severity": { "$ref": "#/definitions/severity" },
+        "match": {
+          "description": "Which elements the rule applies to, or {\"relationship\": {...}} for relationships.",
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["relationship"],
+              "properties": {
+                "relationship": { "$ref": "#/definitions/relationshipMatch" }
+              }
+            },
+            { "$ref": "#/definitions/elementMatch" }
+          ]
+        },
+        "require": {
+          "description": "What every matched element or relationship must have."
+        }
+      },
+      "if": {
+        "properties": { "match": { "required": ["relationship"] } }
+      },
+      "then": {
+        "properties": { "require": { "$ref": "#/definitions/relationshipRequire" } }
+      },
+      "else": {
+        "properties": { "require": { "$ref": "#/definitions/elementRequire" } }
+      }
+    }
+  }
+}

@@ -16,7 +16,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.iconTint` | Element style property | Draws a one-colour icon in the box's text colour, or a colour you name. |
 | Theme files | `theme` with a path | Inlined at parse time, so they work offline. Icons become `data:` URIs. |
 | `c4studio.lint.json` | File beside the workspace | Your model standards, read by `c4 lint`. |
-| `c4studio.schema` | Workspace property | Names a model schema file: house rules such as "every firewall rule has an id", checked by `c4 lint`. |
+| `c4studio.schema` | Workspace property | Names a [model schema](#model-schema-c4studioschema): house rules such as "every firewall rule has an id", checked by `c4 lint` and marked in the Studio. |
 | `<workspace>.layout.json` | File beside the workspace | Your arrangement of each view: per-user, never committed. |
 | Dynamic perspectives | Behaviour | A perspective's `url` supplies its value live, when you allow it. |
 
@@ -200,6 +200,114 @@ As with fetched themes, the workspace's own styles always win, whatever order th
 | `naming` | Element type to a regular expression its names must match. The `naming-convention` rule is off until this has an entry. |
 
 The rules are listed in [Lint rules](cli.html#lint-rules).
+
+## Model schema: `c4studio.schema`
+
+`c4studio.lint.json` switches the built-in lint rules on and off. A model schema adds your own: house rules about the properties, tags and relationships your model must have. An example is "every firewall states its default policy", or "every line leaving a firewall is one identified rule". The schema is a JSON file. The workspace names it with a property, and the path is relative to the workspace file:
+
+```dsl
+workspace "Network" {
+    properties {
+        "c4studio.schema" "network.schema.json"
+    }
+    model {
+        system = softwareSystem "Claims"
+    }
+}
+```
+
+`c4 lint` checks the model against it, and `c4 lint --schema <file>` names one for a single run. A schema with a mistake in it, such as an unknown key, a bad regular expression or a duplicate rule id, stops `c4 lint` with the place it is wrong (`rules[1].require.properties["fw.ruleId"].pattern: invalid regex …`). A schema that silently checks nothing would be worse than none.
+
+```json
+{
+  "$schema": "https://geoffkoh.github.io/c4studio/model-schema.json",
+  "namespaces": {
+    "fw": ["defaultPolicy", "ruleset", "ruleId", "action"]
+  },
+  "rules": [
+    {
+      "id": "firewall-policy",
+      "description": "a firewall states its default policy and rule set",
+      "severity": "error",
+      "match": { "kind": "infrastructureNode", "tags": ["Firewall"] },
+      "require": {
+        "technology": true,
+        "properties": {
+          "fw.defaultPolicy": { "enum": ["deny", "allow"] },
+          "fw.ruleset": true
+        }
+      }
+    },
+    {
+      "id": "firewall-rule",
+      "description": "every line leaving a firewall is one identified rule",
+      "match": { "relationship": { "from": { "tags": ["Firewall"] } } },
+      "require": {
+        "properties": {
+          "fw.ruleId": { "pattern": "^(EDGE|CORE)-\\d{3}$" },
+          "fw.action": { "enum": ["allow", "deny"] }
+        }
+      }
+    },
+    {
+      "id": "listener-behind-firewall",
+      "description": "anything that listens is reached through a firewall rule",
+      "severity": "error",
+      "match": { "kind": "containerInstance", "properties": { "net.port": true } },
+      "require": {
+        "incoming": { "from": { "tags": ["Firewall"] }, "tags": ["Firewall rule"] }
+      }
+    }
+  ]
+}
+```
+
+The `$schema` line is optional. With it, VS Code and other editors complete the keys as you type and underline a wrong one before `c4 lint` sees it.
+
+### A rule
+
+| Key | Meaning |
+| --- | --- |
+| `id` | Required and unique. Findings are coded `schema:<id>`, so `ignore`, `select` and `--ignore` can switch a rule off like any other. |
+| `description` | Why the rule exists. Every finding quotes it. |
+| `severity` | `"warning"` (the default) or `"error"`. An error fails `c4 lint` even under `--exit-zero`. |
+| `match` | Which elements the rule applies to, or `{"relationship": {…}}` for relationships. |
+| `require` | What each of them must have. |
+
+### `match`
+
+For elements, every condition given must hold, and `{}` matches every element.
+
+| Key | Meaning |
+| --- | --- |
+| `kind` | One kind or a list: `person`, `softwareSystem`, `container`, `component`, `deploymentNode`, `infrastructureNode`, `softwareSystemInstance`, `containerInstance`, or `element` for a custom element. |
+| `tags` | It carries every one of these tags. An instance also carries its element's tags. |
+| `properties` | Each named property passes its test (see below). |
+| `environment` | A deployment element in this environment. |
+| `inside` | Something it is nested in matches this: a parent system or container, or a deployment node above it. |
+
+A relationship match is `{"relationship": {…}}` with `from` and `to` (each an element match as above), `tags` and `properties`. It sees only the relationships someone wrote. Set `"derived": true` to include the implied ones and the copies made on instances too.
+
+### `require`
+
+| Key | Meaning |
+| --- | --- |
+| `properties` | Each named property is present and passes its test. |
+| `tags` | It carries every one of these tags. |
+| `description`, `technology` | `true`: it has one. |
+| `incoming`, `outgoing` | Elements only. Relationships it must have: `from` (or `to`) the element at the far end, with `tags`, `properties`, and `min` for how many (default 1). Give a list to require several. |
+
+A property test is `true` for "present", a string for "exactly this value", or an object whose every key must hold: `equals`, `enum` (one of a list), `pattern` (a regular expression, searched, so anchor it with `^…$`), and `format`, one of `integer`, `port`, `ipv4`, `cidr` or `url`.
+
+### `namespaces`
+
+A namespace closes a property prefix. With `"fw": ["defaultPolicy", "ruleset"]`, any `fw.*` property on any element or relationship must be one of those keys, so a misspelt `fw.rulset` is reported rather than ignored. The finding is coded `schema:namespace-fw`. Write `{"keys": […], "severity": "error"}` to make it an error.
+
+### In the Studio
+
+The Studio runs the same check as you edit. The left sidebar's **Model checks** section lists every finding: lint rules and schema rules together, opened when any is an error. Click one to go to the element's definition. On the diagram, each failing element is ringed and badged: `!` for an error, `?` for a warning, with the messages on hover. The marks never appear in an exported image. Edit the schema file and the findings follow, without reloading the model.
+
+`samples/network_security.dsl` and its `network_security.schema.json` are a complete example.
 
 ## Layout files: `<workspace>.layout.json`
 
