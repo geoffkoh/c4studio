@@ -24,6 +24,7 @@ import type {
   SourceEntry,
   TemplateInfo,
   SourceResult,
+  ModelChecks,
   StatusResult,
   StyleEditPlan,
   StyleEditRequest,
@@ -123,6 +124,11 @@ export function loadFile(path: string): Promise<LoadResult> {
 /** GET /api/status -> live-reload heartbeat for the loaded workspace. */
 export function getStatus(): Promise<StatusResult> {
   return request<StatusResult>("/api/status");
+}
+
+/** GET /api/checks -> the model check: lint rules and the schema (PP-282). */
+export function getModelChecks(): Promise<ModelChecks> {
+  return request<ModelChecks>("/api/checks");
 }
 
 /** GET /api/source -> DSL files and element definition locations. */

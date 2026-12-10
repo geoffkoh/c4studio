@@ -1,5 +1,6 @@
 import { memo, useCallback, type MouseEvent } from "react";
 import { NodeResizer, useStore, useStoreApi, type NodeProps } from "reactflow";
+import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import { boundaryMeta } from "../nodeMetrics";
 
@@ -38,6 +39,8 @@ export interface BoundaryNodeData {
   onToggleExpand?: (id: string, expand: boolean) => void;
   /** Called after the user finishes resizing, so the layout can be saved. */
   onGeometryChange?: () => void;
+  /** Model checks this element fails (PP-282) — a deployment node, say. */
+  findings?: ModelFinding[];
 }
 
 /**
@@ -121,6 +124,7 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
         {data.label}
         <span className="boundary__type">[{meta}]</span>
       </div>
+      <FindingsMark findings={data.findings} boundary />
       {collapsible ? (
         <button
           className="boundary__collapse export-hidden"

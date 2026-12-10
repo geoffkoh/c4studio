@@ -326,6 +326,8 @@ export interface StatusResult {
   /** Constructs the parser understood but skipped in the loaded workspace.
       Absent from servers older than PP-122. */
   diagnostics?: DslDiagnostic[];
+  /** The model check's token (PP-282): refetch /api/checks when it changes. */
+  checks?: string;
 }
 
 /** One problem the parser found, positioned so an editor can place it.
@@ -343,6 +345,24 @@ export interface DslDiagnostic {
   severity: "error" | "warning";
   code: string;
   message: string;
+  /** The element a model check is about (PP-282); absent on parse
+      problems, which are about text rather than an element. */
+  elementId?: string;
+}
+
+/** Response body from GET /api/checks: the model check (PP-282) — the
+    rules `c4 lint` runs, and the workspace's schema. Findings have the
+    shape of `c4 lint --json`. */
+export interface ModelChecks {
+  /** Changes when the check would; the heartbeat carries the same value. */
+  token: string;
+  findings: DslDiagnostic[];
+  /** The schema checked against, root-relative, when the workspace names one. */
+  schema: string | null;
+  /** Why the named schema could not be used; the built-in rules still ran. */
+  schemaError: string | null;
+  /** Why `c4studio.lint.json` could not be read; defaults were used. */
+  configError?: string | null;
 }
 
 /** Response body from PUT /api/source. */

@@ -7,6 +7,7 @@ import {
   useStoreApi,
   type NodeProps,
 } from "reactflow";
+import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
   NODE_WIDTH,
@@ -77,6 +78,8 @@ export interface ElementNodeData {
   /** Wired by a surface that saves layouts: the node can then be resized
       (PP-224), and this is called when a resize ends. */
   onGeometryChange?: () => void;
+  /** Model checks this element fails (PP-282), marked on the box. */
+  findings?: ModelFinding[];
 }
 
 /** Narrowest a box can be resized to; its height floor is its text's. */
@@ -358,11 +361,16 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
     />
   ) : null;
 
+  // Beside the box, not in it: a shape drawn with a clip-path (the
+  // hexagon) would clip anything inside, the mark included (PP-282).
+  const mark = <FindingsMark findings={data.findings} />;
+
   if (!isPerson) {
     return (
       <>
         {resizer}
         {box}
+        {mark}
       </>
     );
   }
@@ -374,6 +382,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         <div className="person__head" style={{ background }} />
         {box}
       </div>
+      {mark}
     </>
   );
 }
