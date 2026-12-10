@@ -415,9 +415,14 @@ def lint_command(
     technologies, relationships declared twice, styles that match nothing,
     badge colours that are not hex.
 
-    Every finding is a warning — a model that breaks a house style still
-    parses and still renders — so the exit code is what makes CI care: 1
-    when anything is found, unless ``--exit-zero``.
+    The built-in rules are warnings — a model that breaks a house style
+    still parses and still renders — so the exit code is what makes CI
+    care: 1 when anything is found, unless ``--exit-zero``.
+
+    A model schema adds your own rules (``--schema``, or the workspace's
+    ``c4studio.schema`` property): properties, tags and relationships that
+    kinds of element must have. A schema rule marked ``error`` fails even
+    with ``--exit-zero``.
 
     Rules are configured in JSON, by default ``c4studio.lint.json`` beside
     INPUT_FILE::
@@ -443,12 +448,13 @@ def lint_command(
 
     workspace = _load_workspace(input_file)
     schema_file = schema_file or schema_path(workspace, input_file)
+    schema = None
     if schema_file is not None:
         try:
-            load_schema(schema_file)
+            schema = load_schema(schema_file)
         except SchemaError as error:
             raise click.ClickException(f"{schema_file}: {error}") from error
-    findings = lint(workspace, config, element_locations(input_file))
+    findings = lint(workspace, config, element_locations(input_file), schema)
 
     if as_json:
         click.echo(json_module.dumps([f.to_dict() for f in findings], indent=2))
@@ -463,7 +469,10 @@ def lint_command(
         else:
             click.echo(f"{input_file}: no findings")
 
-    if findings and not exit_zero:
+    # A schema rule marked "error" is one the team has said must hold, so
+    # it fails even a first run that asked for --exit-zero (PP-281).
+    errors = any(f.severity is Severity.ERROR for f in findings)
+    if errors or (findings and not exit_zero):
         raise SystemExit(1)
 
 

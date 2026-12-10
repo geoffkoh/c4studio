@@ -29,7 +29,7 @@ A schema is a JSON file::
 A workspace names its schema with the ``c4studio.schema`` property, a path
 relative to the workspace file; ``c4 lint --schema`` overrides it.
 
-This module only reads and checks the schema. Every mistake in it — an
+:func:`check_schema` checks a workspace against it (PP-281). Every mistake in it — an
 unknown key, a bad regex, a duplicate rule id — is a :class:`SchemaError`
 naming where it is (``rules[1].require.properties["fw.ruleId"].pattern``),
 because a typo in a schema that silently checks nothing is worse than no
@@ -38,14 +38,22 @@ schema at all.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from c4studio.diagnostics import Severity
-from c4studio.lint_model import ELEMENT_KINDS
+from c4studio.lint_model import (
+    ELEMENT_KINDS,
+    ModelElement,
+    ModelIndex,
+    ModelRelationship,
+)
 from c4studio.models import Workspace
 
 #: The workspace property that names the schema file.
@@ -521,3 +529,312 @@ def schema_path(workspace: Workspace, source: Path) -> Path | None:
         return None
     named = Path(value).expanduser()
     return named if named.is_absolute() else source.parent / named
+
+
+# ---------------------------------------------------------------------------
+# Checking a model (PP-281)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SchemaFinding:
+    """One way the model breaks the schema.
+
+    Attributes:
+        code: ``schema:<rule id>``, or ``schema:namespace-<prefix>``, so
+            ``c4 lint --ignore``/``--select`` and ``c4studio.lint.json``
+            can switch a schema rule off like any other.
+        message: What is wrong, naming the element or relationship.
+        severity: The rule's severity.
+        element_id: The element the finding is about — for a relationship,
+            the one it starts at — so it can be located and marked.
+    """
+
+    code: str
+    message: str
+    severity: Severity
+    element_id: str
+
+
+def _format_ok(fmt: str, value: str) -> bool:
+    if fmt == "integer":
+        return re.fullmatch(r"-?\d+", value.strip()) is not None
+    if fmt == "port":
+        text = value.strip()
+        return text.isdigit() and 1 <= int(text) <= 65535
+    if fmt == "ipv4":
+        try:
+            ipaddress.IPv4Address(value.strip())
+        except ValueError:
+            return False
+        return True
+    if fmt == "cidr":
+        text = value.strip()
+        if "/" not in text:
+            return False
+        try:
+            ipaddress.ip_network(text, strict=False)
+        except ValueError:
+            return False
+        return True
+    if fmt == "url":
+        parsed = urlparse(value.strip())
+        return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+    return False
+
+
+def _value_problem(key: str, value: str, test: ValueTest) -> str | None:
+    """Why ``value`` fails ``test``, or None when it passes."""
+    if test.equals is not None and value != test.equals:
+        return f"property {key!r} is {value!r}, expected {test.equals!r}"
+    if test.enum is not None and value not in test.enum:
+        allowed = ", ".join(repr(v) for v in test.enum)
+        return f"property {key!r} is {value!r}, expected one of {allowed}"
+    if test.pattern is not None and not test.pattern.search(value):
+        return f"property {key!r} is {value!r}, which does not match {test.pattern.pattern!r}"
+    if test.format is not None and not _format_ok(test.format, value):
+        return f"property {key!r} is {value!r}, which is not a valid {test.format}"
+    return None
+
+
+def _properties_pass(
+    properties: Mapping[str, str], tests: dict[str, ValueTest]
+) -> bool:
+    return all(
+        key in properties and _value_problem(key, properties[key], test) is None
+        for key, test in tests.items()
+    )
+
+
+def _element_matches(
+    index: ModelIndex, element: ModelElement, match: ElementMatch
+) -> bool:
+    if match.kinds and element.kind not in match.kinds:
+        return False
+    if not set(match.tags) <= element.all_tags:
+        return False
+    if not _properties_pass(element.properties, match.properties):
+        return False
+    if match.environment is not None and element.environment != match.environment:
+        return False
+    if match.inside is not None:
+        inside = match.inside
+        return any(
+            _element_matches(index, ancestor, inside)
+            for ancestor in index.ancestors(element.id)
+        )
+    return True
+
+
+def _relationship_matches(
+    index: ModelIndex, relationship: ModelRelationship, match: RelationshipMatch
+) -> bool:
+    if relationship.derived and not match.derived:
+        return False
+    if not set(match.tags) <= relationship.all_tags:
+        return False
+    if not _properties_pass(relationship.properties, match.properties):
+        return False
+    for end_id, end_match in (
+        (relationship.source_id, match.source),
+        (relationship.destination_id, match.destination),
+    ):
+        if end_match is None:
+            continue
+        end = index.by_id.get(end_id)
+        if end is None or not _element_matches(index, end, end_match):
+            return False
+    return True
+
+
+def describe_match(match: ElementMatch | None) -> str:
+    """A matcher in words, for messages: ``an infrastructureNode tagged 'Firewall'``."""
+    if match is None:
+        return "any element"
+    kinds = " or ".join(match.kinds) if match.kinds else "element"
+    article = "an" if kinds[0] in "aeiou" else "a"
+    words = [f"{article} {kinds}"]
+    if match.tags:
+        words.append("tagged " + " and ".join(repr(t) for t in match.tags))
+    if match.properties:
+        words.append("with " + ", ".join(repr(k) for k in match.properties))
+    if match.environment is not None:
+        words.append(f"in {match.environment!r}")
+    if match.inside is not None:
+        words.append(f"inside {describe_match(match.inside)}")
+    return " ".join(words)
+
+
+def _common_problems(
+    properties: Mapping[str, str],
+    tags: frozenset[str],
+    description: str,
+    technology: str,
+    require: Requirement,
+) -> Iterator[str]:
+    for key, test in require.properties.items():
+        if key not in properties:
+            yield f"no property {key!r}"
+            continue
+        problem = _value_problem(key, properties[key], test)
+        if problem is not None:
+            yield problem
+    for tag in require.tags:
+        if tag not in tags:
+            yield f"not tagged {tag!r}"
+    if require.description and not description.strip():
+        yield "no description"
+    if require.technology and not technology.strip():
+        yield "no technology"
+
+
+def _relationship_problems(
+    index: ModelIndex,
+    element: ModelElement,
+    requirements: tuple[RelationshipRequirement, ...],
+    incoming: bool,
+) -> Iterator[str]:
+    relationships = (
+        index.incoming(element.id) if incoming else index.outgoing(element.id)
+    )
+    for requirement in requirements:
+        count = 0
+        for relationship in relationships:
+            other_id = (
+                relationship.source_id if incoming else relationship.destination_id
+            )
+            other = index.by_id.get(other_id)
+            if requirement.other is not None and (
+                other is None or not _element_matches(index, other, requirement.other)
+            ):
+                continue
+            if not set(requirement.tags) <= relationship.all_tags:
+                continue
+            if not _properties_pass(relationship.properties, requirement.properties):
+                continue
+            count += 1
+        if count >= requirement.minimum:
+            continue
+        direction = "incoming" if incoming else "outgoing"
+        preposition = "from" if incoming else "to"
+        tagged = "".join(f"{tag!r} " for tag in requirement.tags)
+        plural = "" if requirement.minimum == 1 else "s"
+        what = f"{direction} {tagged}relationship{plural}"
+        if requirement.properties:
+            what += " with " + ", ".join(repr(k) for k in requirement.properties)
+        what += f" {preposition} {describe_match(requirement.other)}"
+        if requirement.minimum == 1:
+            yield f"no {what}"
+        else:
+            yield f"{count} of the {requirement.minimum} {what} it needs"
+
+
+def _label(rule: SchemaRule) -> str:
+    return f"{rule.id}: {rule.description}" if rule.description else rule.id
+
+
+def _relationship_name(index: ModelIndex, relationship: ModelRelationship) -> str:
+    def name(element_id: str) -> str:
+        element = index.by_id.get(element_id)
+        return element.name if element is not None else element_id
+
+    arrow = f"{name(relationship.source_id)} -> {name(relationship.destination_id)}"
+    if relationship.description:
+        arrow += f" {relationship.description!r}"
+    return f"relationship {arrow}"
+
+
+def _unknown_keys(namespace: Namespace, properties: Mapping[str, str]) -> list[str]:
+    """Keys in a closed namespace that it does not list."""
+    start = f"{namespace.prefix}."
+    return [
+        key
+        for key in properties
+        if key.startswith(start) and key[len(start) :] not in namespace.keys
+    ]
+
+
+def check_schema(workspace: Workspace, schema: Schema) -> list[SchemaFinding]:
+    """Check a workspace against a schema.
+
+    Rules run in schema order, each over the model in declaration order;
+    the closed namespaces are checked last.
+
+    Returns:
+        Every finding; an element breaking one rule several ways has a
+        finding for each.
+    """
+    index = ModelIndex(workspace)
+    found: list[SchemaFinding] = []
+    for rule in schema.rules:
+        code = f"schema:{rule.id}"
+        if rule.elements is not None:
+            for element in index.elements:
+                if not _element_matches(index, element, rule.elements):
+                    continue
+                problems = list(
+                    _common_problems(
+                        element.properties,
+                        element.all_tags,
+                        element.description,
+                        element.technology,
+                        rule.require,
+                    )
+                )
+                problems += _relationship_problems(
+                    index, element, rule.require.incoming, True
+                )
+                problems += _relationship_problems(
+                    index, element, rule.require.outgoing, False
+                )
+                for problem in problems:
+                    message = (
+                        f"{element.kind} {element.name!r}: {problem} ({_label(rule)})"
+                    )
+                    found.append(
+                        SchemaFinding(code, message, rule.severity, element.id)
+                    )
+        if rule.relationships is not None:
+            for relationship in index.relationships:
+                if not _relationship_matches(index, relationship, rule.relationships):
+                    continue
+                for problem in _common_problems(
+                    relationship.properties,
+                    relationship.all_tags,
+                    relationship.description,
+                    relationship.technology,
+                    rule.require,
+                ):
+                    message = f"{_relationship_name(index, relationship)}: {problem} ({_label(rule)})"
+                    found.append(
+                        SchemaFinding(
+                            code, message, rule.severity, relationship.source_id
+                        )
+                    )
+
+    for namespace in schema.namespaces:
+        code = f"schema:namespace-{namespace.prefix}"
+        known = ", ".join(sorted(namespace.keys))
+        for element in index.elements:
+            for key in _unknown_keys(namespace, element.properties):
+                message = (
+                    f"{element.kind} {element.name!r}: {key!r} is not a known "
+                    f"{namespace.prefix}.* property (known: {known})"
+                )
+                found.append(
+                    SchemaFinding(code, message, namespace.severity, element.id)
+                )
+        for relationship in index.relationships:
+            if relationship.derived:
+                continue
+            for key in _unknown_keys(namespace, relationship.properties):
+                message = (
+                    f"{_relationship_name(index, relationship)}: {key!r} is not a "
+                    f"known {namespace.prefix}.* property (known: {known})"
+                )
+                found.append(
+                    SchemaFinding(
+                        code, message, namespace.severity, relationship.source_id
+                    )
+                )
+    return found

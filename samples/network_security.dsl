@@ -29,6 +29,13 @@ workspace "Network Security" "Firewall rules and proxy routes on a deployment di
     //     travels instead. A copy carries no tags (as upstream), so it is
     //     named by its instances, not by a tag on the container relationship.
 
+    // The house rules above, as a schema `c4 lint` checks (PP-281): every
+    // firewall states its policy, every line leaving a firewall is one
+    // identified rule, every listener in a zone is reached through one.
+    properties {
+        "c4studio.schema" "network_security.schema.json"
+    }
+
     model {
         customer = person "Policyholder" "Files insurance claims and tracks their progress"
 
