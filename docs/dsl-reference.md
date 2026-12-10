@@ -980,6 +980,96 @@ then follows the line style. A line into a boundary that has its own
 `c4studio.autolayout` direction keeps the automatic line, since ELK's
 route for it stops at the boundary.
 
+### Model schema: house rules as data
+
+`c4studio.schema` names a JSON file of rules the model must keep
+(PP-280 … PP-283). `c4 lint` checks them, and the Studio lists the findings
+and marks each failing element. A Structurizr model needs more than JSON
+Schema can say: "every line leaving a firewall carries `fw.ruleId`"
+relates two elements. So the rules are matched against the parsed model:
+every element kind, including deployment nodes, infrastructure nodes and
+instances (an instance inherits its element's tags), and every
+relationship.
+
+```json
+{
+  "$schema": "https://geoffkoh.github.io/c4studio/model-schema.json",
+  "namespaces": {
+    "fw": ["defaultPolicy", "ruleset", "ruleId", "action"],
+    "net": { "keys": ["cidr", "port"], "severity": "error" }
+  },
+  "rules": [
+    {
+      "id": "firewall-policy",
+      "description": "a firewall states its default policy",
+      "severity": "error",
+      "match": { "kind": "infrastructureNode", "tags": ["Firewall"] },
+      "require": {
+        "technology": true,
+        "properties": { "fw.defaultPolicy": { "enum": ["deny", "allow"] } }
+      }
+    },
+    {
+      "id": "firewall-rule",
+      "match": { "relationship": { "from": { "tags": ["Firewall"] } } },
+      "require": {
+        "tags": ["Firewall rule"],
+        "properties": { "fw.ruleId": { "pattern": "^[A-Z]+-\\d{3}$" } }
+      }
+    },
+    {
+      "id": "zone-cidr",
+      "match": { "kind": "deploymentNode", "inside": { "environment": "Production" } },
+      "require": { "properties": { "net.cidr": { "format": "cidr" } } }
+    },
+    {
+      "id": "api-reached",
+      "match": { "kind": "containerInstance", "tags": ["API"] },
+      "require": {
+        "incoming": [
+          { "from": { "kind": "infrastructureNode", "tags": ["Proxy"] } },
+          { "from": { "tags": ["Firewall"] }, "tags": ["Firewall rule"], "min": 1 }
+        ]
+      }
+    }
+  ]
+}
+```
+
+- **A rule** is `id` (required, unique: findings are coded
+  `schema:<id>`, which `c4studio.lint.json` and `--ignore`/`--select`
+  accept), `description` (quoted in every finding), `severity`
+  (`"warning"`, the default, or `"error"`, which fails `c4 lint` even
+  under `--exit-zero`), `match` and `require`.
+- **`match`** for elements: `kind` (one or a list of `person`,
+  `softwareSystem`, `container`, `component`, `element`,
+  `deploymentNode`, `infrastructureNode`, `softwareSystemInstance`,
+  `containerInstance`), `tags` (all of them), `properties` (tests, below),
+  `environment`, and `inside` (an element match some ancestor passes).
+  Every condition given must hold, and `{}` matches everything. For
+  relationships: `{"relationship": {"from": …, "to": …, "tags": …,
+  "properties": …, "derived": false}}`. Only written relationships are
+  matched unless `derived` is true, which adds implied ones and copies on
+  instances.
+- **`require`**: `properties`, `tags`, `description: true`,
+  `technology: true`, and for elements `incoming`/`outgoing`: one
+  requirement or a list, each with `from`/`to` (an element match for the
+  far end), `tags`, `properties` and `min` (default 1).
+- **A property test** is `true` (present), a string (exactly that value),
+  or an object of `equals`, `enum`, `pattern` (a regex, searched: anchor
+  it) and `format` (`integer`, `port`, `ipv4`, `cidr`, `url`), all of
+  which must hold.
+- **`namespaces`** close a property prefix: any `fw.*` key not listed is
+  reported as `schema:namespace-fw`, so a misspelling cannot pass as a
+  property nobody checks.
+
+Any mistake in the file (an unknown key, a bad regex, an unknown kind,
+a duplicate id) stops `c4 lint` with its place, for example
+`rules[1].require.properties["fw.ruleId"].pattern: invalid regex …`. The
+`$schema` line is optional; with it an editor completes and checks the
+file as you type. `samples/network_security.schema.json` is a full
+example.
+
 ---
 
 ## 11. What is *not* in the DSL

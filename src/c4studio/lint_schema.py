@@ -59,6 +59,14 @@ from c4studio.models import Workspace
 #: The workspace property that names the schema file.
 SCHEMA_PROPERTY = "c4studio.schema"
 
+#: The JSON Schema for a schema file, shipped beside this module and
+#: published on the project site, so an editor can complete and check one
+#: that names it with ``"$schema"`` (PP-283). It describes the shape;
+#: :func:`parse_schema` stays the authority, and the suite holds the two
+#: to the same keys.
+JSON_SCHEMA_FILE = Path(__file__).with_name("model-schema.json")
+JSON_SCHEMA_URL = "https://geoffkoh.github.io/c4studio/model-schema.json"
+
 #: Formats a property value can be required to have.
 FORMATS: tuple[str, ...] = ("integer", "port", "ipv4", "cidr", "url")
 

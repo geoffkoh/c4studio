@@ -8,7 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **10 December 2026**, after ELK's routes and labels
+Last updated: **10 December 2026**, after model schemas (PP-279 …
+PP-283); earlier the same day, after ELK's routes and labels
 (PP-278); before that **9 December 2026**, after the ELK layout engine (PP-277),
 which followed the network-security sample run (PP-266 … PP-275); before that **29 November 2026**, after the 0.5.0 release (PP-265) and
 the render-fidelity run (PP-255 … PP-264); before that **25 November 2026**, after the icon browser review run
@@ -45,6 +46,31 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### Model schemas: house rules as data (PP-279 … PP-283)
+
+A workspace names a JSON file of rules with `c4studio.schema` (or `c4 lint
+--schema`), and `c4 lint` checks the model against it.
+
+- **PP-279** `lint_model.ModelIndex`: the whole model flattened for rules,
+  deployment elements and instances included, written `tags` vs
+  `all_tags`, a `derived` flag on relationships.
+- **PP-280** `lint_schema.parse_schema`: `match` (kind, tags, properties,
+  environment, `inside`; or a relationship's `from`/`to`), `require`
+  (properties with `equals`/`enum`/`pattern`/`format`, tags, description,
+  technology, `incoming`/`outgoing` with `min`), closed `namespaces`.
+  Every mistake is a `SchemaError` naming its place.
+- **PP-281** `check_schema` through `lint()`: codes `schema:<id>` and
+  `schema:namespace-<prefix>`, each with `Diagnostic.element_id`. A rule
+  with `"severity": "error"` fails `c4 lint` even under `--exit-zero`.
+  `samples/network_security.schema.json` is the reference and CI lints it.
+- **PP-282** the Studio: `GET /api/checks` (token in `/api/status`,
+  following the model generation and the schema/config mtimes), a
+  **Model checks** sidebar section, and a ring plus badge on each failing
+  element, export-hidden and drawn outside the box's clip-path.
+- **PP-283** docs (`extensions.md`, the reference's section 10) and the
+  JSON Schema `src/c4studio/model-schema.json`, published at the site
+  root for `"$schema"`. Its keys are held to the parser by probing.
 
 ### ELK's lines and labels (PP-278)
 

@@ -40,6 +40,7 @@ import click
 
 from c4studio import markdown
 from c4studio.cli.main import cli
+from c4studio.lint_schema import JSON_SCHEMA_FILE, JSON_SCHEMA_URL
 
 ROOT = Path(__file__).resolve().parent.parent
 WEBSITE = ROOT / "website"
@@ -764,6 +765,9 @@ def build(out_dir: Path, *, example: bool = True) -> list[Path]:
         + ";\n",
         encoding="utf-8",
     )
+    # The model schema's JSON Schema, at the URL a schema file's "$schema"
+    # names (PP-283).
+    shutil.copyfile(JSON_SCHEMA_FILE, out_dir / JSON_SCHEMA_URL.removeprefix(SITE_URL))
     # Serve files as they are: no Jekyll pass over the output.
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
     urls = [SITE_URL, *(f"{SITE_URL}{page.slug}.html" for page in PAGES)]
