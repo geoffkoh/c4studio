@@ -8821,7 +8821,7 @@ var require_debug = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 var require_version = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = "0.8.5";
 }));
-// src/glyphWidths.ts
+// src/orthogonal.ts
 var import_dagre = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = {
 		graphlib: require_graphlib(),
@@ -8834,6 +8834,546 @@ var import_dagre = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((expo
 		version: require_version()
 	};
 })))(), 1);
+var centre$1 = (r) => ({
+	x: r.x + r.width / 2,
+	y: r.y + r.height / 2
+});
+var within = (value, from, to) => value >= from && value <= to;
+/** Midpoint of the gap between two non-overlapping spans. */
+function gapMid(aFrom, aTo, bFrom, bTo) {
+	return aTo <= bFrom ? (aTo + bFrom) / 2 : (bTo + aFrom) / 2;
+}
+/**
+* The points from `r`'s border to (not including) `c`, every segment
+* axis-aligned. Beside the node, the route leaves the facing side at
+* `c`'s height; above or below, at `c`'s x; diagonally away, it leaves
+* from the side's centre and turns once.
+*/
+function connect(r, c) {
+	const right = r.x + r.width;
+	const bottom = r.y + r.height;
+	const besideX = !within(c.x, r.x, right);
+	const besideY = !within(c.y, r.y, bottom);
+	if (besideX && !besideY) return [{
+		x: c.x < r.x ? r.x : right,
+		y: c.y
+	}];
+	if (besideY && !besideX) return [{
+		x: c.x,
+		y: c.y < r.y ? r.y : bottom
+	}];
+	if (!besideX && !besideY) return [centre$1(r)];
+	const mid = centre$1(r);
+	return [{
+		x: c.x < r.x ? r.x : right,
+		y: mid.y
+	}, {
+		x: c.x,
+		y: mid.y
+	}];
+}
+/**
+* The route an unarranged relationship takes: a straight run where the
+* nodes face each other, otherwise a Z through the middle of the gap,
+* horizontal first when the nodes are further apart across than down.
+* `offset` fans out relationships that share a node pair, the job
+* `curveOffset` does for curves.
+*/
+function autoCorners(s, t, offset) {
+	const sc = centre$1(s);
+	const tc = centre$1(t);
+	const overlapX = Math.max(s.x, t.x) < Math.min(s.x + s.width, t.x + t.width);
+	const overlapY = Math.max(s.y, t.y) < Math.min(s.y + s.height, t.y + t.height);
+	if (overlapX && overlapY) return [];
+	if (overlapY) {
+		const y = (Math.max(s.y, t.y) + Math.min(s.y + s.height, t.y + t.height)) / 2;
+		return [{
+			x: gapMid(s.x, s.x + s.width, t.x, t.x + t.width),
+			y: y + offset
+		}];
+	}
+	if (overlapX) return [{
+		x: (Math.max(s.x, t.x) + Math.min(s.x + s.width, t.x + t.width)) / 2 + offset,
+		y: gapMid(s.y, s.y + s.height, t.y, t.y + t.height)
+	}];
+	if (Math.abs(tc.x - sc.x) >= Math.abs(tc.y - sc.y)) {
+		const x = gapMid(s.x, s.x + s.width, t.x, t.x + t.width) + offset;
+		return [{
+			x,
+			y: sc.y
+		}, {
+			x,
+			y: tc.y
+		}];
+	}
+	const y = gapMid(s.y, s.y + s.height, t.y, t.y + t.height) + offset;
+	return [{
+		x: sc.x,
+		y
+	}, {
+		x: tc.x,
+		y
+	}];
+}
+var vertical = (side) => side === "top" || side === "bottom";
+/** Whether `p` lies further out from the node than `from`, past `side`. */
+function ahead(side, from, p) {
+	switch (side) {
+		case "top": return p.y < from.y;
+		case "bottom": return p.y > from.y;
+		case "left": return p.x < from.x;
+		case "right": return p.x > from.x;
+	}
+}
+/**
+* Where a route pinned to `side` of `r` meets it, and the end of its stub.
+* Along the side the attachment follows the route — it sits level with
+* `toward`, the next point the route visits — clamped clear of the
+* corners, so pinning a side never fixes the point on it.
+*/
+function pin(r, side, toward) {
+	const clamp = (v, from, length) => {
+		const margin = Math.min(12, length / 4);
+		return Math.min(Math.max(v, from + margin), from + length - margin);
+	};
+	switch (side) {
+		case "top": {
+			const x = clamp(toward.x, r.x, r.width);
+			return [{
+				x,
+				y: r.y
+			}, {
+				x,
+				y: r.y - 20
+			}];
+		}
+		case "bottom": {
+			const x = clamp(toward.x, r.x, r.width);
+			return [{
+				x,
+				y: r.y + r.height
+			}, {
+				x,
+				y: r.y + r.height + 20
+			}];
+		}
+		case "left": {
+			const y = clamp(toward.y, r.y, r.height);
+			return [{
+				x: r.x,
+				y
+			}, {
+				x: r.x - 20,
+				y
+			}];
+		}
+		case "right": {
+			const y = clamp(toward.y, r.y, r.height);
+			return [{
+				x: r.x + r.width,
+				y
+			}, {
+				x: r.x + r.width + 20,
+				y
+			}];
+		}
+	}
+}
+/**
+* The points between a pinned side's stub and `next`, every segment
+* axis-aligned. Ahead of the side, the route carries straight on and
+* turns once. Behind it, it goes round the node rather than through it:
+* sideways past the nearer corner, then on. Only a detour the node is
+* actually in the way of is taken.
+*/
+function leave(r, side, stub, next) {
+	if (ahead(side, stub, next)) {
+		if (vertical(side) ? stub.x === next.x : stub.y === next.y) return [];
+		return vertical(side) ? [{
+			x: stub.x,
+			y: next.y
+		}] : [{
+			x: next.x,
+			y: stub.y
+		}];
+	}
+	if (vertical(side)) {
+		const left = r.x - 20;
+		const right = r.x + r.width + 20;
+		if (next.x <= left || next.x >= right) return [{
+			x: next.x,
+			y: stub.y
+		}];
+		const x = next.x < r.x + r.width / 2 ? left : right;
+		return [{
+			x,
+			y: stub.y
+		}, {
+			x,
+			y: next.y
+		}];
+	}
+	const top = r.y - 20;
+	const bottom = r.y + r.height + 20;
+	if (next.y <= top || next.y >= bottom) return [{
+		x: stub.x,
+		y: next.y
+	}];
+	const y = next.y < r.y + r.height / 2 ? top : bottom;
+	return [{
+		x: stub.x,
+		y
+	}, {
+		x: next.x,
+		y
+	}];
+}
+function dedupe(points) {
+	return points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
+}
+/**
+* The full route from `source`'s border to `target`'s, through `bends`
+* (or an automatic route when there are none). Bends that do not share
+* an axis — free bend points placed in a curved style — get an elbow
+* between them, horizontal first, so the result is always orthogonal.
+*/
+function orthogonalRoute(source, target, bends = [], offset = 0, pins = {}) {
+	const pinned = Boolean(pins.source || pins.target);
+	const corners = bends.length > 0 ? bends.map(([x, y]) => ({
+		x,
+		y
+	})) : pinned ? [] : autoCorners(source, target, offset);
+	if (pinned) return pinnedRoute(source, target, corners, pins);
+	if (corners.length === 0) return [centre$1(source), centre$1(target)];
+	const interior = [corners[0]];
+	for (const c of corners.slice(1)) {
+		const prev = interior[interior.length - 1];
+		if (prev.x !== c.x && prev.y !== c.y) interior.push({
+			x: c.x,
+			y: prev.y
+		});
+		interior.push(c);
+	}
+	const head = connect(source, interior[0]);
+	const tail = connect(target, interior[interior.length - 1]).reverse();
+	return dedupe([
+		...head,
+		...interior,
+		...tail
+	]);
+}
+/**
+* A route with one or both ends pinned to a side (PP-201): out of each
+* pinned side along its stub, through the corners, into the other end.
+* An unpinned end attaches as it always has, so pinning one end leaves
+* the other free.
+*/
+function pinnedRoute(source, target, corners, pins) {
+	const chain = [];
+	const push = (p) => {
+		const prev = chain[chain.length - 1];
+		if (prev && prev.x !== p.x && prev.y !== p.y) chain.push({
+			x: p.x,
+			y: prev.y
+		});
+		chain.push(p);
+	};
+	const last = corners[corners.length - 1];
+	const sourcePin = pins.source ? pin(source, pins.source, corners[0] ?? centre$1(target)) : null;
+	const targetPin = pins.target ? pin(target, pins.target, last ?? centre$1(source)) : null;
+	if (sourcePin && pins.source) {
+		const toward = corners[0] ?? targetPin?.[1] ?? centre$1(target);
+		chain.push(sourcePin[1], ...leave(source, pins.source, sourcePin[1], toward));
+	}
+	corners.forEach(push);
+	if (targetPin && pins.target) {
+		const from = chain[chain.length - 1] ?? centre$1(source);
+		leave(target, pins.target, targetPin[1], from).reverse().forEach(push);
+		push(targetPin[1]);
+	}
+	const head = sourcePin ? [sourcePin[0]] : connect(source, chain[0]);
+	const tail = targetPin ? [targetPin[0]] : connect(target, chain[chain.length - 1]).reverse();
+	return dedupe([
+		...head,
+		...chain,
+		...tail
+	]);
+}
+/** Group the route's segments into collinear runs, one handle each. */
+function segmentRuns(points) {
+	const runs = [];
+	for (let i = 0; i < points.length - 1; i++) {
+		const a = points[i];
+		const b = points[i + 1];
+		const axis = a.y === b.y ? "h" : a.x === b.x ? "v" : null;
+		if (axis === null) continue;
+		const last = runs[runs.length - 1];
+		if (last && last.axis === axis && last.end === i) last.end = i + 1;
+		else runs.push({
+			start: i,
+			end: i + 1,
+			axis
+		});
+	}
+	return runs;
+}
+/**
+* SVG path data for a route; `radius` > 0 rounds each corner (the
+* Smooth step look), clamped so a short segment is never overshot.
+*/
+function orthogonalPath(points, radius = 0) {
+	if (points.length === 0) return "";
+	const parts = [`M ${points[0].x},${points[0].y}`];
+	for (let i = 1; i < points.length - 1; i++) {
+		const prev = points[i - 1];
+		const cur = points[i];
+		const next = points[i + 1];
+		const into = Math.hypot(cur.x - prev.x, cur.y - prev.y);
+		const out = Math.hypot(next.x - cur.x, next.y - cur.y);
+		const r = Math.min(radius, into / 2, out / 2);
+		const straight = prev.x === cur.x && cur.x === next.x || prev.y === cur.y && cur.y === next.y;
+		if (r <= 0 || straight) {
+			parts.push(`L ${cur.x},${cur.y}`);
+			continue;
+		}
+		const a = {
+			x: cur.x - (cur.x - prev.x) / into * r,
+			y: cur.y - (cur.y - prev.y) / into * r
+		};
+		const b = {
+			x: cur.x + (next.x - cur.x) / out * r,
+			y: cur.y + (next.y - cur.y) / out * r
+		};
+		parts.push(`L ${a.x},${a.y} Q ${cur.x},${cur.y} ${b.x},${b.y}`);
+	}
+	const end = points[points.length - 1];
+	parts.push(`L ${end.x},${end.y}`);
+	return parts.join(" ");
+}
+/** Index (into `segmentRuns`) of the longest run: where the label goes. */
+function labelRunIndex(points) {
+	let best = -1;
+	let bestLength = -1;
+	segmentRuns(points).forEach((run, index) => {
+		const a = points[run.start];
+		const b = points[run.end];
+		const length = Math.hypot(b.x - a.x, b.y - a.y);
+		if (length > bestLength) {
+			bestLength = length;
+			best = index;
+		}
+	});
+	return best;
+}
+/** Where a label sits: the middle of the route's longest run. */
+function routeLabelPoint(points) {
+	const run = segmentRuns(points)[labelRunIndex(points)];
+	if (!run) return points[0] ?? {
+		x: 0,
+		y: 0
+	};
+	const a = points[run.start];
+	const b = points[run.end];
+	return {
+		x: (a.x + b.x) / 2,
+		y: (a.y + b.y) / 2
+	};
+}
+// src/edgePath.ts
+var LINE_STYLES = [
+	"bezier",
+	"straight",
+	"step",
+	"smoothstep"
+];
+/** A stored value as a line style: `"default"` is what browsers kept
+before the style had a name of its own, and meant Bezier. */
+function asLineStyle(raw) {
+	if (raw === "default") return "bezier";
+	return LINE_STYLES.find((style) => style === raw);
+}
+/** Corner radius of a Smooth step route; Step's corners are square. */
+var SMOOTH_STEP_RADIUS = 8;
+/** Gap between parallel lines joining the same two elements. */
+var CURVE_GAP = 48;
+/**
+* The perpendicular offset for each edge that shares its two elements with
+* another, keyed by edge id. Sign-normalised to the canonical pair order,
+* so opposite directions bow to opposite sides; the middle edge of an
+* odd-sized group keeps the centre line. An edge alone between its pair
+* has no entry.
+*/
+function curveOffsets(edges) {
+	const pairKey = (e) => [e.source, e.target].sort().join("|");
+	const counts = /* @__PURE__ */ new Map();
+	for (const e of edges) counts.set(pairKey(e), (counts.get(pairKey(e)) ?? 0) + 1);
+	const seen = /* @__PURE__ */ new Map();
+	const offsets = /* @__PURE__ */ new Map();
+	for (const e of edges) {
+		const key = pairKey(e);
+		const total = counts.get(key) ?? 1;
+		if (total < 2) continue;
+		const index = seen.get(key) ?? 0;
+		seen.set(key, index + 1);
+		const canonical = e.source <= e.target ? 1 : -1;
+		offsets.set(e.id, (index - (total - 1) / 2) * CURVE_GAP * canonical);
+	}
+	return offsets;
+}
+var centre = (r) => ({
+	x: r.x + r.width / 2,
+	y: r.y + r.height / 2
+});
+/**
+* Where the line from `r`'s centre towards `aimAt` crosses its border:
+* edges aim at centres (or a curve's control point) while arrowheads still
+* start and stop at the box.
+*/
+function borderIntersection(r, aimAt) {
+	const w = r.width / 2;
+	const h = r.height / 2;
+	const c = centre(r);
+	const dx = (aimAt.x - c.x) / (2 * w) || 0;
+	const dy = (aimAt.y - c.y) / (2 * h) || 0;
+	const scale = 1 / Math.max(Math.abs(dx), Math.abs(dy)) || 1;
+	return {
+		x: c.x + dx * scale * w,
+		y: c.y + dy * scale * h
+	};
+}
+function sideOf(r, p) {
+	if (p.x <= r.x + 1) return "left";
+	if (p.x >= r.x + r.width - 1) return "right";
+	if (p.y <= r.y + 1) return "top";
+	return "bottom";
+}
+function controlOffset(distance, curvature) {
+	return distance >= 0 ? .5 * distance : curvature * 25 * Math.sqrt(-distance);
+}
+function control(side, from, to, curvature) {
+	switch (side) {
+		case "left": return {
+			x: from.x - controlOffset(from.x - to.x, curvature),
+			y: from.y
+		};
+		case "right": return {
+			x: from.x + controlOffset(to.x - from.x, curvature),
+			y: from.y
+		};
+		case "top": return {
+			x: from.x,
+			y: from.y - controlOffset(from.y - to.y, curvature)
+		};
+		case "bottom": return {
+			x: from.x,
+			y: from.y + controlOffset(to.y - from.y, curvature)
+		};
+	}
+}
+function bezier(s, sSide, t, tSide) {
+	const sc = control(sSide, s, t, .25);
+	const tc = control(tSide, t, s, .25);
+	return {
+		path: `M${s.x},${s.y} C${sc.x},${sc.y} ${tc.x},${tc.y} ${t.x},${t.y}`,
+		labelX: s.x * .125 + sc.x * .375 + tc.x * .375 + t.x * .125,
+		labelY: s.y * .125 + sc.y * .375 + tc.y * .375 + t.y * .125,
+		orthogonal: false,
+		route: []
+	};
+}
+function asEdgeRouting(value) {
+	return value === "orthogonal" || value === "elk" ? value : void 0;
+}
+/**
+* The line between two boxes, as the chosen style draws it.
+*
+* A Step or Smooth step style, a re-routed edge, an ELK route and a
+* `routing Orthogonal` style all draw an orthogonal route. Otherwise saved bend points give
+* straight runs through them, a parallel line bows through an offset
+* control point, and the rest is a Bezier or a straight line.
+*/
+function edgeGeometry(input) {
+	const { source, target } = input;
+	const lineStyle = input.lineStyle ?? "bezier";
+	const bends = input.waypoints ?? [];
+	const curveOffset = input.curveOffset ?? 0;
+	if (asEdgeRouting(input.routing) !== void 0 || input.styleRouting === "orthogonal" || lineStyle === "step" || lineStyle === "smoothstep") {
+		const route = orthogonalRoute(source, target, bends, curveOffset, input.sides ?? {});
+		const at = routeLabelPoint(route);
+		return {
+			path: orthogonalPath(route, lineStyle === "smoothstep" ? SMOOTH_STEP_RADIUS : 0),
+			labelX: at.x,
+			labelY: at.y,
+			orthogonal: true,
+			route
+		};
+	}
+	if (bends.length > 0) {
+		const first = {
+			x: bends[0][0],
+			y: bends[0][1]
+		};
+		const last = {
+			x: bends[bends.length - 1][0],
+			y: bends[bends.length - 1][1]
+		};
+		const points = [
+			borderIntersection(source, first),
+			...bends.map(([x, y]) => ({
+				x,
+				y
+			})),
+			borderIntersection(target, last)
+		];
+		let longest = 0;
+		let longestLength = -1;
+		for (let i = 0; i < points.length - 1; i += 1) {
+			const length = Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
+			if (length > longestLength) {
+				longestLength = length;
+				longest = i;
+			}
+		}
+		return {
+			path: points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x},${p.y}`).join(" "),
+			labelX: (points[longest].x + points[longest + 1].x) / 2,
+			labelY: (points[longest].y + points[longest + 1].y) / 2,
+			orthogonal: false,
+			route: []
+		};
+	}
+	const sourceCentre = centre(source);
+	const targetCentre = centre(target);
+	if (curveOffset !== 0) {
+		const dx = targetCentre.x - sourceCentre.x;
+		const dy = targetCentre.y - sourceCentre.y;
+		const length = Math.hypot(dx, dy) || 1;
+		const c = {
+			x: (sourceCentre.x + targetCentre.x) / 2 + -dy / length * curveOffset,
+			y: (sourceCentre.y + targetCentre.y) / 2 + dx / length * curveOffset
+		};
+		const s = borderIntersection(source, c);
+		const t = borderIntersection(target, c);
+		return {
+			path: `M ${s.x},${s.y} Q ${c.x},${c.y} ${t.x},${t.y}`,
+			labelX: .25 * s.x + .5 * c.x + .25 * t.x,
+			labelY: .25 * s.y + .5 * c.y + .25 * t.y,
+			orthogonal: false,
+			route: []
+		};
+	}
+	const s = borderIntersection(source, targetCentre);
+	const t = borderIntersection(target, sourceCentre);
+	if (lineStyle === "straight") return {
+		path: `M ${s.x},${s.y}L ${t.x},${t.y}`,
+		labelX: (s.x + t.x) / 2,
+		labelY: (s.y + t.y) / 2,
+		orthogonal: false,
+		route: []
+	};
+	return bezier(s, sideOf(source, s), t, sideOf(target, t));
+}
+// src/glyphWidths.ts
 var GLYPH_CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~–—‘’“”…·•×é";
 var GLYPH_WIDTHS = {
 	"10/400": [
@@ -9766,13 +10306,20 @@ async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
 		chain.push(void 0);
 		return chain;
 	};
+	const leafSize = (node) => {
+		const width = Number(node.style?.width) || 200;
+		return {
+			width,
+			height: Number(node.style?.height) || nodeDrawnBox(node.data ?? {}, width).height
+		};
+	};
 	const elkNodes = /* @__PURE__ */ new Map();
 	function build(node, around) {
 		const children = childrenOf.get(node.id);
 		if (!children || children.length === 0) {
 			const leaf = {
 				id: node.id,
-				...nodeBox(node.data ?? {})
+				...leafSize(node)
 			};
 			elkNodes.set(node.id, leaf);
 			return leaf;
@@ -9799,11 +10346,13 @@ async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
 			...runOptions,
 			"elk.direction": ELK_DIRECTIONS[direction],
 			"elk.hierarchyHandling": "INCLUDE_CHILDREN",
-			"elk.padding": "[top=0,left=0,bottom=0,right=0]"
+			"elk.padding": "[top=0,left=0,bottom=0,right=0]",
+			"elk.json.edgeCoords": "ROOT"
 		},
 		children: (childrenOf.get(void 0) ?? []).map((n) => build(n, direction)),
 		edges: []
 	};
+	const lifted = /* @__PURE__ */ new Set();
 	for (const edge of edges) {
 		if (!byId.has(edge.source) || !byId.has(edge.target)) continue;
 		const sourceUp = ancestors(edge.source);
@@ -9819,6 +10368,7 @@ async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
 		const source = lift(edge.source, sourceUp);
 		const target = lift(edge.target, targetUp);
 		if (source === target) continue;
+		if (source !== edge.source || target !== edge.target) lifted.add(edge.id);
 		const text = edge.data?.label;
 		const box = text ? edgeLabelBox(text) : void 0;
 		const container = run === void 0 ? graph : elkNodes.get(run);
@@ -9836,25 +10386,51 @@ async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
 	const laid = await elk.layout(graph);
 	const positions = /* @__PURE__ */ new Map();
 	const groupSizes = /* @__PURE__ */ new Map();
-	const walk = (parent) => {
-		for (const child of parent.children ?? []) {
-			positions.set(child.id, {
-				x: child.x ?? 0,
-				y: child.y ?? 0
+	const boxes = /* @__PURE__ */ new Map();
+	const routes = /* @__PURE__ */ new Map();
+	const walk = (parent, originX, originY) => {
+		for (const edge of parent.edges ?? []) {
+			if (lifted.has(edge.id) || !edge.sections || edge.sections.length === 0) continue;
+			const points = edge.sections.flatMap((section, i) => [
+				...i === 0 ? [section.startPoint] : [],
+				...section.bendPoints ?? [],
+				section.endPoint
+			]);
+			const label = edge.labels?.[0];
+			routes.set(edge.id, {
+				points,
+				...label && label.x !== void 0 && label.y !== void 0 ? { label: {
+					x: label.x,
+					y: label.y
+				} } : {}
 			});
-			if (child.children && child.children.length > 0) {
-				groupSizes.set(child.id, {
-					width: child.width ?? 0,
-					height: child.height ?? 0
-				});
-				walk(child);
-			}
+		}
+		for (const child of parent.children ?? []) {
+			const x = child.x ?? 0;
+			const y = child.y ?? 0;
+			positions.set(child.id, {
+				x,
+				y
+			});
+			boxes.set(child.id, {
+				x: originX + x,
+				y: originY + y,
+				width: child.width ?? 0,
+				height: child.height ?? 0
+			});
+			if (child.children && child.children.length > 0) groupSizes.set(child.id, {
+				width: child.width ?? 0,
+				height: child.height ?? 0
+			});
+			walk(child, originX + x, originY + y);
 		}
 	};
-	walk(laid);
+	walk(laid, 0, 0);
 	return {
 		positions,
-		groupSizes
+		groupSizes,
+		boxes,
+		routes
 	};
 }
 // src/layout.ts
@@ -9930,28 +10506,87 @@ function ancestorAtLevel(id, parentId, parentOf) {
 	}
 }
 /**
-* Assign positions to all nodes, sizing boundary group nodes (at any
-* nesting depth) to fit their children. Child positions are relative to
-* their parent, as React Flow expects for nested nodes.
-*
-* **Async by contract.** dagre computes inline; ELK (`options.engine`,
-* PP-277) is asynchronous, which is why every caller already awaited.
-* ELK lays out the whole hierarchy in one pass; dagre goes level by
-* level, below.
-*
-* Still on `dagre@0.8.5` deliberately. The maintained `@dagrejs/dagre`
-* fork is not coordinate-compatible: it breaks cycles differently, which
-* re-ranks nodes on cyclic graphs (PP-92 measured a Person moving from the
-* top to the bottom of a context diagram). Changing engine is a layout
-* decision to take on its own merits, not a side effect of a dependency
-* upgrade.
+* `layoutGraph`, keeping the lines as well as the boxes. ELK routes each
+* line round the boxes and places its label clear of them; dagre's
+* level-by-level layout has no such routes to give, so its lines stay
+* the automatic ones.
 */
-async function layoutGraph(nodes, edges, direction = "TB", options) {
+async function layoutGraphWithRoutes(nodes, edges, direction = "TB", options) {
 	if (options?.engine === "elk") {
 		const placed = await layoutWithElk(nodes, edges, direction, options);
 		if (placed) return placed;
 	}
-	return layoutWithDagre(nodes, edges, direction, options);
+	return {
+		nodes: await layoutWithDagre(nodes, edges, direction, options),
+		routes: /* @__PURE__ */ new Map()
+	};
+}
+/**
+* An edge after a fresh layout. A route you made by hand wins — one
+* re-routed by dragging, or with bend points of its own; otherwise it
+* takes the layout's route and label place, and a route left over from an
+* earlier ELK layout goes, since the boxes it went round have moved.
+*/
+function withLayoutRoute(edge, route) {
+	if (edge.routing === "orthogonal" || edge.routing === void 0 && (edge.waypoints?.length ?? 0) > 0) return edge;
+	if (route) return {
+		...edge,
+		waypoints: route.waypoints,
+		routing: "elk",
+		labelOffset: route.labelOffset
+	};
+	return edge.routing === "elk" ? withoutLayoutRoute(edge) : edge;
+}
+/** The edge with an ELK route, and the label place that came with it, gone. */
+function withoutLayoutRoute(edge) {
+	if (edge.routing !== "elk") return edge;
+	return {
+		...edge,
+		waypoints: void 0,
+		routing: void 0,
+		labelOffset: void 0
+	};
+}
+/**
+* ELK's lines as sidecar routes. The corners are ELK's bend points; its
+* start and end are left to `orthogonalRoute`, which joins a route to its
+* boxes on every render, so the route still meets a box that is resized
+* by a pixel. A straight line gets one corner, its midpoint, which keeps
+* it where ELK put it rather than on the boxes' centre line.
+*/
+function elkRoutes(placement, edges) {
+	const routes = /* @__PURE__ */ new Map();
+	for (const edge of edges) {
+		const drawn = placement.routes.get(edge.id);
+		const source = placement.boxes.get(edge.source);
+		const target = placement.boxes.get(edge.target);
+		if (!drawn || !source || !target || drawn.points.length < 2) continue;
+		const points = drawn.points;
+		const inner = points.slice(1, -1);
+		const waypoints = (inner.length > 0 ? inner : [{
+			x: (points[0].x + points[1].x) / 2,
+			y: (points[0].y + points[1].y) / 2
+		}]).map((p) => [Math.round(p.x), Math.round(p.y)]);
+		let labelOffset;
+		const text = edge.data?.label;
+		if (drawn.label && text) {
+			const box = edgeLabelBox(text);
+			const at = edgeGeometry({
+				source,
+				target,
+				waypoints,
+				routing: "elk"
+			});
+			const dx = Math.round(drawn.label.x + box.width / 2 - at.labelX);
+			const dy = Math.round(drawn.label.y + box.height / 2 - at.labelY);
+			if (dx || dy) labelOffset = [dx, dy];
+		}
+		routes.set(edge.id, {
+			waypoints,
+			...labelOffset ? { labelOffset } : {}
+		});
+	}
+	return routes;
 }
 /**
 * The ELK engine, or null when elkjs cannot be had here — the caller
@@ -9976,20 +10611,23 @@ async function layoutWithElk(nodes, edges, direction, options) {
 		console.warn(`c4studio: ELK layout failed (${error instanceof Error ? error.message : String(error)}); using dagre`);
 		return null;
 	}
-	return nodes.map((node) => {
-		const size = placement.groupSizes.get(node.id);
-		return {
-			...node,
-			position: placement.positions.get(node.id) ?? {
-				x: 0,
-				y: 0
-			},
-			...size ? { style: {
-				...node.style,
-				...size
-			} } : {}
-		};
-	});
+	return {
+		nodes: nodes.map((node) => {
+			const size = placement.groupSizes.get(node.id);
+			return {
+				...node,
+				position: placement.positions.get(node.id) ?? {
+					x: 0,
+					y: 0
+				},
+				...size ? { style: {
+					...node.style,
+					...size
+				} } : {}
+			};
+		}),
+		routes: elkRoutes(placement, edges)
+	};
 }
 async function layoutWithDagre(nodes, edges, direction, spacing) {
 	const { parentOf, childrenOf } = buildHierarchy(nodes);
@@ -10219,543 +10857,6 @@ async function normalizeStoredPositions(nodes, edges) {
 			} } : {}
 		};
 	});
-}
-// src/orthogonal.ts
-var centre$1 = (r) => ({
-	x: r.x + r.width / 2,
-	y: r.y + r.height / 2
-});
-var within = (value, from, to) => value >= from && value <= to;
-/** Midpoint of the gap between two non-overlapping spans. */
-function gapMid(aFrom, aTo, bFrom, bTo) {
-	return aTo <= bFrom ? (aTo + bFrom) / 2 : (bTo + aFrom) / 2;
-}
-/**
-* The points from `r`'s border to (not including) `c`, every segment
-* axis-aligned. Beside the node, the route leaves the facing side at
-* `c`'s height; above or below, at `c`'s x; diagonally away, it leaves
-* from the side's centre and turns once.
-*/
-function connect(r, c) {
-	const right = r.x + r.width;
-	const bottom = r.y + r.height;
-	const besideX = !within(c.x, r.x, right);
-	const besideY = !within(c.y, r.y, bottom);
-	if (besideX && !besideY) return [{
-		x: c.x < r.x ? r.x : right,
-		y: c.y
-	}];
-	if (besideY && !besideX) return [{
-		x: c.x,
-		y: c.y < r.y ? r.y : bottom
-	}];
-	if (!besideX && !besideY) return [centre$1(r)];
-	const mid = centre$1(r);
-	return [{
-		x: c.x < r.x ? r.x : right,
-		y: mid.y
-	}, {
-		x: c.x,
-		y: mid.y
-	}];
-}
-/**
-* The route an unarranged relationship takes: a straight run where the
-* nodes face each other, otherwise a Z through the middle of the gap,
-* horizontal first when the nodes are further apart across than down.
-* `offset` fans out relationships that share a node pair, the job
-* `curveOffset` does for curves.
-*/
-function autoCorners(s, t, offset) {
-	const sc = centre$1(s);
-	const tc = centre$1(t);
-	const overlapX = Math.max(s.x, t.x) < Math.min(s.x + s.width, t.x + t.width);
-	const overlapY = Math.max(s.y, t.y) < Math.min(s.y + s.height, t.y + t.height);
-	if (overlapX && overlapY) return [];
-	if (overlapY) {
-		const y = (Math.max(s.y, t.y) + Math.min(s.y + s.height, t.y + t.height)) / 2;
-		return [{
-			x: gapMid(s.x, s.x + s.width, t.x, t.x + t.width),
-			y: y + offset
-		}];
-	}
-	if (overlapX) return [{
-		x: (Math.max(s.x, t.x) + Math.min(s.x + s.width, t.x + t.width)) / 2 + offset,
-		y: gapMid(s.y, s.y + s.height, t.y, t.y + t.height)
-	}];
-	if (Math.abs(tc.x - sc.x) >= Math.abs(tc.y - sc.y)) {
-		const x = gapMid(s.x, s.x + s.width, t.x, t.x + t.width) + offset;
-		return [{
-			x,
-			y: sc.y
-		}, {
-			x,
-			y: tc.y
-		}];
-	}
-	const y = gapMid(s.y, s.y + s.height, t.y, t.y + t.height) + offset;
-	return [{
-		x: sc.x,
-		y
-	}, {
-		x: tc.x,
-		y
-	}];
-}
-var vertical = (side) => side === "top" || side === "bottom";
-/** Whether `p` lies further out from the node than `from`, past `side`. */
-function ahead(side, from, p) {
-	switch (side) {
-		case "top": return p.y < from.y;
-		case "bottom": return p.y > from.y;
-		case "left": return p.x < from.x;
-		case "right": return p.x > from.x;
-	}
-}
-/**
-* Where a route pinned to `side` of `r` meets it, and the end of its stub.
-* Along the side the attachment follows the route — it sits level with
-* `toward`, the next point the route visits — clamped clear of the
-* corners, so pinning a side never fixes the point on it.
-*/
-function pin(r, side, toward) {
-	const clamp = (v, from, length) => {
-		const margin = Math.min(12, length / 4);
-		return Math.min(Math.max(v, from + margin), from + length - margin);
-	};
-	switch (side) {
-		case "top": {
-			const x = clamp(toward.x, r.x, r.width);
-			return [{
-				x,
-				y: r.y
-			}, {
-				x,
-				y: r.y - 20
-			}];
-		}
-		case "bottom": {
-			const x = clamp(toward.x, r.x, r.width);
-			return [{
-				x,
-				y: r.y + r.height
-			}, {
-				x,
-				y: r.y + r.height + 20
-			}];
-		}
-		case "left": {
-			const y = clamp(toward.y, r.y, r.height);
-			return [{
-				x: r.x,
-				y
-			}, {
-				x: r.x - 20,
-				y
-			}];
-		}
-		case "right": {
-			const y = clamp(toward.y, r.y, r.height);
-			return [{
-				x: r.x + r.width,
-				y
-			}, {
-				x: r.x + r.width + 20,
-				y
-			}];
-		}
-	}
-}
-/**
-* The points between a pinned side's stub and `next`, every segment
-* axis-aligned. Ahead of the side, the route carries straight on and
-* turns once. Behind it, it goes round the node rather than through it:
-* sideways past the nearer corner, then on. Only a detour the node is
-* actually in the way of is taken.
-*/
-function leave(r, side, stub, next) {
-	if (ahead(side, stub, next)) {
-		if (vertical(side) ? stub.x === next.x : stub.y === next.y) return [];
-		return vertical(side) ? [{
-			x: stub.x,
-			y: next.y
-		}] : [{
-			x: next.x,
-			y: stub.y
-		}];
-	}
-	if (vertical(side)) {
-		const left = r.x - 20;
-		const right = r.x + r.width + 20;
-		if (next.x <= left || next.x >= right) return [{
-			x: next.x,
-			y: stub.y
-		}];
-		const x = next.x < r.x + r.width / 2 ? left : right;
-		return [{
-			x,
-			y: stub.y
-		}, {
-			x,
-			y: next.y
-		}];
-	}
-	const top = r.y - 20;
-	const bottom = r.y + r.height + 20;
-	if (next.y <= top || next.y >= bottom) return [{
-		x: stub.x,
-		y: next.y
-	}];
-	const y = next.y < r.y + r.height / 2 ? top : bottom;
-	return [{
-		x: stub.x,
-		y
-	}, {
-		x: next.x,
-		y
-	}];
-}
-function dedupe(points) {
-	return points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
-}
-/**
-* The full route from `source`'s border to `target`'s, through `bends`
-* (or an automatic route when there are none). Bends that do not share
-* an axis — free bend points placed in a curved style — get an elbow
-* between them, horizontal first, so the result is always orthogonal.
-*/
-function orthogonalRoute(source, target, bends = [], offset = 0, pins = {}) {
-	const pinned = Boolean(pins.source || pins.target);
-	const corners = bends.length > 0 ? bends.map(([x, y]) => ({
-		x,
-		y
-	})) : pinned ? [] : autoCorners(source, target, offset);
-	if (pinned) return pinnedRoute(source, target, corners, pins);
-	if (corners.length === 0) return [centre$1(source), centre$1(target)];
-	const interior = [corners[0]];
-	for (const c of corners.slice(1)) {
-		const prev = interior[interior.length - 1];
-		if (prev.x !== c.x && prev.y !== c.y) interior.push({
-			x: c.x,
-			y: prev.y
-		});
-		interior.push(c);
-	}
-	const head = connect(source, interior[0]);
-	const tail = connect(target, interior[interior.length - 1]).reverse();
-	return dedupe([
-		...head,
-		...interior,
-		...tail
-	]);
-}
-/**
-* A route with one or both ends pinned to a side (PP-201): out of each
-* pinned side along its stub, through the corners, into the other end.
-* An unpinned end attaches as it always has, so pinning one end leaves
-* the other free.
-*/
-function pinnedRoute(source, target, corners, pins) {
-	const chain = [];
-	const push = (p) => {
-		const prev = chain[chain.length - 1];
-		if (prev && prev.x !== p.x && prev.y !== p.y) chain.push({
-			x: p.x,
-			y: prev.y
-		});
-		chain.push(p);
-	};
-	const last = corners[corners.length - 1];
-	const sourcePin = pins.source ? pin(source, pins.source, corners[0] ?? centre$1(target)) : null;
-	const targetPin = pins.target ? pin(target, pins.target, last ?? centre$1(source)) : null;
-	if (sourcePin && pins.source) {
-		const toward = corners[0] ?? targetPin?.[1] ?? centre$1(target);
-		chain.push(sourcePin[1], ...leave(source, pins.source, sourcePin[1], toward));
-	}
-	corners.forEach(push);
-	if (targetPin && pins.target) {
-		const from = chain[chain.length - 1] ?? centre$1(source);
-		leave(target, pins.target, targetPin[1], from).reverse().forEach(push);
-		push(targetPin[1]);
-	}
-	const head = sourcePin ? [sourcePin[0]] : connect(source, chain[0]);
-	const tail = targetPin ? [targetPin[0]] : connect(target, chain[chain.length - 1]).reverse();
-	return dedupe([
-		...head,
-		...chain,
-		...tail
-	]);
-}
-/** Group the route's segments into collinear runs, one handle each. */
-function segmentRuns(points) {
-	const runs = [];
-	for (let i = 0; i < points.length - 1; i++) {
-		const a = points[i];
-		const b = points[i + 1];
-		const axis = a.y === b.y ? "h" : a.x === b.x ? "v" : null;
-		if (axis === null) continue;
-		const last = runs[runs.length - 1];
-		if (last && last.axis === axis && last.end === i) last.end = i + 1;
-		else runs.push({
-			start: i,
-			end: i + 1,
-			axis
-		});
-	}
-	return runs;
-}
-/**
-* SVG path data for a route; `radius` > 0 rounds each corner (the
-* Smooth step look), clamped so a short segment is never overshot.
-*/
-function orthogonalPath(points, radius = 0) {
-	if (points.length === 0) return "";
-	const parts = [`M ${points[0].x},${points[0].y}`];
-	for (let i = 1; i < points.length - 1; i++) {
-		const prev = points[i - 1];
-		const cur = points[i];
-		const next = points[i + 1];
-		const into = Math.hypot(cur.x - prev.x, cur.y - prev.y);
-		const out = Math.hypot(next.x - cur.x, next.y - cur.y);
-		const r = Math.min(radius, into / 2, out / 2);
-		const straight = prev.x === cur.x && cur.x === next.x || prev.y === cur.y && cur.y === next.y;
-		if (r <= 0 || straight) {
-			parts.push(`L ${cur.x},${cur.y}`);
-			continue;
-		}
-		const a = {
-			x: cur.x - (cur.x - prev.x) / into * r,
-			y: cur.y - (cur.y - prev.y) / into * r
-		};
-		const b = {
-			x: cur.x + (next.x - cur.x) / out * r,
-			y: cur.y + (next.y - cur.y) / out * r
-		};
-		parts.push(`L ${a.x},${a.y} Q ${cur.x},${cur.y} ${b.x},${b.y}`);
-	}
-	const end = points[points.length - 1];
-	parts.push(`L ${end.x},${end.y}`);
-	return parts.join(" ");
-}
-/** Index (into `segmentRuns`) of the longest run: where the label goes. */
-function labelRunIndex(points) {
-	let best = -1;
-	let bestLength = -1;
-	segmentRuns(points).forEach((run, index) => {
-		const a = points[run.start];
-		const b = points[run.end];
-		const length = Math.hypot(b.x - a.x, b.y - a.y);
-		if (length > bestLength) {
-			bestLength = length;
-			best = index;
-		}
-	});
-	return best;
-}
-/** Where a label sits: the middle of the route's longest run. */
-function routeLabelPoint(points) {
-	const run = segmentRuns(points)[labelRunIndex(points)];
-	if (!run) return points[0] ?? {
-		x: 0,
-		y: 0
-	};
-	const a = points[run.start];
-	const b = points[run.end];
-	return {
-		x: (a.x + b.x) / 2,
-		y: (a.y + b.y) / 2
-	};
-}
-// src/edgePath.ts
-var LINE_STYLES = [
-	"bezier",
-	"straight",
-	"step",
-	"smoothstep"
-];
-/** A stored value as a line style: `"default"` is what browsers kept
-before the style had a name of its own, and meant Bezier. */
-function asLineStyle(raw) {
-	if (raw === "default") return "bezier";
-	return LINE_STYLES.find((style) => style === raw);
-}
-/** Corner radius of a Smooth step route; Step's corners are square. */
-var SMOOTH_STEP_RADIUS = 8;
-/** Gap between parallel lines joining the same two elements. */
-var CURVE_GAP = 48;
-/**
-* The perpendicular offset for each edge that shares its two elements with
-* another, keyed by edge id. Sign-normalised to the canonical pair order,
-* so opposite directions bow to opposite sides; the middle edge of an
-* odd-sized group keeps the centre line. An edge alone between its pair
-* has no entry.
-*/
-function curveOffsets(edges) {
-	const pairKey = (e) => [e.source, e.target].sort().join("|");
-	const counts = /* @__PURE__ */ new Map();
-	for (const e of edges) counts.set(pairKey(e), (counts.get(pairKey(e)) ?? 0) + 1);
-	const seen = /* @__PURE__ */ new Map();
-	const offsets = /* @__PURE__ */ new Map();
-	for (const e of edges) {
-		const key = pairKey(e);
-		const total = counts.get(key) ?? 1;
-		if (total < 2) continue;
-		const index = seen.get(key) ?? 0;
-		seen.set(key, index + 1);
-		const canonical = e.source <= e.target ? 1 : -1;
-		offsets.set(e.id, (index - (total - 1) / 2) * CURVE_GAP * canonical);
-	}
-	return offsets;
-}
-var centre = (r) => ({
-	x: r.x + r.width / 2,
-	y: r.y + r.height / 2
-});
-/**
-* Where the line from `r`'s centre towards `aimAt` crosses its border:
-* edges aim at centres (or a curve's control point) while arrowheads still
-* start and stop at the box.
-*/
-function borderIntersection(r, aimAt) {
-	const w = r.width / 2;
-	const h = r.height / 2;
-	const c = centre(r);
-	const dx = (aimAt.x - c.x) / (2 * w) || 0;
-	const dy = (aimAt.y - c.y) / (2 * h) || 0;
-	const scale = 1 / Math.max(Math.abs(dx), Math.abs(dy)) || 1;
-	return {
-		x: c.x + dx * scale * w,
-		y: c.y + dy * scale * h
-	};
-}
-function sideOf(r, p) {
-	if (p.x <= r.x + 1) return "left";
-	if (p.x >= r.x + r.width - 1) return "right";
-	if (p.y <= r.y + 1) return "top";
-	return "bottom";
-}
-function controlOffset(distance, curvature) {
-	return distance >= 0 ? .5 * distance : curvature * 25 * Math.sqrt(-distance);
-}
-function control(side, from, to, curvature) {
-	switch (side) {
-		case "left": return {
-			x: from.x - controlOffset(from.x - to.x, curvature),
-			y: from.y
-		};
-		case "right": return {
-			x: from.x + controlOffset(to.x - from.x, curvature),
-			y: from.y
-		};
-		case "top": return {
-			x: from.x,
-			y: from.y - controlOffset(from.y - to.y, curvature)
-		};
-		case "bottom": return {
-			x: from.x,
-			y: from.y + controlOffset(to.y - from.y, curvature)
-		};
-	}
-}
-function bezier(s, sSide, t, tSide) {
-	const sc = control(sSide, s, t, .25);
-	const tc = control(tSide, t, s, .25);
-	return {
-		path: `M${s.x},${s.y} C${sc.x},${sc.y} ${tc.x},${tc.y} ${t.x},${t.y}`,
-		labelX: s.x * .125 + sc.x * .375 + tc.x * .375 + t.x * .125,
-		labelY: s.y * .125 + sc.y * .375 + tc.y * .375 + t.y * .125,
-		orthogonal: false,
-		route: []
-	};
-}
-/**
-* The line between two boxes, as the chosen style draws it.
-*
-* A Step or Smooth step style, a re-routed edge and a `routing Orthogonal`
-* style all draw an orthogonal route. Otherwise saved bend points give
-* straight runs through them, a parallel line bows through an offset
-* control point, and the rest is a Bezier or a straight line.
-*/
-function edgeGeometry(input) {
-	const { source, target } = input;
-	const lineStyle = input.lineStyle ?? "bezier";
-	const bends = input.waypoints ?? [];
-	const curveOffset = input.curveOffset ?? 0;
-	if (input.routing === "orthogonal" || input.styleRouting === "orthogonal" || lineStyle === "step" || lineStyle === "smoothstep") {
-		const route = orthogonalRoute(source, target, bends, curveOffset, input.sides ?? {});
-		const at = routeLabelPoint(route);
-		return {
-			path: orthogonalPath(route, lineStyle === "smoothstep" ? SMOOTH_STEP_RADIUS : 0),
-			labelX: at.x,
-			labelY: at.y,
-			orthogonal: true,
-			route
-		};
-	}
-	if (bends.length > 0) {
-		const first = {
-			x: bends[0][0],
-			y: bends[0][1]
-		};
-		const last = {
-			x: bends[bends.length - 1][0],
-			y: bends[bends.length - 1][1]
-		};
-		const points = [
-			borderIntersection(source, first),
-			...bends.map(([x, y]) => ({
-				x,
-				y
-			})),
-			borderIntersection(target, last)
-		];
-		let longest = 0;
-		let longestLength = -1;
-		for (let i = 0; i < points.length - 1; i += 1) {
-			const length = Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
-			if (length > longestLength) {
-				longestLength = length;
-				longest = i;
-			}
-		}
-		return {
-			path: points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x},${p.y}`).join(" "),
-			labelX: (points[longest].x + points[longest + 1].x) / 2,
-			labelY: (points[longest].y + points[longest + 1].y) / 2,
-			orthogonal: false,
-			route: []
-		};
-	}
-	const sourceCentre = centre(source);
-	const targetCentre = centre(target);
-	if (curveOffset !== 0) {
-		const dx = targetCentre.x - sourceCentre.x;
-		const dy = targetCentre.y - sourceCentre.y;
-		const length = Math.hypot(dx, dy) || 1;
-		const c = {
-			x: (sourceCentre.x + targetCentre.x) / 2 + -dy / length * curveOffset,
-			y: (sourceCentre.y + targetCentre.y) / 2 + dx / length * curveOffset
-		};
-		const s = borderIntersection(source, c);
-		const t = borderIntersection(target, c);
-		return {
-			path: `M ${s.x},${s.y} Q ${c.x},${c.y} ${t.x},${t.y}`,
-			labelX: .25 * s.x + .5 * c.x + .25 * t.x,
-			labelY: .25 * s.y + .5 * c.y + .25 * t.y,
-			orthogonal: false,
-			route: []
-		};
-	}
-	const s = borderIntersection(source, targetCentre);
-	const t = borderIntersection(target, sourceCentre);
-	if (lineStyle === "straight") return {
-		path: `M ${s.x},${s.y}L ${t.x},${t.y}`,
-		labelX: (s.x + t.x) / 2,
-		labelY: (s.y + t.y) / 2,
-		orthogonal: false,
-		route: []
-	};
-	return bezier(s, sideOf(source, s), t, sideOf(target, t));
 }
 /** A wordmark can be very wide; past this it would crowd the title out. */
 var LOGO_MAX_WIDTH = 240;
@@ -11508,12 +11609,21 @@ async function renderSvg(payload, options = {}) {
 	const padding = options.padding ?? 24;
 	if (options.perspective) payload = applyPerspective(payload, options.perspective);
 	const { nodes, edges } = toFlow(payload);
-	const positioned = needsAutoLayout(payload.nodes) ? await layoutGraph(nodes, edges, payload.rankDirection ?? "TB", {
-		rankSeparation: payload.rankSeparation,
-		nodeSeparation: payload.nodeSeparation,
-		engine: asLayoutEngine(payload.layoutEngine),
-		loadElk: options.loadElk
-	}) : await normalizeStoredPositions(nodes, edges);
+	let positioned;
+	if (needsAutoLayout(payload.nodes)) {
+		const laid = await layoutGraphWithRoutes(nodes, edges, payload.rankDirection ?? "TB", {
+			rankSeparation: payload.rankSeparation,
+			nodeSeparation: payload.nodeSeparation,
+			engine: asLayoutEngine(payload.layoutEngine),
+			loadElk: options.loadElk
+		});
+		positioned = laid.nodes;
+		const routed = payload.edges.map((e) => withLayoutRoute(e, laid.routes.get(e.id)));
+		payload = {
+			...payload,
+			edges: routed
+		};
+	} else positioned = await normalizeStoredPositions(nodes, edges);
 	const placed = place(positioned);
 	const boxes = [...placed.values()];
 	if (boxes.length === 0) return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>`;

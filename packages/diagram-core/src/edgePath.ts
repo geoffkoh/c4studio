@@ -128,6 +128,19 @@ function bezier(s: Pt, sSide: Side, t: Pt, tSide: Side): EdgeGeometry {
   };
 }
 
+/**
+ * How a saved route came about, from the sidecar's `routing` section.
+ * `orthogonal`: re-routed by hand (PP-196). `elk`: the route the ELK
+ * engine drew (PP-278), kept only while its ends stay where ELK put them
+ * and no line style is chosen over it. Both draw the same way: an
+ * orthogonal route through `waypoints`.
+ */
+export type EdgeRouting = "orthogonal" | "elk";
+
+export function asEdgeRouting(value: unknown): EdgeRouting | undefined {
+  return value === "orthogonal" || value === "elk" ? value : undefined;
+}
+
 export interface EdgeGeometryInput {
   source: Rect;
   target: Rect;
@@ -136,7 +149,7 @@ export interface EdgeGeometryInput {
   waypoints?: readonly (readonly [number, number])[];
   /** From `curveOffsets`, for a line sharing its pair. */
   curveOffset?: number;
-  /** Re-routed by dragging (PP-196), from the sidecar. */
+  /** Re-routed by dragging (PP-196), or ELK's route (PP-278). */
   routing?: string;
   /** A relationship style's `routing Orthogonal` (PP-209). */
   styleRouting?: string;
@@ -159,8 +172,8 @@ export interface EdgeGeometry {
 /**
  * The line between two boxes, as the chosen style draws it.
  *
- * A Step or Smooth step style, a re-routed edge and a `routing Orthogonal`
- * style all draw an orthogonal route. Otherwise saved bend points give
+ * A Step or Smooth step style, a re-routed edge, an ELK route and a
+ * `routing Orthogonal` style all draw an orthogonal route. Otherwise saved bend points give
  * straight runs through them, a parallel line bows through an offset
  * control point, and the rest is a Bezier or a straight line.
  */
@@ -171,7 +184,7 @@ export function edgeGeometry(input: EdgeGeometryInput): EdgeGeometry {
   const curveOffset = input.curveOffset ?? 0;
 
   const orthogonal =
-    input.routing === "orthogonal" ||
+    asEdgeRouting(input.routing) !== undefined ||
     input.styleRouting === "orthogonal" ||
     lineStyle === "step" ||
     lineStyle === "smoothstep";

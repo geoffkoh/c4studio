@@ -13,7 +13,7 @@ import {
   type Node,
 } from "reactflow";
 
-import { edgeGeometry, type LineStyle } from "../edgePath";
+import { edgeGeometry, type EdgeRouting, type LineStyle } from "../edgePath";
 import { EDGE_LABEL_MAX_WIDTH } from "../nodeMetrics";
 import { EDGE_HOVER_COLOUR, EDGE_HOVER_WIDTH } from "../edgePaint";
 import {
@@ -72,10 +72,11 @@ export interface FloatingEdgeData {
   ) => void;
   /**
    * Set when the edge has been re-routed by dragging its segments
-   * (PP-196). It is then drawn orthogonally whatever `pathStyle` says, and
-   * `waypoints` are its corners.
+   * (PP-196), or keeps the route ELK drew (`elk`, PP-278). It is then
+   * drawn orthogonally whatever `pathStyle` says, and `waypoints` are its
+   * corners.
    */
-  routing?: "orthogonal";
+  routing?: EdgeRouting;
   /**
    * A relationship style's `routing Orthogonal` (PP-209): drawn as a
    * re-routed edge is, but kept apart from `routing` so it is never saved

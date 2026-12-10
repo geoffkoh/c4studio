@@ -64,7 +64,7 @@ The diagram as a whole runs top to bottom, the Shop boundary arranges its childr
 c4studio can lay a diagram out with either of two engines:
 
 - **dagre**, the default, lays out one boundary at a time.
-- **ELK** lays out the whole nesting in one pass and leaves room between ranks for line labels. It suits deployment views with deeply nested nodes and long labels, such as firewall rules.
+- **ELK** lays out the whole nesting in one pass, routes each line around the boxes in right angles, and places each label beside its line. It suits deployment views with deeply nested nodes and long labels, such as firewall rules.
 
 Set the engine for every view in the workspace's `properties`, and override it in a view's own:
 
@@ -99,6 +99,8 @@ workspace "Engines" {
 - `autoLayout` direction and spacing apply under either engine, and so do `c4studio.autolayout` hints.
 - The engine only places what has no saved position. To see a view you have already arranged under the other engine, use **Reset layout → With ELK** (or **With dagre**) in the Studio, or `c4 render --no-layout --layout-engine elk`.
 - A value other than `dagre` or `elk` falls back to dagre, and `c4 lint` reports it.
+- ELK's lines are saved with the layout, and `c4 render` draws them too. A line keeps ELK's route until you move or resize a box at either end of it; it then follows the toolbar's line style again. Choosing a line style hands every line back to that style. A route you drag into shape yourself is yours, and stays.
+- A line into a boundary with its own `c4studio.autolayout` direction keeps the automatic line, because ELK lays that boundary out on its own and its route stops at the boundary.
 
 ## Legend labels: `c4studio.legend`
 

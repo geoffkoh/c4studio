@@ -216,9 +216,10 @@ class AppState:
     discovery: _Discovery | None = None
     waypoints: dict[str, dict[str, list[list[int]]]] = field(default_factory=dict)
     labels: dict[str, dict[str, list[int]]] = field(default_factory=dict)
-    # Edges re-routed orthogonally by dragging a segment (PP-196), from the
-    # sidecar's `routing` section: ``{view_key: {edge_id: "orthogonal"}}``.
-    # Their `waypoints` are then the corners of that route.
+    # Edges re-routed orthogonally by dragging a segment (PP-196), or keeping
+    # ELK's route (PP-278), from the sidecar's `routing` section:
+    # ``{view_key: {edge_id: "orthogonal" | "elk"}}``. Their `waypoints` are
+    # then the corners of that route.
     routing: dict[str, dict[str, str]] = field(default_factory=dict)
     # Pinned sides of re-routed edges (PP-201), from the sidecar's `sides`
     # section: ``{view_key: {edge_id: {"source"|"target": side}}}``.
@@ -255,9 +256,9 @@ class LayoutRequest(BaseModel):
     # Dragged label offsets, keyed by edge id. An edge present with a zero
     # offset has been dragged back to its default place.
     labels: dict[str, tuple[int, int]] = {}
-    # Edges re-routed orthogonally (PP-196), keyed by edge id. The whole
-    # view's map is sent on every save, so an edge absent here is not
-    # re-routed (any other mode string is ignored).
+    # Edges re-routed orthogonally (PP-196) or keeping ELK's route (PP-278),
+    # keyed by edge id. The whole view's map is sent on every save, so an
+    # edge absent here is not re-routed (any other mode string is ignored).
     routing: dict[str, str] = {}
     # Sides a re-routed edge's ends are pinned to (PP-201), keyed by edge
     # id: ``{"source": "top", "target": "left"}``, either end optional.

@@ -220,8 +220,10 @@ project; leave it alone.
   and additive — `views` (element positions/sizes), `edges` (waypoints),
   `labels` (dragged label offsets), `expanded` (elements expanded in place),
   `collapsed` (collapsed group nodes), `chrome` (dragged title/legend
-  positions), `routing` (edges re-routed orthogonally, whose `edges`
-  waypoints are then route corners), `sides` (the node side a re-routed
+  positions), `routing` (edges re-routed orthogonally by hand,
+  `orthogonal`, or keeping the route ELK drew, `elk` (PP-278), whose
+  `edges` waypoints are then route corners; the Studio drops an `elk`
+  route when a box at either end moves or a line style is chosen), `sides` (the node side a re-routed
   edge's end is pinned to), `lineStyle` (the toolbar's line style per
   view, so `c4 render` draws what the screen shows) and `snapshots`
   (named layouts: per view, per name, a copy of every per-view section

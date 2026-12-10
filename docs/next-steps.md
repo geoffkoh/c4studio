@@ -8,7 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **9 December 2026**, after the ELK layout engine (PP-277),
+Last updated: **10 December 2026**, after ELK's routes and labels
+(PP-278); before that **9 December 2026**, after the ELK layout engine (PP-277),
 which followed the network-security sample run (PP-266 … PP-275); before that **29 November 2026**, after the 0.5.0 release (PP-265) and
 the render-fidelity run (PP-255 … PP-264); before that **25 November 2026**, after the icon browser review run
 (PP-245 … PP-252); before that **18 November 2026**, after control-free exports (PP-227),
@@ -45,6 +46,35 @@ The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
 
+### ELK's lines and labels (PP-278)
+
+The routes ELK computes are now kept rather than thrown away: a fresh ELK
+layout gives each line ELK's orthogonal route and its label ELK's place.
+
+- **Stored** in the sidecar's existing `routing` section as mode `elk`,
+  beside hand-made `orthogonal`; the corners go in `edges` and the label
+  place in `labels`, as an offset from where `edgeGeometry` would centre
+  it. So `c4 render` over a sidecar draws them with no new code, and a
+  named layout captures them. An older c4studio drops the unknown mode
+  and draws the corners as straight runs.
+- **Kept until:** a box at either end moves or is resized (`boxFrame` in
+  `GraphPane.tsx` compares each save against the boxes the routes were
+  drawn round), or a line style is chosen (the style is saved first, then
+  the layout: both rewrite the whole sidecar). Dragging an ELK route
+  makes it `orthogonal`, which is yours.
+- **Reset layout → With ELK** now saves at once, so the view stays ELK's
+  after a reload. A view that declares `elk` and has no saved layout
+  still lays out afresh on each load, as before.
+- **Boxes are given to ELK at their drawn size** (`nodeDrawnBox`, or the
+  box's own size), not dagre's taller slot: ELK routes to the box it was
+  given, and the slot's middle is below the middle of the box on screen
+  (PP-257), which put a spike in every horizontal line. ELK layouts are
+  a little more compact than under PP-277 as a result; dagre is
+  unchanged.
+- **Not routed:** a line ELK drew to a separately laid out boundary
+  (`c4studio.autolayout` hint) in place of its end, self-loops, and lines
+  between a box and its own boundary. They keep the automatic line.
+
 ### A second layout engine: ELK (PP-277)
 
 After a side-by-side comparison on the network-security sample, ELK
@@ -65,9 +95,7 @@ default, so no existing diagram moved.
   half the rank separation between layers (labels take layers of their
   own). A boundary with a `c4studio.autolayout` hint gets its own run —
   ELK silently ignores a direction on a nested box otherwise.
-- **Not done:** ELK's own orthogonal edge routes are computed and thrown
-  away; lines are still drawn by c4studio's routing. Feeding them in as
-  waypoints is the natural follow-up if auto-routing is wanted.
+- **Routes:** done in PP-278, above.
 
 ### Deployment views to upstream, and a network-security sample (PP-266 … PP-275)
 

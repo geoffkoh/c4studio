@@ -87,9 +87,13 @@ def read_waypoints(source: Path) -> dict[str, dict[str, list[list[int]]]]:
     return cleaned
 
 
-#: The routing modes the ``routing`` section may record. Only orthogonal
-#: exists: an edge without an entry follows the viewer's own line style.
-ROUTING_MODES = frozenset({"orthogonal"})
+#: The routing modes the ``routing`` section may record. ``orthogonal``: the
+#: edge was re-routed by hand (PP-196). ``elk``: it keeps the route the ELK
+#: engine drew (PP-278), which the Studio drops when either end moves or a
+#: line style is chosen. Both are drawn the same way, as an orthogonal route
+#: through the edge's ``edges`` waypoints. An edge without an entry follows
+#: the viewer's own line style.
+ROUTING_MODES = frozenset({"orthogonal", "elk"})
 
 
 #: The toolbar's line styles (PP-222), as the ``lineStyle`` section stores
@@ -115,11 +119,12 @@ def read_line_styles(source: Path) -> dict[str, str]:
 
 
 def read_routing(source: Path) -> dict[str, dict[str, str]]:
-    """Read ``{view_key: {edge_id: "orthogonal"}}`` re-routed edges.
+    """Read ``{view_key: {edge_id: mode}}`` re-routed edges.
 
-    An edge listed here was re-routed by dragging its segments (PP-196):
-    its ``edges`` waypoints are the corners of an orthogonal route, and
-    every renderer draws it that way whatever line style is selected.
+    An edge listed here was re-routed by dragging its segments (PP-196,
+    ``"orthogonal"``) or keeps ELK's route (PP-278, ``"elk"``): its
+    ``edges`` waypoints are the corners of an orthogonal route, and every
+    renderer draws it that way whatever line style is selected.
     Unknown modes are dropped, like anything else a reader cannot use.
     """
     raw = read_document(source).get("routing")

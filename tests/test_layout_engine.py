@@ -7,11 +7,16 @@ default. ``c4 render --layout-engine`` overrides both for one render.
 elkjs is shipped once, beside the headless renderer, and loaded from there
 on demand — by the renderer from disk, by the Studio from
 ``/api/vendor/elk.bundled.js``. The end-to-end tests run the real bundle.
+
+ELK's lines come with its boxes (PP-278): its orthogonal routes and label
+places, kept in the sidecar's ``routing`` section as mode ``"elk"`` beside
+hand-made ``"orthogonal"`` routes.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -27,6 +32,7 @@ from c4studio.graph.view_graph import (
     declared_layout_engine,
     layout_engine,
 )
+from c4studio.layout_sidecar import read_routing
 from c4studio.lint import InvalidLayoutEngine
 from c4studio.models import View, Workspace
 from c4studio.parser.dsl import parse_dsl
@@ -166,6 +172,36 @@ class TestPackaging:
 
 
 class TestServer:
+    def test_an_elk_route_is_saved_and_served_back(self, tmp_path: Path) -> None:
+        """Mode ``elk`` survives a save, a reload and a graph request."""
+        source = tmp_path / "ws.dsl"
+        source.write_text(DSL.format(workspace_properties="", view_properties=""))
+        client = TestClient(create_app(tmp_path, initial=source))
+        graph = client.get("/api/views/cont/graph").json()
+        elk_edge, hand_edge = (edge["id"] for edge in graph["edges"][:2])
+        positions = {node["id"]: [0, 0] for node in graph["nodes"]}
+        response = client.post(
+            "/api/views/cont/layout",
+            json={
+                "positions": positions,
+                "waypoints": {elk_edge: [[10, 20], [10, 80]], hand_edge: [[5, 5]]},
+                "labels": {elk_edge: [-30, 4]},
+                "routing": {elk_edge: "elk", hand_edge: "orthogonal"},
+            },
+        )
+        assert response.status_code == 200
+        assert read_routing(source) == {
+            "cont": {elk_edge: "elk", hand_edge: "orthogonal"}
+        }
+        served = {
+            edge["id"]: edge
+            for edge in client.get("/api/views/cont/graph").json()["edges"]
+        }
+        assert served[elk_edge]["routing"] == "elk"
+        assert served[elk_edge]["waypoints"] == [[10, 20], [10, 80]]
+        assert served[elk_edge]["labelOffset"] == [-30, 4]
+        assert served[hand_edge]["routing"] == "orthogonal"
+
     def test_the_studio_is_served_elkjs(self, tmp_path: Path) -> None:
         source = tmp_path / "ws.dsl"
         source.write_text(DSL.format(workspace_properties="", view_properties=""))
@@ -257,3 +293,94 @@ class TestRender:
         )
         assert result.exit_code != 0
         assert "graphviz" in result.output
+
+
+#: A relationship line in the renderer's output: the only paths with an arrow.
+_LINE = re.compile(r'<path d="([^"]*)"[^>]*marker-end=')
+
+
+def _lines(svg: str) -> list[str]:
+    return _LINE.findall(svg)
+
+
+def _is_orthogonal(path: str) -> bool:
+    """Only straight runs, each one horizontal or vertical."""
+    if re.search(r"[A-KN-Za-km-z]", path):
+        return False
+    numbers = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", path)]
+    points = list(zip(numbers[::2], numbers[1::2], strict=True))
+    return all(
+        abs(ax - bx) < 0.01 or abs(ay - by) < 0.01
+        for (ax, ay), (bx, by) in zip(points, points[1:], strict=False)
+    )
+
+
+@needs_node
+class TestRoutes:
+    """ELK's lines and label places come with its boxes (PP-278)."""
+
+    def _payload(self, engine: str) -> dict[str, Any]:
+        ws = _workspace()
+        payload: dict[str, Any] = dict(react_flow_graph(ws, _view(ws, "cont")))
+        payload["layoutEngine"] = engine
+        return payload
+
+    def test_a_fresh_elk_layout_draws_elks_routes(self) -> None:
+        """In the Bezier style, dagre's lines curve and ELK's do not.
+
+        Except a line into a boundary with its own direction (the system's
+        ``c4studio.autolayout "lr"``): ELK draws that one to the boundary,
+        which stops short of the element, so it keeps the automatic line.
+        """
+        elk = _lines(_run_renderer(renderer_script(), self._payload("elk")).stdout)
+        dagre = _lines(_run_renderer(renderer_script(), self._payload("dagre")).stdout)
+        assert len(elk) == len(dagre) == 3
+        # Payload order: user -> web (into the boundary), web -> api, api -> db.
+        assert [_is_orthogonal(line) for line in elk] == [False, True, True], elk
+        assert not any(_is_orthogonal(line) for line in dagre), dagre
+
+    def test_labels_sit_where_elk_put_them(self) -> None:
+        """Beside the line, in the room ELK left, rather than across it."""
+
+        def label_plate(svg: str, text: str) -> tuple[float, float, float]:
+            before = svg[: svg.index(f">{text}</text>")]
+            rect = re.findall(
+                r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"', before
+            )[-1]
+            x, y, width = (float(v) for v in rect)
+            return x, y, width
+
+        def points(line: str) -> list[tuple[float, float]]:
+            numbers = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", line)]
+            return list(zip(numbers[::2], numbers[1::2], strict=True))
+
+        elk = _run_renderer(renderer_script(), self._payload("elk")).stdout
+        x, top, width = label_plate(elk, "Calls the API")
+        route = points(_lines(elk)[1])  # web -> api: one horizontal run
+        assert len({y for _, y in route}) == 1
+        line_y = route[0][1]
+        xs = [px for px, _ in route]
+        assert top >= line_y, "the plate should clear the line, not straddle it"
+        assert top - line_y < 16, "and stay beside it"
+        assert min(xs) <= x and x + width <= max(xs), "along its own line"
+
+        dagre = _run_renderer(renderer_script(), self._payload("dagre")).stdout
+        _, dagre_top, _ = label_plate(dagre, "Calls the API")
+        dagre_y = points(_lines(dagre)[1])[0][1]
+        assert dagre_top < dagre_y < dagre_top + 16, "dagre centres it on the line"
+
+    def test_a_saved_elk_route_is_drawn_through_its_corners(self) -> None:
+        """``c4 render`` over a sidecar draws the route the Studio saved."""
+        payload = self._payload("dagre")
+        for i, node in enumerate(n for n in payload["nodes"] if not n.get("parentId")):
+            node["position"] = {"x": i * 400, "y": i * 300}
+        for i, node in enumerate(n for n in payload["nodes"] if n.get("parentId")):
+            node["position"] = {"x": 40 + i * 400, "y": 400 + i * 300}
+        edge = payload["edges"][1]
+        edge["waypoints"] = [[333, 777], [999, 777]]
+        edge["routing"] = "elk"
+        lines = _lines(_run_renderer(renderer_script(), payload).stdout)
+        routed = [line for line in lines if "333 777" in line or "333,777" in line]
+        assert len(routed) == 1
+        assert _is_orthogonal(routed[0])
+        assert "999" in routed[0]

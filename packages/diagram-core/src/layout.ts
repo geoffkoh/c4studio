@@ -11,8 +11,10 @@
 import dagre from "dagre";
 import type { Edge, Node } from "reactflow";
 
-import { elkPlacement, type ElkLoader } from "./layoutElk";
+import { edgeGeometry, type EdgeRouting } from "./edgePath";
+import { elkPlacement, type ElkLoader, type ElkPlacement } from "./layoutElk";
 import {
+  edgeLabelBox,
   ICON_ALLOWANCE,
   NODE_MIN_HEIGHT,
   NODE_WIDTH,
@@ -193,11 +195,125 @@ export async function layoutGraph(
   direction: RankDirection = "TB",
   options?: LayoutOptions,
 ): Promise<Node[]> {
+  return (await layoutGraphWithRoutes(nodes, edges, direction, options)).nodes;
+}
+
+/**
+ * A line as the layout drew it (PP-278), in the form the sidecar keeps a
+ * route: the corners an orthogonal route passes through, and the label's
+ * offset from where `edgeGeometry` would centre it on that route.
+ */
+export interface EdgeRoute {
+  waypoints: [number, number][];
+  labelOffset?: [number, number];
+}
+
+export interface LayoutResult {
+  nodes: Node[];
+  /** Lines the engine routed itself, by edge id. dagre routes none. */
+  routes: Map<string, EdgeRoute>;
+}
+
+/**
+ * `layoutGraph`, keeping the lines as well as the boxes. ELK routes each
+ * line round the boxes and places its label clear of them; dagre's
+ * level-by-level layout has no such routes to give, so its lines stay
+ * the automatic ones.
+ */
+export async function layoutGraphWithRoutes(
+  nodes: Node[],
+  edges: Edge[],
+  direction: RankDirection = "TB",
+  options?: LayoutOptions,
+): Promise<LayoutResult> {
   if (options?.engine === "elk") {
     const placed = await layoutWithElk(nodes, edges, direction, options);
     if (placed) return placed;
   }
-  return layoutWithDagre(nodes, edges, direction, options);
+  return {
+    nodes: await layoutWithDagre(nodes, edges, direction, options),
+    routes: new Map(),
+  };
+}
+
+/** The edge fields a layout's route settles. */
+export interface RoutedEdgeFields {
+  waypoints?: [number, number][];
+  routing?: EdgeRouting;
+  labelOffset?: [number, number];
+}
+
+/**
+ * An edge after a fresh layout. A route you made by hand wins — one
+ * re-routed by dragging, or with bend points of its own; otherwise it
+ * takes the layout's route and label place, and a route left over from an
+ * earlier ELK layout goes, since the boxes it went round have moved.
+ */
+export function withLayoutRoute<T extends RoutedEdgeFields>(
+  edge: T,
+  route: EdgeRoute | undefined,
+): T {
+  const handMade =
+    edge.routing === "orthogonal" ||
+    (edge.routing === undefined && (edge.waypoints?.length ?? 0) > 0);
+  if (handMade) return edge;
+  if (route) {
+    return {
+      ...edge,
+      waypoints: route.waypoints,
+      routing: "elk",
+      labelOffset: route.labelOffset,
+    };
+  }
+  return edge.routing === "elk" ? withoutLayoutRoute(edge) : edge;
+}
+
+/** The edge with an ELK route, and the label place that came with it, gone. */
+export function withoutLayoutRoute<T extends RoutedEdgeFields>(edge: T): T {
+  if (edge.routing !== "elk") return edge;
+  return { ...edge, waypoints: undefined, routing: undefined, labelOffset: undefined };
+}
+
+/**
+ * ELK's lines as sidecar routes. The corners are ELK's bend points; its
+ * start and end are left to `orthogonalRoute`, which joins a route to its
+ * boxes on every render, so the route still meets a box that is resized
+ * by a pixel. A straight line gets one corner, its midpoint, which keeps
+ * it where ELK put it rather than on the boxes' centre line.
+ */
+function elkRoutes(placement: ElkPlacement, edges: Edge[]): Map<string, EdgeRoute> {
+  const routes = new Map<string, EdgeRoute>();
+  for (const edge of edges) {
+    const drawn = placement.routes.get(edge.id);
+    const source = placement.boxes.get(edge.source);
+    const target = placement.boxes.get(edge.target);
+    if (!drawn || !source || !target || drawn.points.length < 2) continue;
+    const points = drawn.points;
+    const inner = points.slice(1, -1);
+    const corners =
+      inner.length > 0
+        ? inner
+        : [
+            {
+              x: (points[0].x + points[1].x) / 2,
+              y: (points[0].y + points[1].y) / 2,
+            },
+          ];
+    const waypoints = corners.map(
+      (p) => [Math.round(p.x), Math.round(p.y)] as [number, number],
+    );
+    let labelOffset: [number, number] | undefined;
+    const text = (edge.data as { label?: string } | undefined)?.label;
+    if (drawn.label && text) {
+      const box = edgeLabelBox(text);
+      const at = edgeGeometry({ source, target, waypoints, routing: "elk" });
+      const dx = Math.round(drawn.label.x + box.width / 2 - at.labelX);
+      const dy = Math.round(drawn.label.y + box.height / 2 - at.labelY);
+      if (dx || dy) labelOffset = [dx, dy];
+    }
+    routes.set(edge.id, { waypoints, ...(labelOffset ? { labelOffset } : {}) });
+  }
+  return routes;
 }
 
 /**
@@ -209,7 +325,7 @@ async function layoutWithElk(
   edges: Edge[],
   direction: RankDirection,
   options: LayoutOptions,
-): Promise<Node[] | null> {
+): Promise<LayoutResult | null> {
   if (!options.loadElk) {
     console.warn("c4studio: ELK layout is not available here; using dagre");
     return null;
@@ -233,7 +349,7 @@ async function layoutWithElk(
     );
     return null;
   }
-  return nodes.map((node) => {
+  const placed = nodes.map((node) => {
     const size = placement.groupSizes.get(node.id);
     return {
       ...node,
@@ -241,6 +357,7 @@ async function layoutWithElk(
       ...(size ? { style: { ...node.style, ...size } } : {}),
     };
   });
+  return { nodes: placed, routes: elkRoutes(placement, edges) };
 }
 
 async function layoutWithDagre(

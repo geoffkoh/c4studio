@@ -46,7 +46,7 @@ import {
   asLineStyle,
   curveOffsets,
   asLayoutEngine,
-  layoutGraph,
+  layoutGraphWithRoutes,
   nearestRun,
   needsAutoLayout,
   orthogonalRoute,
@@ -54,6 +54,9 @@ import {
   perspectiveLegendEntries,
   withLiveValue,
   normalizeStoredPositions,
+  withLayoutRoute,
+  withoutLayoutRoute,
+  type EdgeRouting,
   type ElementNodeData,
   type LayoutEngine,
   type LineStyle,
@@ -262,7 +265,7 @@ interface GraphPaneProps {
     waypoints: Record<string, [number, number][]>,
     labels: Record<string, [number, number]>,
     chrome: Record<string, [number, number]>,
-    routing: Record<string, "orthogonal">,
+    routing: Record<string, EdgeRouting>,
     sides: Record<string, Pins>,
   ) => Promise<unknown>;
   resetLayout: (key: string) => Promise<unknown>;
@@ -296,7 +299,7 @@ async function toFlow(
   onGeometryChange: () => void,
   onShowDetails?: (id: string) => void,
   engine?: LayoutEngine,
-): Promise<{ nodes: Node[]; edges: Edge[] }> {
+): Promise<{ nodes: Node[]; edges: Edge[]; laidOut: boolean }> {
   const anyMissingPosition = needsAutoLayout(data.nodes);
   const trail = buildTrail(view, views, workspace);
   const parentView = trail.length > 1 ? trail[trail.length - 2] : undefined;
@@ -345,7 +348,7 @@ async function toFlow(
   // uses too (PP-222).
   const offsets = curveOffsets(data.edges);
 
-  const edges: Edge[] = data.edges.map((e) => {
+  let edges: Edge[] = data.edges.map((e) => {
     const curveOffset = offsets.get(e.id);
     return {
       id: e.id,
@@ -371,15 +374,28 @@ async function toFlow(
 
   // If any node lacks a stored position, run a fresh auto-layout; otherwise
   // adapt the stored absolute positions to the nested-node model.
-  const positioned = anyMissingPosition
-    ? await layoutGraph(nodes, edges, data.rankDirection, {
-        rankSeparation: data.rankSeparation,
-        nodeSeparation: data.nodeSeparation,
-        // The toolbar's one-off choice, else the view's own (PP-277).
-        engine: engine ?? asLayoutEngine(data.layoutEngine),
-        loadElk,
-      })
-    : await normalizeStoredPositions(nodes, edges);
+  let positioned: Node[];
+  if (anyMissingPosition) {
+    const laid = await layoutGraphWithRoutes(nodes, edges, data.rankDirection, {
+      rankSeparation: data.rankSeparation,
+      nodeSeparation: data.nodeSeparation,
+      // The toolbar's choice, else the view's own (PP-277).
+      engine: engine ?? asLayoutEngine(data.layoutEngine),
+      loadElk,
+    });
+    positioned = laid.nodes;
+    // ELK's lines and label places come with its boxes (PP-278); a route
+    // made by hand is kept, and one from an earlier ELK layout goes.
+    edges = edges.map((edge) => ({
+      ...edge,
+      data: withLayoutRoute(
+        edge.data as FloatingEdgeData,
+        laid.routes.get(edge.id),
+      ),
+    }));
+  } else {
+    positioned = await normalizeStoredPositions(nodes, edges);
+  }
 
   // The diagram's own title and legend. Added after layout and kept out of
   // the sidecar's `views` section (see absolutePositions): they describe
@@ -419,7 +435,27 @@ async function toFlow(
       deletable: false,
     });
   }
-  return { nodes: [...positioned, ...chrome], edges };
+  return { nodes: [...positioned, ...chrome], edges, laidOut: anyMissingPosition };
+}
+
+/**
+ * Where each box is and how big it was made, in diagram coordinates: what
+ * an ELK route was drawn around (PP-278). Sizes are the ones set on the
+ * node — a boundary's, or a resized element's — not the measured ones,
+ * which arrive a frame later and would read as a change.
+ */
+function boxFrame(nodes: Node[]): Map<string, string> {
+  const absolute = absolutePositions(nodes);
+  const frame = new Map<string, string>();
+  for (const node of nodes) {
+    const at = absolute[node.id];
+    if (!at) continue;
+    frame.set(
+      node.id,
+      `${at[0]},${at[1]},${node.style?.width ?? ""},${node.style?.height ?? ""}`,
+    );
+  }
+  return frame;
 }
 
 // Expand/collapse and re-layout transitions tween between the old and new
@@ -537,8 +573,8 @@ export function GraphPane({
   // Bumped by "reset layout" to force a refetch of the current view.
   const [layoutEpoch, setLayoutEpoch] = useState(0);
   // An engine picked from the Reset layout menu, for the view it was
-  // picked in (PP-277). Not saved: it lays the view out once, and the
-  // result is kept the way any arrangement is — by moving something.
+  // picked in (PP-277). The layout it gives is saved at once, ELK's lines
+  // with it (PP-278), so the view stays that way after a reload.
   const [engineOverride, setEngineOverride] = useState<{
     key: string;
     engine: LayoutEngine;
@@ -593,19 +629,6 @@ export function GraphPane({
     }, 1400);
     return () => window.clearInterval(timer);
   }, [playing, maxStep]);
-
-  // The choice is the view's, saved in the layout sidecar so `c4 render`
-  // draws it too (PP-222), and this browser's default for views with none.
-  const handleEdgeStyle = useCallback(
-    (style: EdgeStyle) => {
-      setEdgeStyle(style);
-      window.localStorage.setItem(EDGE_STYLE_STORAGE_KEY, style);
-      if (view && saveLineStyle) {
-        void Promise.resolve(saveLineStyle(view.key, style)).catch(() => undefined);
-      }
-    },
-    [view, saveLineStyle],
-  );
 
   const handleHoverToggle = useCallback(() => {
     setHoverEmphasis((enabled) => {
@@ -839,6 +862,14 @@ export function GraphPane({
   nodesRef.current = nodes;
   const edgesRef = useRef<Edge[]>(edges);
   edgesRef.current = edges;
+  const edgeStyleRef = useRef<EdgeStyle>(edgeStyle);
+  edgeStyleRef.current = edgeStyle;
+  // The boxes the view's ELK routes were drawn round, by view (PP-278):
+  // a save that finds an end moved drops that line's route.
+  const routeFrameRef = useRef<{ key: string; boxes: Map<string, string> }>({
+    key: "",
+    boxes: new Map(),
+  });
   const rfRef = useRef<ReactFlowInstance | null>(null);
   // The top-left column's height (PP-206): on a canvas too narrow for the
   // details card beside it, the card goes under it instead, and CSS needs
@@ -978,14 +1009,14 @@ export function GraphPane({
     [],
   );
 
-  /** Edges re-routed by dragging a segment, for the sidecar (PP-196). */
+  /** Edges re-routed by dragging a segment (PP-196), or keeping ELK's
+      route (PP-278), for the sidecar. */
   const collectRouting = useCallback(
-    (source: Edge[]): Record<string, "orthogonal"> => {
-      const out: Record<string, "orthogonal"> = {};
+    (source: Edge[]): Record<string, EdgeRouting> => {
+      const out: Record<string, EdgeRouting> = {};
       for (const edge of source) {
-        if ((edge.data as FloatingEdgeData | undefined)?.routing === "orthogonal") {
-          out[edge.id] = "orthogonal";
-        }
+        const routing = (edge.data as FloatingEdgeData | undefined)?.routing;
+        if (routing) out[edge.id] = routing;
       }
       return out;
     },
@@ -1018,9 +1049,30 @@ export function GraphPane({
   );
 
   const saveCurrentLayout = useCallback(
-    (edgeOverride?: Edge[]): Promise<boolean> => {
+    (edgeOverride?: Edge[], nodeOverride?: Node[]): Promise<boolean> => {
     if (!view) return Promise.resolve(false);
-    const current = nodesRef.current;
+    const current = nodeOverride ?? nodesRef.current;
+    // An ELK route is drawn round the boxes where ELK put them; once
+    // either end has moved or been resized it goes, label place and all,
+    // and the line follows the line style again (PP-278).
+    let lines = edgeOverride ?? edgesRef.current;
+    const frame = boxFrame(current);
+    const before = routeFrameRef.current;
+    if (before.key === view.key) {
+      const moved = (id: string) => before.boxes.get(id) !== frame.get(id);
+      const kept = lines.map((edge) =>
+        (edge.data as FloatingEdgeData | undefined)?.routing === "elk" &&
+        (moved(edge.source) || moved(edge.target))
+          ? { ...edge, data: withoutLayoutRoute(edge.data as FloatingEdgeData) }
+          : edge,
+      );
+      if (kept.some((edge, i) => edge !== lines[i])) {
+        lines = kept;
+        edgesRef.current = kept;
+        setEdges(kept);
+      }
+    }
+    routeFrameRef.current = { key: view.key, boxes: frame };
     const sizes: Record<string, [number, number]> = {};
     for (const node of current) {
       if (node.type === "boundary") {
@@ -1056,11 +1108,11 @@ export function GraphPane({
       view.key,
       absolutePositions(current),
       sizes,
-      collectWaypoints(edgeOverride ?? edgesRef.current),
-      collectLabelOffsets(edgeOverride ?? edgesRef.current),
+      collectWaypoints(lines),
+      collectLabelOffsets(lines),
       chrome,
-      collectRouting(edgeOverride ?? edgesRef.current),
-      collectSides(edgeOverride ?? edgesRef.current),
+      collectRouting(lines),
+      collectSides(lines),
     )
       .then(() => {
         setLayoutState("saved");
@@ -1079,7 +1131,42 @@ export function GraphPane({
       collectRouting,
       collectSides,
       saveLayout,
+      setEdges,
     ],
+  );
+
+  // The choice is the view's, saved in the layout sidecar so `c4 render`
+  // draws it too (PP-222), and this browser's default for views with none.
+  //
+  // Choosing a different style is also choosing it over ELK's lines: their
+  // routes go (PP-278), and those lines are drawn in the style. A route
+  // made by hand stays, as it always has.
+  const handleEdgeStyle = useCallback(
+    (style: EdgeStyle) => {
+      const changed = style !== edgeStyleRef.current;
+      setEdgeStyle(style);
+      window.localStorage.setItem(EDGE_STYLE_STORAGE_KEY, style);
+      const current = edgesRef.current;
+      const lines = changed
+        ? current.map((edge) =>
+            (edge.data as FloatingEdgeData | undefined)?.routing === "elk"
+              ? { ...edge, data: withoutLayoutRoute(edge.data as FloatingEdgeData) }
+              : edge,
+          )
+        : current;
+      const dropped = lines.some((edge, i) => edge !== current[i]);
+      if (dropped) {
+        edgesRef.current = lines;
+        setEdges(lines);
+      }
+      if (!view) return;
+      // One write after the other: each rewrites the whole sidecar.
+      const saved = saveLineStyle
+        ? Promise.resolve(saveLineStyle(view.key, style)).catch(() => undefined)
+        : Promise.resolve();
+      if (dropped) void saved.then(() => saveCurrentLayout(lines));
+    },
+    [view, saveLineStyle, saveCurrentLayout, setEdges],
   );
 
   /**
@@ -1303,7 +1390,7 @@ export function GraphPane({
   /** Whether an edge is drawn orthogonally, so its route can be edited. */
   const isOrthogonal = useCallback(
     (edge: Edge | undefined) =>
-      (edge?.data as FloatingEdgeData | undefined)?.routing === "orthogonal" ||
+      (edge?.data as FloatingEdgeData | undefined)?.routing !== undefined ||
       (edge?.data as FloatingEdgeData | undefined)?.styleRouting === "orthogonal" ||
       edgeStyle === "step" ||
       edgeStyle === "smoothstep",
@@ -1879,6 +1966,13 @@ export function GraphPane({
           setNodes(flow.nodes);
         }
         setEdges(flow.edges);
+        // What the view's ELK routes, if any, were drawn round (PP-278).
+        routeFrameRef.current = { key: view.key, boxes: boxFrame(flow.nodes) };
+        // A layout picked from the Reset layout menu is kept: saved now,
+        // lines and all, rather than lost on the next reload (PP-278).
+        if (flow.laidOut && engineOverride?.key === view.key) {
+          void saveCurrentLayout(flow.edges, flow.nodes);
+        }
         setStatus("ready");
       })
       .catch((err: unknown) => {
