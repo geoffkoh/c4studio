@@ -1,0 +1,86 @@
+{
+  "namespaces": {
+    "fw": ["defaultPolicy", "ruleset", "logging", "ha", "zones", "ruleId", "action", "source", "destination", "protocol", "port", "nat", "ticket"],
+    "net": ["cidr", "vlan", "ip", "port"],
+    "proxy": ["listen", "tls", "certificate", "rateLimit", "maxBodySize", "mode", "allowlist", "defaultPolicy", "tlsInspection", "match", "upstream", "rewrite", "headers", "timeout", "healthCheck", "action"]
+  },
+  "rules": [
+    {
+      "id": "firewall-policy",
+      "description": "a firewall states its default policy and rule set",
+      "severity": "error",
+      "match": { "kind": "infrastructureNode", "tags": ["Firewall"] },
+      "require": {
+        "technology": true,
+        "properties": {
+          "fw.defaultPolicy": { "enum": ["deny", "allow"] },
+          "fw.ruleset": true
+        }
+      }
+    },
+    {
+      "id": "firewall-rule",
+      "description": "every line leaving a firewall is one identified rule",
+      "severity": "error",
+      "match": { "relationship": { "from": { "tags": ["Firewall"] } } },
+      "require": {
+        "tags": ["Firewall rule"],
+        "properties": {
+          "fw.ruleId": { "pattern": "^(EDGE|CORE)-\\d{3}$" },
+          "fw.action": { "enum": ["allow", "deny"] },
+          "fw.source": true,
+          "fw.destination": true,
+          "fw.protocol": true
+        }
+      }
+    },
+    {
+      "id": "proxy-listener",
+      "description": "a proxy says where it listens",
+      "match": { "kind": "infrastructureNode", "tags": ["Proxy"] },
+      "require": {
+        "properties": {
+          "proxy.listen": { "format": "port" },
+          "net.ip": { "format": "ipv4" }
+        }
+      }
+    },
+    {
+      "id": "proxy-route",
+      "description": "every line leaving a proxy is one route",
+      "match": { "relationship": { "from": { "tags": ["Proxy"] } } },
+      "require": {
+        "tags": ["Proxy route"],
+        "properties": { "proxy.match": true }
+      }
+    },
+    {
+      "id": "network-zone",
+      "description": "a network zone has its address range and VLAN",
+      "match": { "kind": "deploymentNode", "tags": ["Network Zone"] },
+      "require": {
+        "properties": {
+          "net.cidr": { "format": "cidr" },
+          "net.vlan": { "format": "integer" }
+        }
+      }
+    },
+    {
+      "id": "listener-behind-firewall",
+      "description": "anything listening inside a zone is reached through a firewall rule",
+      "severity": "error",
+      "match": {
+        "kind": "containerInstance",
+        "properties": { "net.port": true },
+        "inside": { "tags": ["Network Zone"] }
+      },
+      "require": {
+        "properties": { "net.port": { "format": "port" } },
+        "incoming": {
+          "from": { "kind": "infrastructureNode", "tags": ["Firewall"] },
+          "tags": ["Firewall rule"]
+        }
+      }
+    }
+  ]
+}

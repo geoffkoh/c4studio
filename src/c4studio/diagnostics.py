@@ -46,6 +46,9 @@ class Diagnostic:
         end_column: Exclusive 1-based end column, when known.
         code: Short stable identifier for the kind of problem, so editors
             and CI can filter without matching on message text.
+        element_id: The model element the problem is about, when there is
+            one — a lint or schema finding (PP-281) — so the Studio can
+            mark the element that failed, not just the line.
     """
 
     message: str
@@ -55,6 +58,7 @@ class Diagnostic:
     column: int | None = None
     end_column: int | None = None
     code: str = ""
+    element_id: str | None = None
 
     def __str__(self) -> str:
         """Render as ``path:line: message``, omitting unknown parts.
@@ -81,4 +85,5 @@ class Diagnostic:
             "severity": self.severity.value,
             "code": self.code,
             "message": self.message,
+            **({"elementId": self.element_id} if self.element_id else {}),
         }

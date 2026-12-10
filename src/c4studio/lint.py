@@ -11,9 +11,11 @@ Rules are small classes with a code, a summary and a `check`. They report
 problems list and the VS Code Problems panel understand a lint finding
 without knowing what linting is.
 
-Everything here is a **warning**, never an error: a model that breaks a
+The built-in rules are **warnings**, never errors: a model that breaks a
 house style still parses, still renders, and is still worth looking at.
-The exit code is what makes CI care.
+The exit code is what makes CI care. A model schema (PP-280, PP-281)
+adds the team's own rules, and those may be errors: a rule someone
+marked ``error`` fails ``c4 lint`` even under ``--exit-zero``.
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ from c4studio.graph.view_graph import (
     WORKSPACE_ICON_TAG,
     icon_tint_is_valid,
 )
+from c4studio.lint_schema import Schema, check_schema
 from c4studio.models import (
     Component,
     Container,
@@ -483,33 +486,46 @@ def lint(
     workspace: Workspace,
     config: LintConfig | None = None,
     locations: dict[str, tuple[Path, int]] | None = None,
+    schema: Schema | None = None,
 ) -> list[Diagnostic]:
-    """Check ``workspace`` against the model standards.
+    """Check ``workspace`` against the model standards, and its schema.
 
     Args:
         workspace: The parsed workspace.
-        config: Which rules to run; all of them by default.
+        config: Which rules to run; all of them by default. Schema rules
+            are switched on and off by their ``schema:<id>`` codes.
         locations: Element id → definition site, from
             :func:`c4studio.parser.locations.element_locations`. When
             given, a finding points at the line that declares the element
             rather than at the file as a whole.
+        schema: A model schema (PP-281), checked after the built-in rules.
 
     Returns:
-        One warning-severity :class:`Diagnostic` per finding, rule by
-        rule, in declaration order within each rule.
+        One :class:`Diagnostic` per finding, rule by rule, in declaration
+        order within each rule. Built-in rules report warnings; a schema
+        rule reports at its own severity.
     """
     settings = config or LintConfig()
     found: list[Diagnostic] = []
+
+    def add(message: str, severity: Severity, code: str, element_id: str) -> None:
+        path, line = (locations or {}).get(element_id, (None, None))
+        found.append(
+            Diagnostic(
+                message=message,
+                severity=severity,
+                path=path,
+                line=line,
+                code=code,
+                element_id=element_id or None,
+            )
+        )
+
     for rule in default_rules(settings):
         for element_id, message in rule.check(workspace):
-            path, line = (locations or {}).get(element_id, (None, None))
-            found.append(
-                Diagnostic(
-                    message=message,
-                    severity=Severity.WARNING,
-                    path=path,
-                    line=line,
-                    code=rule.code,
-                )
-            )
+            add(message, Severity.WARNING, rule.code, element_id)
+    if schema is not None:
+        for finding in check_schema(workspace, schema):
+            if settings.wants(finding.code):
+                add(finding.message, finding.severity, finding.code, finding.element_id)
     return found
