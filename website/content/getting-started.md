@@ -119,7 +119,7 @@ workspace "Acme Shop" "Online ordering for Acme" {
 }
 ```
 
-The [DSL reference](dsl-reference.html) covers every construct. [Beyond Structurizr](extensions.html) lists what c4studio adds on top.
+New to Structurizr? The [Structurizr tutorial](tutorial.html) builds a model like this one step by step. The [DSL reference](dsl-reference.html) covers every construct, and [Custom properties](extensions.html) lists what c4studio adds on top.
 
 ## Check it
 
@@ -130,7 +130,7 @@ c4 check shop.dsl    # does it parse? Exit 1 on errors
 c4 lint shop.dsl     # is it a good model? Exit 1 on any finding
 ```
 
-`c4 check` reports anything the parser skipped. c4studio never executes `!script` or `!plugin`, for example: it skips them and tells you so. `c4 lint` reports orphaned elements, missing descriptions and technologies, duplicate relationships and styles that match nothing. Both exit non-zero, so either can gate a CI job.
+`c4 check` reports anything the parser skipped. c4studio never executes `!script` or `!plugin`, for example: it skips them and tells you so. `c4 lint` reports orphaned elements, missing descriptions and technologies, duplicate relationships and styles that match nothing, and checks your own rules if you write some. Both exit non-zero, so either can gate a CI job. See [Linting and model rules](linting.html).
 
 ## Share it
 
@@ -144,6 +144,7 @@ c4 export shop.dsl -o workspace.json # Structurizr JSON, for structurizr.com or 
 
 ## Where next
 
+- [Structurizr tutorial](tutorial.html): the DSL from nothing, one step at a time.
 - [The Studio](studio.html): editing, arranging diagrams, perspectives, impact analysis and the keyboard shortcuts.
 - [Command line](cli.html): every command and option.
 - [CI and automation](ci.html): lint, diff, render and publish on every pull request.

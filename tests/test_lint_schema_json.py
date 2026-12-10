@@ -145,6 +145,9 @@ def _schema_examples(path: Path) -> list[tuple[int, str]]:
             text = "\n".join(body)
             if '"rules"' in text or '"namespaces"' in text:
                 found.append((start, text))
+            elif '"id"' in text and '"match"' in text:
+                # One rule on its own: check it as a schema of one.
+                found.append((start, f'{{"rules": [{text}]}}'))
             body = None
         elif body is not None:
             body.append(line)
@@ -153,7 +156,7 @@ def _schema_examples(path: Path) -> list[tuple[int, str]]:
 
 DOCS = [
     ROOT / "docs" / "dsl-reference.md",
-    ROOT / "website" / "content" / "extensions.md",
+    ROOT / "website" / "content" / "linting.md",
 ]
 EXAMPLES = [
     pytest.param(text, id=f"{path.name}:{line}")

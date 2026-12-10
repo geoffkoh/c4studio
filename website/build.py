@@ -95,6 +95,14 @@ PAGES: tuple[Page, ...] = (
         "as C4 diagrams in minutes.",
     ),
     Page(
+        "tutorial",
+        "Structurizr tutorial",
+        CONTENT / "tutorial.md",
+        "Guide",
+        "Learn the Structurizr DSL step by step: people, systems, containers, "
+        "components, styles and deployment, as C4 diagrams.",
+    ),
+    Page(
         "studio",
         "The Studio",
         CONTENT / "studio.md",
@@ -109,6 +117,14 @@ PAGES: tuple[Page, ...] = (
         "Guide",
         "Every c4 command: check, lint, diff, impact, render, publish, export "
         "and more.",
+    ),
+    Page(
+        "linting",
+        "Linting and model rules",
+        CONTENT / "linting.md",
+        "Guide",
+        "Check a C4 model against built-in standards and your own rules: "
+        "required properties, tags and relationships.",
     ),
     Page(
         "ci",
@@ -134,11 +150,11 @@ PAGES: tuple[Page, ...] = (
     ),
     Page(
         "extensions",
-        "Beyond Structurizr",
+        "Custom properties",
         CONTENT / "extensions.md",
         "Language",
         "What c4studio adds to the Structurizr DSL: c4studio.* properties, "
-        "theme files, lint configuration and layout.",
+        "the ELK layout engine, theme files and layout files.",
     ),
     Page(
         "dsl-reference",
@@ -157,10 +173,10 @@ PAGES: tuple[Page, ...] = (
     ),
     Page(
         "migration",
-        "Migration guide",
+        "Upgrade guide",
         ROOT / "docs" / "MIGRATION.md",
         "Reference",
-        "Changes between c4studio releases, and what to do about them.",
+        "What changes between c4studio releases, and what to do about it.",
     ),
 )
 

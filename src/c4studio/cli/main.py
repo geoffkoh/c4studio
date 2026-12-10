@@ -160,9 +160,9 @@ def generate(
     is_flag=True,
     default=False,
     help=(
-        "Ignore the layout sidecar and lay the diagram out afresh. The "
-        "sidecar is per-user state, so this is what makes the output the "
-        "same on any machine."
+        "Ignore the saved layout file (.layout.json) and lay the diagram out "
+        "afresh. The layout file is per-user, so this is what makes the "
+        "output the same on any machine."
     ),
 )
 @click.option(
@@ -197,8 +197,8 @@ def render(
     """Render diagrams from INPUT_FILE as standalone SVG.
 
     No browser and no server: the diagrams are laid out and painted by the
-    same code the web app runs, bundled for Node. The layout sidecar
-    beside INPUT_FILE is honoured when there is one, so a rendered diagram
+    same code the web app runs, bundled for Node. The layout file
+    (``.layout.json``) beside INPUT_FILE is honoured when there is one, so a rendered diagram
     matches the arrangement you made in the Studio; ``--no-layout``
     ignores it. This is the only command
     that needs Node.js installed; set C4STUDIO_NODE if it is not on
@@ -470,7 +470,7 @@ def lint_command(
             click.echo(f"{input_file}: no findings")
 
     # A schema rule marked "error" is one the team has said must hold, so
-    # it fails even a first run that asked for --exit-zero (PP-281).
+    # it fails even a first run that asked for --exit-zero.
     errors = any(f.severity is Severity.ERROR for f in findings)
     if errors or (findings and not exit_zero):
         raise SystemExit(1)
@@ -611,7 +611,7 @@ def diff_command(
     "--no-layout",
     is_flag=True,
     default=False,
-    help="Ignore the layout sidecar and lay every diagram out afresh.",
+    help="Ignore the saved layout file and lay every diagram out afresh.",
 )
 @click.option(
     "--clean",
@@ -896,7 +896,7 @@ def webapp(
 
     Serves the full Studio by default. ``--viewer`` serves Viewer instead:
     the DSL cannot be edited, though diagrams can still be arranged —
-    layout is per-user UI state in a gitignored sidecar either way.
+    the arrangement is saved in a per-user ``.layout.json`` file either way.
 
     ``--assistant`` additionally enables the DSL assistant, which is the
     one feature that sends your workspace source to an external API. It is

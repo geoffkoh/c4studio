@@ -31,8 +31,9 @@
   </a>
   <nav class="topnav" aria-label="Site">
     <a href="getting-started.html">Docs</a>
+    <a href="tutorial.html">Tutorial</a>
     <a href="dsl-reference.html">DSL</a>
-    <a href="extensions.html">Extensions</a>
+    <a href="extensions.html">Custom properties</a>
     <a href="example/index.html">Example</a>
   </nav>
   <div class="topbar-actions">
@@ -54,8 +55,8 @@
   <section class="hero">
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="wrap hero-inner">
-      <a class="pill" href="migration.html#040--lint-diff-impact-and-a-published-site-pp-182--pp-215">
-        <span class="pill-tag">New</span> v$version: lint, diff, impact and a published site →
+      <a class="pill" href="migration.html#060-the-elk-layout-engine-and-model-rules">
+        <span class="pill-tag">New</span> v$version: the ELK layout engine, and your own model rules →
       </a>
       <h1>Architecture as code,<br><span class="grad">with a studio beside it.</span></h1>
       <p class="lede">c4studio reads <strong>Structurizr DSL</strong> and draws your <strong>C4 diagrams</strong>.
@@ -123,10 +124,10 @@
         <h3>Perspectives and impact</h3>
         <p>Show security, ownership or cost over any diagram, or ask what else is involved when one element changes.</p>
       </a>
-      <a class="card" href="cli.html#c4-lint">
+      <a class="card" href="linting.html">
         <span class="card-icon" aria-hidden="true">✓</span>
         <h3>Model standards in CI</h3>
-        <p><code>c4 lint</code> catches orphans, missing descriptions, duplicate relationships and styles that match nothing, and its exit code gates the build.</p>
+        <p><code>c4 lint</code> catches orphans, missing descriptions and duplicate relationships, and checks rules of your own, such as "every container names its owning team". Its exit code gates the build.</p>
       </a>
       <a class="card" href="ci.html#post-the-model-diff-on-every-pull-request">
         <span class="card-icon" aria-hidden="true">±</span>
@@ -177,16 +178,17 @@
 
   <section class="split split-rev wrap">
     <div class="split-text">
-      <p class="eyebrow">Beyond Structurizr</p>
+      <p class="eyebrow">Custom properties</p>
       <h2 class="section-h">Standard DSL, with a few extras.</h2>
       <p>Everything c4studio adds is an ordinary Structurizr <code>properties</code> entry or a file beside the workspace, so your model still opens in any other Structurizr tool.</p>
       <ul class="ticks">
         <li><code>c4studio.autolayout</code> sets a layout direction for each boundary and group</li>
         <li><code>c4studio.legend</code> and <code>c4studio.badge</code> control the legend and badges</li>
         <li>Theme files on disk, inlined and usable offline</li>
-        <li><code>c4studio.lint.json</code> holds your house rules</li>
+        <li><code>c4studio.layout.engine</code> switches to ELK, with right-angled lines and labels beside them</li>
+        <li><code>c4studio.schema</code> names your own model rules, checked by <code>c4 lint</code> and marked in the Studio</li>
       </ul>
-      <a class="link-arrow" href="extensions.html">See every extension →</a>
+      <a class="link-arrow" href="extensions.html">See every custom property →</a>
     </div>
     <div class="code code-feature" data-lang="dsl"><pre><code><span class="tok-def">platform</span> = <span class="tok-keyword">softwareSystem</span> <span class="tok-string">"Platform"</span> {
     <span class="tok-property">properties</span> {
@@ -256,21 +258,23 @@
     <div>
       <p class="footer-h">Docs</p>
       <a href="getting-started.html">Getting started</a>
+      <a href="tutorial.html">Structurizr tutorial</a>
       <a href="studio.html">The Studio</a>
       <a href="cli.html">Command line</a>
+      <a href="linting.html">Linting and model rules</a>
       <a href="ci.html">CI and automation</a>
     </div>
     <div>
       <p class="footer-h">Language</p>
       <a href="dsl-reference.html">DSL reference</a>
-      <a href="extensions.html">Beyond Structurizr</a>
+      <a href="extensions.html">Custom properties</a>
       <a href="dsl-support.html">Keyword coverage</a>
     </div>
     <div>
       <p class="footer-h">Project</p>
       <a href="$repo">GitHub</a>
       <a href="$pypi">PyPI</a>
-      <a href="migration.html">Migration guide</a>
+      <a href="migration.html">Upgrade guide</a>
     </div>
   </div>
   <p class="footer-fine wrap">c4studio v$version. Not affiliated with Structurizr Limited. C4 model by Simon Brown.</p>

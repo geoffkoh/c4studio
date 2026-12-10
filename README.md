@@ -38,6 +38,11 @@ Requires Python 3.13+ (uv/uvx can provision it automatically).
   ownership or anything else, then show one over the diagram
 - ✅ **`c4 lint`** — model standards in CI: orphans, missing descriptions,
   duplicate relationships, styles that match nothing
+- ✅ **Model rules of your own** — a JSON file of required properties, tags
+  and relationships ("every firewall rule has an id"), checked by `c4 lint`
+  and marked on the diagram in the Studio
+- ✅ **Two layout engines** — dagre, or ELK for right-angled lines routed
+  around the boxes with labels beside them
 - ✅ Custom properties on all elements
 - ✅ Deployment infrastructure modeling
 - ✅ Style and configuration management
@@ -97,7 +102,7 @@ never generates DSL from the model, so your comments, formatting and
 
 Select several nodes (Shift+drag, or ⌘/Ctrl+click) to align or distribute
 them from the toolbar that appears, and nudge a selection with the arrow
-keys — 10px with Shift. Everything persists to the layout sidecar.
+keys — 10px with Shift. Everything persists to the layout file (`<workspace>.layout.json`).
 
 Pass a directory to browse and load any `.dsl`/`.json` file from the
 in-app file picker, or a single file to preload it. The element tree and
@@ -473,6 +478,14 @@ Configure it in `c4studio.lint.json` beside the workspace:
 `--json` emits the same shape editors already read, so findings land in
 the Studio's problems list and the VS Code Problems panel.
 
+**Rules of your own.** A workspace can name a model schema, a JSON file of
+house rules, with the `c4studio.schema` property: "every container has a
+`team` property", "every line leaving a firewall carries `fw.ruleId`",
+"everything listening on a port is reached through a firewall rule". A
+rule marked `error` fails `c4 lint` even under `--exit-zero`, and the
+Studio lists the findings and marks each element that fails. See
+[Linting and model rules](https://geoffkoh.github.io/c4studio/linting.html).
+
 ## Headless SVG Rendering
 `c4 render` draws diagrams as standalone SVG with no browser
 and no server — for CI, docs-as-code pipelines and static sites. Layout is
@@ -532,7 +545,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: geoffkoh/c4studio@v0.5.0
+      - uses: geoffkoh/c4studio@v0.6.0
         id: diagrams
         with:
           workspace: docs/architecture.dsl
@@ -569,10 +582,17 @@ code --install-extension c4studio-vscode-*.vsix
 ```
 
 ## Documentation
-- **[DSL Reference](./docs/dsl-reference.md)** - **How to write DSL for c4studio**: every construct, the `c4studio.*` extensions, and what is silently ignored. Examples are parsed by the test suite
+The full guide is at **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**:
+a [Structurizr tutorial](https://geoffkoh.github.io/c4studio/tutorial.html),
+[custom properties](https://geoffkoh.github.io/c4studio/extensions.html),
+[linting and model rules](https://geoffkoh.github.io/c4studio/linting.html)
+and the [upgrade guide](https://geoffkoh.github.io/c4studio/migration.html).
+In this repository:
+
+- **[DSL Reference](./docs/dsl-reference.md)** - **How to write DSL for c4studio**: every construct, the `c4studio.*` extensions, and what is ignored. Every example is checked against the parser
 - **[DSL Language Support](./docs/dsl-support.md)** - Every keyword in the Structurizr DSL and whether c4studio supports it
 - **[Getting Started](./docs/README.md)** - Workflow and common patterns
 - **[Studio Editor Plan](./docs/studio-editor-plan.md)** - How the editor was designed and built, and the decisions behind it
-- **[Migration Guide](./docs/MIGRATION.md)** - Breaking changes, including the 0.3.0 Studio-by-default flip
+- **[Upgrade Guide](./docs/MIGRATION.md)** - What changes between releases, and whether you need to do anything
 - **[Enterprise Roadmap](./docs/roadmap.md)** - The staged forward plan
 

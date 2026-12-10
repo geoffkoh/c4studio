@@ -8,8 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **10 December 2026**, after model schemas (PP-279 …
-PP-283); earlier the same day, after ELK's routes and labels
+Last updated: **10 December 2026**, after the 0.6.0 release and the
+site rework (PP-284); earlier, model schemas (PP-279 … PP-283); earlier the same day, after ELK's routes and labels
 (PP-278); before that **9 December 2026**, after the ELK layout engine (PP-277),
 which followed the network-security sample run (PP-266 … PP-275); before that **29 November 2026**, after the 0.5.0 release (PP-265) and
 the render-fidelity run (PP-255 … PP-264); before that **25 November 2026**, after the icon browser review run
@@ -30,11 +30,11 @@ folded into Diagrams as an editor panel (PP-214).
 
 | | |
 |---|---|
-| PyPI | **0.5.0** — published 29 Nov 2026, tagged `v0.5.0` (PP-265). 0.4.0 was 9 Nov 2026 |
+| PyPI | **0.6.0** — published 10 Dec 2026, tagged `v0.6.0` (PP-284): ELK, model schemas, deployment-view fixes. 0.5.0 was 29 Nov 2026 |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | None planned. 0.5.0 shipped the icons, logo, colours and render fidelity; `docs/MIGRATION.md` has the list |
+| Next release | None planned. 0.6.0 shipped ELK, model schemas and the deployment-view fixes; `docs/MIGRATION.md` has the list |
 | Open `PP` tickets | PP-272 (`c4 render` draws no perspective badge on edges), PP-273 (a deployment node's label can overrun its box), PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
@@ -46,6 +46,16 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### 0.6.0 and a site for outsiders (PP-284)
+
+Released to PyPI. The site gained a Structurizr tutorial (`tutorial.md`)
+and "Linting and model rules" (`linting.md`, which now holds the lint rule
+table and the schema guide); "Beyond Structurizr" is "Custom properties";
+`MIGRATION.md` is an upgrade guide (its maintainers' "deliberate
+divergences" section moved to `structurizr-parity.md`). Published pages
+carry no ticket numbers, source paths or "sidecar" — `test_website`
+enforces it, CLI help included.
 
 ### Model schemas: house rules as data (PP-279 … PP-283)
 

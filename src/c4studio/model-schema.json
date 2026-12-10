@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://geoffkoh.github.io/c4studio/model-schema.json",
   "title": "c4studio model schema",
-  "description": "House rules for a Structurizr model, checked by `c4 lint` and shown in the Studio. Named by the workspace property c4studio.schema. https://geoffkoh.github.io/c4studio/extensions.html#model-schema-c4studioschema",
+  "description": "House rules for a Structurizr model, checked by `c4 lint` and shown in the Studio. Named by the workspace property c4studio.schema. https://geoffkoh.github.io/c4studio/linting.html#your-own-rules-a-model-schema",
   "type": "object",
   "additionalProperties": false,
   "properties": {
