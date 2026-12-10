@@ -398,6 +398,105 @@ button {
   color: var(--danger);
 }
 
+/* The model check (PP-282): lint and the workspace's schema. Each finding
+   is a link to the element's definition. */
+.model-checks__schema,
+.model-checks__problem {
+  margin: 6px 0 0;
+}
+
+.model-checks__problem {
+  color: var(--danger);
+}
+
+.model-checks .diagnostics__list {
+  max-height: 40vh;
+  overflow-y: auto;
+  padding-left: 0;
+  list-style: none;
+  font-size: 11px;
+}
+
+.model-checks .diagnostics__list > li {
+  padding: 4px 0 4px 10px;
+  border-left: 3px solid #dc8a00;
+}
+
+.model-checks .diagnostics__list > li + li {
+  margin-top: 4px;
+}
+
+.model-checks .diagnostics__item--error {
+  border-left-color: var(--danger);
+}
+
+.model-checks__finding {
+  all: unset;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.model-checks__finding:hover,
+.model-checks__finding:focus-visible {
+  text-decoration: underline;
+}
+
+.model-checks__code {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+/* An element failing a model check: a ring outside the box, so it never
+   changes the box's own border or size, and a marker in the bottom-left
+   corner, the one no other control uses. Both export-hidden. */
+.model-finding__ring {
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--finding);
+  border-radius: 11px;
+  pointer-events: none;
+}
+
+.model-finding__ring--boundary {
+  inset: -6px;
+  border-radius: 14px;
+}
+
+.model-finding {
+  position: absolute;
+  bottom: 4px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--finding);
+  color: #fff;
+  font: 700 11px/16px system-ui, sans-serif;
+  text-align: center;
+  cursor: help;
+  pointer-events: all;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
+}
+
+.model-finding--boundary {
+  bottom: auto;
+  top: 6px;
+  left: 6px;
+}
+
+.model-finding--error,
+.model-finding__ring--error {
+  --finding: #d92d20;
+}
+
+.model-finding--warning,
+.model-finding__ring--warning {
+  --finding: #dc8a00;
+}
+
 .muted {
   color: var(--muted);
   font-size: 12px;

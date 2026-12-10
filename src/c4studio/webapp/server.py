@@ -104,6 +104,10 @@ from c4studio.layout_sidecar import (
 from c4studio.layout_sidecar import (
     sidecar_path as _layout_sidecar,
 )
+from c4studio.lint import LintConfig
+from c4studio.lint import lint as run_lint
+from c4studio.lint import load_config as load_lint_config
+from c4studio.lint_schema import SchemaError, load_schema, schema_path
 from c4studio.logo_library import BRAND_FOLDER, LogoCopyError, plan_copy
 from c4studio.logo_library import scan as scan_logos
 from c4studio.models import View, Workspace
@@ -236,6 +240,10 @@ class AppState:
     # `chrome` section, as ``{view_key: {"title"|"legend": [x, y]}}``.
     # Absent chrome keeps its computed placement.
     chrome: dict[str, dict[str, list[int]]] = field(default_factory=dict)
+    # The last model check (PP-282): its token (see `_checks_token`) and the
+    # response, so the heartbeat can say when it changed and `/api/checks`
+    # runs lint once per change rather than once per request.
+    checks_cache: tuple[str, dict[str, Any]] | None = None
 
 
 class LoadRequest(BaseModel):
@@ -721,6 +729,88 @@ def _drop_model_caches(state: AppState) -> None:
     """
     state.diagrams.clear()
     state.workspace_cache = None
+    state.checks_cache = None
+
+
+#: The lint configuration `c4 lint` reads beside a workspace.
+_LINT_CONFIG = "c4studio.lint.json"
+
+
+def _mtime(path: Path | None) -> str:
+    if path is None:
+        return "-"
+    try:
+        return str(path.stat().st_mtime_ns)
+    except OSError:
+        return "missing"
+
+
+def _checks_token(state: AppState) -> str:
+    """What the model check depends on, cheaply: the reload generation and
+    the schema and lint configuration files, which are not DSL and so are
+    not watched by the reload. Changes whenever the check would."""
+    if state.workspace is None or state.current_path is None:
+        return ""
+    schema = schema_path(state.workspace, state.current_path)
+    config = state.current_path.parent / _LINT_CONFIG
+    return (
+        f"{state.generation}:{state.current_path}:{schema}:{_mtime(schema)}:"
+        f"{_mtime(config)}"
+    )
+
+
+def _model_checks(state: AppState) -> dict[str, Any]:
+    """`c4 lint` over the loaded workspace, with its schema (PP-282).
+
+    The same rules, configuration and schema the CLI uses, so the Studio
+    and CI agree on what fails. A schema or configuration that cannot be
+    read is reported rather than raised: the built-in rules still run.
+    """
+    token = _checks_token(state)
+    if state.checks_cache is not None and state.checks_cache[0] == token:
+        return state.checks_cache[1]
+    workspace = state.workspace
+    source = state.current_path
+    if workspace is None or source is None:
+        return {"token": "", "findings": [], "schema": None, "schemaError": None}
+
+    config = LintConfig()
+    config_error = None
+    config_file = source.parent / _LINT_CONFIG
+    if config_file.is_file():
+        try:
+            config = load_lint_config(config_file)
+        except ValueError as error:
+            config_error = f"{_LINT_CONFIG}: {error}"
+
+    schema = None
+    schema_error = None
+    schema_file = schema_path(workspace, source)
+    if schema_file is not None:
+        try:
+            schema = load_schema(schema_file)
+        except SchemaError as error:
+            schema_error = str(error)
+
+    findings = run_lint(workspace, config, element_locations(source), schema)
+    data: dict[str, Any] = {
+        "token": token,
+        "findings": [_client_diagnostic(state.root, d) for d in findings],
+        "schema": _display_path(state.root, schema_file),
+        "schemaError": schema_error,
+        "configError": config_error,
+    }
+    state.checks_cache = (token, data)
+    return data
+
+
+def _display_path(root: Path, path: Path | None) -> str | None:
+    if path is None:
+        return None
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return str(path)
 
 
 def _cache_graph(state: AppState, key: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -1437,6 +1527,10 @@ def create_app(
         return {
             "path": state.current_path.relative_to(state.root).as_posix(),
             "generation": state.generation,
+            # Changes when the model check would (PP-282): a reload, or an
+            # edit to the schema or lint configuration, which are not
+            # watched as sources. The client refetches /api/checks then.
+            "checks": _checks_token(state),
             "error": state.load_error or None,
             # Constructs the parser understood but skipped. Always been in
             # the model and never surfaced here, so even Viewer showed a
@@ -1446,6 +1540,18 @@ def create_app(
                 for d in (state.workspace.diagnostics if state.workspace else [])
             ],
         }
+
+    @app.get("/api/checks")
+    def model_checks(state: AppState = Depends(_get_state)) -> dict[str, Any]:
+        """The model check: ``c4 lint`` and the workspace's schema (PP-282).
+
+        Findings have the shape of ``c4 lint --json``, each naming the
+        element it is about (``elementId``) so the diagram can mark it.
+        ``schema`` is the schema checked against, if the workspace names
+        one; ``schemaError`` says why it could not be used.
+        """
+        _require_workspace(state)
+        return _model_checks(state)
 
     @app.get("/api/source")
     def get_source(state: AppState = Depends(_get_state)) -> dict[str, Any]:

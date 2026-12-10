@@ -121,6 +121,11 @@ export {
   type PerspectiveBadge,
 } from "./components/ElementNode";
 export { BoundaryNode, type BoundaryNodeData } from "./components/BoundaryNode";
+export {
+  FindingsMark,
+  worstSeverity,
+  type ModelFinding,
+} from "./components/ModelFindings";
 export { FloatingEdge, type FloatingEdgeData } from "./components/FloatingEdge";
 export { ExportButtons } from "./components/ExportButtons";
 export {

@@ -11,6 +11,7 @@ import {
   getCapabilities,
   getImpact,
   getPerspectiveValues,
+  getModelChecks,
   getStatus,
   getViewGraph,
   getWorkspace,
@@ -35,6 +36,7 @@ import type {
   StyleEditRequest,
   ViewInfo,
   Workspace,
+  ModelChecks,
 } from "./types";
 import { completionModel } from "./dslComplete";
 import { anyDirty, isDirty } from "./sourceBuffers";
@@ -46,6 +48,7 @@ import { ExplorerPane } from "./components/ExplorerPane";
 import { FileTree, type FileOperations } from "./components/FileTree";
 import { NewWorkspaceDialog } from "./components/NewWorkspaceDialog";
 import { GraphPane } from "./components/GraphPane";
+import { ModelChecksPanel } from "./components/ModelChecks";
 import type { LayoutsApi } from "./components/LayoutsMenu";
 import { ShortcutHelp } from "./components/ShortcutHelp";
 import { SourcePane, type CodeFocus } from "./components/SourcePane";
@@ -134,6 +137,21 @@ export default function App() {
   const [newWorkspaceOpen, setNewWorkspaceOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(storedSidebarOpen);
   const [reloadTick, setReloadTick] = useState(0);
+  // The model check (PP-282): lint and the workspace's schema, refetched
+  // when the heartbeat's token says the result would differ.
+  const [checks, setChecks] = useState<ModelChecks | null>(null);
+  const checksTokenRef = useRef<string | null>(null);
+  const refreshChecks = useCallback(() => {
+    getModelChecks()
+      .then((result) => {
+        checksTokenRef.current = result.token;
+        setChecks(result);
+      })
+      .catch(() => {
+        checksTokenRef.current = null;
+        setChecks(null);
+      });
+  }, []);
   const [helpOpen, setHelpOpen] = useState(false);
   // `null` until the probe answers, and if it never does. Treated as
   // read-only, so nothing offers to write against a server that may not
@@ -313,6 +331,9 @@ export default function App() {
         .then((status) => {
           setReloadError(status.error);
           setDiagnostics(status.diagnostics ?? []);
+          if (status.checks !== undefined && status.checks !== checksTokenRef.current) {
+            refreshChecks();
+          }
           if (status.generation !== generationRef.current) {
             generationRef.current = status.generation;
             void refresh();
@@ -323,7 +344,17 @@ export default function App() {
         });
     }, RELOAD_POLL_MS);
     return () => window.clearInterval(timer);
-  }, [currentPath, refresh]);
+  }, [currentPath, refresh, refreshChecks]);
+
+  // A workspace loaded (or none): check it at once rather than on the
+  // first heartbeat.
+  useEffect(() => {
+    if (currentPath) refreshChecks();
+    else {
+      checksTokenRef.current = null;
+      setChecks(null);
+    }
+  }, [currentPath, refreshChecks]);
 
   // The editor's buffers live here, not in SourcePane: the pane unmounts
   // whenever the editor closes or the page changes, and while the pane
@@ -566,6 +597,7 @@ export default function App() {
       layouts={NAMED_LAYOUTS}
       details={diagramDetails}
       styleLocations={source.data?.styles}
+      findings={checks?.findings}
     />
   );
 
@@ -641,6 +673,7 @@ export default function App() {
               </ul>
             </details>
           ) : null}
+          <ModelChecksPanel checks={checks} onShow={handleShowDefinition} />
           <FileTree
             entries={files}
             currentPath={currentPath}

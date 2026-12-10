@@ -63,6 +63,7 @@ import {
   type FloatingEdgeData,
   type Pins,
   type Pt,
+  type ModelFinding,
   type Rect,
   type Side,
   type WorkspaceLogo,
@@ -73,6 +74,7 @@ import { buildTrail, crumbLabel, drillTarget } from "../navigation";
 import { isTypingTarget } from "../shortcuts";
 import { IMPACT, IMPACT_FADED, impactPerspectives, withImpact } from "../impact";
 import type {
+  DslDiagnostic,
   GPerspective,
   GraphData,
   ImpactResult,
@@ -287,6 +289,9 @@ interface GraphPaneProps {
   /** Where each style rule is written, from the source listing (PP-230).
       Its own prop: `details` is kept stable, and this changes on a save. */
   styleLocations?: StyleLocation[];
+  /** The model check's findings (PP-282): each element that fails one is
+      marked on the diagram, its tooltip saying why. */
+  findings?: DslDiagnostic[];
 }
 
 /** Convert the API graph payload into React Flow nodes/edges. */
@@ -521,6 +526,7 @@ export function GraphPane({
   layouts,
   details,
   styleLocations,
+  findings,
 }: GraphPaneProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
@@ -1899,6 +1905,29 @@ export function GraphPane({
     [previewedNodes, pickLogo, logoPreview],
   );
 
+  // Model-check findings by element (PP-282), put on the nodes here rather
+  // than in the graph load, so a new check result never refetches a view.
+  const findingsByElement = useMemo(() => {
+    const byElement = new Map<string, ModelFinding[]>();
+    for (const finding of findings ?? []) {
+      if (!finding.elementId) continue;
+      const list = byElement.get(finding.elementId) ?? [];
+      list.push({ severity: finding.severity, message: finding.message });
+      byElement.set(finding.elementId, list);
+    }
+    return byElement;
+  }, [findings]);
+  const checkedNodes = useMemo(
+    () =>
+      findingsByElement.size === 0
+        ? styledNodes
+        : styledNodes.map((node) => {
+            const found = findingsByElement.get(node.id);
+            return found ? { ...node, data: { ...node.data, findings: found } } : node;
+          }),
+    [styledNodes, findingsByElement],
+  );
+
   useEffect(() => {
     if (!view || !view.supported) {
       setNodes([]);
@@ -2112,7 +2141,7 @@ export function GraphPane({
     <div className="graph">
       <ReactFlow
         key={fitKey}
-        nodes={styledNodes}
+        nodes={checkedNodes}
         edges={styledEdges}
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
