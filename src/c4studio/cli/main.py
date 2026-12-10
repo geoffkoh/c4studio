@@ -385,6 +385,16 @@ def check(
     help="Run only these rule codes. Repeatable.",
 )
 @click.option(
+    "--schema",
+    "schema_file",
+    type=click.Path(path_type=Path),
+    default=None,
+    help=(
+        "Model schema to check against. Defaults to the file the workspace "
+        "names with the c4studio.schema property."
+    ),
+)
+@click.option(
     "--exit-zero",
     is_flag=True,
     help="Report findings but exit 0, for a first run on an existing model.",
@@ -395,6 +405,7 @@ def lint_command(
     config_path: Path | None,
     ignored: tuple[str, ...],
     selected: tuple[str, ...],
+    schema_file: Path | None,
     exit_zero: bool,
 ) -> None:
     """Check INPUT_FILE against the model standards.
@@ -417,6 +428,7 @@ def lint_command(
     import json as json_module
 
     from c4studio.lint import LintConfig, lint, load_config
+    from c4studio.lint_schema import SchemaError, load_schema, schema_path
     from c4studio.parser.locations import element_locations
 
     if config_path is None:
@@ -430,6 +442,12 @@ def lint_command(
     config.select.update(selected)
 
     workspace = _load_workspace(input_file)
+    schema_file = schema_file or schema_path(workspace, input_file)
+    if schema_file is not None:
+        try:
+            load_schema(schema_file)
+        except SchemaError as error:
+            raise click.ClickException(f"{schema_file}: {error}") from error
     findings = lint(workspace, config, element_locations(input_file))
 
     if as_json:
