@@ -16,6 +16,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.iconTint` | Element style property | Draws a one-colour icon in the box's text colour, or a colour you name. |
 | Theme files | `theme` with a path | Inlined at parse time, so they work offline. Icons become `data:` URIs. |
 | `c4studio.lint.json` | File beside the workspace | Your model standards, read by `c4 lint`. |
+| `c4studio.schema` | Workspace property | Names a model schema file: house rules such as "every firewall rule has an id", checked by `c4 lint`. |
 | `<workspace>.layout.json` | File beside the workspace | Your arrangement of each view: per-user, never committed. |
 | Dynamic perspectives | Behaviour | A perspective's `url` supplies its value live, when you allow it. |
 
