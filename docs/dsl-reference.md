@@ -1,19 +1,17 @@
 # Structurizr DSL, as c4studio speaks it
 
-**Read this file and you can write DSL for c4studio without reading the
-code.** It is the authoring reference: every construct the parser accepts,
-what each one does here, the extensions that are ours, and the things that
-are silently ignored.
+**This is the authoring reference: read it and you can write DSL for
+c4studio.** It covers every construct c4studio accepts, what each one
+does, the extensions c4studio adds, and the things it reads but ignores.
+New to Structurizr? Start with the
+[Structurizr tutorial](../website/content/tutorial.md).
+[Keyword coverage](dsl-support.md) lists every keyword in Structurizr's
+own language reference and what c4studio does with it.
 
-Two companion documents, neither needed to write DSL: `dsl-support.md` maps
-this parser against the upstream language reference keyword by keyword, and
-`structurizr-parity.md` compares the *application* against Structurizr's.
-
-Every DSL block below is parsed by the test suite
-(`tests/test_docs_examples.py`), so nothing here can drift from the parser
-without turning a test red. A block that begins with `workspace` is a whole
-file; one that starts with `// in: model` or `// in: views` is a fragment,
-and the test wraps it before parsing.
+Every example on this page is checked automatically against c4studio's
+parser, so each one is known to work. An example that begins with
+`workspace` is a whole file. One that starts with `// in: model` or
+`// in: views` is a fragment to paste inside that block.
 
 ---
 
@@ -42,10 +40,8 @@ The **model** is the truth; a **view** is a window onto part of it. An
 element is declared once and appears in as many views as you like, which
 is why views mostly say what to *include* rather than what to draw.
 
-Field-level detail lives in `src/c4studio/models/` — typed, documented and
-checked by mypy. It is deliberately not mirrored here: a hand-copied
-field list goes stale silently, which is what happened to the document
-this section replaces.
+Python users can read the same model through the
+[Python API](../website/content/python-api.md).
 
 ---
 
@@ -68,7 +64,7 @@ workspace "Name" "Description" {
 - `workspace`, `model` and `views` are the only top-level blocks. Both
   arguments to `workspace` are optional: `workspace {` parses.
 - **Layout is not syntax.** Positions are not written in the DSL; they live
-  in a gitignored `*.layout.json` sidecar beside the file (§11).
+  in a `*.layout.json` file beside the workspace, kept out of git (§11).
 
 ### Tokens and quoting
 
@@ -266,7 +262,7 @@ s = softwareSystem "Platform" {
 ### Enterprise
 
 `enterprise <name> { … }` marks the elements inside as internal. It is
-deprecated upstream but parses here.
+deprecated in Structurizr but parses here.
 
 ```dsl
 // in: model
@@ -390,7 +386,7 @@ deploymentEnvironment "Live" {
 - `deploymentGroup <name>` declares a group instances can be assigned to:
   `containerInstance api <groupAlias>`.
 - `healthCheck <name> <url> [interval] [timeout]` is valid **only inside a
-  container or software system instance** — as upstream, which gates it on
+  container or software system instance** — as in Structurizr, which gates it on
   instances too. On a `deploymentNode` or `infrastructureNode` it is
   skipped with `unexpected-token`.
 - Health checks are recorded and exported. **Nothing here calls them** —
@@ -401,7 +397,7 @@ deploymentEnvironment "Live" {
 
 ### What a deployment view shows
 
-`include *` brings in, as upstream does: every infrastructure node, every
+`include *` brings in, as Structurizr does: every infrastructure node, every
 container instance of the system in scope, every **other** system's
 software-system instance (never the scoped system's own), and the
 deployment nodes that hold them. `include`/`exclude` then narrow it:
@@ -441,7 +437,7 @@ workspace "Network" {
 - A replicated relationship is a relationship **between the instances**,
   so select it by its instances: `"a->b"`, `relationship.source==a`,
   `relationship.destination==b`.
-- It carries **no tags**, as upstream's copies do not: a tag on the
+- It carries **no tags**, as Structurizr's copies do not: a tag on the
   container relationship (`relationship.tag==…`) does not reach it.
 - Naming a deployment node in `include` or `exclude` takes its whole
   subtree; naming an instance in `include` brings its parent nodes along.
@@ -629,10 +625,10 @@ styles {
 `fontSize`, `iconPosition` — each warns with `ignored-style-property`. An
 unrecognised name warns with `unknown-style-property`.
 
-**`icon` takes a URL or a file** (PP-232). A path that is not a URL is
+**`icon` takes a URL or a file**. A path that is not a URL is
 relative to the file the style is written in — an `!include`-d fragment
 resolves against itself — and the image is embedded in the model as a
-`data:` URI when the DSL is read, as upstream does. So an icon downloaded
+`data:` URI when the DSL is read, as Structurizr does. So an icon downloaded
 into the repo draws in the Studio, `c4 render`, `c4 publish` and the VS
 Code preview with no network, and a JSON export carries the image rather
 than a path. PNG, JPEG, GIF, SVG and WebP up to 256 KB are read; a file
@@ -656,7 +652,7 @@ element "AWS Lambda" {
 Editing an icon file does not reload the diagram by itself; save the DSL
 to pick up the change.
 
-**The workspace logo is a style too** (PP-237): `Workspace:Icon`, a tag
+**The workspace logo is a style too**: `Workspace:Icon`, a tag
 no element carries, read only for its `icon`. This is how upstream
 replaced `branding { logo }` in 2026. The logo is drawn before every
 diagram's title, 28 px tall at its own proportions, in the Studio, exports,
@@ -664,7 +660,7 @@ diagram's title, 28 px tall at its own proportions, in the Studio, exports,
 preview, and before the workspace's name in the Studio's top bar. A
 `dark { icon … }` variant parses but is not drawn, as for every style.
 `c4 lint` does not report the style as unused. The Studio's logo picker
-(PP-238), in the details card with nothing selected, writes this rule.
+, in the details card with nothing selected, writes this rule.
 
 ```text
 element "Workspace:Icon" {
@@ -690,7 +686,7 @@ element "Workspace:Icon" {
 
 ### What the Studio writes when you recolour
 
-The Studio's details card edits these rules for you (PP-231). Recolouring
+The Studio's details card edits these rules for you. Recolouring
 every element with a tag sets a property in that tag's last rule. Recolouring
 **one** element gives it a tag of its own, named after it, in a `tags`
 statement in its body; that adds to the tags on its definition line rather
@@ -755,7 +751,7 @@ Themes are fetched, cached, and merged — workspace styles win over theme
 styles. Theme icons are inlined as `data:` URIs when rendering, so an
 exported diagram has no external references.
 
-**A theme can also be a file** (PP-199): `theme "themes/corporate.json"`,
+**A theme can also be a file**: `theme "themes/corporate.json"`,
 resolved against the workspace file, as upstream resolves it. Its styles
 are inlined at parse time and every relative `icon` — relative to the
 *theme* file, so a theme folder can be copied around whole — becomes a
@@ -885,11 +881,11 @@ not know. Nothing here changes the grammar.
 | --- | --- | --- |
 | `c4studio.autolayout` | On an element with children (a system or container drawn as a boundary) | Lays that boundary's children out in its own direction: `tb`, `bt`, `lr`, `rl`. |
 | `c4studio.autolayout.<group name>` | In a **view's** `properties` | The same, for a group — groups have no properties of their own, so the hint lives on the view. |
-| `c4studio.schema` | In the **workspace's** `properties` | A path, relative to the workspace file, to a model schema: JSON rules such as "every infrastructure node tagged Firewall has `fw.defaultPolicy`", checked by `c4 lint` (PP-280, PP-281). `c4 lint --schema` overrides it. Each finding is coded `schema:<rule id>`, and a rule with `"severity": "error"` fails `c4 lint` even under `--exit-zero`. A schema that cannot be read, or has a mistake in it, stops `c4 lint` with the place it is wrong. |
-| `c4studio.layout.engine` | In a **view's** `properties`, or the **workspace's** for every view | The auto-layout engine (PP-277): `dagre` (the default) or `elk`. A view's value beats the workspace's; a filtered view uses its base view's. It only places what has no saved position. Anything else falls back to dagre and is reported by `c4 lint` (`invalid-layout-engine`). |
+| `c4studio.schema` | In the **workspace's** `properties` | A path, relative to the workspace file, to a model schema: JSON rules such as "every infrastructure node tagged Firewall has `fw.defaultPolicy`", checked by `c4 lint`. `c4 lint --schema` overrides it. Each finding is coded `schema:<rule id>`, and a rule with `"severity": "error"` fails `c4 lint` even under `--exit-zero`. A schema that cannot be read, or has a mistake in it, stops `c4 lint` with the place it is wrong. |
+| `c4studio.layout.engine` | In a **view's** `properties`, or the **workspace's** for every view | The auto-layout engine: `dagre` (the default) or `elk`. A view's value beats the workspace's; a filtered view uses its base view's. It only places what has no saved position. Anything else falls back to dagre and is reported by `c4 lint` (`invalid-layout-engine`). |
 | `c4studio.legend` | In a style's `properties` | Replaces that style's legend row label with a sentence. |
 | `c4studio.badge` | In an **element** style's `properties` | Colours the Studio's properties badge (the ⓘ on an element that has properties) for elements with that tag: `#rgb` or `#rrggbb`. Without it the badge is the element's text colour. The "i" is drawn black or white, whichever reads on it. Anything but hex is ignored and reported by `c4 lint` (`invalid-badge-colour`). |
-| `c4studio.iconTint` | In an **element** style's `properties` | Draws the style's icon in one colour, keeping its shape (PP-234): `true` for the element's text colour, `#rgb`/`#rrggbb` for that colour, `false` to turn off a broader style's tint. For one-colour glyphs; a multi-colour icon would become a silhouette, so it is never applied unasked, except to an SVG that paints only in `currentColor` (Tabler, Lucide, Feather), which is tinted to the text colour unless the property says `false` (PP-239). Anything else is ignored and reported by `c4 lint` (`invalid-icon-tint`). |
+| `c4studio.iconTint` | In an **element** style's `properties` | Draws the style's icon in one colour, keeping its shape: `true` for the element's text colour, `#rgb`/`#rrggbb` for that colour, `false` to turn off a broader style's tint. For one-colour glyphs; a multi-colour icon would become a silhouette, so it is never applied unasked, except to an SVG that paints only in `currentColor` (Tabler, Lucide, Feather), which is tinted to the text colour unless the property says `false`. Anything else is ignored and reported by `c4 lint` (`invalid-icon-tint`). |
 
 ```dsl
 workspace "Extensions" {
@@ -980,16 +976,16 @@ then follows the line style. A line into a boundary that has its own
 `c4studio.autolayout` direction keeps the automatic line, since ELK's
 route for it stops at the boundary.
 
-### Model schema: house rules as data
+### Model schema: your own rules
 
-`c4studio.schema` names a JSON file of rules the model must keep
-(PP-280 … PP-283). `c4 lint` checks them, and the Studio lists the findings
-and marks each failing element. A Structurizr model needs more than JSON
-Schema can say: "every line leaving a firewall carries `fw.ruleId`"
-relates two elements. So the rules are matched against the parsed model:
-every element kind, including deployment nodes, infrastructure nodes and
-instances (an instance inherits its element's tags), and every
-relationship.
+`c4studio.schema` names a JSON file of rules the model must keep, such as
+"every firewall states its default policy" or "every line leaving a
+firewall carries a rule id". `c4 lint` checks them, and the Studio lists
+the findings and marks each element that fails. A rule *matches* elements
+or relationships by kind, tags, properties, environment or what they are
+nested in, and *requires* properties (present, an exact value, one of a
+list, a regular expression or a format), tags, a description, a
+technology, or relationships in or out:
 
 ```json
 {
@@ -1036,39 +1032,10 @@ relationship.
 }
 ```
 
-- **A rule** is `id` (required, unique: findings are coded
-  `schema:<id>`, which `c4studio.lint.json` and `--ignore`/`--select`
-  accept), `description` (quoted in every finding), `severity`
-  (`"warning"`, the default, or `"error"`, which fails `c4 lint` even
-  under `--exit-zero`), `match` and `require`.
-- **`match`** for elements: `kind` (one or a list of `person`,
-  `softwareSystem`, `container`, `component`, `element`,
-  `deploymentNode`, `infrastructureNode`, `softwareSystemInstance`,
-  `containerInstance`), `tags` (all of them), `properties` (tests, below),
-  `environment`, and `inside` (an element match some ancestor passes).
-  Every condition given must hold, and `{}` matches everything. For
-  relationships: `{"relationship": {"from": …, "to": …, "tags": …,
-  "properties": …, "derived": false}}`. Only written relationships are
-  matched unless `derived` is true, which adds implied ones and copies on
-  instances.
-- **`require`**: `properties`, `tags`, `description: true`,
-  `technology: true`, and for elements `incoming`/`outgoing`: one
-  requirement or a list, each with `from`/`to` (an element match for the
-  far end), `tags`, `properties` and `min` (default 1).
-- **A property test** is `true` (present), a string (exactly that value),
-  or an object of `equals`, `enum`, `pattern` (a regex, searched: anchor
-  it) and `format` (`integer`, `port`, `ipv4`, `cidr`, `url`), all of
-  which must hold.
-- **`namespaces`** close a property prefix: any `fw.*` key not listed is
-  reported as `schema:namespace-fw`, so a misspelling cannot pass as a
-  property nobody checks.
-
-Any mistake in the file (an unknown key, a bad regex, an unknown kind,
-a duplicate id) stops `c4 lint` with its place, for example
-`rules[1].require.properties["fw.ruleId"].pattern: invalid regex …`. The
-`$schema` line is optional; with it an editor completes and checks the
-file as you type. `samples/network_security.schema.json` is a full
-example.
+A rule marked `"severity": "error"` fails `c4 lint` even under
+`--exit-zero`; a mistake in the file itself stops `c4 lint` and names the
+place it is wrong. [Linting and model rules](../website/content/linting.md)
+explains every key step by step.
 
 ---
 
@@ -1079,7 +1046,7 @@ groups and a moved title/legend live in `<workspace>.layout.json` beside
 the file. It is per-user UI state, gitignored, and written by the Studio
 when you arrange a diagram. `c4 render` honours it, so a rendered SVG
 matches what you arranged; `c4 render --no-layout` ignores it, which is
-what makes output identical on a machine that has no sidecar.
+what makes output identical on a machine that has no layout file.
 
 **Notes and captions.** Structurizr has no note, annotation or caption
 keyword. The nearest options are a view `title`, an element `description`,

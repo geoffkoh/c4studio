@@ -26,7 +26,7 @@ jobs:
       - run: c4 lint architecture/workspace.dsl
 ```
 
-c4studio needs Python 3.13, newer than the runners' default, hence `setup-python`. On a model nobody has linted before, start with `c4 lint --exit-zero` to see the findings without failing the build. Then add the rules you do not want to `ignore` in `c4studio.lint.json` (see [Lint rules](cli.html#lint-rules)).
+c4studio needs Python 3.13, newer than the runners' default, hence `setup-python`. On a model nobody has linted before, start with `c4 lint --exit-zero` to see the findings without failing the build. Then add the rules you do not want to `ignore` in `c4studio.lint.json` (see [Linting and model rules](linting.html)).
 
 ## Render diagrams with the GitHub Action
 
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: geoffkoh/c4studio@v0.5.0
+      - uses: geoffkoh/c4studio@v0.6.0
         id: diagrams
         with:
           workspace: docs/architecture.dsl

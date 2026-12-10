@@ -103,6 +103,19 @@ def test_every_internal_link_and_anchor_resolves(site: Path) -> None:
     assert checked > 100, "the link check matched almost nothing"
 
 
+#: Words that mean something only inside the project: ticket numbers,
+#: source paths and the team's own jargon. The site is read by people who
+#: have none of that context.
+INSIDER = re.compile(r"\bPP-\d+|\bsrc/c4studio|\btests/|\bsidecars?\b|\.tsx?\b")
+
+
+def test_no_page_speaks_in_project_shorthand(site: Path) -> None:
+    for page in sorted(site.glob("*.html")):
+        text = html.unescape(re.sub(r"<[^>]+>", " ", _text(page)))
+        found = INSIDER.findall(text)
+        assert not found, f"{page.name}: {sorted(set(found))}"
+
+
 def test_the_cli_reference_covers_every_command(site: Path) -> None:
     page = _text(site / "cli.html")
     context = click.Context(cli, info_name="c4")

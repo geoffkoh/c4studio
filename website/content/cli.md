@@ -23,32 +23,9 @@ c4 <command> --help
 
 `c4 render`, `c4 publish` and the VS Code preview draw what the Studio draws: the same layout, box sizes, shapes, lines, labels and legend. Where the two ever differ, the Studio is right and the renderer is the bug.
 
-## Lint rules
+## Linting
 
-`c4 lint` asks whether a model is a *good* model, where `c4 check` only asks whether it parses. Every finding is a warning, because a model that breaks a house style still renders, so the exit code is what gates CI: 1 on any finding, or 0 with `--exit-zero`.
-
-| Rule | What it reports |
-| --- | --- |
-| `orphan-element` | An element with no relationships. A system whose containers have relationships is not an orphan, because a view lifts those relationships to it. |
-| `missing-description` | An element with no description. |
-| `missing-technology` | A container or component with no technology. People and systems have none by design. |
-| `duplicate-relationship` | The same relationship declared twice. |
-| `unused-style` | A style whose tag nothing carries. It is invisible otherwise, because the legend only lists the styles in use. Tags that come from a theme are not reported. |
-| `invalid-badge-colour` | A `c4studio.badge` value that is not a hex colour. |
-| `invalid-icon-tint` | A `c4studio.iconTint` value that is not `true`, `false` or a hex colour. |
-| `invalid-layout-engine` | A `c4studio.layout.engine` value that is not `dagre` or `elk`. |
-| `naming-convention` | A name that does not match the pattern configured for its element type. Off until you configure a pattern. |
-
-Configure the rules in `c4studio.lint.json` beside the workspace, or pass `--config`:
-
-```json
-{
-  "ignore": ["missing-technology"],
-  "naming": {"container": "^[A-Z]", "softwareSystem": "^[A-Z]"}
-}
-```
-
-`ignore` skips rules and `select` runs only the rules listed. `naming` maps an element type to a regular expression its names must match. `--json` emits the same diagnostic shape the editors read, so findings land in the Studio's problems list and in the VS Code Problems panel.
+`c4 lint` asks whether a model is a *good* model, where `c4 check` only asks whether it parses: elements nothing relates to, missing descriptions, duplicate relationships, styles that match nothing, and any rules of your own. [Linting and model rules](linting.html) lists every check and explains how to write your own rules.
 
 ## Diffs between revisions
 
