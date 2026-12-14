@@ -308,9 +308,14 @@ def check(
 ) -> None:
     """Report problems in INPUT_FILE without generating anything.
 
-    INPUT_FILE may be ``-`` to read DSL from stdin, which is how an editor
+    INPUT_FILE is Structurizr DSL, Structurizr JSON or a FINOS CALM
+    architecture; a CALM document is checked for the structure a diagram
+    needs (ids, references, flows), with the line of each problem.
+
+    INPUT_FILE may be ``-`` to read from stdin, which is how an editor
     checks a buffer that has not been saved. Pass ``--path`` with it so
-    diagnostics name the real file and relative directives resolve.
+    diagnostics name the real file and relative directives resolve; a
+    ``--path`` ending in ``.json`` reads stdin as JSON.
 
     Exits 1 when the file has errors (or, with --strict, warnings), so it
     can gate a CI job. Warnings cover DSL the parser understood but did not
@@ -319,26 +324,14 @@ def check(
     """
     import json as json_module
 
-    from c4studio.parser.dsl import ParseError, parse_dsl, parse_dsl_file
-
     diagnostics: list[Diagnostic] = []
     from_stdin = str(input_file) == "-"
-    try:
-        if from_stdin:
-            resolved = source_path.resolve() if source_path is not None else None
-            workspace = parse_dsl(
-                _read_stdin_text(),
-                base_dir=resolved.parent if resolved is not None else None,
-                path=resolved,
-            )
-        elif input_file.suffix.lower() == ".json":
-            workspace = _load_workspace(input_file)
-        else:
-            workspace = parse_dsl_file(input_file)
-        diagnostics = list(workspace.diagnostics)
-    except ParseError as error:
-        # Every problem found, not just the one that stopped parsing.
-        diagnostics = list(error.diagnostics)
+    stdin_text = _read_stdin_text() if from_stdin else None
+    named = source_path if from_stdin else input_file
+    if named is not None and named.suffix.lower() == ".json":
+        diagnostics = _check_json_source(named, stdin_text)
+    else:
+        diagnostics = _check_dsl_source(input_file, source_path, stdin_text)
 
     if as_json:
         click.echo(json_module.dumps([d.to_dict() for d in diagnostics], indent=2))
@@ -352,6 +345,64 @@ def check(
     errors = [d for d in diagnostics if d.severity is Severity.ERROR]
     if errors or (strict and diagnostics):
         raise SystemExit(1)
+
+
+def _check_json_source(path: Path, text: str | None) -> list[Diagnostic]:
+    """``c4 check`` for a JSON file, or a JSON buffer on stdin."""
+    import json as json_module
+
+    from c4studio.calm import read_calm
+    from c4studio.parser.json_parser import parse_json
+    from c4studio.sources import SourceFormat, describe_json, json_format
+
+    if text is None:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise click.BadParameter(f"Cannot read {path}: {exc}") from exc
+    try:
+        data = json_module.loads(text)
+    except json_module.JSONDecodeError as exc:
+        return [
+            Diagnostic(
+                message=f"not valid JSON: {exc.msg}",
+                path=path,
+                line=exc.lineno,
+                column=exc.colno,
+                code="invalid-json",
+            )
+        ]
+    fmt = json_format(data)
+    if fmt is SourceFormat.CALM:
+        return read_calm(text, path=path).diagnostics
+    if fmt is SourceFormat.STRUCTURIZR_JSON:
+        try:
+            return list(parse_json(text).diagnostics)
+        except (ValueError, KeyError, TypeError) as exc:
+            return [Diagnostic(message=str(exc), path=path, code="invalid-workspace")]
+    raise click.BadParameter(f"{path} is not a workspace: {describe_json(data)}")
+
+
+def _check_dsl_source(
+    input_file: Path, source_path: Path | None, stdin_text: str | None
+) -> list[Diagnostic]:
+    """``c4 check`` for DSL, from a file or from stdin."""
+    from c4studio.parser.dsl import ParseError, parse_dsl, parse_dsl_file
+
+    try:
+        if stdin_text is not None:
+            resolved = source_path.resolve() if source_path is not None else None
+            workspace = parse_dsl(
+                stdin_text,
+                base_dir=resolved.parent if resolved is not None else None,
+                path=resolved,
+            )
+        else:
+            workspace = parse_dsl_file(input_file)
+    except ParseError as error:
+        # Every problem found, not just the one that stopped parsing.
+        return list(error.diagnostics)
+    return list(workspace.diagnostics)
 
 
 @cli.command("lint")
