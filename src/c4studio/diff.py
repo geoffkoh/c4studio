@@ -364,7 +364,37 @@ def workspace_at(revision: str, source: Path) -> Path:
     destination = Path(tempfile.mkdtemp(prefix="c4studio-diff-"))
     with tarfile.open(fileobj=BytesIO(archive)) as tar:
         tar.extractall(destination, filter="data")
+    # A CALM architecture's C4 mapping may sit outside its folder (PP-292).
+    # Take the files the working tree's chain names, as they were at the
+    # revision; one that did not exist then stays missing, and loading
+    # says which.
+    for extra in _outside_sources(source, root, subtree):
+        try:
+            more = subprocess.run(
+                ["git", "-C", str(root), "archive", revision, "--", extra],
+                capture_output=True,
+                check=True,
+            ).stdout
+        except (OSError, subprocess.CalledProcessError):
+            continue
+        with tarfile.open(fileobj=BytesIO(more)) as tar:
+            tar.extractall(destination, filter="data")
     return destination / relative
+
+
+def _outside_sources(source: Path, root: Path, subtree: str) -> list[str]:
+    """Repository paths of a source's files outside its own folder."""
+    from c4studio.sources import watched_files
+
+    root = root.resolve()
+    inside = (root / subtree).resolve()
+    extras: list[str] = []
+    for file in watched_files(source):
+        resolved = file.resolve()
+        if resolved.is_relative_to(inside) or not resolved.is_relative_to(root):
+            continue
+        extras.append(resolved.relative_to(root).as_posix())
+    return extras
 
 
 def to_dict(result: Diff) -> dict[str, object]:

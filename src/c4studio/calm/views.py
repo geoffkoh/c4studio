@@ -17,6 +17,11 @@ What each view shows is left to the same rules as a DSL view with
 and a URL path, so an id such as ``../x`` must not become one. Keys are
 stable as long as the ids are, which is what keeps a saved layout attached
 to its view across edits.
+
+An architecture can switch families off with :data:`VIEWS_KEY` in its
+top-level metadata (PP-292), since a CALM document is read-only in the
+Studio and its views cannot be deleted there: a list of the families to
+create, from :data:`VIEW_FAMILIES`.
 """
 
 from __future__ import annotations
@@ -37,6 +42,18 @@ from c4studio.models import (
 )
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]+")
+
+#: The architecture metadata key listing the view families to create.
+VIEWS_KEY = "c4studio.calm.viewFamilies"
+#: Every family of created view, in the order they are made.
+VIEW_FAMILIES = (
+    "landscape",
+    "context",
+    "containers",
+    "components",
+    "deployment",
+    "flows",
+)
 
 
 def slug(text: str) -> str:
@@ -64,15 +81,24 @@ def add_views(
     *,
     path: Path | None = None,
     locator: Locator | None = None,
+    families: frozenset[str] = frozenset(VIEW_FAMILIES),
 ) -> None:
-    """Add the created views to ``projection.workspace``."""
+    """Add the created views to ``projection.workspace``.
+
+    Args:
+        projection: The projected architecture; its workspace gains views.
+        document: The CALM document, for its flows.
+        path: The file, for diagnostics.
+        locator: Lines for diagnostics.
+        families: The view families to create (:data:`VIEW_FAMILIES`).
+    """
     workspace = projection.workspace
     views = workspace.views
     keys = _Keys()
     systems = [
         s for s in workspace.software_systems if s.location is not Location.EXTERNAL
     ]
-    if workspace.people or workspace.software_systems:
+    if "landscape" in families and (workspace.people or workspace.software_systems):
         views.system_landscape_views.append(
             View(
                 type=ViewType.SYSTEM_LANDSCAPE,
@@ -81,7 +107,7 @@ def add_views(
                 include_all=True,
             )
         )
-    if len(workspace.software_systems) > 1:
+    if "context" in families and len(workspace.software_systems) > 1:
         for system in systems:
             views.system_context_views.append(
                 View(
@@ -92,7 +118,7 @@ def add_views(
                     include_all=True,
                 )
             )
-    for system in systems:
+    for system in systems if "containers" in families else []:
         if system.containers:
             views.container_views.append(
                 View(
@@ -103,7 +129,7 @@ def add_views(
                     include_all=True,
                 )
             )
-    for system in systems:
+    for system in systems if "components" in families else []:
         for container in system.containers:
             if len(container.components) >= 2:
                 views.component_views.append(
@@ -116,7 +142,7 @@ def add_views(
                         include_all=True,
                     )
                 )
-    if projection.environment is not None:
+    if "deployment" in families and projection.environment is not None:
         views.deployment_views.append(
             View(
                 type=ViewType.DEPLOYMENT,
@@ -126,7 +152,8 @@ def add_views(
                 include_all=True,
             )
         )
-    _flow_views(projection, document, keys, path, locator)
+    if "flows" in families:
+        _flow_views(projection, document, keys, path, locator)
 
 
 def _short(system_id: str) -> str:

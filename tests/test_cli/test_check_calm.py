@@ -97,3 +97,28 @@ def test_other_json_is_refused_with_what_it_is(tmp_path: Path) -> None:
     result = CliRunner().invoke(cli, ["check", str(source)])
     assert result.exit_code == 2
     assert "lint configuration" in result.output
+
+
+def test_a_mapping_that_cannot_be_used_is_reported(tmp_path: Path) -> None:
+    """``c4 check`` projects a CALM file, so a broken mapping fails it (PP-292)."""
+    arch = tmp_path / "arch.json"
+    arch.write_text(
+        json.dumps(
+            {
+                "metadata": {"c4studio.calm.mappingFile": "gone.json"},
+                "nodes": [
+                    {
+                        "unique-id": "a",
+                        "node-type": "actor",
+                        "name": "A",
+                        "description": "a",
+                    }
+                ],
+                "relationships": [],
+            },
+            indent=2,
+        )
+    )
+    result = CliRunner().invoke(cli, ["check", str(arch)])
+    assert result.exit_code == 1
+    assert "does not exist" in result.output

@@ -28,7 +28,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from c4studio.calm import load_calm
+from c4studio.calm import calm_watched_files, load_calm
 from c4studio.models import Workspace
 from c4studio.parser.dsl import ParseError, collect_source_files, parse_dsl_file
 from c4studio.parser.json_parser import parse_json
@@ -210,10 +210,13 @@ def load_workspace(path: Path) -> Workspace:
 def watched_files(path: Path) -> list[Path]:
     """The files a workspace is read from, for live reload.
 
-    DSL is the file and every transitive ``!include``; a JSON workspace is
-    one file.
+    DSL is the file and every transitive ``!include``; a CALM architecture
+    is the file and its C4 mapping chain (PP-292); a Structurizr JSON
+    workspace is one file.
     """
     if path.suffix.lower() == ".json":
+        if detect_format(path) is SourceFormat.CALM:
+            return calm_watched_files(path)
         return [path]
     return collect_source_files(path)
 
