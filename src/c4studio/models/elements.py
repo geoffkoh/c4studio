@@ -34,6 +34,25 @@ class Enterprise:
 # Relationship
 # ---------------------------------------------------------------------------
 
+#: A relationship end that names a group rather than an element, written
+#: ``group:<path>`` with the path as elements' ``group`` holds it
+#: (``Bank/Retail``). A c4studio extension (PP-289): Structurizr's groups
+#: cannot be relationship ends, but a FINOS CALM ecosystem, which becomes a
+#: group, can. Views draw it to the group's boundary.
+GROUP_ENDPOINT_PREFIX = "group:"
+
+
+def group_endpoint(path: str) -> str:
+    """The relationship end that names the group ``path``."""
+    return f"{GROUP_ENDPOINT_PREFIX}{path}"
+
+
+def endpoint_group(endpoint: str) -> str | None:
+    """The group path a relationship end names, or ``None`` for an element."""
+    if endpoint.startswith(GROUP_ENDPOINT_PREFIX):
+        return endpoint[len(GROUP_ENDPOINT_PREFIX) :]
+    return None
+
 
 @dataclass
 class Relationship:

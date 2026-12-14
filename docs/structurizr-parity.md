@@ -180,6 +180,6 @@ draws, c4studio draws. Where the two differ, it is on purpose:
 | A person inside a system | Drawn inside, with a conflict | Drawn on its own, with a warning | People are top-level in the model. |
 | A node with two `composed-of` parents | The first silently | The first, with a warning | Nothing is dropped silently. |
 | A `network` deployed in a host, hosting nothing | A deployment node holding a placeholder container | An infrastructure node | The model's own concept for a load balancer or firewall; its connections are drawn to the instances it serves. |
-| A relationship to an ecosystem | Not drawn | Not drawn, with a warning; group endpoints (PP-289) will draw it to the group | — |
+| A relationship to an ecosystem | Not drawn | Drawn to the ecosystem's group boundary (PP-289), or the nearest enclosing group the view draws; left out of Structurizr JSON export, with a warning | Structurizr's groups cannot be relationship ends; c4studio extends them so CALM's meaning is kept. |
 | The implicit system | "Implicit software system", id `__c4-implicit-system__` | Named after the architecture (`metadata.name`, else the file name), id `calm:architecture` | A readable name. Like every id the projection makes up (`deploy:<id>`, `<node>@<host>`), it is checked against the document's own ids, and a clash is an error. |
 | Flows | Not drawn | One dynamic view per flow; a response step for `destination-to-source` | CALM's flows are the dynamic views C4 already has. |

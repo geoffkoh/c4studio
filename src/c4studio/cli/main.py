@@ -268,9 +268,20 @@ def export(input_file: Path, output: Path | None) -> None:
     The output round-trips with structurizr.com, Structurizr Lite, and
     this package's own JSON parser.
     """
-    from c4studio.generators.json_export import export_json, export_json_file
+    from c4studio.generators.json_export import (
+        export_json,
+        export_json_file,
+        unsupported_relationships,
+    )
 
     workspace = _load_workspace(input_file)
+    for relationship in unsupported_relationships(workspace):
+        click.echo(
+            f"warning: relationship {relationship.id or '(unnamed)'} "
+            f"({relationship.source_id} -> {relationship.destination_id}) ends at "
+            "a group, which Structurizr JSON cannot hold; left out",
+            err=True,
+        )
     if output is None:
         click.echo(export_json(workspace), nl=False)
     else:

@@ -1,5 +1,12 @@
 import { memo, useCallback, type MouseEvent } from "react";
-import { NodeResizer, useStore, useStoreApi, type NodeProps } from "reactflow";
+import {
+  Handle,
+  NodeResizer,
+  Position,
+  useStore,
+  useStoreApi,
+  type NodeProps,
+} from "reactflow";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import { boundaryMeta } from "../nodeMetrics";
@@ -124,6 +131,22 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
         {data.label}
         <span className="boundary__type">[{meta}]</span>
       </div>
+      {/* A relationship can end at a group (PP-289, a CALM ecosystem).
+          React Flow draws an edge only between handles; these are
+          invisible, and the floating edge takes its geometry from the
+          boundary's box, not from them. */}
+      <Handle
+        type="target"
+        position={Position.Top}
+        isConnectable={false}
+        style={HIDDEN_HANDLE}
+      />
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        isConnectable={false}
+        style={HIDDEN_HANDLE}
+      />
       <FindingsMark findings={data.findings} boundary />
       {collapsible ? (
         <button
@@ -138,5 +161,7 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
     </div>
   );
 }
+
+const HIDDEN_HANDLE = { opacity: 0, pointerEvents: "none" } as const;
 
 export const BoundaryNode = memo(BoundaryNodeComponent);

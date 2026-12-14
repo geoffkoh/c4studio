@@ -41,6 +41,7 @@ from c4studio.models import (
     ViewElement,
     ViewType,
     Workspace,
+    endpoint_group,
 )
 from c4studio.models.replication import replicated_relationships
 from c4studio.themes import theme_styles
@@ -301,18 +302,67 @@ def _boundary_scope(
     return None
 
 
+def _group_ends(nodes: list[GraphNode]) -> tuple[dict[str, str], dict[str, str]]:
+    """Group boundary node per group path, and every node's parent.
+
+    A path drawn under more than one parent (the same group name in two
+    systems) resolves to the first, in node order.
+    """
+    groups: dict[str, str] = {}
+    node_parents: dict[str, str] = {}
+    for node in nodes:
+        if node.get("parentId"):
+            node_parents[node["id"]] = node["parentId"]
+        path = node["data"].get("groupPath")
+        if isinstance(path, str):
+            groups.setdefault(path, node["id"])
+    return groups, node_parents
+
+
+def _lift_group(path: str, groups: dict[str, str]) -> str | None:
+    """The boundary a group end is drawn to: the group's own, or the
+    nearest enclosing group's when the view does not draw it."""
+    while True:
+        if path in groups:
+            return groups[path]
+        if "/" not in path:
+            return None
+        path = path.rsplit("/", 1)[0]
+
+
 def _edges(
     workspace: Workspace,
     visible: set[str],
     parents: dict[str, str],
     excluded_relationship_ids: set[str] | None = None,
+    nodes: list[GraphNode] | None = None,
 ) -> list[GraphEdge]:
     """Build edges between visible nodes, lifting endpoints to ancestors.
 
     Lifted duplicates collapse into a single implied edge per (source,
     target) pair; distinct direct relationships between the same pair are
     kept (e.g. separate "Reads" and "Writes" relationships).
+
+    A ``group:<path>`` end (PP-289) is drawn to that group's boundary in
+    ``nodes``, or the nearest enclosing group's, and left out when the
+    view draws neither, or when the other end sits inside that boundary.
     """
+    groups, node_parents = _group_ends(nodes or [])
+
+    def end(eid: str) -> str | None:
+        path = endpoint_group(eid)
+        if path is None:
+            return _lift(eid, visible, parents)
+        return _lift_group(path, groups)
+
+    def inside(eid: str, boundary: str) -> bool:
+        at: str | None = eid
+        while at is not None:
+            if at == boundary:
+                return True
+            at = node_parents.get(at)
+        return False
+
     excluded = excluded_relationship_ids or set()
     styles = _relationship_styles(workspace)
     edges: list[GraphEdge] = []
@@ -326,9 +376,12 @@ def _edges(
             continue
         if rel.id and rel.id in excluded:
             continue
-        src = _lift(rel.source_id, visible, parents)
-        dst = _lift(rel.destination_id, visible, parents)
+        src = end(rel.source_id)
+        dst = end(rel.destination_id)
         if src is None or dst is None or src == dst:
+            continue
+        to_group = endpoint_group(rel.source_id) or endpoint_group(rel.destination_id)
+        if to_group is not None and (inside(src, dst) or inside(dst, src)):
             continue
         lifted = src != rel.source_id or dst != rel.destination_id
         if lifted:
@@ -1825,7 +1878,11 @@ def _view_graph_data(
         {
             "nodes": nodes,
             "edges": _edges(
-                workspace, visible, parents, set(view.excluded_relationship_ids)
+                workspace,
+                visible,
+                parents,
+                set(view.excluded_relationship_ids),
+                nodes,
             ),
         }
     )
@@ -1867,7 +1924,9 @@ def _insert_group_boundaries(
             result.append(node)
             continue
         parent = node.get("parentId")
+        prefix = ""
         for segment in path.split("/"):
+            prefix = f"{prefix}/{segment}" if prefix else segment
             gid = f"__group__{parent or ''}__{segment}"
             if gid not in created:
                 group_node: GraphNode = {
@@ -1879,6 +1938,7 @@ def _insert_group_boundaries(
                         "description": "",
                         "tags": [],
                         "boundaryLabel": "Group",
+                        "groupPath": prefix,
                     },
                 }
                 if parent is not None:
