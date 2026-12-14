@@ -1,0 +1,100 @@
+{
+    "jsonSchemaValidationOutputs": [
+        {
+            "code": "control-requirement-validation",
+            "severity": "error",
+            "message": "must be equal to constant",
+            "path": "/relationships/attendees-attendees-store/controls/security/requirements/0/control-id",
+            "schemaPath": "#/properties/control-id/const",
+            "source": "architecture"
+        }
+    ],
+    "spectralSchemaValidationOutputs": [
+        {
+            "code": "architecture-has-no-placeholder-properties-string",
+            "severity": "warning",
+            "message": "String placeholder detected in architecture.",
+            "path": "/nodes/conference-website/interfaces/conference-website-url/url",
+            "schemaPath": "",
+            "line_start": 11,
+            "line_end": 11,
+            "character_start": 17,
+            "character_end": 28,
+            "source": "architecture"
+        },
+        {
+            "code": "architecture-has-no-placeholder-properties-string",
+            "severity": "warning",
+            "message": "String placeholder detected in architecture.",
+            "path": "/nodes/load-balancer/interfaces/load-balancer-host-port/host",
+            "schemaPath": "",
+            "line_start": 23,
+            "line_end": 23,
+            "character_start": 18,
+            "character_end": 30,
+            "source": "architecture"
+        },
+        {
+            "code": "architecture-has-no-placeholder-properties-numerical",
+            "severity": "warning",
+            "message": "Numerical placeholder (-1) detected in architecture.",
+            "path": "/nodes/load-balancer/interfaces/load-balancer-host-port/port",
+            "schemaPath": "",
+            "line_start": 24,
+            "line_end": 24,
+            "character_start": 18,
+            "character_end": 20,
+            "source": "architecture"
+        },
+        {
+            "code": "architecture-has-no-placeholder-properties-string",
+            "severity": "warning",
+            "message": "String placeholder detected in architecture.",
+            "path": "/nodes/attendees/interfaces/attendees-image/image",
+            "schemaPath": "",
+            "line_start": 36,
+            "line_end": 36,
+            "character_start": 19,
+            "character_end": 32,
+            "source": "architecture"
+        },
+        {
+            "code": "architecture-has-no-placeholder-properties-numerical",
+            "severity": "warning",
+            "message": "Numerical placeholder (-1) detected in architecture.",
+            "path": "/nodes/attendees/interfaces/attendees-port/port",
+            "schemaPath": "",
+            "line_start": 40,
+            "line_end": 40,
+            "character_start": 18,
+            "character_end": 20,
+            "source": "architecture"
+        },
+        {
+            "code": "architecture-has-no-placeholder-properties-string",
+            "severity": "warning",
+            "message": "String placeholder detected in architecture.",
+            "path": "/nodes/attendees-store/interfaces/database-image/image",
+            "schemaPath": "",
+            "line_start": 52,
+            "line_end": 52,
+            "character_start": 19,
+            "character_end": 32,
+            "source": "architecture"
+        },
+        {
+            "code": "architecture-has-no-placeholder-properties-numerical",
+            "severity": "warning",
+            "message": "Numerical placeholder (-1) detected in architecture.",
+            "path": "/nodes/attendees-store/interfaces/database-port/port",
+            "schemaPath": "",
+            "line_start": 56,
+            "line_end": 56,
+            "character_start": 18,
+            "character_end": 20,
+            "source": "architecture"
+        }
+    ],
+    "hasErrors": true,
+    "hasWarnings": true
+}

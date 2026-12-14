@@ -44,7 +44,7 @@ implemented yet. Revised after two reviews:
   - optional: `details{detailed-architecture, required-pattern}`, `interfaces`, `controls`, `metadata`;
   - extra fields are allowed;
   - `node-type` is one of actor, ecosystem, system, service, database, network, ldap, webclient, data-asset, **or any string**.
-- **Relationship:** `unique-id`, plus exactly one of:
+- **Relationship:** `unique-id`, plus `relationship-type` holding exactly one of:
   - `interacts{actor, nodes[]}`;
   - `connects{source{node, interfaces[]}, destination{…}}`;
   - `deployed-in{container, nodes[]}`;

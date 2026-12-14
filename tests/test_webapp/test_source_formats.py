@@ -89,3 +89,28 @@ def test_check_parses_structurizr_json_as_a_workspace(
 def test_check_accepts_other_json(client: TestClient) -> None:
     result = _check(client, "c4studio.lint.json", '{"ignore": ["orphan"]}')
     assert result == {"ok": True, "diagnostics": [], "name": None, "views": []}
+
+
+def test_check_runs_the_calm_reader(client: TestClient) -> None:
+    text = json.dumps(
+        {
+            "nodes": [
+                {"unique-id": "a", "node-type": "actor", "name": "A", "description": ""}
+            ],
+            "relationships": [
+                {
+                    "unique-id": "r",
+                    "relationship-type": {"interacts": {"actor": "a", "nodes": ["b"]}},
+                }
+            ],
+        },
+        indent=2,
+    )
+    result = _check(client, "arch.json", text)
+    assert result["ok"] is False
+    diagnostics = result["diagnostics"]
+    assert isinstance(diagnostics, list) and len(diagnostics) == 1
+    assert diagnostics[0]["code"] == "calm:unknown-node"
+    assert diagnostics[0]["path"] == "arch.json"
+    [line] = [n for n, row in enumerate(text.splitlines(), 1) if row.strip() == '"b"']
+    assert diagnostics[0]["line"] == line

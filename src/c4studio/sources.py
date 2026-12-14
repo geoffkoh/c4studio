@@ -198,8 +198,8 @@ def load_workspace(path: Path) -> Workspace:
         ) from exc
     if fmt is SourceFormat.CALM:
         raise WorkspaceLoadError(
-            f"{path} is a FINOS CALM architecture; c4studio cannot open CALM "
-            "documents yet"
+            f"{path} is a FINOS CALM architecture; c4studio can check it "
+            "(`c4 check`) but cannot draw CALM documents yet"
         )
     if path.suffix.lower() == ".json":
         raise _not_a_workspace(path)

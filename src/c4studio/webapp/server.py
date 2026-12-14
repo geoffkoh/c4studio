@@ -28,6 +28,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from c4studio import bundled_icons, templates
+from c4studio.calm import read_calm
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.graph.view_graph import (
     WORKSPACE_ICON_TAG,
@@ -917,8 +918,8 @@ def _check_json(state: AppState, target: Path, text: str) -> dict[str, Any]:
     A JSON buffer used to be parsed as DSL, which reported a missing
     ``workspace`` block on every Structurizr export. It is checked as what
     it is: its syntax, then, for a Structurizr workspace, its contents. A
-    CALM architecture is only syntax-checked until CALM support lands, and
-    other JSON (lint configuration, schemas) needs only to parse.
+    CALM architecture gets the CALM reader's structural checks (PP-287),
+    and other JSON (lint configuration, schemas) needs only to parse.
     """
     diagnostics: list[Diagnostic] = []
     workspace: Workspace | None = None
@@ -935,7 +936,10 @@ def _check_json(state: AppState, target: Path, text: str) -> dict[str, Any]:
             )
         )
     else:
-        if json_format(data) is SourceFormat.STRUCTURIZR_JSON:
+        fmt = json_format(data)
+        if fmt is SourceFormat.CALM:
+            diagnostics.extend(read_calm(text, path=target).diagnostics)
+        elif fmt is SourceFormat.STRUCTURIZR_JSON:
             try:
                 workspace = parse_json(text)
             except (ValueError, KeyError, TypeError) as exc:
