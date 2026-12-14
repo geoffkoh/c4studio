@@ -61,6 +61,21 @@ jobs:
             uv run c4 lint "$f"
           done
 
+      # The FINOS CALM samples, through the CALM reader and projection.
+      # Each folder's c4studio.lint.json ignores what CALM cannot express
+      # (node technology; hosts that only hold deployments). Patterns,
+      # flows, timelines and the CLI's URL mapping are not architectures.
+      - name: Lint the CALM samples
+        run: |
+          set -e
+          for f in samples/calm/finos/*/*.json; do
+            case "$f" in
+              *.pattern.json|*.flow.json|*.timeline.json) continue ;;
+              */c4studio.lint.json|*/url-to-local-file-mapping.json) continue ;;
+            esac
+            uv run c4 lint "$f"
+          done
+
   frontend:
     name: Bundle and layout
     runs-on: ubuntu-latest

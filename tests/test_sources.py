@@ -86,9 +86,26 @@ def test_loads_dsl_and_structurizr_json(tmp_path: Path) -> None:
     assert loaded.watched_files == [Path(wrapped)]
 
 
-def test_calm_is_recognised_but_not_yet_loadable(tmp_path: Path) -> None:
-    with pytest.raises(WorkspaceLoadError, match="FINOS CALM architecture"):
-        load_workspace(_write(tmp_path / "arch.json", CALM))
+def test_calm_loads(tmp_path: Path) -> None:
+    loaded = load_source(
+        _write(
+            tmp_path / "arch.json",
+            CALM
+            | {
+                "nodes": [
+                    {
+                        "unique-id": "a",
+                        "node-type": "system",
+                        "name": "A",
+                        "description": "",
+                    }
+                ]
+            },
+        )
+    )
+    assert loaded.format is SourceFormat.CALM
+    assert [s.id for s in loaded.workspace.software_systems] == ["a"]
+    assert loaded.watched_files == [tmp_path / "arch.json"]
 
 
 @pytest.mark.parametrize(

@@ -162,3 +162,24 @@ syntax, and `Branding.font` drops the font URL.
 populated in the dataclass, but `generators/json_export._terminology`
 compares against those defaults and emits only values the workspace
 actually set, so an undeclared terminology exports as `null`.
+
+## FINOS CALM: c4studio's projection against `calm docify`
+
+c4studio draws a CALM architecture with FINOS's default C4 mapping and the
+same projection rules as `calm docify`'s `c4-diagram` widget (PP-288). The
+recorded `docify` output for every vendored sample, in
+`tests/fixtures/calm/recorded/docify/`, is compared view by view in
+`tests/test_calm/test_project.py`: every element and relationship FINOS
+draws, c4studio draws. Where the two differ, it is on purpose:
+
+| Where | `calm docify` | c4studio | Why |
+| --- | --- | --- | --- |
+| Context and container views | Only relationships touching the scope | Every relationship between the elements shown | Structurizr's rule for `include *`; a CALM view is an ordinary c4studio view. |
+| Component views | Any container with components | Containers with at least two components | One component is the container restated. |
+| A node below a component | Nested as a component (a C4 conflict) | Drawn beside it in the same container, with `calm.composed-in` naming where it was, and a warning | The model has no level below components. |
+| A person inside a system | Drawn inside, with a conflict | Drawn on its own, with a warning | People are top-level in the model. |
+| A node with two `composed-of` parents | The first silently | The first, with a warning | Nothing is dropped silently. |
+| A `network` deployed in a host, hosting nothing | A deployment node holding a placeholder container | An infrastructure node | The model's own concept for a load balancer or firewall; its connections are drawn to the instances it serves. |
+| A relationship to an ecosystem | Not drawn | Not drawn, with a warning; group endpoints (PP-289) will draw it to the group | — |
+| The implicit system | "Implicit software system", id `__c4-implicit-system__` | Named after the architecture (`metadata.name`, else the file name), id `calm:architecture` | A readable name. Like every id the projection makes up (`deploy:<id>`, `<node>@<host>`), it is checked against the document's own ids, and a clash is an error. |
+| Flows | Not drawn | One dynamic view per flow; a response step for `destination-to-source` | CALM's flows are the dynamic views C4 already has. |

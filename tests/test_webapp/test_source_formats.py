@@ -114,3 +114,23 @@ def test_check_runs_the_calm_reader(client: TestClient) -> None:
     assert diagnostics[0]["path"] == "arch.json"
     [line] = [n for n, row in enumerate(text.splitlines(), 1) if row.strip() == '"b"']
     assert diagnostics[0]["line"] == line
+
+
+def test_a_calm_sample_loads_and_draws_in_the_studio(tmp_path: Path) -> None:
+    sample = (
+        Path(__file__).parents[2]
+        / "samples"
+        / "calm"
+        / "finos"
+        / "calm-architecture"
+        / "calm-3.json"
+    )
+    shutil.copy(sample, tmp_path / "calm-3.json")
+    client = TestClient(create_app(root=tmp_path))
+    loaded = client.post("/api/load", json={"path": "calm-3.json"})
+    assert loaded.status_code == 200, loaded.text
+    assert loaded.json()["format"] == "calm"
+    keys = [v["key"] for v in client.get("/api/views").json()]
+    assert "landscape" in keys and "deployment" in keys
+    graph = client.get("/api/views/containers-calm-hub-system/graph").json()
+    assert {"calm-hub", "calm-hub-ui", "mongodb"} <= {n["id"] for n in graph["nodes"]}
