@@ -140,6 +140,19 @@ export function DslEditor({
   valueRef.current = value;
   completionsRef.current = completions;
 
+  // JSON (a FINOS CALM architecture, a lint config, a schema) is shown as
+  // plain text: the DSL's highlighting and completion would mislead there.
+  const isDsl = (key: string) => !key.toLowerCase().endsWith(".json");
+  const completionFor = (key: string, entries: typeof completions) =>
+    isDsl(key)
+      ? autocompletion({
+          override: [dslCompletionSource(entries)],
+          // The DSL is short lines of identifiers; an icon column for
+          // every entry is more chrome than the list is worth.
+          icons: false,
+        })
+      : [];
+
   const buildState = useCallback(
     (doc: string) =>
       EditorState.create({
@@ -160,12 +173,7 @@ export function DslEditor({
           highlightSelectionMatches(),
           flashField,
           completionCompartment.current.of(
-            autocompletion({
-              override: [dslCompletionSource(completionsRef.current)],
-              // The DSL is short lines of identifiers; an icon column for
-              // every entry is more chrome than the list is worth.
-              icons: false,
-            }),
+            completionFor(docKeyRef.current, completionsRef.current),
           ),
           EditorState.allowMultipleSelections.of(true),
           EditorView.lineWrapping,
@@ -187,8 +195,7 @@ export function DslEditor({
             ...historyKeymap,
             indentWithTab,
           ]),
-          dslLanguage,
-          dslHighlighting,
+          ...(isDsl(docKeyRef.current) ? [dslLanguage, dslHighlighting] : []),
           dslEditorTheme,
           readOnlyCompartment.current.of(
             EditorState.readOnly.of(readOnlyRef.current),
@@ -256,10 +263,7 @@ export function DslEditor({
     if (!view) return;
     view.dispatch({
       effects: completionCompartment.current.reconfigure(
-        autocompletion({
-          override: [dslCompletionSource(completions)],
-          icons: false,
-        }),
+        completionFor(docKeyRef.current, completions),
       ),
     });
   }, [completions]);

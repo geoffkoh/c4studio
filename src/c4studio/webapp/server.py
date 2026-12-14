@@ -887,6 +887,21 @@ def _read_source(path: Path) -> tuple[str, bool]:
         return raw.decode("utf-8", errors="replace"), False
 
 
+def _is_calm(path: Path | None, text: str | None = None) -> bool:
+    """Whether ``path`` (or ``text`` destined for it) is a CALM architecture.
+
+    The Studio draws CALM but does not edit it yet (PP-290): its source is
+    read-only and the routes that rewrite model source refuse it.
+    """
+    return path is not None and detect_format(path, text) is SourceFormat.CALM
+
+
+CALM_READ_ONLY = (
+    "FINOS CALM architectures are read-only in the Studio: c4studio draws "
+    "them and you can arrange their diagrams, but edit the JSON elsewhere"
+)
+
+
 def _atomic_write(path: Path, content: str) -> None:
     """Write text by renaming a sibling temp file over the target.
 
@@ -1465,6 +1480,8 @@ def create_app(
         served — the same fail-soft contract the watcher already honours.
         """
         target = _safe_resolve(state.root, body.path)
+        if (target.exists() and _is_calm(target)) or _is_calm(target, body.content):
+            raise HTTPException(status_code=403, detail=CALM_READ_ONLY)
         if is_layout_file(target):
             # Per-user UI state, written only by the layout routes. The
             # editor never lists one, so a request to save one is not
@@ -1563,6 +1580,9 @@ def create_app(
             "name": workspace.name,
             # What the workspace was read from (PP-286); additive.
             "format": fmt.value if fmt is not None else None,
+            # The source's own capability (PP-290), apart from Viewer mode:
+            # a CALM workspace can be arranged but not edited.
+            "modelEditable": fmt is not SourceFormat.CALM,
             "views": graph.views_index(workspace),
         }
 
@@ -1587,6 +1607,7 @@ def create_app(
             # watched as sources. The client refetches /api/checks then.
             "checks": _checks_token(state),
             "error": state.load_error or None,
+            "modelEditable": not _is_calm(state.current_path),
             # Constructs the parser understood but skipped. Always been in
             # the model and never surfaced here, so even Viewer showed a
             # clean diagram for a workspace it had quietly dropped parts of.
@@ -1637,6 +1658,8 @@ def create_app(
                 content, editable = _read_source(file)
             except OSError:
                 continue
+            if _is_calm(file, content):
+                editable = False
             try:
                 rel = file.relative_to(state.root).as_posix()
             except ValueError:
@@ -1654,7 +1677,9 @@ def create_app(
             )
 
         locations: dict[str, dict[str, Any]] = {}
-        if state.current_path.suffix.lower() in dsl_suffixes:
+        if state.current_path.suffix.lower() in dsl_suffixes or _is_calm(
+            state.current_path
+        ):
             for eid, (path, line) in element_locations(state.current_path).items():
                 try:
                     rel = path.relative_to(state.root).as_posix()
@@ -1693,6 +1718,8 @@ def create_app(
         rule for it exists; otherwise it gives the element a new tag (its
         own name) and adds a rule for it.
         """
+        if _is_calm(state.current_path):
+            raise HTTPException(status_code=403, detail=CALM_READ_ONLY)
         workspace = _require_workspace(state)
         root_path = state.current_path
         if root_path is None or root_path.suffix.lower() not in (

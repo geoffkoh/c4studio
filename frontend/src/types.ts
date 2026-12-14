@@ -23,6 +23,11 @@ export interface LoadResult {
   path: string;
   name: string;
   views: ViewInfo[];
+  /** What the workspace was read from (PP-286). */
+  format?: SourceEntry["format"] | null;
+  /** False for a source the Studio draws but does not edit, such as a
+      FINOS CALM architecture (PP-290). Absent from older servers: editable. */
+  modelEditable?: boolean;
 }
 
 /** Node kinds emitted by the graph builder (data.kind). */
@@ -328,6 +333,8 @@ export interface StatusResult {
   diagnostics?: DslDiagnostic[];
   /** The model check's token (PP-282): refetch /api/checks when it changes. */
   checks?: string;
+  /** As LoadResult.modelEditable, for the workspace now loaded. */
+  modelEditable?: boolean;
 }
 
 /** One problem the parser found, positioned so an editor can place it.

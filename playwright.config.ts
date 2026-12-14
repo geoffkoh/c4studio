@@ -13,6 +13,9 @@ import { defineConfig, devices } from "@playwright/test";
  * committed bundle a user gets, served the same way.
  */
 const PORT = 8099;
+/** A second server for the FINOS CALM samples (PP-290). */
+const CALM_PORT = 8097;
+export const CALM_URL = `http://127.0.0.1:${CALM_PORT}/`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -38,12 +41,20 @@ export default defineConfig({
       animations: "disabled",
     },
   },
-  webServer: {
-    // The real CLI, the real FastAPI app, the committed bundle. Serving
-    // `samples/structurizr/` read-only: no test writes to disk.
-    command: `uv run c4 webapp samples/structurizr/ --port ${PORT} --host 127.0.0.1 --no-browser`,
-    url: `http://127.0.0.1:${PORT}/api/capabilities`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      // The real CLI, the real FastAPI app, the committed bundle. Serving
+      // `samples/structurizr/` read-only: no test writes to disk.
+      command: `uv run c4 webapp samples/structurizr/ --port ${PORT} --host 127.0.0.1 --no-browser`,
+      url: `http://127.0.0.1:${PORT}/api/capabilities`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: `uv run c4 webapp samples/calm/ --port ${CALM_PORT} --host 127.0.0.1 --no-browser`,
+      url: `${CALM_URL}api/capabilities`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
 });
