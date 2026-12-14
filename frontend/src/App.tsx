@@ -57,6 +57,7 @@ import { useSourceBuffers, type OpenRequest } from "./useSourceBuffers";
 import { SplitPane } from "./components/SplitPane";
 import { TopBar, type AppPage } from "./components/TopBar";
 import { ViewList } from "./components/ViewList";
+import { resolveBeside } from "./fileTree";
 
 /** Named layouts (PP-197), straight through to the server. */
 const NAMED_LAYOUTS: LayoutsApi = {
@@ -516,15 +517,6 @@ export default function App() {
   );
 
   // A stable object, so the pane's effects do not re-run on every render.
-  const diagramDetails = useMemo(
-    () => ({
-      onShowDefinition: handleShowDefinition,
-      onShowStyle: handleShowStyle,
-      onEditStyle: modelReadOnly ? undefined : handleEditStyle,
-      loadImpact: getImpact,
-    }),
-    [handleShowDefinition, handleShowStyle, handleEditStyle, modelReadOnly],
-  );
 
   /** A file picked in the tree: show it in the editor, whatever it is.
 
@@ -576,6 +568,48 @@ export default function App() {
     }
   }, []);
 
+  // The architectures opened by drilling into a CALM node's detailed
+  // architecture (PP-293), so the top bar can go back up. Picking a file
+  // in the tree starts afresh.
+  const [drillStack, setDrillStack] = useState<string[]>([]);
+  const handleOpenDetail = useCallback(
+    (reference: string) => {
+      const from = currentPathRef.current;
+      const target = from ? resolveBeside(from, reference) : null;
+      if (!from || !target) {
+        setError(`${reference} is outside the folder the Studio serves`);
+        return;
+      }
+      setDrillStack((stack) => [...stack, from]);
+      void handleSelectFile(target);
+    },
+    [handleSelectFile],
+  );
+  const handleDrillBack = useCallback(() => {
+    const parent = drillStack[drillStack.length - 1];
+    if (!parent) return;
+    setDrillStack((stack) => stack.slice(0, -1));
+    void handleSelectFile(parent);
+  }, [drillStack, handleSelectFile]);
+  const handlePickFile = useCallback(
+    (path: string) => {
+      setDrillStack([]);
+      return handleSelectFile(path);
+    },
+    [handleSelectFile],
+  );
+
+  const diagramDetails = useMemo(
+    () => ({
+      onShowDefinition: handleShowDefinition,
+      onOpenDetail: handleOpenDetail,
+      onShowStyle: handleShowStyle,
+      onEditStyle: modelReadOnly ? undefined : handleEditStyle,
+      loadImpact: getImpact,
+    }),
+    [handleShowDefinition, handleOpenDetail, handleShowStyle, handleEditStyle, modelReadOnly],
+  );
+
   /** Create a workspace from a starter template, then open it.
 
       Deliberately the ordinary save path rather than a create endpoint:
@@ -622,6 +656,14 @@ export default function App() {
         decisionCount={workspace?.documentation.decisions.length ?? 0}
         readOnly={readOnly}
         modelReadOnly={!modelEditable}
+        back={
+          drillStack.length
+            ? {
+                label: drillStack[drillStack.length - 1].split("/").pop() ?? "",
+                onBack: handleDrillBack,
+              }
+            : undefined
+        }
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((open) => !open)}
         source={
@@ -688,7 +730,7 @@ export default function App() {
             entries={files}
             currentPath={currentPath}
             loadingPath={loadingPath}
-            onSelect={handleSelectFile}
+            onSelect={handlePickFile}
             onOpen={handleOpenFile}
             fileOps={fileOps}
             onChanged={refreshFiles}

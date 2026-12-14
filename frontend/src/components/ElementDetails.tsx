@@ -46,6 +46,9 @@ interface ElementDetailsProps {
   views?: DetailsView[];
   /** Below the rest, for what only one surface has. */
   children?: ReactNode;
+  /** Above the properties, for what should not be scrolled to: a CALM
+      node's detailed architecture (PP-293). */
+  lead?: ReactNode;
   onShowDefinition?: () => void;
   onClose: () => void;
 }
@@ -67,6 +70,7 @@ export function ElementDetails({
   relationships = [],
   views = [],
   children,
+  lead,
   onShowDefinition,
   onClose,
 }: ElementDetailsProps) {
@@ -91,6 +95,8 @@ export function ElementDetails({
           ))}
         </div>
       ) : null}
+
+      {lead}
 
       {Object.keys(properties).length > 0 ? (
         <>

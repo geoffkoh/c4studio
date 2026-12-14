@@ -278,6 +278,8 @@ interface GraphPaneProps {
       into the source, and below 640px it stacks under the controls. */
   details?: {
     onShowDefinition: (elementId: string) => void;
+    /** Open a CALM node's detailed architecture (PP-293). */
+    onOpenDetail?: (reference: string) => void;
     /** What else a change to the element involves (PP-193); the card
         offers the overlay only when this is given. */
     loadImpact?: (elementId: string) => Promise<ImpactResult>;
@@ -2437,6 +2439,7 @@ export function GraphPane({
               payload={payload}
               onSelectNode={selectOnly}
               onShowDefinition={details.onShowDefinition}
+              onOpenDetail={details.onOpenDetail}
               styleLocations={styleLocations}
               onShowStyle={details.onShowStyle}
               styleEditing={styleEditing}
