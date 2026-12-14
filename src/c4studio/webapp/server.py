@@ -17,7 +17,6 @@ import importlib.metadata
 import importlib.resources
 import json
 import os
-import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -113,8 +112,20 @@ from c4studio.logo_library import scan as scan_logos
 from c4studio.models import View, Workspace
 from c4studio.models.enums import ColorScheme
 from c4studio.parser.dsl import ParseError, parse_dsl
+from c4studio.parser.json_parser import parse_json
 from c4studio.parser.locations import element_locations, style_locations
 from c4studio.render import renderer_script
+from c4studio.sources import (
+    SOURCE_SUFFIXES,
+    SourceFormat,
+    WorkspaceLoadError,
+    classify,
+    detect_format,
+    is_layout_file,
+    json_format,
+    load_workspace,
+    watched_files,
+)
 from c4studio.style_edit import (
     StyleEditError,
     add_element_tag,
@@ -127,14 +138,9 @@ from c4studio.style_edit import (
 )
 from c4studio.webapp import assistant as assistant_module
 from c4studio.webapp import graph, model_graph
-from c4studio.webapp.loader import (
-    WorkspaceLoadError,
-    load_workspace,
-    watched_files,
-)
 from c4studio.webapp.perspectives import refresh_values
 
-_SOURCE_SUFFIXES = frozenset({".dsl", ".json", ".structurizr"})
+_SOURCE_SUFFIXES = SOURCE_SUFFIXES
 # Most graph payloads this many back. The cache key carries the expand and
 # collapse sets, so the key space is 2**(expandable elements) *per view* —
 # not merely unbounded but exponentially so, and reachable by clicking
@@ -573,33 +579,13 @@ def _find_view(workspace: Workspace, key: str) -> View:
     raise HTTPException(status_code=404, detail=f"Unknown view key: {key}")
 
 
-_WORKSPACE_RE = re.compile(r"^\s*workspace\b", re.MULTILINE)
-
-
 def _classify(path: Path) -> str | None:
-    """What a source file is: ``"workspace"``, ``"fragment"``, or nothing.
+    """What a source file is listed as; see :func:`c4studio.sources.classify`.
 
-    DSL sources split across files via ``!include`` contain fragment files
-    (elements/relationships only) that cannot be *loaded* standalone — but
-    they are perfectly good *edit* targets, so they are listed and marked
-    rather than hidden. JSON exports are always complete workspaces.
-
-    ``None`` means "do not list this at all". Layout sidecars are the only
-    such case: they used to fall out of the listing by failing the
-    workspace-root test, and now that failing it merely means "fragment",
-    excluding them has to be said out loud. They are gitignored per-user UI
-    state and must never be offered for editing.
+    ``workspace`` can be loaded, a DSL ``fragment`` and JSON ``data`` can
+    only be edited, and ``None`` (a layout file) is not listed at all.
     """
-    if path.name.endswith(".layout.json"):
-        return None
-    if path.suffix.lower() == ".json":
-        return "workspace"
-    try:
-        with path.open(encoding="utf-8", errors="ignore") as handle:
-            head = handle.read(8192)
-    except OSError:
-        return None
-    return "workspace" if _WORKSPACE_RE.search(head) else "fragment"
+    return classify(path)
 
 
 def _signature(path: Path, *, with_size: bool) -> str:
@@ -621,17 +607,19 @@ class _Discovery:
     """A completed walk, plus everything its result depended on.
 
     Attributes:
-        entries: The walk's answer — ``{"path", "kind"}`` per listable
-            source, ordered as the walk found them.
+        entries: The walk's answer — ``{"path", "kind", "format"}`` per
+            listable source, ordered as the walk found them. ``format`` is
+            the workspace format, empty for a fragment or data.
         directories: Every directory the walk descended into, with the
             signature it had at the time.
         candidates: Every file that was classified, with its signature and
-            the answer, so an unchanged file is never opened and read again.
+            the answer (kind, format), so an unchanged file is never opened
+            and read again.
     """
 
     entries: list[dict[str, str]]
     directories: dict[Path, str]
-    candidates: dict[Path, tuple[str, str | None]]
+    candidates: dict[Path, tuple[str, str | None, str]]
 
     def is_current(self) -> bool:
         """Whether re-walking would reach the same answer.
@@ -647,7 +635,7 @@ class _Discovery:
             for directory, token in self.directories.items()
         ) and all(
             _signature(file, with_size=True) == token
-            for file, (token, _) in self.candidates.items()
+            for file, (token, _, _) in self.candidates.items()
         )
 
 
@@ -664,7 +652,7 @@ def _walk_source_files(root: Path, previous: _Discovery | None) -> _Discovery:
     known = previous.candidates if previous else {}
     entries_found: list[dict[str, str]] = []
     directories: dict[Path, str] = {}
-    candidates: dict[Path, tuple[str, str | None]] = {}
+    candidates: dict[Path, tuple[str, str | None, str]] = {}
 
     def walk(directory: Path, depth: int) -> None:
         if depth > _MAX_DEPTH:
@@ -682,11 +670,20 @@ def _walk_source_files(root: Path, previous: _Discovery | None) -> _Discovery:
             elif entry.suffix.lower() in _SOURCE_SUFFIXES:
                 token = _signature(entry, with_size=True)
                 cached = known.get(entry)
-                kind = cached[1] if cached and cached[0] == token else _classify(entry)
-                candidates[entry] = (token, kind)
+                if cached and cached[0] == token:
+                    _, kind, fmt = cached
+                else:
+                    kind = _classify(entry)
+                    found = detect_format(entry) if kind == "workspace" else None
+                    fmt = found.value if found is not None else ""
+                candidates[entry] = (token, kind, fmt)
                 if kind is not None:
                     entries_found.append(
-                        {"path": entry.relative_to(root).as_posix(), "kind": kind}
+                        {
+                            "path": entry.relative_to(root).as_posix(),
+                            "kind": kind,
+                            "format": fmt,
+                        }
                     )
 
     walk(root, 0)
@@ -912,6 +909,47 @@ def _atomic_write(path: Path, content: str) -> None:
         os.replace(tmp, path)  # noqa: PTH105
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def _check_json(state: AppState, target: Path, text: str) -> dict[str, Any]:
+    """``POST /api/check`` for a JSON buffer (PP-286).
+
+    A JSON buffer used to be parsed as DSL, which reported a missing
+    ``workspace`` block on every Structurizr export. It is checked as what
+    it is: its syntax, then, for a Structurizr workspace, its contents. A
+    CALM architecture is only syntax-checked until CALM support lands, and
+    other JSON (lint configuration, schemas) needs only to parse.
+    """
+    diagnostics: list[Diagnostic] = []
+    workspace: Workspace | None = None
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        diagnostics.append(
+            Diagnostic(
+                message=f"not valid JSON: {exc.msg}",
+                path=target,
+                line=exc.lineno,
+                column=exc.colno,
+                code="invalid-json",
+            )
+        )
+    else:
+        if json_format(data) is SourceFormat.STRUCTURIZR_JSON:
+            try:
+                workspace = parse_json(text)
+            except (ValueError, KeyError, TypeError) as exc:
+                diagnostics.append(
+                    Diagnostic(message=str(exc), path=target, code="invalid-workspace")
+                )
+            else:
+                diagnostics.extend(workspace.diagnostics)
+    return {
+        "ok": not any(d.severity is Severity.ERROR for d in diagnostics),
+        "diagnostics": [_client_diagnostic(state.root, d) for d in diagnostics],
+        "name": workspace.name if workspace is not None else None,
+        "views": graph.views_index(workspace) if workspace is not None else [],
+    }
 
 
 def _client_diagnostic(root: Path, diagnostic: Diagnostic) -> dict[str, Any]:
@@ -1359,6 +1397,8 @@ def create_app(
         and nothing useful.
         """
         target = _safe_resolve(state.root, body.path)
+        if target.suffix.lower() == ".json":
+            return _check_json(state, target, body.content)
         if body.root is not None:
             root = _safe_resolve(state.root, body.root)
         elif state.current_path is not None and (
@@ -1421,6 +1461,14 @@ def create_app(
         served — the same fail-soft contract the watcher already honours.
         """
         target = _safe_resolve(state.root, body.path)
+        if is_layout_file(target):
+            # Per-user UI state, written only by the layout routes. The
+            # editor never lists one, so a request to save one is not
+            # coming from the editor (PP-286).
+            raise HTTPException(
+                status_code=403,
+                detail="Layout files are written by arranging a diagram, not saved",
+            )
 
         on_disk = _fingerprint(target)
         if not body.force and on_disk != body.fingerprint:
@@ -1505,9 +1553,12 @@ def create_app(
         _drop_model_caches(state)
         _begin_watching(state, path)
         _apply_saved_layout(state)
+        fmt = detect_format(path)
         return {
             "path": path.relative_to(state.root).as_posix(),
             "name": workspace.name,
+            # What the workspace was read from (PP-286); additive.
+            "format": fmt.value if fmt is not None else None,
             "views": graph.views_index(workspace),
         }
 

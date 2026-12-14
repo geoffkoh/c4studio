@@ -15,8 +15,8 @@ from c4studio.generators.mermaid import MermaidGenerator
 from c4studio.graph.view_graph import LAYOUT_ENGINES, perspective_names
 from c4studio.models import Workspace
 from c4studio.render import RenderError, render_view
+from c4studio.sources import WorkspaceLoadError, load_workspace
 from c4studio.webapp.graph import is_supported, views_index
-from c4studio.webapp.loader import WorkspaceLoadError, load_workspace
 
 
 def _read_stdin_text() -> str:

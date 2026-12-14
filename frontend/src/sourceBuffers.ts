@@ -13,7 +13,7 @@
 //
 // Every rule below moved verbatim. Nothing here is a redesign.
 
-import type { SingleFile, SourceFile } from "./types";
+import type { SingleFile, SourceFile, SourceKind } from "./types";
 
 /** One file's editing state. `text !== disk` is the definition of dirty. */
 export interface Buffer {
@@ -221,7 +221,7 @@ export function openDetached(
   state: BufferState,
   path: string,
   file: SingleFile,
-  kind: "workspace" | "fragment",
+  kind: SourceKind,
 ): BufferState {
   if (state.buffers[path]) {
     return {

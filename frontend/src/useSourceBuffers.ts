@@ -3,13 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, getFile, getSource } from "./api";
 import * as buffers from "./sourceBuffers";
 import type { BufferState } from "./sourceBuffers";
-import type { SourceResult } from "./types";
+import type { SourceKind, SourceResult } from "./types";
 
 /** What the file tree asks the editor to open. */
 export interface OpenRequest {
   path: string;
   /** From `/api/files`: a workspace root can be checked on its own. */
-  kind: "workspace" | "fragment";
+  kind: SourceKind;
   /** Changes per click, so re-opening the same file re-selects it. */
   nonce: number;
 }

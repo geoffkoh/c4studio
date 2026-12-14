@@ -61,8 +61,8 @@ def _touch(path: Path, content: str) -> None:
 
 def test_lists_roots_and_fragments_apart(client: TestClient) -> None:
     assert client.get("/api/files").json() == [
-        {"path": "alpha.dsl", "kind": "workspace"},
-        {"path": "model/frag.dsl", "kind": "fragment"},
+        {"path": "alpha.dsl", "kind": "workspace", "format": "dsl"},
+        {"path": "model/frag.dsl", "kind": "fragment", "format": ""},
     ]
 
 
