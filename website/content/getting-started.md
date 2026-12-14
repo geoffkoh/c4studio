@@ -135,9 +135,10 @@ c4 lint shop.dsl     # is it a good model? Exit 1 on any finding
 ## Share it
 
 ```bash
-c4 render shop.dsl -o diagrams/      # one standalone SVG per view
-c4 publish shop.dsl -o site/         # a static site: a page per view, plus docs and ADRs
-c4 export shop.dsl -o workspace.json # Structurizr JSON, for structurizr.com or Lite
+c4 render shop.dsl -o diagrams/              # one standalone SVG per view
+c4 publish shop.dsl -o site/                 # a static site: a page per view, plus docs and ADRs
+c4 export shop.dsl -o workspace.json         # Structurizr JSON, for structurizr.com or Lite
+c4 export shop.dsl -f calm -o shop.calm.json # a FINOS CALM architecture
 ```
 
 `c4 publish` writes a self-contained site that works from `file://` or any static host. The [live example](example/index.html) on this site was made that way, from the model of c4studio itself.

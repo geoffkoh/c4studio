@@ -530,6 +530,11 @@ class _Projector:
                 perspectives=_perspectives(node.controls),
             )
         for host_id, dn in nodes.items():
+            # A network host is itself a deployment element, so a
+            # relationship can end at it (a load balancer forwarding to a
+            # pod, say).
+            if self.elements[host_id].kind == "deployment-node":
+                self.deployed.setdefault(host_id, []).append(dn.id)
             outer = self.deployed_in.get(host_id)
             if outer in nodes:
                 dn.parent_id = nodes[outer].id

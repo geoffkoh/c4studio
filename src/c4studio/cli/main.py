@@ -262,12 +262,37 @@ def render(
     default=None,
     help="Output file (default: print to stdout).",
 )
-def export(input_file: Path, output: Path | None) -> None:
-    """Export INPUT_FILE (DSL or JSON) as Structurizr workspace JSON.
+@click.option(
+    "--format",
+    "-f",
+    "fmt",
+    type=click.Choice(["structurizr", "calm"]),
+    default="structurizr",
+    show_default=True,
+    help="Structurizr workspace JSON, or a FINOS CALM architecture.",
+)
+@click.option(
+    "--environment",
+    default=None,
+    help="With --format calm: the deployment environment to write "
+    "(default: the first; CALM holds one).",
+)
+def export(
+    input_file: Path, output: Path | None, fmt: str, environment: str | None
+) -> None:
+    """Export INPUT_FILE (DSL or JSON) as Structurizr JSON or FINOS CALM.
 
-    The output round-trips with structurizr.com, Structurizr Lite, and
-    this package's own JSON parser.
+    Structurizr JSON round-trips with structurizr.com, Structurizr Lite,
+    and this package's own JSON parser. A CALM architecture is written
+    back as it is; anything else is mapped to CALM, and what CALM cannot
+    hold is reported on stderr and left out.
     """
+    if fmt == "calm":
+        _export_calm(input_file, output, environment)
+        return
+    if environment is not None:
+        raise click.UsageError("--environment applies only to --format calm")
+
     from c4studio.generators.json_export import (
         export_json,
         export_json_file,
@@ -288,6 +313,37 @@ def export(input_file: Path, output: Path | None) -> None:
         if output.parent != Path():
             output.parent.mkdir(parents=True, exist_ok=True)
         export_json_file(workspace, output)
+        click.echo(f"Written: {output}")
+
+
+def _export_calm(
+    input_file: Path, output: Path | None, environment: str | None
+) -> None:
+    """``c4 export --format calm``: map the workspace, or copy a CALM file."""
+    from c4studio.generators.calm_export import CalmExportError, export_calm
+    from c4studio.sources import SourceFormat, detect_format
+
+    if detect_format(input_file) is SourceFormat.CALM:
+        if environment is not None:
+            raise click.UsageError(
+                "--environment does not apply to a CALM file, which is written as it is"
+            )
+        text = input_file.read_text(encoding="utf-8")
+    else:
+        workspace = _load_workspace(input_file)
+        try:
+            result = export_calm(workspace, environment=environment)
+        except CalmExportError as exc:
+            raise click.ClickException(str(exc)) from exc
+        for diagnostic in result.diagnostics:
+            click.echo(f"warning: {diagnostic.message} [{diagnostic.code}]", err=True)
+        text = result.to_json()
+    if output is None:
+        click.echo(text, nl=False)
+    else:
+        if output.parent != Path():
+            output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text, encoding="utf-8")
         click.echo(f"Written: {output}")
 
 
