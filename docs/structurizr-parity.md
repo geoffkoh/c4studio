@@ -183,3 +183,26 @@ draws, c4studio draws. Where the two differ, it is on purpose:
 | A relationship to an ecosystem | Not drawn | Drawn to the ecosystem's group boundary (PP-289), or the nearest enclosing group the view draws; left out of Structurizr JSON export, with a warning | Structurizr's groups cannot be relationship ends; c4studio extends them so CALM's meaning is kept. |
 | The implicit system | "Implicit software system", id `__c4-implicit-system__` | Named after the architecture (`metadata.name`, else the file name), id `calm:architecture` | A readable name. Like every id the projection makes up (`deploy:<id>`, `<node>@<host>`), it is checked against the document's own ids, and a clash is an error. |
 | Flows | Not drawn | One dynamic view per flow; a response step for `destination-to-source` | CALM's flows are the dynamic views C4 already has. |
+| A relationship to a `network` that hosts something | — | Drawn between the deployment nodes (PP-291, found by exporting `deployment_flow.dsl`: a load balancer forwarding to a pod) | A host network is itself a deployment element. |
+
+### Exporting to CALM
+
+`c4 export --format calm` (PP-291) writes a workspace as a CALM 1.4
+architecture; a workspace read from CALM is written back unchanged. The
+mapping is the inverse of the projection above, so a DSL model exported and
+read back has the same elements, of the same kinds, under the same ids, and
+the same relationships (`tests/test_generators/test_calm_export.py`, over
+five samples; the same test runs `calm validate` on each export when the
+CLI is installed). What does not survive, each reported as a
+`calm-export:*` warning where it applies:
+
+| Structurizr | CALM | Note |
+| --- | --- | --- |
+| Container or component | `service`, or `database` for a cylinder, `webclient` for a browser or mobile shape; a `calm.node-type` property or `CALM:<type>` tag wins | Styles only from the workspace and its theme files: a theme URL is never fetched for an export. |
+| Deployment and infrastructure nodes | `network` nodes, with `deployed-in` | FINOS's mapping reads `network` back as a deployment node. One environment only (`--environment`); the others are reported. |
+| Relationship technology, element properties | `metadata` | CALM 1.4 has no protocol field; `calm.*` properties are c4studio's own and not written. |
+| Implied relationships | Left out | CALM has no implied relationships; they would come back explicit. |
+| Group ends | Left out, with a warning | CALM can end a relationship at an ecosystem, but groups are not exported as ecosystems. |
+| Dynamic views | Flows; a step against a relationship's direction is `destination-to-source` | A step that names no exported relationship is reported. |
+| Empty descriptions | The element's or view's name | The CALM CLI refuses empty strings. |
+| Views, styles, documentation, ADRs | Left out | CALM has no place for them. |
