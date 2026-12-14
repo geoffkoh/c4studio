@@ -275,7 +275,9 @@ export function FileTree({
                       ? `${row.path} — an !include fragment: opens in the editor, but cannot be loaded on its own`
                       : kind === "data"
                         ? `${row.path} — JSON that is not a workspace (such as a lint configuration or a model schema): opens in the editor`
-                        : row.path
+                        : row.format === "calm"
+                          ? `${row.path} — a FINOS CALM architecture: drawn and arranged here, edited elsewhere`
+                          : row.path
                   }
                 >
                   <span className="tree__name">{row.name}</span>
@@ -283,6 +285,8 @@ export function FileTree({
                     <span className="badge">loading…</span>
                   ) : isFragment ? (
                     <span className="tree__tag">{kind}</span>
+                  ) : row.format === "calm" ? (
+                    <span className="tree__tag tree__tag--calm">CALM</span>
                   ) : null}
                 </button>
               );

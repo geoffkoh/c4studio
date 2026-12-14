@@ -16,6 +16,8 @@ export interface TreeRow {
   name: string;
   depth: number;
   kind: "dir" | SourceKind;
+  /** Files only: a workspace's format, so the tree can mark CALM. */
+  format?: SourceEntry["format"];
   /** Folders only: whether this row is open. */
   expanded?: boolean;
   /** Folders only: how many files it contains, filtering included. */
@@ -26,6 +28,7 @@ interface Node {
   name: string;
   path: string;
   kind: "dir" | SourceKind;
+  format?: SourceEntry["format"];
   children: Map<string, Node>;
   /** Files in this subtree, so a collapsed folder can still say how many. */
   fileCount: number;
@@ -52,7 +55,10 @@ function insert(root: Node, entry: SourceEntry): void {
       child = emptyNode(segment, path);
       node.children.set(segment, child);
     }
-    if (isLeaf) child.kind = entry.kind;
+    if (isLeaf) {
+      child.kind = entry.kind;
+      child.format = entry.format;
+    }
     node.fileCount += 1;
     node = child;
   });
@@ -116,6 +122,7 @@ export function buildRows(
           name: child.name,
           depth,
           kind: child.kind,
+          ...(child.format ? { format: child.format } : {}),
         });
       }
     }

@@ -159,6 +159,11 @@ export default function App() {
   // accept it.
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const readOnly = capabilities?.readOnly ?? true;
+  // False for a workspace the Studio draws but does not edit, such as a
+  // FINOS CALM architecture (PP-290): its layout can still be arranged,
+  // so only the model's editors are switched off.
+  const [modelEditable, setModelEditable] = useState(true);
+  const modelReadOnly = readOnly || !modelEditable;
   // Passed only when the server says it will answer: the capability is
   // the server's to grant, so the pane cannot poll a route that refuses
   // (PP-179).
@@ -280,6 +285,7 @@ export default function App() {
         setViews(vs);
         setCurrentPath(status.path);
         setDiagnostics(status.diagnostics ?? []);
+        setModelEditable(status.modelEditable ?? true);
         generationRef.current = status.generation;
       })
       .catch(() => {
@@ -332,6 +338,7 @@ export default function App() {
         .then((status) => {
           setReloadError(status.error);
           setDiagnostics(status.diagnostics ?? []);
+          setModelEditable(status.modelEditable ?? true);
           if (status.checks !== undefined && status.checks !== checksTokenRef.current) {
             refreshChecks();
           }
@@ -513,10 +520,10 @@ export default function App() {
     () => ({
       onShowDefinition: handleShowDefinition,
       onShowStyle: handleShowStyle,
-      onEditStyle: readOnly ? undefined : handleEditStyle,
+      onEditStyle: modelReadOnly ? undefined : handleEditStyle,
       loadImpact: getImpact,
     }),
-    [handleShowDefinition, handleShowStyle, handleEditStyle, readOnly],
+    [handleShowDefinition, handleShowStyle, handleEditStyle, modelReadOnly],
   );
 
   /** A file picked in the tree: show it in the editor, whatever it is.
@@ -547,6 +554,7 @@ export default function App() {
     try {
       const result = await loadFile(path);
       setCurrentPath(result.path);
+      setModelEditable(result.modelEditable ?? true);
       setViews(result.views);
       setSelectedView(null);
       // Land on Diagrams only when there was nothing loaded before — that
@@ -613,6 +621,7 @@ export default function App() {
         sectionCount={workspace?.documentation.sections.length ?? 0}
         decisionCount={workspace?.documentation.decisions.length ?? 0}
         readOnly={readOnly}
+        modelReadOnly={!modelEditable}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((open) => !open)}
         source={

@@ -16,6 +16,10 @@ interface TopBarProps {
   decisionCount: number;
   /** Server mode. Viewer is badged; Studio is the default and unlabelled. */
   readOnly: boolean;
+  /** The loaded workspace is drawn but not edited here (a FINOS CALM
+      architecture, PP-290). Badged separately from Viewer: it is the
+      file, not the server, that is read-only. */
+  modelReadOnly?: boolean;
   /** Sidebar visibility, owned by App and persisted. */
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
@@ -45,6 +49,7 @@ export function TopBar({
   sectionCount,
   decisionCount,
   readOnly,
+  modelReadOnly = false,
   source,
 }: TopBarProps) {
   const tabs: { id: AppPage; label: string }[] = [
@@ -76,6 +81,13 @@ export function TopBar({
           title="Read-only: the DSL cannot be edited here. Diagrams can still be arranged."
         >
           Viewer
+        </span>
+      ) : modelReadOnly ? (
+        <span
+          className="topbar__mode"
+          title="A FINOS CALM architecture: read-only here. Diagrams can be arranged; edit the JSON in another editor and the Studio reloads it."
+        >
+          CALM · read-only
         </span>
       ) : null}
       {tabs.length > 1 ? (
