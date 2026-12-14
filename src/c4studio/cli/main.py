@@ -525,6 +525,16 @@ def _check_dsl_source(
     is_flag=True,
     help="Report findings but exit 0, for a first run on an existing model.",
 )
+@click.option(
+    "--calm-pattern",
+    "calm_pattern",
+    default=None,
+    metavar="FILE|URL",
+    help=(
+        "For a FINOS CALM architecture: also validate it against this CALM "
+        "pattern with the CALM CLI's `calm validate`, which must be installed."
+    ),
+)
 def lint_command(
     input_file: Path,
     as_json: bool,
@@ -533,6 +543,7 @@ def lint_command(
     selected: tuple[str, ...],
     schema_file: Path | None,
     exit_zero: bool,
+    calm_pattern: str | None,
 ) -> None:
     """Check INPUT_FILE against the model standards.
 
@@ -581,6 +592,8 @@ def lint_command(
         except SchemaError as error:
             raise click.ClickException(f"{schema_file}: {error}") from error
     findings = lint(workspace, config, element_locations(input_file), schema)
+    if calm_pattern is not None:
+        findings += _calm_pattern_findings(input_file, calm_pattern)
 
     if as_json:
         click.echo(json_module.dumps([f.to_dict() for f in findings], indent=2))
@@ -600,6 +613,21 @@ def lint_command(
     errors = any(f.severity is Severity.ERROR for f in findings)
     if errors or (findings and not exit_zero):
         raise SystemExit(1)
+
+
+def _calm_pattern_findings(input_file: Path, pattern: str) -> list[Diagnostic]:
+    """``c4 lint --calm-pattern``: the CALM CLI's findings (PP-294)."""
+    from c4studio.calm.validate import CalmCliError, validate_against_pattern
+    from c4studio.sources import SourceFormat, detect_format
+
+    if detect_format(input_file) is not SourceFormat.CALM:
+        raise click.UsageError(
+            "--calm-pattern applies only to a FINOS CALM architecture"
+        )
+    try:
+        return validate_against_pattern(input_file, pattern)
+    except CalmCliError as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 @cli.command("diff")
