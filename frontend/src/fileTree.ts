@@ -6,7 +6,7 @@
 // and a pure function can be exercised directly, which a tree of DOM nodes
 // cannot.
 
-import type { SourceEntry } from "./types";
+import type { SourceEntry, SourceKind } from "./types";
 
 /** One visible line of the tree, already flattened and ordered. */
 export interface TreeRow {
@@ -15,7 +15,7 @@ export interface TreeRow {
   /** Last segment — what is actually shown. */
   name: string;
   depth: number;
-  kind: "dir" | "workspace" | "fragment";
+  kind: "dir" | SourceKind;
   /** Folders only: whether this row is open. */
   expanded?: boolean;
   /** Folders only: how many files it contains, filtering included. */
@@ -25,7 +25,7 @@ export interface TreeRow {
 interface Node {
   name: string;
   path: string;
-  kind: "dir" | "workspace" | "fragment";
+  kind: "dir" | SourceKind;
   children: Map<string, Node>;
   /** Files in this subtree, so a collapsed folder can still say how many. */
   fileCount: number;

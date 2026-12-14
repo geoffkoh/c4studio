@@ -33,6 +33,7 @@ import type {
   DslDiagnostic,
   SaveSourceResult,
   SourceEntry,
+  SourceKind,
   StyleEditRequest,
   ViewInfo,
   Workspace,
@@ -523,9 +524,9 @@ export default function App() {
       A workspace root is loaded as well (see handleSelectFile); a fragment
       only opens, because POST /api/load would fail on it. */
   const handleOpenFile = useCallback(
-    (path: string, kind: "workspace" | "fragment") => {
+    (path: string, kind: SourceKind) => {
       setOpenRequest({ path, kind, nonce: Date.now() });
-      if (kind === "fragment") showEditor();
+      if (kind !== "workspace") showEditor();
     },
     [showEditor],
   );

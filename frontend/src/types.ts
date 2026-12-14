@@ -499,8 +499,15 @@ export interface TemplateInfo {
     targets. */
 export interface SourceEntry {
   path: string;
-  kind: "workspace" | "fragment";
+  /** `data`: JSON that is not a workspace (lint configuration, schemas):
+      editable, never loaded. */
+  kind: SourceKind;
+  /** A workspace's format; empty for a fragment or data. */
+  format?: "" | "dsl" | "structurizr-json" | "calm";
 }
+
+/** What a listed source file is (see `c4studio.sources.classify`). */
+export type SourceKind = "workspace" | "fragment" | "data";
 
 /** Response body from GET /api/file — one source file, loaded or not. */
 export interface SingleFile {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { buildRows, ancestorsOf, initialExpansion } from "../fileTree";
-import type { SourceEntry } from "../types";
+import type { SourceEntry, SourceKind } from "../types";
 import { ContextMenu, type MenuAction } from "./ContextMenu";
 import { FileOpsDialog, type FileOpRequest } from "./FileOpsDialog";
 
@@ -39,7 +39,7 @@ interface FileTreeProps {
   onSelect: (path: string) => void;
   /** Any file was picked, for opening in the editor. Fired for workspaces
       too, so clicking one both loads it and shows its source. */
-  onOpen: (path: string, kind: "workspace" | "fragment") => void;
+  onOpen: (path: string, kind: SourceKind) => void;
   /** Null in Viewer mode: the tree then offers no file operations. */
   fileOps: FileOperations | null;
   /** Called after an operation changes the tree on disk. */
@@ -251,7 +251,9 @@ export function FileTree({
               // above survives into the click handler: TypeScript resets
               // narrowing on a parameter captured by a closure.
               const kind = row.kind;
-              const isFragment = kind === "fragment";
+              // A fragment or a data file opens in the editor but is never
+              // loaded: POST /api/load would refuse it.
+              const isFragment = kind !== "workspace";
               return (
                 <button
                   key={row.path}
@@ -269,16 +271,18 @@ export function FileTree({
                   }}
                   onContextMenu={(event) => openMenu(event, row.path, false)}
                   title={
-                    isFragment
+                    kind === "fragment"
                       ? `${row.path} — an !include fragment: opens in the editor, but cannot be loaded on its own`
-                      : row.path
+                      : kind === "data"
+                        ? `${row.path} — JSON that is not a workspace (such as a lint configuration or a model schema): opens in the editor`
+                        : row.path
                   }
                 >
                   <span className="tree__name">{row.name}</span>
                   {row.path === loadingPath ? (
                     <span className="badge">loading…</span>
                   ) : isFragment ? (
-                    <span className="tree__tag">fragment</span>
+                    <span className="tree__tag">{kind}</span>
                   ) : null}
                 </button>
               );

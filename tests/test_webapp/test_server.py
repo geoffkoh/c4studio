@@ -37,7 +37,11 @@ def _load(client: TestClient) -> None:
 def test_files_lists_fixture(client: TestClient) -> None:
     response = client.get("/api/files")
     assert response.status_code == 200
-    assert {"path": "example.dsl", "kind": "workspace"} in response.json()
+    assert {
+        "path": "example.dsl",
+        "kind": "workspace",
+        "format": "dsl",
+    } in response.json()
 
 
 def test_files_marks_include_fragments(root: Path) -> None:
