@@ -165,6 +165,15 @@ actually set, so an undeclared terminology exports as `null`.
 
 ## FINOS CALM: c4studio's projection against `calm docify`
 
+**Status (PP-286 … PP-295):** CALM 1.0–1.4 architectures load everywhere a
+workspace does — `c4 check` (structure and projection), `c4 lint` (with
+`--calm-pattern` through the CALM CLI), `c4 render`/`publish`/`generate`,
+`c4 diff`, and the Studio (read-only, layout saves, detailed-architecture
+drill-down). `c4 export --format calm` writes CALM. Custom C4 mapping files
+and view families are architecture metadata. **Not done:** editing CALM in
+the Studio (by decision, read-only first), the VS Code extension (deferred,
+D4 in `calm-plan.md`), and fetching anything by URL outside the CALM CLI.
+
 c4studio draws a CALM architecture with FINOS's default C4 mapping and the
 same projection rules as `calm docify`'s `c4-diagram` widget (PP-288). The
 recorded `docify` output for every vendored sample, in

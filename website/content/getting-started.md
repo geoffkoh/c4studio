@@ -132,6 +132,10 @@ c4 lint shop.dsl     # is it a good model? Exit 1 on any finding
 
 `c4 check` reports anything the parser skipped. c4studio never executes `!script` or `!plugin`, for example: it skips them and tells you so. `c4 lint` reports orphaned elements, missing descriptions and technologies, duplicate relationships and styles that match nothing, and checks your own rules if you write some. Both exit non-zero, so either can gate a CI job. See [Linting and model rules](linting.html).
 
+## Already have FINOS CALM architectures?
+
+c4studio reads [FINOS CALM](calm.html) architecture files as well as Structurizr DSL. Point `c4 webapp` at a folder of them and they appear in the Studio beside your DSL, drawn as C4 diagrams. `c4 check`, `c4 render` and `c4 publish` take them too.
+
 ## Share it
 
 ```bash

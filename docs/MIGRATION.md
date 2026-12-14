@@ -14,6 +14,30 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
+## Unreleased: FINOS CALM architectures
+
+Nothing needs action. c4studio now reads [FINOS CALM](../website/content/calm.md)
+architectures as well as Structurizr DSL and workspace JSON.
+
+- **A `.json` file is recognised by its content.** A file with `model` or
+  `views` (bare or inside `workspace`) is Structurizr JSON, as before. A file
+  with `nodes` or `relationships` is now a CALM architecture, which `c4 check`,
+  `c4 render`, `c4 publish`, `c4 lint`, `c4 diff` and the Studio all take.
+  If a command used to refuse one of your `.json` files as "not a workspace",
+  it may now read it.
+- **The Studio's file list says what each JSON file is.** Lint
+  configurations, model schemas, CALM patterns and other JSON that is not a
+  workspace are listed as files you can edit, not as workspaces to open.
+- **A relationship can now end at a group.** This comes from CALM, where a
+  relationship can end at an ecosystem. Structurizr cannot hold such a
+  relationship, so `c4 export` to Structurizr JSON leaves it out with a
+  warning. DSL cannot write one, so DSL models are unaffected.
+- **New options:** `c4 export --format calm` (with `--environment`) writes
+  a model as CALM, and `c4 lint --calm-pattern` validates a CALM
+  architecture against a pattern with the CALM CLI.
+
+---
+
 ## 0.6.0: the ELK layout engine, and model rules
 
 Nothing needs action. Two new features are opt-in, and three fixes change
