@@ -8,7 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **10 December 2026**, after the 0.6.0 release and the
+Last updated: **15 December 2026**, after FINOS CALM support
+(PP-285 … PP-295, plan in `calm-plan.md`); before that **10 December 2026**, after the 0.6.0 release and the
 site rework (PP-284); earlier, model schemas (PP-279 … PP-283); earlier the same day, after ELK's routes and labels
 (PP-278); before that **9 December 2026**, after the ELK layout engine (PP-277),
 which followed the network-security sample run (PP-266 … PP-275); before that **29 November 2026**, after the 0.5.0 release (PP-265) and
@@ -34,7 +35,7 @@ folded into Diagrams as an editor panel (PP-214).
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | None planned. 0.6.0 shipped ELK, model schemas and the deployment-view fixes; `docs/MIGRATION.md` has the list |
+| Next release | **0.7.0** when wanted: FINOS CALM is on `main` and in `MIGRATION.md` under "Unreleased". Nothing else is waiting for it |
 | Open `PP` tickets | PP-272 (`c4 render` draws no perspective badge on edges), PP-273 (a deployment node's label can overrun its box), PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
@@ -46,6 +47,39 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### FINOS CALM as a native format (PP-285 … PP-295)
+
+The plan and its decisions are `calm-plan.md`; the projection's
+deviations from `calm docify` are in `structurizr-parity.md`. One PR per
+ticket, #347 … #357.
+
+- **PP-285/286** `samples/structurizr` and `samples/calm`; `sources.py`
+  decides formats by content.
+- **PP-287** `calm/` reader, locator, structural checks; FINOS samples
+  vendored; CLI 1.75.0 output recorded in `tests/fixtures/calm/recorded/`.
+- **PP-288** the projection and created views, compared view by view with
+  the recorded `docify`.
+- **PP-289** a relationship may end at a group (`group:<path>`), drawn to
+  the boundary; Structurizr export leaves it out.
+- **PP-290** read-only in the Studio (server 403s, `modelEditable`, CALM
+  badge and tree tag, plain-text JSON); a second Playwright server on 8097.
+- **PP-291** `c4 export --format calm`. Deployment nodes export as
+  `network`, so they read back as deployment nodes; exporting found and
+  fixed relationships to a network host not being drawn.
+- **PP-292** mapping files (`c4studio.calm.mappingFile`) and view families
+  (`c4studio.calm.viewFamilies`). The plan put view switches in the
+  mapping; FINOS's CLI rejects unknown mapping fields, so they are
+  metadata.
+- **PP-293** detailed-architecture drill-down from the card, with a back
+  button.
+- **PP-294** `c4 lint --calm-pattern` through the CALM CLI.
+- **PP-295** the site's "FINOS CALM" page and the upgrade guide.
+
+Left open on purpose: editing CALM in the Studio, and the VS Code
+extension (D4). The CALM CLI is installed on this machine at
+`~/.pixi/envs/nodejs/bin/calm` (not on `PATH`); tests that use it skip
+without it, so put it on `PATH` to run them.
 
 ### 0.6.0 and a site for outsiders (PP-284)
 
@@ -293,6 +327,18 @@ interface run; fuller context is in the tickets they name.
   `libsqlite3.dylib` symlink (two packages ship it) and a `node` that
   crashes by path; `conda install --force-reinstall libsqlite=3.52.0`
   fixed it (PP-271).
+- **A busy machine fails timing specs.** With the load average above 10,
+  a full Playwright run took 32 minutes and `icon-picker` PP-249 and
+  `view-switch` timed out; both passed alone. Re-run failures on their own
+  before suspecting a change (PP-293).
+- **`git checkout main` refuses while the user's
+  `ecommerce_platform.dsl` edit is in the tree.** Branch from the merged
+  `main` with `git fetch && git reset --keep origin/main && git checkout
+  -b <branch>` instead, and leave that file out of every commit.
+- **A `c4studio.*` key named like a module is not checked by
+  `test_website`.** The key scan skips names such as `c4studio.calm.views`
+  because they are module paths; PP-292 renamed its keys so the test holds
+  them.
 - **Local layout sidecars fail the e2e suite.** `npm run test:visual`
   serves `samples/`, and gitignored `*.layout.json` there (saved
   positions, expansions, collapsed groups) fail about a dozen interaction

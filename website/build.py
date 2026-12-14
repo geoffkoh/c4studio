@@ -127,6 +127,14 @@ PAGES: tuple[Page, ...] = (
         "required properties, tags and relationships.",
     ),
     Page(
+        "calm",
+        "FINOS CALM",
+        CONTENT / "calm.md",
+        "Guide",
+        "Draw, check and export FINOS CALM architectures as C4 diagrams: the "
+        "Studio, c4 check, pattern validation and export.",
+    ),
+    Page(
         "ci",
         "CI and automation",
         CONTENT / "ci.md",
