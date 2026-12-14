@@ -14,10 +14,10 @@ webapp or parser change — tests alone do not catch rendering regressions.
 
 | Sample | Why you'd use it |
 | --- | --- |
-| `samples/hedge_fund/workspace.dsl` | Richest model: `!include` fragments, docs + ADRs, deployment environments, groups, themes. **Default choice.** |
-| `samples/internet_banking.dsl` | Classic C4 example, has a committed layout sidecar. |
-| `samples/saas_monitoring.dsl` | Mid-size model with styles. |
-| `samples/ecommerce_platform.dsl` | Plain, no frills — good for isolating a parser bug. |
+| `samples/structurizr/hedge_fund/workspace.dsl` | Richest model: `!include` fragments, docs + ADRs, deployment environments, groups, themes. **Default choice.** |
+| `samples/structurizr/internet_banking.dsl` | Classic C4 example, has a committed layout sidecar. |
+| `samples/structurizr/saas_monitoring.dsl` | Mid-size model with styles. |
+| `samples/structurizr/ecommerce_platform.dsl` | Plain, no frills — good for isolating a parser bug. |
 
 Point the app at the `samples/` directory instead of a file to get the file
 picker and switch between workspaces in the UI.

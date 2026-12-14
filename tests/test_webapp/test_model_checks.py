@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from c4studio.webapp.server import create_app
 
-SAMPLES = Path(__file__).resolve().parent.parent.parent / "samples"
+SAMPLES = Path(__file__).resolve().parent.parent.parent / "samples" / "structurizr"
 
 
 def _copy_sample(tmp_path: Path) -> Path:

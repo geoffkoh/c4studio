@@ -28,7 +28,7 @@ from c4studio.render import (
     renderer_script,
 )
 
-SAMPLES = Path(__file__).parent.parent / "samples"
+SAMPLES = Path(__file__).parent.parent / "samples" / "structurizr"
 
 
 def _node_available() -> bool:

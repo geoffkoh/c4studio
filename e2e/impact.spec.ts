@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
  * answer itself is the server's (`tests/test_webapp/test_impact_api.py`);
  * what is checked here is that the page paints exactly that answer.
  *
- * Layout writes are answered here because the server serves `samples/`.
+ * Layout writes are answered here because the server serves `samples/structurizr/`.
  */
 const ELEMENT = "routing";
 

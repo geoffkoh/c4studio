@@ -19,7 +19,7 @@ from c4studio.cli.main import cli
 from c4studio.impact import Hop, analyse, views_containing
 from c4studio.parser.dsl import parse_dsl, parse_dsl_file
 
-SAMPLES = Path(__file__).parent.parent / "samples"
+SAMPLES = Path(__file__).parent.parent / "samples" / "structurizr"
 
 CHAIN = """
 workspace "W" {

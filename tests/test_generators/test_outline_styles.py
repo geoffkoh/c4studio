@@ -20,7 +20,7 @@ from c4studio.models import View, Workspace
 from c4studio.parser.dsl import parse_dsl
 from c4studio.webapp.graph import react_flow_graph
 
-SAMPLES = Path(__file__).parent.parent.parent / "samples"
+SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 
 
 def _workspace(styles: str) -> Workspace:

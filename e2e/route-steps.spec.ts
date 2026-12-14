@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
  * as "Add step here". Each end of the line has a handle that, dragged
  * onto the element, snaps to its nearest side and stays pinned there.
  *
- * Layout writes are answered here: the server serves `samples/`.
+ * Layout writes are answered here: the server serves `samples/structurizr/`.
  */
 type Saved = {
   waypoints?: Record<string, number[][]>;

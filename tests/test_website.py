@@ -213,7 +213,8 @@ def test_python_api_examples_run(
     if ("render_view" in block or "publish(" in block) and not _has_node():
         pytest.skip("rendering needs Node")
     shutil.copy(
-        ROOT / "samples" / "internet_banking.dsl", tmp_path / "architecture.dsl"
+        ROOT / "samples" / "structurizr" / "internet_banking.dsl",
+        tmp_path / "architecture.dsl",
     )
     monkeypatch.chdir(tmp_path)
     with warnings.catch_warnings():

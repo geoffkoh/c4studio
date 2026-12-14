@@ -40,7 +40,7 @@ Useful things to measure, all cheap:
 - height caps and their absence — an uncapped list in a shared scroll
   column pushes everything else around
 - how many DOM rows a tree or list renders at realistic model sizes
-  (`samples/c4studio/workspace.dsl` is the deep one: 6 systems, 10
+  (`samples/structurizr/c4studio/workspace.dsl` is the deep one: 6 systems, 10
   containers, 42 components)
 - `@media` breakpoints, and whether the thing that resizes is the *window*
   or a *pane* — a pane dragged independently of the window needs a

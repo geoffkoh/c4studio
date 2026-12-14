@@ -16,7 +16,7 @@ test("a view switch mid-tween shows the view that was chosen", async ({
 }) => {
   await page.setViewportSize({ width: 1500, height: 950 });
   // Expanding persists to the sample's layout sidecar, and this suite
-  // serves `samples/` — the developer's own working copy. Answer the
+  // serves `samples/structurizr/` — the developer's own working copy. Answer the
   // writes here so the test leaves no arrangement behind (an early run of
   // this spec did, and every later run then found nothing to expand).
   await page.route(/\/api\/views\/[^/]+\/(expansion|layout|line-style)$/, (route) =>

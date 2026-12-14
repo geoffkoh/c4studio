@@ -70,7 +70,7 @@ function ContainerNode({
   onShowDefinition: (elementId: string) => void;
 }) {
   // Closed by default. Open, a component-level model renders every
-  // component in the sidebar on first paint — samples/c4studio has 42 of
+  // component in the sidebar on first paint — samples/structurizr/c4studio has 42 of
   // them — which buries the sections below and makes the tree unscannable
   // at exactly the scale it exists for.
   const [open, setOpen] = useState(false);

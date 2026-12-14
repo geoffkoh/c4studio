@@ -31,7 +31,7 @@ jobs:
         uses: ./
         id: diagrams
         with:
-          workspace: samples/hedge_fund/workspace.dsl
+          workspace: samples/structurizr/hedge_fund/workspace.dsl
           output: diagrams
           # Test the code in this checkout, not the last published wheel.
           version: local

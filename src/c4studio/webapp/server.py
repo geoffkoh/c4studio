@@ -138,7 +138,7 @@ _SOURCE_SUFFIXES = frozenset({".dsl", ".json", ".structurizr"})
 # Most graph payloads this many back. The cache key carries the expand and
 # collapse sets, so the key space is 2**(expandable elements) *per view* —
 # not merely unbounded but exponentially so, and reachable by clicking
-# around. At the ~5 KB mean payload measured on samples/hedge_fund this cap
+# around. At the ~5 KB mean payload measured on samples/structurizr/hedge_fund this cap
 # is well under a megabyte; the cost of a miss is one graph rebuild.
 _MAX_CACHED_GRAPHS = 64
 _SKIP_DIRS = frozenset({"node_modules", ".venv", "__pycache__"})

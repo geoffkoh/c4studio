@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
  * so, and the edge keeps its route when another line style is picked.
  *
  * Layout writes are answered here rather than reaching the server, which
- * serves `samples/` — the developer's working copy.
+ * serves `samples/structurizr/` — the developer's working copy.
  */
 type Saved = { waypoints?: Record<string, unknown>; routing?: Record<string, string> };
 

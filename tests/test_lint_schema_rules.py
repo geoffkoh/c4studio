@@ -18,7 +18,7 @@ from c4studio.lint_schema import check_schema, parse_schema
 from c4studio.models.elements import Relationship
 from c4studio.parser.dsl import parse_dsl
 
-SAMPLES = Path(__file__).resolve().parent.parent / "samples"
+SAMPLES = Path(__file__).resolve().parent.parent / "samples" / "structurizr"
 
 DSL = """
 workspace "W" {

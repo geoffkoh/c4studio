@@ -19,7 +19,7 @@ from c4studio.models import Styles, View, ViewType, Workspace
 from c4studio.parser.dsl import parse_dsl, parse_dsl_file
 from c4studio.parser.json_parser import parse_json
 
-SAMPLES = Path(__file__).parent.parent.parent / "samples"
+SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 
 # A node declaration is an id followed by its shape delimiters; a subgraph
 # declares its id too. Both make the id referenceable by an edge.

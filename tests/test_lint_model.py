@@ -7,7 +7,7 @@ from pathlib import Path
 from c4studio.lint_model import ELEMENT_KINDS, ModelIndex
 from c4studio.parser.dsl import parse_dsl, parse_dsl_file
 
-SAMPLES = Path(__file__).resolve().parent.parent / "samples"
+SAMPLES = Path(__file__).resolve().parent.parent / "samples" / "structurizr"
 
 DSL = """
 workspace "W" {

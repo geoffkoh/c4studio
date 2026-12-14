@@ -19,7 +19,7 @@ import { expect, test, type Page } from "@playwright/test";
  * this repo and adding one is a dependency decision.
  */
 
-/** Open samples/c4studio/workspace.dsl in the source editor.
+/** Open samples/structurizr/c4studio/workspace.dsl in the source editor.
  *
  * That file rather than hedge_fund because it carries both cases in one
  * buffer — a `#` comment in `model` and `#08427b` in `styles`. Via the

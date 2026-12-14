@@ -126,7 +126,7 @@ def test_the_schema_names_the_url_it_is_published_at() -> None:
 
 
 def test_the_sample_names_the_json_schema() -> None:
-    sample = ROOT / "samples" / "network_security.schema.json"
+    sample = ROOT / "samples" / "structurizr" / "network_security.schema.json"
     data = json.loads(sample.read_text(encoding="utf-8"))
     assert data["$schema"] == JSON_SCHEMA_URL
     assert load_schema(sample).rules
