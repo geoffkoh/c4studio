@@ -141,3 +141,24 @@ export function buildRows(
 export function initialExpansion(currentPath: string | null): Set<string> {
   return new Set(currentPath ? ancestorsOf(currentPath) : []);
 }
+
+/**
+ * A path written relative to a file, as a root-relative path (PP-293): a
+ * CALM node's `detailed-architecture` names a file beside its
+ * architecture. `null` when it climbs out of the served folder, which the
+ * server would refuse anyway.
+ */
+export function resolveBeside(file: string, reference: string): string | null {
+  if (reference.startsWith("/")) return null;
+  const parts = file.split("/").slice(0, -1);
+  for (const part of reference.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      if (parts.length === 0) return null;
+      parts.pop();
+    } else {
+      parts.push(part);
+    }
+  }
+  return parts.length ? parts.join("/") : null;
+}

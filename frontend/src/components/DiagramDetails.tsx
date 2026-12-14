@@ -19,6 +19,9 @@ interface DiagramDetailsProps {
   payload: GraphData | null;
   onSelectNode: (id: string) => void;
   onShowDefinition?: (elementId: string) => void;
+  /** Open a CALM node's `detailed-architecture` (PP-293): a file beside
+      the architecture, loaded in its place. Absent: shown as text only. */
+  onOpenDetail?: (reference: string) => void;
   /** Where each style rule is written, and the way to it (PP-230). */
   styleLocations?: StyleLocation[];
   onShowStyle?: (kind: StyleLocation["kind"], tag: string) => void;
@@ -64,6 +67,7 @@ export function DiagramDetails({
   payload,
   onSelectNode,
   onShowDefinition,
+  onOpenDetail,
   styleLocations,
   onShowStyle,
   styleEditing,
@@ -228,6 +232,12 @@ export function DiagramDetails({
           })}
         onShowDefinition={onShowDefinition ? () => onShowDefinition(id) : undefined}
         onClose={onClose}
+        lead={
+          <DetailSection
+            reference={node.data.properties?.[DETAIL_PROPERTY]}
+            onOpen={onOpenDetail}
+          />
+        }
       >
         <StyleSection
           kind="element"
@@ -602,6 +612,55 @@ function ImpactSection({
       >
         {active ? "Hide impact" : "Show impact"}
       </button>
+    </>
+  );
+}
+
+/** Where the projection keeps a CALM node's `detailed-architecture`. */
+const DETAIL_PROPERTY = "calm.detailed-architecture";
+
+/**
+ * A CALM node's detailed architecture (PP-293). A file beside the
+ * architecture opens in its place; a URL is a plain link, never fetched
+ * by the Studio, which reads only files under the folder it serves.
+ */
+function DetailSection({
+  reference,
+  onOpen,
+}: {
+  reference: string | undefined;
+  onOpen?: (reference: string) => void;
+}) {
+  if (!reference) return null;
+  const isUrl = /^[a-z][a-z0-9+.-]*:/i.test(reference);
+  const safeUrl = /^https?:\/\//i.test(reference);
+  return (
+    <>
+      <h4 className="details__heading">Detailed architecture</h4>
+      {isUrl ? (
+        safeUrl ? (
+          <a
+            className="details__definition"
+            href={reference}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {reference}
+          </a>
+        ) : (
+          <p className="details__note">{reference}</p>
+        )
+      ) : onOpen ? (
+        <button
+          className="details__definition"
+          title={`Open ${reference} in place of this architecture`}
+          onClick={() => onOpen(reference)}
+        >
+          Open {reference.split("/").pop()}
+        </button>
+      ) : (
+        <p className="details__note">{reference}</p>
+      )}
     </>
   );
 }
