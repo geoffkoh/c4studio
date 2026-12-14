@@ -50,7 +50,7 @@ test.describe("first contact", () => {
     });
 
     // Fail the poll rather than editing a file: these specs share one
-    // server and `samples/` is read-only to them.
+    // server and `samples/structurizr/` is read-only to them.
     await page.route("**/api/status", (route) =>
       route.fulfill({
         status: 200,

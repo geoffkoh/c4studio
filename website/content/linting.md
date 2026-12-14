@@ -289,4 +289,4 @@ On a model nobody has linted before, start with `c4 lint --exit-zero`. You see e
 
 ## A complete example
 
-c4studio's repository includes a network security model with a schema for its firewall rules and proxy routes: [network_security.dsl](https://github.com/geoffkoh/c4studio/blob/main/samples/network_security.dsl) and [network_security.schema.json](https://github.com/geoffkoh/c4studio/blob/main/samples/network_security.schema.json).
+c4studio's repository includes a network security model with a schema for its firewall rules and proxy routes: [network_security.dsl](https://github.com/geoffkoh/c4studio/blob/main/samples/structurizr/network_security.dsl) and [network_security.schema.json](https://github.com/geoffkoh/c4studio/blob/main/samples/structurizr/network_security.schema.json).

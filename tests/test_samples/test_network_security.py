@@ -18,7 +18,12 @@ from c4studio.graph.view_graph import build_view_graph, perspectives_by_element
 from c4studio.models import Relationship, View, Workspace
 from c4studio.parser.dsl import parse_dsl_file
 
-SAMPLE = Path(__file__).parent.parent.parent / "samples" / "network_security.dsl"
+SAMPLE = (
+    Path(__file__).parent.parent.parent
+    / "samples"
+    / "structurizr"
+    / "network_security.dsl"
+)
 
 
 @pytest.fixture(scope="module")

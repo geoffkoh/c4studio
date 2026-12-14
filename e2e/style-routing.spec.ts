@@ -12,7 +12,7 @@ import { expect, test, type Page } from "@playwright/test";
  *
  * The flag is added to the served graph here so no sample has to carry
  * the style; layout writes are answered here because the server serves
- * `samples/`.
+ * `samples/structurizr/`.
  */
 type Saved = { routing?: Record<string, string> };
 

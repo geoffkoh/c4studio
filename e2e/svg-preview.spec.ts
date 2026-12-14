@@ -44,7 +44,7 @@ function previewHtml(svg: string, csp: string = CSP): string {
 /** Render one view the way the extension does — `c4 render --view`. */
 function render(
   view: string,
-  workspace: string = "samples/hedge_fund/workspace.dsl",
+  workspace: string = "samples/structurizr/hedge_fund/workspace.dsl",
 ): string {
   return execFileSync("uv", ["run", "c4", "render", workspace, "--view", view], {
     encoding: "utf8",

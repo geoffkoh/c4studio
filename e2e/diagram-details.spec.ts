@@ -14,7 +14,7 @@ import { expect, test, type Page } from "@playwright/test";
  *
  * Properties are added to the served graph here, so the test does not
  * depend on which sample elements carry any; layout writes are answered
- * here because the server serves `samples/`.
+ * here because the server serves `samples/structurizr/`.
  */
 const PROPS = { owner: "team-dispatch", runbook: "## Restart\n\n1. Drain" };
 const REL_PROPS = { sla: "99.9%" };

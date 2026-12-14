@@ -11,7 +11,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
  * first and then redraws from the server, and the list follows each
  * change.
  *
- * Every write is answered here — the server serves `samples/`, the
+ * Every write is answered here — the server serves `samples/structurizr/`, the
  * developer's working copy — so the layouts endpoints are a small fake.
  */
 type Saved = { name: string; savedAt: string };

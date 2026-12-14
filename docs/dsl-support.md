@@ -6,7 +6,7 @@ keyword, measured against Structurizr's published
 
 Each entry was established by parsing a small example of the keyword and
 inspecting the resulting model, not by reading the code. The sample
-workspace `samples/logistics_network.dsl` in c4studio's repository uses
+workspace `samples/structurizr/logistics_network.dsl` in c4studio's repository uses
 most of the supported keywords at once, and is checked on every change.
 
 | | Meaning |
@@ -208,7 +208,7 @@ Three things that are easy to get wrong:
   separated only by a fade are one row apart in the diagram and
   indistinguishable in the legend; give one of them a border.
 
-`samples/delta_release.dsl` in c4studio's repository is a complete worked
+`samples/structurizr/delta_release.dsl` in c4studio's repository is a complete worked
 example, including tag composition and the ordering rule.
 
 ## Configuration

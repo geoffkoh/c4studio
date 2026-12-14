@@ -19,7 +19,7 @@ from c4studio.lint import LintConfig, lint, load_config
 from c4studio.models import Workspace
 from c4studio.parser.dsl import parse_dsl
 
-SAMPLES = Path(__file__).parent.parent / "samples"
+SAMPLES = Path(__file__).parent.parent / "samples" / "structurizr"
 
 GOOD = """
 workspace "W" {

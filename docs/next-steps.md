@@ -73,7 +73,7 @@ A workspace names a JSON file of rules with `c4studio.schema` (or `c4 lint
 - **PP-281** `check_schema` through `lint()`: codes `schema:<id>` and
   `schema:namespace-<prefix>`, each with `Diagnostic.element_id`. A rule
   with `"severity": "error"` fails `c4 lint` even under `--exit-zero`.
-  `samples/network_security.schema.json` is the reference and CI lints it.
+  `samples/structurizr/network_security.schema.json` is the reference and CI lints it.
 - **PP-282** the Studio: `GET /api/checks` (token in `/api/status`,
   following the model generation and the schema/config mtimes), a
   **Model checks** sidebar section, and a ring plus badge on each failing
@@ -151,7 +151,7 @@ time, and the sample landed last.
   upstream's do, so they are excluded by instance pair, not by tag.
 - **Instance styles (PP-268):** container and system instances take the
   `Container` / `Software System` styles of what they instantiate.
-- **The sample (PP-269):** `samples/network_security.dsl`, pinned in
+- **The sample (PP-269):** `samples/structurizr/network_security.dsl`, pinned in
   `tests/test_samples/`. Summary on the edge label, allow/deny, route and
   exposure as perspectives coloured with `Perspective:` styles, the full
   record as `fw.*` / `proxy.*` / `net.*` properties.

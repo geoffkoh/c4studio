@@ -1108,7 +1108,7 @@ workspace "Split" {
 
 Paths are relative to the including file, and nest. Diagnostics are
 reported against the fragment that contains the problem, not the file that
-included it. `samples/c4studio/` is a worked example.
+included it. `samples/structurizr/c4studio/` is a worked example.
 
 ### Extending a whole workspace
 

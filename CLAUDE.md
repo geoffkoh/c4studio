@@ -68,7 +68,7 @@ geometry, shared with the headless renderer). `glyphWidths.ts` is
 widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about the API or app state — that is what lets the headless renderer and the embedded surfaces reuse it. |
 | `frontend/src/` | The SPA. Beyond the panes: `dslLanguage.ts` (CodeMirror `StreamLanguage`), `dslComplete.ts` (completion), `highlight.ts` (**the one copy of the DSL vocabulary** — build from it, never restate it), `fileTree.ts` and `lineDiff.ts` (pure, so they can be exercised headlessly), `iconSearch.ts` (the icon browser's ranking, synonyms, variant folding and suggestions), `keepInView.ts` (the pan that keeps a box clear of the widened card). |
 | `editors/vscode/` | VS Code extension (TypeScript, esbuild, packaged as `.vsix`). The preview renders **one view as an SVG** via `c4 render --view` (PP-170) — no server, no port, no iframe — with `Show View…` to switch, `Show Perspective…` to show one perspective, and `Open in Studio (browser)` for the full app, which is the only command that spawns `c4 webapp`. The webview CSP is `default-src 'none'` plus `img-src data:`, and dropping that `img-src` makes theme icons vanish silently; `e2e/svg-preview.spec.ts` pins it. |
-| `samples/` | Sample workspaces used for live verification. |
+| `samples/` | Sample workspaces used for live verification, one folder per format: `structurizr/` (DSL) and `calm/` (FINOS CALM). |
 | `website/` | The project site on GitHub Pages (PP-217): `build.py`, `templates/`, `assets/`, and the guide pages in `content/`. Built from sources that cannot drift: the DSL reference and migration guide are the files in `docs/`, the CLI reference is generated from click, the shortcuts come from `frontend/src/shortcuts.ts` and code is painted with `highlight.ts`. `tests/test_website.py` checks every link and anchor, that every command, option, `c4studio.*` key and action input is documented, and that no page uses project shorthand (ticket numbers, source paths, "sidecar"): the site is written for engineers and architects outside the project, so say "layout file" and leave ticket numbers to commits (PP-284). `.github/workflows/pages.yml` deploys it on merge. |
 
 ## Environment & Commands
@@ -97,7 +97,7 @@ widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about 
 - **Lint a model** (not the code): `uv run c4 lint <file>` — orphans,
   missing descriptions/technologies, duplicate relationships, styles that
   match nothing. Exits 1 on any finding; configured by
-  `c4studio.lint.json` beside the workspace. CI runs it over `samples/`,
+  `c4studio.lint.json` beside the workspace. CI runs it over `samples/structurizr/`,
   so a rule that is noisy on a good model fails the build.
 - **Run tests:** `uv run pytest`
 - **Lint/Format:** `uv run ruff check .` and `uv run ruff format .`
@@ -112,7 +112,7 @@ widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about 
   cannot see: that a pane has height, that chrome is not most of the
   window, that a breakpoint fires where the arithmetic said. **Rebuild the
   bundle first** or you are testing the previous one.
-  The test server serves `samples/` itself, so **move any local
+  The test server serves `samples/structurizr/` itself, so **move any local
   `samples/**/*.layout.json` aside first** (they are gitignored per-user
   state, and CI has none): saved positions, expansions and collapsed groups
   fail about a dozen interaction specs (details card, impact, perspectives,
@@ -255,7 +255,7 @@ only when a release tried to cut a `.vsix` by hand (PP-163).
 Tests alone are not sufficient for webapp or parser changes. Before opening a PR:
 
 1. `uv run pytest`, `uv run ruff check .`, `uv run mypy .` — all green.
-2. Live-check against `samples/` — `samples/hedge_fund/workspace.dsl` is the
+2. Live-check against `samples/structurizr/` — `samples/structurizr/hedge_fund/workspace.dsl` is the
    richest model (docs, ADRs, deployment, groups, themes);
    `internet_banking.dsl` and `saas_monitoring.dsl` cover the common cases;
    `logistics_network.dsl` exercises the wide end of the DSL (groups, bulk

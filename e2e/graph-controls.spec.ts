@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
  * drill-down deep enough to need one. A component view is the deepest
  * trail a sample has: landscape › context › containers › components.
  *
- * Layout writes are answered here because the server serves `samples/`.
+ * Layout writes are answered here because the server serves `samples/structurizr/`.
  */
 async function open(page: Page, { width = 1440, height = 900, details = "closed" } = {}) {
   await page.route(/\/api\/views\/[^/]+\/(expansion|layout|line-style)$/, async (route) => {

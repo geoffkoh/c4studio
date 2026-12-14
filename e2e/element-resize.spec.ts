@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
  * with the layout — for the boxes that were resized, and no others, so
  * the rest keep growing to fit their text.
  *
- * Layout writes are answered here: the server serves `samples/`.
+ * Layout writes are answered here: the server serves `samples/structurizr/`.
  */
 type Saved = { positions: Record<string, number[]>; sizes?: Record<string, number[]> };
 

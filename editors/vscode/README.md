@@ -103,7 +103,7 @@ Then reload VS Code. (The extension is not on the Marketplace; local
 1. `npm install && npm run compile` in `editors/vscode/`.
 2. Open `editors/vscode/` in VS Code and press `F5` (Run Extension).
 3. In the Extension Development Host, open
-   `samples/hedge_fund/workspace.dsl` and click the preview icon in the
+   `samples/structurizr/hedge_fund/workspace.dsl` and click the preview icon in the
    editor title bar. `OmsProduction` is the view worth opening first: it
    is one of the two with cloud icons, which is what the CSP can silently
    break.

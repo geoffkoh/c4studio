@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * Choosing an icon from the details card (PP-233), over the sample icons
- * in `samples/icons/basic/`.
+ * in `samples/structurizr/icons/basic/`.
  *
  * As for colours, the server plans each edit for real and the save that
  * would follow is intercepted, so the test reads the text the Studio
@@ -148,7 +148,7 @@ test("a built-in icon previews tinted, and is copied into the workspace when use
   page,
 }) => {
   await open(page);
-  // The copy and the edit are answered here: nothing reaches samples/.
+  // The copy and the edit are answered here: nothing reaches samples/structurizr/.
   const copies: unknown[] = [];
   const styles: unknown[] = [];
   await page.route("**/api/icons/bundled/copy", async (route) => {

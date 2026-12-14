@@ -122,7 +122,7 @@ class TestLint:
 
 
 def test_the_logistics_sample_tints_its_queue_glyph() -> None:
-    samples = Path(__file__).parent.parent / "samples"
+    samples = Path(__file__).parent.parent / "samples" / "structurizr"
     client = TestClient(create_app(root=samples))
     client.post("/api/load", json={"path": "logistics_network.dsl"})
     graph = client.get("/api/views/PlatformContainers/graph").json()

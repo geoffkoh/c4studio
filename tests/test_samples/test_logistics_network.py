@@ -21,7 +21,12 @@ from c4studio.models import Workspace
 from c4studio.models.enums import ColorScheme, LineStyle
 from c4studio.parser.dsl import parse_dsl_file
 
-SAMPLE = Path(__file__).parent.parent.parent / "samples" / "logistics_network.dsl"
+SAMPLE = (
+    Path(__file__).parent.parent.parent
+    / "samples"
+    / "structurizr"
+    / "logistics_network.dsl"
+)
 
 
 @pytest.fixture(scope="module")

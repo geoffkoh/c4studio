@@ -21,7 +21,7 @@ from c4studio.parser.dsl import parse_dsl_file
 from c4studio.parser.json_parser import parse_json, parse_json_file
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
-SAMPLES = Path(__file__).parent.parent.parent / "samples"
+SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 
 
 def _relationship_triples(workspace: Workspace) -> set[tuple[str, str, str]]:

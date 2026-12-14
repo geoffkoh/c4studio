@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
  * node lacked a position, so a JSON layout with a single boundary in it
  * was thrown away, and an element's stored size never reached its box.
  *
- * The Studio serves `samples/`, which holds no such JSON, so the graph
+ * The Studio serves `samples/structurizr/`, which holds no such JSON, so the graph
  * response is rewritten into that shape: every element in one column,
  * 450x300 and 400px apart with Structurizr's 24px text (PP-228), and
  * every boundary without position or size.

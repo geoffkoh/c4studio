@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
  * The toolbar's line style is saved per view (PP-222), so `c4 render`
  * draws what the screen shows.
  *
- * Writes are answered here: the server serves `samples/`. A view's saved
+ * Writes are answered here: the server serves `samples/structurizr/`. A view's saved
  * style is injected into its graph response, as a sidecar would give it.
  */
 type Opened = { saves: { url: string; style: unknown }[] };

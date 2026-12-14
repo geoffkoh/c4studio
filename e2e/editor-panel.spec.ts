@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
  * for one pane (the split is controlled for exactly that), and unsaved
  * work staying visible behind a closed editor.
  *
- * Layout writes are answered here because the server serves `samples/`.
+ * Layout writes are answered here because the server serves `samples/structurizr/`.
  */
 async function open(page: Page, width = 1440) {
   await page.route(/\/api\/views\/[^/]+\/(expansion|layout|line-style)$/, async (route) => {

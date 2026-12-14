@@ -21,7 +21,7 @@ from c4studio.parser.dsl import parse_dsl
 from c4studio.publish import _properties_section, publish
 from c4studio.render import RenderError, node_executable
 
-SAMPLES = Path(__file__).parent.parent / "samples"
+SAMPLES = Path(__file__).parent.parent / "samples" / "structurizr"
 
 WORKSPACE = """
 workspace "Shop" "Sells things" {

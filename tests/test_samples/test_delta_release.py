@@ -16,7 +16,12 @@ from c4studio.graph.view_graph import build_view_graph
 from c4studio.models import View, Workspace
 from c4studio.parser.dsl import parse_dsl_file
 
-SAMPLE = Path(__file__).parent.parent.parent / "samples" / "delta_release.dsl"
+SAMPLE = (
+    Path(__file__).parent.parent.parent
+    / "samples"
+    / "structurizr"
+    / "delta_release.dsl"
+)
 
 
 @pytest.fixture(scope="module")
