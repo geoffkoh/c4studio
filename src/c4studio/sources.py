@@ -28,6 +28,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from c4studio.calm import load_calm
 from c4studio.models import Workspace
 from c4studio.parser.dsl import ParseError, collect_source_files, parse_dsl_file
 from c4studio.parser.json_parser import parse_json
@@ -192,15 +193,12 @@ def load_workspace(path: Path) -> Workspace:
             return parse_dsl_file(path)
         if fmt is SourceFormat.STRUCTURIZR_JSON:
             return parse_json(path.read_text(encoding="utf-8"))
+        if fmt is SourceFormat.CALM:
+            return load_calm(path)
     except (ParseError, OSError, ValueError) as exc:
         raise WorkspaceLoadError(
             f"Failed to load workspace from {path}: {exc}"
         ) from exc
-    if fmt is SourceFormat.CALM:
-        raise WorkspaceLoadError(
-            f"{path} is a FINOS CALM architecture; c4studio can check it "
-            "(`c4 check`) but cannot draw CALM documents yet"
-        )
     if path.suffix.lower() == ".json":
         raise _not_a_workspace(path)
     raise WorkspaceLoadError(

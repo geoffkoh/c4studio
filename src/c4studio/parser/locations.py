@@ -57,8 +57,14 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
     """Return ``{element_id: (source_file, line)}`` for a workspace source.
 
     Scans the root file plus every transitive ``!include`` fragment; the
-    first definition wins when an id appears more than once.
+    first definition wins when an id appears more than once. A CALM
+    document gives each node's line, which its instances and deployment
+    node share (PP-288); other JSON has none.
     """
+    if Path(root).suffix.lower() == ".json":
+        from c4studio.calm.locations import calm_locations
+
+        return calm_locations(Path(root))
     locations: dict[str, tuple[Path, int]] = {}
     taken: set[str] = set()
 

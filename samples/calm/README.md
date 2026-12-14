@@ -22,3 +22,8 @@ exception is `getting-started/conference-signup-with-flow.arch.json`, which
 the CLI checks against its pattern and reports one control error and some
 placeholder warnings. Those are kept: they are what the validate bridge is
 tested against.
+
+Each folder's `c4studio.lint.json` ignores two checks that do not fit a
+CALM document: `missing-technology`, because CALM nodes have no technology
+field, and `orphan-element`, because a node used only as a `deployed-in`
+host has no relationships of its own. CI lints every architecture here.
