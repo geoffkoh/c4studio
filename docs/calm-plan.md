@@ -191,7 +191,7 @@ Document- and flow-level controls go on the workspace and the view. Ids containi
   - a components view only for containers with at least 2 components;
   - deployment, if there is any `deployed-in`;
   - one dynamic view per flow.
-- **Switching view families off:** a mapping file may do it (`views` section), since read-only users cannot delete views.
+- **Switching view families off:** since read-only users cannot delete views. Done in PP-292 as the architecture metadata key `c4studio.calm.viewFamilies`, **not** a `views` section in the mapping file: FINOS's tools reject any mapping field they do not know (`calm docify` fails on `"views" is not a mapping field`), so the section would have made c4studio mappings unusable elsewhere.
 - **Visibility** is left to `view_graph` (`include_all`).
 
 ### Studio, read-only

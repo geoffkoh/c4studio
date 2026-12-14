@@ -19,6 +19,8 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.schema` | Workspace property | Names a model schema: your own rules, such as "every firewall rule has an id", checked by `c4 lint` and marked in the Studio. See [Linting and model rules](linting.html#your-own-rules-a-model-schema). |
 | `<workspace>.layout.json` | File beside the workspace | Your arrangement of each view: per-user, never committed. |
 | Dynamic perspectives | Behaviour | A perspective's `url` supplies its value live, when you allow it. |
+| `c4studio.calm.mappingFile` | CALM architecture metadata | Draws a FINOS CALM architecture with your own C4 mapping file instead of FINOS's default. |
+| `c4studio.calm.viewFamilies` | CALM architecture metadata | Which of the created views a CALM architecture gets. |
 
 ## Layout direction per boundary: `c4studio.autolayout`
 
@@ -229,6 +231,39 @@ api = softwareSystem "Payments API" {
 ```
 
 This is **off by default**. Start the Studio with `c4 webapp <path> --dynamic-perspectives` to allow it. Only `http` and `https` are followed, at most 50 distinct URLs per refresh, with a 10-second timeout, refreshed every 60 seconds. A failed request shows its HTTP status, so a badge reads `503` rather than going stale. `c4 render` and `c4 publish` never fetch.
+
+## FINOS CALM architectures: `c4studio.calm.mappingFile` and `c4studio.calm.viewFamilies`
+
+c4studio draws a [FINOS CALM](https://calm.finos.org/) architecture with FINOS's default C4 mapping, the one `calm docify` and CALM Hub use: actors are people, systems are software systems, services, databases and web clients are containers, ecosystems are groups and networks are deployment nodes. Two keys in the architecture's top-level `metadata` change that. CALM tools ignore metadata they do not know, so the file stays valid CALM.
+
+```json
+{
+  "metadata": {
+    "c4studio.calm.mappingFile": "mappings/acme.c4-mapping.json",
+    "c4studio.calm.viewFamilies": ["landscape", "containers", "flows"]
+  },
+  "nodes": [ ... ]
+}
+```
+
+`c4studio.calm.mappingFile` names a C4 mapping file, by a path relative to the architecture. The file is FINOS's own format, checked by the same rules, so `calm docify --c4-mapping` accepts the same file:
+
+```json
+{
+  "unique-id": "acme-c4-mapping",
+  "extends": "https://calm.finos.org/standards/c4/1.1/calm-default.c4-mapping.json",
+  "node-types": {
+    "message-queue": "container",
+    "partner": { "kind": "software-system", "external": true },
+    "monitoring": "hidden"
+  },
+  "nesting": "demote"
+}
+```
+
+Each entry maps a node type to `person`, `software-system`, `container`, `component`, `deployment-node`, `enterprise-boundary` or `hidden`; `external: true` draws that type outside the enterprise. A mapping that does not `extends` FINOS's default names every type it maps, and any other type is a software system, as in FINOS's tools. `extends` can also name another mapping file, by a `file:` URI or, in c4studio only, a relative path. c4studio never downloads a mapping: a URL other than FINOS's default is reported. The Studio reloads when the mapping file changes, and `c4 diff` reads the mapping as it was at each revision.
+
+`c4studio.calm.viewFamilies` lists the views to create, from `landscape`, `context`, `containers`, `components`, `deployment` and `flows`. All of them are created when the key is absent. A CALM architecture is read-only in the Studio, so this is how to switch off views you do not want.
 
 ## Where c4studio differs from Structurizr
 

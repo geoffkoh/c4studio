@@ -418,7 +418,7 @@ def _check_json_source(path: Path, text: str | None) -> list[Diagnostic]:
     """``c4 check`` for a JSON file, or a JSON buffer on stdin."""
     import json as json_module
 
-    from c4studio.calm import read_calm
+    from c4studio.calm import CalmLoadError, project_calm, read_calm
     from c4studio.parser.json_parser import parse_json
     from c4studio.sources import SourceFormat, describe_json, json_format
 
@@ -441,7 +441,15 @@ def _check_json_source(path: Path, text: str | None) -> list[Diagnostic]:
         ]
     fmt = json_format(data)
     if fmt is SourceFormat.CALM:
-        return read_calm(text, path=path).diagnostics
+        # The whole projection, not only the reader: a C4 mapping that
+        # cannot be used, or what the projection leaves out, is a finding.
+        read = read_calm(text, path=path)
+        if not read.ok:
+            return read.diagnostics
+        try:
+            return project_calm(text, path=path).workspace.diagnostics
+        except CalmLoadError as exc:
+            return exc.diagnostics
     if fmt is SourceFormat.STRUCTURIZR_JSON:
         try:
             return list(parse_json(text).diagnostics)
