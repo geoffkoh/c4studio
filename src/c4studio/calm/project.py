@@ -53,6 +53,7 @@ from c4studio.models import (
     SoftwareSystem,
     SoftwareSystemInstance,
     Workspace,
+    group_endpoint,
 )
 from c4studio.parser.implied import apply_implied_relationships
 
@@ -625,13 +626,24 @@ class _Projector:
         """Add one CALM relationship end pair; return the model ids made."""
         kinds = (self.elements[source].kind, self.elements[destination].kind)
         for end, kind in zip((source, destination), kinds, strict=True):
-            if kind in ("enterprise-boundary", "hidden"):
-                why = (
-                    "an ecosystem, which is drawn as a group"
-                    if kind == "enterprise-boundary"
-                    else "hidden by the C4 mapping"
+            if kind == "hidden":
+                self.report(
+                    place,
+                    f"not drawn: '{end}' is hidden by the C4 mapping",
+                    "not-drawn",
+                    end,
                 )
-                self.report(place, f"not drawn: '{end}' is {why}", "not-drawn", end)
+                return []
+            if kind == "enterprise-boundary" and not any(
+                end in self.ancestors(i) for i in self.elements
+            ):
+                self.report(
+                    place,
+                    f"not drawn: the ecosystem '{end}' holds nothing, so its group "
+                    "is drawn nowhere",
+                    "not-drawn",
+                    end,
+                )
                 return []
         if "deployment-node" in kinds:
             # Infrastructure: drawn between deployment elements only.
@@ -650,7 +662,8 @@ class _Projector:
             pairs = [(s, d) for s in sources for d in destinations]
             ids = [rid if len(pairs) == 1 else f"{rid}@{s}>{d}" for s, d in pairs]
         else:
-            pairs, ids = [(source, destination)], [rid]
+            # An ecosystem is a group; the relationship ends at its boundary.
+            pairs, ids = [(self.end(source), self.end(destination))], [rid]
         for (src, dst), model_id in zip(pairs, ids, strict=True):
             self.workspace.model.relationships.append(
                 Relationship(
@@ -665,6 +678,14 @@ class _Projector:
                 )
             )
         return ids
+
+    def end(self, node_id: str) -> str:
+        """What a relationship end names: the element, or for an ecosystem
+        its group (``group:<path>``, PP-289)."""
+        element = self.elements[node_id]
+        if element.kind != "enterprise-boundary":
+            return node_id
+        return group_endpoint(GROUP_SEPARATOR.join([*element.group, element.node.name]))
 
     def relationship_properties(self, rel: CalmRelationship) -> dict[str, str]:
         props = {

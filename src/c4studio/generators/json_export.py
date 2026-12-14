@@ -51,6 +51,7 @@ from c4studio.models import (
     ViewType,
     Workspace,
     WorkspaceConfiguration,
+    endpoint_group,
 )
 
 JsonDict = dict[str, Any]
@@ -601,6 +602,20 @@ def _configuration(configuration: Configuration) -> JsonDict:
     )
 
 
+def unsupported_relationships(workspace: Workspace) -> list[Relationship]:
+    """Relationships Structurizr JSON cannot hold, which export leaves out.
+
+    A relationship that ends at a group (PP-289, from a CALM ecosystem) is
+    a c4studio extension; Structurizr's relationships join elements only.
+    """
+    return [
+        r
+        for r in workspace.relationships
+        if endpoint_group(r.source_id) is not None
+        or endpoint_group(r.destination_id) is not None
+    ]
+
+
 def workspace_to_json(workspace: Workspace) -> JsonDict:
     """Convert a workspace into a Structurizr-JSON-shaped dict.
 
@@ -611,7 +626,10 @@ def workspace_to_json(workspace: Workspace) -> JsonDict:
         A dict with a single ``workspace`` key, matching the envelope this
         package's JSON parser and the Structurizr exports use.
     """
-    index = _RelationshipIndex(workspace.relationships)
+    unsupported = {id(r) for r in unsupported_relationships(workspace)}
+    index = _RelationshipIndex(
+        [r for r in workspace.relationships if id(r) not in unsupported]
+    )
 
     model = _clean(
         {

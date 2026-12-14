@@ -23,6 +23,7 @@ from c4studio.models.documentation import (
     Section,
 )
 from c4studio.models.elements import (
+    GROUP_ENDPOINT_PREFIX,
     Component,
     Container,
     CustomElement,
@@ -31,6 +32,8 @@ from c4studio.models.elements import (
     Perspective,
     Relationship,
     SoftwareSystem,
+    endpoint_group,
+    group_endpoint,
 )
 from c4studio.models.enums import (
     Border,
@@ -74,6 +77,7 @@ from c4studio.models.workspace import (
 )
 
 __all__ = [
+    "GROUP_ENDPOINT_PREFIX",
     "Animation",
     # views
     "AutomaticLayout",
@@ -132,4 +136,6 @@ __all__ = [
     "ViewType",
     "Workspace",
     "WorkspaceConfiguration",
+    "endpoint_group",
+    "group_endpoint",
 ]

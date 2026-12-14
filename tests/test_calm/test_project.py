@@ -343,9 +343,21 @@ def test_ecosystems_become_groups_and_mark_what_is_outside() -> None:
     assert systems["core"].location is not Location.EXTERNAL
     assert systems["partner"].location is Location.EXTERNAL
     assert ws.people[0].group == "Bank"
-    # A relationship to a group is not drawn yet; it is reported.
-    assert ws.relationships == []
-    assert "calm:not-drawn" in _codes(ws)
+    # A relationship to an ecosystem ends at its group (PP-289).
+    [rel] = [r for r in ws.relationships if r.id == "r"]
+    assert (rel.source_id, rel.destination_id) == ("core", "group:Bank")
+    assert _codes(ws) == []
+
+
+def test_a_relationship_to_an_empty_ecosystem_is_reported() -> None:
+    ws = _project(
+        {
+            "nodes": [_node("eco", "ecosystem"), _node("a", "system")],
+            "relationships": [_connects("r", "a", "eco")],
+        }
+    )
+    assert [r.id for r in ws.relationships] == []
+    assert _codes(ws) == ["calm:not-drawn"]
 
 
 # ---------------------------------------------------------------------------

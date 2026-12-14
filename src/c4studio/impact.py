@@ -24,8 +24,9 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from typing import Any
 
-from c4studio.models import Workspace
+from c4studio.models import Workspace, endpoint_group
 
 #: Which way to walk the model.
 Direction = str  # "dependents" | "dependencies"
@@ -136,11 +137,40 @@ def _edges(workspace: Workspace) -> list[tuple[str, str]]:
     containment rules below already infer, and counting both would report
     the same involvement twice.
     """
+    members = _group_members(workspace)
+
+    def ends(endpoint: str) -> list[str]:
+        path = endpoint_group(endpoint)
+        return [endpoint] if path is None else members.get(path, [])
+
     return [
-        (relationship.source_id, relationship.destination_id)
+        (source, destination)
         for relationship in workspace.relationships
         if not relationship.linked_relationship_id
+        for source in ends(relationship.source_id)
+        for destination in ends(relationship.destination_id)
     ]
+
+
+def _group_members(workspace: Workspace) -> dict[str, list[str]]:
+    """Elements by every group path they sit in, nested paths included.
+
+    A relationship that ends at a group (PP-289) involves what the group
+    holds, the same reach the diagram gives it by drawing it to the
+    boundary.
+    """
+    members: dict[str, list[str]] = {}
+    elements: list[Any] = [*workspace.people]
+    for system in workspace.software_systems:
+        elements.append(system)
+        for container in system.containers:
+            elements.append(container)
+            elements.extend(container.components)
+    for element in elements:
+        parts = element.group.split("/") if element.group else []
+        for size in range(1, len(parts) + 1):
+            members.setdefault("/".join(parts[:size]), []).append(element.id)
+    return members
 
 
 def _walk(
