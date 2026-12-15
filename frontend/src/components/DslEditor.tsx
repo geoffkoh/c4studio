@@ -29,6 +29,7 @@ import {
 
 import { dslCompletionSource, type DslCompletionModel } from "../dslComplete";
 import { dslEditorTheme, dslHighlighting, dslLanguage } from "../dslLanguage";
+import { jsonLanguage } from "../jsonLanguage";
 import type { DslDiagnostic } from "../types";
 
 /** A line to scroll to and flash, e.g. an element's definition. */
@@ -140,8 +141,8 @@ export function DslEditor({
   valueRef.current = value;
   completionsRef.current = completions;
 
-  // JSON (a FINOS CALM architecture, a lint config, a schema) is shown as
-  // plain text: the DSL's highlighting and completion would mislead there.
+  // JSON (a FINOS CALM architecture, a lint config, a schema) gets its own
+  // highlighting (PP-296) and no completion: the DSL's would mislead there.
   const isDsl = (key: string) => !key.toLowerCase().endsWith(".json");
   const completionFor = (key: string, entries: typeof completions) =>
     isDsl(key)
@@ -195,7 +196,8 @@ export function DslEditor({
             ...historyKeymap,
             indentWithTab,
           ]),
-          ...(isDsl(docKeyRef.current) ? [dslLanguage, dslHighlighting] : []),
+          isDsl(docKeyRef.current) ? dslLanguage : jsonLanguage,
+          dslHighlighting,
           dslEditorTheme,
           readOnlyCompartment.current.of(
             EditorState.readOnly.of(readOnlyRef.current),

@@ -2419,6 +2419,16 @@ button {
   color: #c2185b;
 }
 
+.dsl-type {
+  color: #00838f;
+  font-style: italic;
+}
+
+.dsl-literal {
+  color: #c2185b;
+  font-weight: 600;
+}
+
 /* ---- Keyboard shortcut help overlay (?) ---- */
 .shortcut-help {
   position: fixed;
