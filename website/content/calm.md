@@ -49,7 +49,7 @@ View keys come from node and flow ids, so an arrangement you save stays attached
 
 ## In the Studio
 
-Open a folder of CALM files with `c4 webapp`, and pick one in the file tree, where it carries a **CALM** tag. A CALM architecture is **read-only** in the Studio. The top bar says so, and the source opens as plain JSON that cannot be typed into. Edit the file in your own editor and the Studio reloads it. Everything else works as it does for DSL:
+Open a folder of CALM files with `c4 webapp`, and pick one in the file tree, where it carries a **CALM** tag. A CALM architecture is **read-only** in the Studio. The top bar says so, and the source opens as highlighted JSON that cannot be typed into: CALM's structural keys, each `unique-id` and the ids that refer to it, and each `node-type` stand out. Edit the file in your own editor and the Studio reloads it. Everything else works as it does for DSL:
 
 - **Arranging.** Move boxes, re-route lines and save named layouts. The arrangement goes in the layout file beside the architecture.
 - **Exploring.** The details card shows an element's metadata, interfaces and controls, double-clicking an element jumps to its line in the JSON, and impact shows what depends on it.

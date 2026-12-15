@@ -133,6 +133,9 @@ const dslHighlightStyle = HighlightStyle.define([
   { tag: tags.operator, class: "dsl-arrow" },
   { tag: tags.meta, class: "dsl-directive" },
   { tag: tags.number, class: "dsl-number" },
+  // JSON's (`jsonLanguage.ts`, PP-296): a CALM `node-type`, and literals.
+  { tag: tags.typeName, class: "dsl-type" },
+  { tag: tags.bool, class: "dsl-literal" },
 ]);
 
 export const dslHighlighting = syntaxHighlighting(dslHighlightStyle);
