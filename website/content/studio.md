@@ -28,6 +28,7 @@ The source editor is a CodeMirror panel on the right of the diagram. Open it wit
 - **Highlighting and autocomplete** for DSL keywords, your own element identifiers and your view keys, drawn from the loaded workspace.
 - **Find and replace** with ⌘/Ctrl-F in the editor, including matches far below what is on screen, which the browser's own find cannot reach. Enter steps to the next match, Shift-Enter to the previous one, and other occurrences of the selected text are highlighted.
 - **Code folding** for DSL blocks and for JSON objects and arrays, CALM architectures included: click the arrow beside a line, or press ⌘⌥[ and ⌘⌥] (Ctrl+Shift+[ and ] elsewhere) at the cursor, and Ctrl+⌥[ and ] to fold or unfold everything. A fold opens again when a jump lands inside it.
+- **Text size.** A− and A+ in the editor's toolbar, or ⌘/Ctrl with + and − in the editor (0 for the default). The size is remembered in your browser.
 - **Diagnostics as you type**, from the same parser the CLI uses. Invalid DSL still saves: an editor that refuses to save halfway through a thought gets in the way.
 - **⌘S or Ctrl+S saves**, and the diagram redraws from the text.
 - **Conflict detection.** If the file changed on disk after you opened it, the save stops and shows you both versions rather than overwriting.

@@ -46,6 +46,7 @@ export const SHORTCUTS: readonly { keys: string; action: string }[] = [
     action: "Fold / unfold the block at the cursor in the source editor",
   },
   { keys: "Ctrl ⌥ [ / ]", action: "Fold / unfold every block in the source editor" },
+  { keys: "⌘ / Ctrl + + − 0", action: "Larger / smaller / default text in the source editor" },
   { keys: "f", action: "Fit diagram to window" },
   { keys: "↑ ↓ ← →", action: "Nudge the selection by 1px" },
   { keys: "Shift + arrows", action: "Nudge the selection by 10px" },

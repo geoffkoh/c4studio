@@ -144,7 +144,8 @@ export const dslHighlighting = syntaxHighlighting(dslHighlightStyle);
 export const dslEditorTheme = EditorView.theme({
   "&": {
     height: "100%",
-    fontSize: "12.5px",
+    // Set by the editor's host from the user's choice (PP-300).
+    fontSize: "var(--editor-font-size, 12.5px)",
     backgroundColor: "var(--panel)",
     color: "var(--text)",
   },
