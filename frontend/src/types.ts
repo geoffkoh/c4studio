@@ -477,18 +477,43 @@ export interface WorkspaceDocumentation {
   decisions: DocDecision[];
 }
 
-/** Response body from POST /api/assistant.
-
-    `filesSent` is derived server-side from what was actually sent, so the
-    UI can name the files rather than describe them. This is the one
-    endpoint whose request leaves the machine. */
-export interface AssistantResult {
+/** A proposed rewrite of one file, from the assistant (PP-301). Shown as a
+    diff against `original`, the text it was proposed against; applying it
+    is an ordinary edit to the editor's buffer, never a save. */
+export interface AssistantProposal {
+  id: string;
+  path: string;
   content: string;
-  model: string;
+  summary: string;
+  original: string;
+}
+
+/** Response body from POST /api/assistant/chat.
+
+    `filesSent` is derived server-side from what was actually sent this
+    time, so the window can name the files rather than describe them. This
+    is the one endpoint whose request leaves the machine. */
+export interface AssistantChatReply {
+  conversationId: string;
+  text: string;
+  proposal: AssistantProposal | null;
+  /** Something the model proposed that could not be offered, said plainly. */
+  note: string;
   refused: boolean;
   refusalReason: string;
-  usage: { inputTokens: number; outputTokens: number };
+  model: string;
+  usage: { inputTokens: number; outputTokens: number; cacheReadTokens: number };
   filesSent: string[];
+}
+
+/** Body for POST /api/assistant/chat. */
+export interface AssistantChatRequest {
+  conversation_id: string | null;
+  message: string;
+  /** Unsaved editor buffers, sent in place of the files on disk. */
+  buffers: { path: string; content: string }[];
+  view: string | null;
+  editor_path: string | null;
 }
 
 /** One starter workspace from GET /api/templates. */

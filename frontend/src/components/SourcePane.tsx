@@ -12,7 +12,6 @@ import type { DslCompletionModel } from "../dslComplete";
 import { EDITOR_FONT_SIZES, useEditorFontSize } from "../editorFontSize";
 import { isDirty, tabPaths } from "../sourceBuffers";
 import type { SourceBuffers } from "../useSourceBuffers";
-import { AssistantPanel } from "./AssistantPanel";
 import { EditorTabs } from "./EditorTabs";
 import { DslEditor, type EditorFlash } from "./DslEditor";
 
@@ -37,9 +36,10 @@ interface SourcePaneProps {
   readOnly: boolean;
   /** Identifiers and view keys from the loaded workspace, for completion. */
   completions: DslCompletionModel;
-  /** Whether this server has the assistant enabled. Off by default, and
-      the only feature that uses the network. */
-  assistantEnabled: boolean;
+  /** Opens the assistant's chat window (PP-301); absent when this server
+      does not have the assistant, which is off by default and the only
+      feature that uses the network. */
+  onOpenAssistant?: () => void;
   /** Called after a successful write so the app can adopt the reload
       generation and refresh the diagram. */
   onSaved: (result: SaveSourceResult) => void;
@@ -64,7 +64,7 @@ export function SourcePane({
   focus,
   readOnly,
   completions,
-  assistantEnabled,
+  onOpenAssistant,
   onSaved,
 }: SourcePaneProps) {
   const { data, state, error } = source;
@@ -79,7 +79,6 @@ export function SourcePane({
   // Set when a go-to-definition landed on nothing. The page has already
   // switched by then, so silence reads as the app being broken.
   const [focusMiss, setFocusMiss] = useState<string | null>(null);
-  const [assistantOpen, setAssistantOpen] = useState(false);
   const [fontSize, changeFontSize] = useEditorFontSize();
   const appliedFocus = useRef<number | null>(null);
 
@@ -301,11 +300,11 @@ export function SourcePane({
               A+
             </button>
           </span>
-          {assistantEnabled && !editorReadOnly ? (
+          {onOpenAssistant ? (
             <button
               className="editor__assistant"
-              onClick={() => setAssistantOpen((open) => !open)}
-              title="Ask for a change. Sends your workspace to an external API."
+              onClick={onOpenAssistant}
+              title="Open the assistant. It sends your workspace to Anthropic."
             >
               Assistant
             </button>
@@ -351,14 +350,6 @@ export function SourcePane({
           <div className="editor__banner editor__banner--error">{saveError}</div>
         ) : null}
 
-        {assistantOpen && assistantEnabled && !editorReadOnly ? (
-          <AssistantPanel
-            path={selectedPath}
-            content={buffer.text}
-            onApply={handleChange}
-            onClose={() => setAssistantOpen(false)}
-          />
-        ) : null}
 
         <DslEditor
           docKey={selectedPath}

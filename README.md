@@ -212,13 +212,15 @@ export ANTHROPIC_API_KEY=...
 uv run c4 webapp samples/ --assistant
 ```
 
-Ask for a change in words; the reply comes back as a **diff against your
-buffer**, which you apply or reject. Applying only changes the editor —
-nothing is written until you save.
+The **Assistant** button opens a chat window that floats over the Studio,
+so you can ask about a diagram with the editor closed. Ask a question and
+get an answer; ask for a change and the reply comes with a **diff**, which
+you apply or reject. Applying only changes the editor — nothing is written
+until you save.
 
 **What leaves your machine:** the workspace source, including unsaved
-changes to the file you are editing. The panel lists exactly which files
-were sent. Without `--assistant` the endpoint answers 403; the API key is
+changes; after the first message, only the files that changed. Each reply
+says how many files were sent. Without `--assistant` the endpoints answer 403; the API key is
 read from the environment at the moment of use and is never stored, logged
 or sent back. A default install pulls in no extra dependency and behaves
 exactly as it did before.
