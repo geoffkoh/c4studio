@@ -8,7 +8,9 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **15 December 2026**, after FINOS CALM support
+Last updated: **15 December 2026**, after the 0.7.0 release (PP-298), CALM
+highlighting in the editor (PP-296) and the architecture-as-code docs rework
+(PP-297); earlier the same day, after FINOS CALM support
 (PP-285 … PP-295, plan in `calm-plan.md`); before that **10 December 2026**, after the 0.6.0 release and the
 site rework (PP-284); earlier, model schemas (PP-279 … PP-283); earlier the same day, after ELK's routes and labels
 (PP-278); before that **9 December 2026**, after the ELK layout engine (PP-277),
@@ -31,11 +33,11 @@ folded into Diagrams as an editor panel (PP-214).
 
 | | |
 |---|---|
-| PyPI | **0.6.0** — published 10 Dec 2026, tagged `v0.6.0` (PP-284): ELK, model schemas, deployment-view fixes. 0.5.0 was 29 Nov 2026 |
+| PyPI | **0.7.0** — published 15 Dec 2026, tagged `v0.7.0` (PP-298): FINOS CALM. 0.6.0 was 10 Dec 2026 |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | **0.7.0** when wanted: FINOS CALM is on `main` and in `MIGRATION.md` under "Unreleased". Nothing else is waiting for it |
+| Next release | Nothing waiting. Start a new "Unreleased" section in `MIGRATION.md` with the next behaviour change |
 | Open `PP` tickets | PP-272 (`c4 render` draws no perspective badge on edges), PP-273 (a deployment node's label can overrun its box), PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
