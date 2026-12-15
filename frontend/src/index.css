@@ -2275,6 +2275,8 @@ button {
 
 .editor__font {
   display: inline-flex;
+  /* The path gives way when the toolbar is crowded, not these. */
+  flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;
