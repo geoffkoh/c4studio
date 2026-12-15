@@ -1,0 +1,79 @@
+# C4 mapping and views
+
+A CALM architecture has nodes and relationships, not C4 elements and views. This page covers how c4studio turns one into the other, and how to change the result without changing what the architecture says.
+
+## The default mapping
+
+c4studio uses FINOS's default C4 mapping, the one `calm docify` and CALM Hub use: actors are people, systems are software systems, services, databases and web clients are containers, ecosystems are groups and networks are deployment nodes. The full table is on the [FINOS CALM](calm.html#how-an-architecture-becomes-c4) page.
+
+A few rules decide what goes where:
+
+- **Nesting.** `composed-of` puts a node inside another. A node nested in another node of the same level is drawn one level down: a service composed of services draws them as its components.
+- **The implicit system.** Containers that no system holds are gathered into one software system named after the architecture, so they still have a container view.
+- **Ecosystems.** An ecosystem is drawn as a boundary around what it holds. When the architecture has any ecosystem, whatever lies outside every ecosystem is drawn as external. A relationship can end at an ecosystem, and is drawn to its boundary.
+- **Deployment.** `deployed-in` places nodes on `network` hosts, drawn as one deployment environment.
+- **Details.** Metadata, interfaces and controls appear in the element's properties, in the Studio's details card and in published pages.
+
+Anything that cannot be drawn as written is reported and left out, never guessed: a node nested in two places, a relationship to a node type the mapping hides, a flow step on a relationship that is not drawn. `c4 check` lists each one at its line.
+
+## The views
+
+CALM has no views of its own, so c4studio creates the standard C4 set:
+
+- the system landscape;
+- a system context view for each system, when there is more than one;
+- a container view for each system that has containers;
+- a component view for each container with at least two components;
+- a deployment view, when anything is deployed in anything;
+- a dynamic view for each flow.
+
+View keys come from node and flow ids, so an arrangement you save stays attached to its view when the file changes.
+
+## Choosing views: `c4studio.calm.viewFamilies`
+
+To have fewer views, list the ones you want in the architecture's top-level `metadata`, from `landscape`, `context`, `containers`, `components`, `deployment` and `flows`. All of them are created when the key is absent. CALM tools ignore metadata they do not know, so the file stays valid CALM.
+
+```json
+{
+  "metadata": {
+    "c4studio.calm.viewFamilies": ["landscape", "containers", "flows"]
+  },
+  "nodes": [ ... ]
+}
+```
+
+## Your own mapping: `c4studio.calm.mappingFile`
+
+When your architectures use node types of their own, such as `message-queue` or `partner`, name a C4 mapping file in the architecture's `metadata`, by a path relative to the architecture:
+
+```json
+{
+  "metadata": {
+    "c4studio.calm.mappingFile": "mappings/acme.c4-mapping.json"
+  },
+  "nodes": [ ... ]
+}
+```
+
+The file is FINOS's own format, checked by the same rules, so `calm docify --c4-mapping` accepts the same file:
+
+```json
+{
+  "unique-id": "acme-c4-mapping",
+  "extends": "https://calm.finos.org/standards/c4/1.1/calm-default.c4-mapping.json",
+  "node-types": {
+    "message-queue": "container",
+    "partner": { "kind": "software-system", "external": true },
+    "monitoring": "hidden"
+  },
+  "nesting": "demote"
+}
+```
+
+Each entry maps a node type to `person`, `software-system`, `container`, `component`, `deployment-node`, `enterprise-boundary` or `hidden`; `external: true` draws that type outside the enterprise.
+
+- **`extends`.** A mapping that extends FINOS's default only lists what differs from it. One that does not names every type it maps, and any other type is a software system, as in FINOS's tools. `extends` can also name another mapping file, by a `file:` URI or, in c4studio only, a relative path.
+- **Nothing is downloaded.** A URL other than FINOS's default is reported, not fetched.
+- **It stays live.** The Studio reloads when the mapping file changes, and `c4 diff` reads the mapping as it was at each revision, even when it is kept elsewhere in the repository.
+
+A mapping file that cannot be used is reported by `c4 check`, each mistake at its line, and the architecture is drawn with the default mapping meanwhile.

@@ -91,32 +91,24 @@ PAGES: tuple[Page, ...] = (
         "Getting started",
         CONTENT / "getting-started.md",
         "Guide",
-        "Install c4studio, write a first Structurizr DSL workspace and see it "
-        "as C4 diagrams in minutes.",
-    ),
-    Page(
-        "tutorial",
-        "Structurizr tutorial",
-        CONTENT / "tutorial.md",
-        "Guide",
-        "Learn the Structurizr DSL step by step: people, systems, containers, "
-        "components, styles and deployment, as C4 diagrams.",
+        "Install c4studio and see your architecture as code as C4 diagrams in "
+        "minutes: write Structurizr DSL, or open FINOS CALM files you already have.",
     ),
     Page(
         "studio",
         "The Studio",
         CONTENT / "studio.md",
         "Guide",
-        "The local web Studio: edit Structurizr DSL beside a live, interactive "
-        "C4 diagram.",
+        "The local web Studio: architecture as code beside a live, interactive C4 "
+        "diagram, for Structurizr DSL and FINOS CALM.",
     ),
     Page(
         "cli",
         "Command line",
         CONTENT / "cli.md",
         "Guide",
-        "Every c4 command: check, lint, diff, impact, render, publish, export "
-        "and more.",
+        "Every c4 command, for Structurizr DSL and FINOS CALM alike: check, lint, "
+        "diff, impact, render, publish, export and more.",
     ),
     Page(
         "linting",
@@ -125,14 +117,6 @@ PAGES: tuple[Page, ...] = (
         "Guide",
         "Check a C4 model against built-in standards and your own rules: "
         "required properties, tags and relationships.",
-    ),
-    Page(
-        "calm",
-        "FINOS CALM",
-        CONTENT / "calm.md",
-        "Guide",
-        "Draw, check and export FINOS CALM architectures as C4 diagrams: the "
-        "Studio, c4 check, pattern validation and export.",
     ),
     Page(
         "ci",
@@ -154,13 +138,54 @@ PAGES: tuple[Page, ...] = (
         "Python API",
         CONTENT / "python-api.md",
         "Guide",
-        "Parse Structurizr DSL and JSON in Python and generate Mermaid C4 diagrams.",
+        "Load Structurizr DSL, workspace JSON and FINOS CALM in Python, and "
+        "generate Mermaid C4 diagrams.",
+    ),
+    Page(
+        "calm",
+        "CALM overview",
+        CONTENT / "calm.md",
+        "FINOS CALM",
+        "See FINOS CALM architectures as C4 diagrams: open them in the Studio, "
+        "check, render and publish them, and compare them across revisions.",
+    ),
+    Page(
+        "calm-mapping",
+        "C4 mapping and views",
+        CONTENT / "calm-mapping.md",
+        "FINOS CALM",
+        "How CALM node types become C4 elements, the views c4studio creates, and "
+        "how to change both with FINOS C4 mapping files.",
+    ),
+    Page(
+        "calm-checks",
+        "Checking and validating",
+        CONTENT / "calm-checks.md",
+        "FINOS CALM",
+        "Check a FINOS CALM architecture: well formed with c4 check, a good model "
+        "with c4 lint, and fitting a CALM pattern with the CALM CLI.",
+    ),
+    Page(
+        "calm-export",
+        "Exporting to CALM",
+        CONTENT / "calm-export.md",
+        "FINOS CALM",
+        "Write a Structurizr model as a FINOS CALM architecture, and a CALM "
+        "architecture as Structurizr JSON.",
+    ),
+    Page(
+        "tutorial",
+        "Structurizr tutorial",
+        CONTENT / "tutorial.md",
+        "Structurizr DSL",
+        "Learn the Structurizr DSL step by step: people, systems, containers, "
+        "components, styles and deployment, as C4 diagrams.",
     ),
     Page(
         "extensions",
         "Custom properties",
         CONTENT / "extensions.md",
-        "Language",
+        "Structurizr DSL",
         "What c4studio adds to the Structurizr DSL: c4studio.* properties, "
         "the ELK layout engine, theme files and layout files.",
     ),
@@ -168,7 +193,7 @@ PAGES: tuple[Page, ...] = (
         "dsl-reference",
         "DSL reference",
         ROOT / "docs" / "dsl-reference.md",
-        "Language",
+        "Structurizr DSL",
         "How to write Structurizr DSL for c4studio: every construct, with "
         "examples the test suite parses.",
     ),
@@ -176,7 +201,7 @@ PAGES: tuple[Page, ...] = (
         "dsl-support",
         "Keyword coverage",
         ROOT / "docs" / "dsl-support.md",
-        "Language",
+        "Structurizr DSL",
         "Every keyword in the Structurizr DSL and what c4studio does with it.",
     ),
     Page(
@@ -189,7 +214,7 @@ PAGES: tuple[Page, ...] = (
 )
 
 #: Sidebar groups, in order.
-SECTIONS: tuple[str, ...] = ("Guide", "Language", "Reference")
+SECTIONS: tuple[str, ...] = ("Guide", "FINOS CALM", "Structurizr DSL", "Reference")
 
 
 class SiteBuildError(Exception):

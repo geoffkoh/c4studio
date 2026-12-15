@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>c4studio: Structurizr DSL and C4 diagrams, with a local Studio</title>
-<meta name="description" content="c4studio is an open-source Python implementation of Structurizr. Write C4 architecture models in Structurizr DSL, edit them beside a live diagram, and lint, diff, render and publish them in CI.">
+<title>c4studio: architecture as code, drawn as C4 diagrams</title>
+<meta name="description" content="c4studio is an open-source toolkit for architecture as code. Write Structurizr DSL or bring FINOS CALM architectures, see them as C4 diagrams in a local Studio, and lint, diff, render and publish them in CI.">
 <link rel="canonical" href="$canonical">
 <!-- Google Search Console ownership. Removing it un-verifies the site. -->
 <meta name="google-site-verification" content="Dg6YXgvCsF0Kl9JaQa82lPxGN4vur9pfZDWyUDzWZz8">
 <meta property="og:type" content="website">
 <meta property="og:title" content="c4studio: architecture as code, with a studio beside it">
-<meta property="og:description" content="Structurizr DSL and C4 diagrams in Python: a local Studio, a CLI for CI, and a VS Code preview.">
+<meta property="og:description" content="Architecture as code in Structurizr DSL and FINOS CALM, drawn as C4 diagrams: a local Studio, a CLI for CI, and a VS Code preview.">
 <meta property="og:url" content="$canonical">
 <meta property="og:image" content="${site}assets/studio.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -31,8 +31,8 @@
   </a>
   <nav class="topnav" aria-label="Site">
     <a href="getting-started.html">Docs</a>
-    <a href="tutorial.html">Tutorial</a>
-    <a href="dsl-reference.html">DSL</a>
+    <a href="calm.html">FINOS CALM</a>
+    <a href="dsl-reference.html">Structurizr DSL</a>
     <a href="extensions.html">Custom properties</a>
     <a href="example/index.html">Example</a>
   </nav>
@@ -55,13 +55,14 @@
   <section class="hero">
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="wrap hero-inner">
-      <a class="pill" href="migration.html#060-the-elk-layout-engine-and-model-rules">
-        <span class="pill-tag">New</span> v$version: the ELK layout engine, and your own model rules →
+      <a class="pill" href="migration.html#070-finos-calm-architectures">
+        <span class="pill-tag">New</span> v$version: FINOS CALM architectures, drawn as C4 →
       </a>
       <h1>Architecture as code,<br><span class="grad">with a studio beside it.</span></h1>
-      <p class="lede">c4studio reads <strong>Structurizr DSL</strong> and draws your <strong>C4 diagrams</strong>.
-        Edit the model beside a live diagram in a local Studio, then lint, diff, render and publish
-        it from the command line and in CI. Open source, written in Python, and nothing leaves your machine.</p>
+      <p class="lede">Keep your architecture in text, in git: write <strong>Structurizr DSL</strong>, or bring the
+        <strong>FINOS CALM</strong> files you already have. c4studio draws them as <strong>C4 diagrams</strong> in a local
+        Studio you can arrange and explore, then lints, diffs, renders and publishes them from the command line
+        and in CI. Open source, written in Python, and nothing leaves your machine.</p>
       <div class="cta">
         <a class="btn btn-primary" href="getting-started.html">Get started</a>
         <a class="btn btn-ghost" href="example/index.html">See a live example</a>
@@ -107,7 +108,7 @@
   <section class="wrap features" aria-labelledby="features-h">
     <p class="eyebrow">What you get</p>
     <h2 id="features-h" class="section-h">One model. Every surface.</h2>
-    <p class="section-sub">The same parser and the same layout code run in the Studio, the CLI, CI and the VS Code preview, so every surface draws the same diagram.</p>
+    <p class="section-sub">Whichever language the model is written in, the same code reads it and the same layout code draws it in the Studio, the CLI, CI and the VS Code preview, so every surface shows the same diagram.</p>
     <div class="grid">
       <a class="card" href="studio.html">
         <span class="card-icon" aria-hidden="true">✎</span>
@@ -149,12 +150,42 @@
         <h3>VS Code preview</h3>
         <p>Highlighting, problems as you type, and one view drawn beside your editor, with no server to run.</p>
       </a>
-      <a class="card" href="dsl-support.html">
+      <a class="card" href="calm.html">
         <span class="card-icon" aria-hidden="true">⇄</span>
-        <h3>Structurizr compatible</h3>
-        <p>Reads the Structurizr DSL and workspace JSON, and round-trips JSON with structurizr.com and Lite. Unsupported constructs are skipped and reported, never executed.</p>
+        <h3>Open formats, in and out</h3>
+        <p>Reads Structurizr DSL, workspace JSON and FINOS CALM, and exports to Structurizr JSON or CALM. Unsupported constructs are skipped and reported, never executed.</p>
       </a>
     </div>
+  </section>
+
+  <section class="split split-rev wrap">
+    <div class="split-text">
+      <p class="eyebrow">FINOS CALM</p>
+      <h2 class="section-h">Already have CALM? See it as C4.</h2>
+      <p>FINOS CALM describes an architecture as JSON: nodes, relationships, flows and controls. c4studio draws it the way FINOS's own tools map it to C4, and gives it everything a DSL model gets.</p>
+      <ul class="ticks">
+        <li>Landscape, context, container, component, deployment and flow views, created for you</li>
+        <li>Arrange and explore in the Studio, and open a node's detailed architecture in place</li>
+        <li><code>c4 check</code> reports each problem at its line; <code>c4 lint --calm-pattern</code> validates against a pattern</li>
+        <li>Your own C4 mapping files, in FINOS's format</li>
+        <li><code>c4 export --format calm</code> turns a Structurizr model into CALM</li>
+      </ul>
+      <a class="link-arrow" href="calm.html">Use c4studio with CALM →</a>
+    </div>
+    <div class="code code-feature" data-lang="json"><pre><code>{
+  <span class="tok-keyword">"nodes"</span>: [
+    { <span class="tok-keyword">"unique-id"</span>: <span class="tok-def">"customer"</span>, <span class="tok-keyword">"node-type"</span>: <span class="tok-ext">"actor"</span>,
+      <span class="tok-property">"name"</span>: <span class="tok-string">"Customer"</span> },
+    { <span class="tok-keyword">"unique-id"</span>: <span class="tok-def">"web"</span>, <span class="tok-keyword">"node-type"</span>: <span class="tok-ext">"webclient"</span>,
+      <span class="tok-property">"name"</span>: <span class="tok-string">"Web app"</span> }
+  ],
+  <span class="tok-keyword">"relationships"</span>: [
+    { <span class="tok-keyword">"unique-id"</span>: <span class="tok-def">"customer-uses-web"</span>,
+      <span class="tok-keyword">"relationship-type"</span>: {
+        <span class="tok-keyword">"interacts"</span>: { <span class="tok-keyword">"actor"</span>: <span class="tok-def">"customer"</span>,
+                       <span class="tok-keyword">"nodes"</span>: [<span class="tok-def">"web"</span>] } } }
+  ]
+}</code></pre></div>
   </section>
 
   <section class="split wrap">
@@ -166,6 +197,7 @@
         <li>A file tree that covers every <code>!include</code> fragment</li>
         <li>Saving with ⌘S redraws the diagram; a file that changed on disk is never silently overwritten</li>
         <li><code>--viewer</code> serves the Studio read-only, enforced on the server</li>
+        <li>FINOS CALM files open beside your DSL, read-only, ready to arrange and explore</li>
         <li>An optional assistant that proposes a diff and never writes on its own</li>
       </ul>
       <a class="link-arrow" href="studio.html">Tour the Studio →</a>
@@ -253,19 +285,21 @@
   <div class="wrap footer-grid">
     <div>
       <a class="brand" href="index.html"><img src="assets/favicon.svg" alt="" width="22" height="22"><span>c4studio</span></a>
-      <p>A Python implementation of Structurizr. MIT licensed.</p>
+      <p>Architecture as code, drawn as C4 diagrams. MIT licensed.</p>
     </div>
     <div>
       <p class="footer-h">Docs</p>
       <a href="getting-started.html">Getting started</a>
-      <a href="tutorial.html">Structurizr tutorial</a>
       <a href="studio.html">The Studio</a>
       <a href="cli.html">Command line</a>
       <a href="linting.html">Linting and model rules</a>
       <a href="ci.html">CI and automation</a>
     </div>
     <div>
-      <p class="footer-h">Language</p>
+      <p class="footer-h">Languages</p>
+      <a href="calm.html">FINOS CALM</a>
+      <a href="calm-mapping.html">CALM to C4 mapping</a>
+      <a href="tutorial.html">Structurizr tutorial</a>
       <a href="dsl-reference.html">DSL reference</a>
       <a href="extensions.html">Custom properties</a>
       <a href="dsl-support.html">Keyword coverage</a>
@@ -277,7 +311,7 @@
       <a href="migration.html">Upgrade guide</a>
     </div>
   </div>
-  <p class="footer-fine wrap">c4studio v$version. Not affiliated with Structurizr Limited. C4 model by Simon Brown.</p>
+  <p class="footer-fine wrap">c4studio v$version. Not affiliated with Structurizr Limited or FINOS. C4 model by Simon Brown.</p>
 </footer>
 
 <div class="search" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>

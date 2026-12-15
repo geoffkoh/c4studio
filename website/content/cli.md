@@ -1,6 +1,6 @@
 # Command line
 
-Everything c4studio does is available from the `c4` command. Every command takes a `.dsl` or workspace `.json` file. The commands that report on a model exit non-zero on a problem, so any of them can gate a CI job.
+Everything c4studio does is available from the `c4` command. Every command takes an architecture file: Structurizr DSL (`.dsl`), Structurizr workspace JSON, or a [FINOS CALM](calm.html) architecture. The commands that report on a model exit non-zero on a problem, so any of them can gate a CI job.
 
 ```bash
 c4 --help
@@ -9,7 +9,7 @@ c4 <command> --help
 
 | I want to… | Command |
 | --- | --- |
-| Start a new workspace | `c4 new` |
+| Start a new Structurizr DSL workspace | `c4 new` |
 | Edit a model and see it | `c4 webapp` |
 | Know whether a file parses | `c4 check` |
 | Hold a model to standards | `c4 lint` |
@@ -41,16 +41,11 @@ It reports elements and relationships added, removed and changed, and **the view
 
 ## Exporting to FINOS CALM
 
-`c4 export --format calm` writes the model as a [FINOS CALM](https://calm.finos.org/) architecture, which the CALM CLI and CALM Hub accept:
+`c4 export --format calm` writes the model as a [FINOS CALM](calm.html) architecture, which the CALM CLI and CALM Hub accept; `--environment` picks the deployment environment to write. [Exporting to CALM](calm-export.html) describes how a model is mapped and what is left out.
 
 ```bash
 c4 export architecture.dsl --format calm -o architecture.calm.json
-c4 export architecture.dsl --format calm --environment Production
 ```
-
-People become `actor` nodes, software systems `system` nodes, and containers and components `service` nodes, or `database` and `webclient` when their shape says so. A `calm.node-type` property on an element sets its node type outright. Containment is `composed-of`, relationships from people are `interacts` and the rest `connects`, with the technology in metadata. Deployment nodes become `network` nodes holding what is `deployed-in` them, for one environment: the first, unless `--environment` names another. Dynamic views become flows.
-
-What CALM has no place for (implied relationships, relationships that end at a group, more than one environment) is left out with a warning on stderr. Views, styles and documentation are not exported. A file that is already a CALM architecture is written out unchanged.
 
 ## Environment
 

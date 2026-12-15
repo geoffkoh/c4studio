@@ -7,9 +7,12 @@
 
 ## Project Overview
 
-c4studio is a Python implementation of [Structurizr](https://structurizr.com/):
-it parses Structurizr DSL and workspace JSON into a typed domain model, generates
-Mermaid C4 diagrams, and ships a local-first **Studio** — a FastAPI backend
+c4studio is an **architecture-as-code** toolkit: it reads two languages,
+[Structurizr](https://structurizr.com/) DSL / workspace JSON and
+[FINOS CALM](https://calm.finos.org/), into one typed domain model, draws
+them as C4 diagrams (Studio, SVG, Mermaid, a published site), and checks,
+diffs and exports them. Docs and the site lead with that, and treat the two
+languages as peers (the site has a sidebar section for each). It ships a local-first **Studio** — a FastAPI backend
 serving a React SPA that renders views as interactive React Flow graphs *and*
 edits the DSL that produces them (CodeMirror 6, autocomplete, live diagnostics,
 save-to-disk with conflict detection). A VS Code extension in `editors/vscode/`
