@@ -11,7 +11,7 @@ import {
   historyKeymap,
   indentWithTab,
 } from "@codemirror/commands";
-import { bracketMatching } from "@codemirror/language";
+import { bracketMatching, foldKeymap } from "@codemirror/language";
 import { lintGutter, setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
@@ -29,6 +29,7 @@ import {
 
 import { dslCompletionSource, type DslCompletionModel } from "../dslComplete";
 import { dslEditorTheme, dslHighlighting, dslLanguage } from "../dslLanguage";
+import { editorFolding } from "../folding";
 import { jsonLanguage } from "../jsonLanguage";
 import type { DslDiagnostic } from "../types";
 
@@ -166,6 +167,8 @@ export function DslEditor({
           drawSelection(),
           rectangularSelection(),
           bracketMatching(),
+          // Folding (PP-299): `{ }` blocks in the DSL, objects and arrays in JSON.
+          editorFolding,
           closeBrackets(),
           lintGutter(),
           // ⌘/Ctrl-F has to be the editor's own find (PP-225): the browser's
@@ -192,6 +195,7 @@ export function DslEditor({
             ...completionKeymap,
             ...closeBracketsKeymap,
             ...searchKeymap,
+            ...foldKeymap,
             ...defaultKeymap,
             ...historyKeymap,
             indentWithTab,
