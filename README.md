@@ -582,7 +582,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: geoffkoh/c4studio@v0.6.0
+      - uses: geoffkoh/c4studio@v0.7.0
         id: diagrams
         with:
           workspace: docs/architecture.dsl
