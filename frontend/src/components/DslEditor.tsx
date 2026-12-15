@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import {
   autocompletion,
   closeBrackets,
@@ -29,6 +29,7 @@ import {
 
 import { dslCompletionSource, type DslCompletionModel } from "../dslComplete";
 import { dslEditorTheme, dslHighlighting, dslLanguage } from "../dslLanguage";
+import type { FontSizeChange } from "../editorFontSize";
 import { editorFolding } from "../folding";
 import { jsonLanguage } from "../jsonLanguage";
 import type { DslDiagnostic } from "../types";
@@ -52,6 +53,10 @@ interface DslEditorProps {
   flash: EditorFlash | null;
   onChange: (text: string) => void;
   onSave: () => void;
+  /** The text size in px (PP-300); the gutters follow it. */
+  fontSize: number;
+  /** ⌘/Ctrl +, − and 0 in the editor: a step larger, smaller, or the default. */
+  onFontSize: (change: FontSizeChange) => void;
 }
 
 /** Highlight one line until a later flash effect clears it. */
@@ -122,6 +127,8 @@ export function DslEditor({
   flash,
   onChange,
   onSave,
+  fontSize,
+  onFontSize,
 }: DslEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -132,12 +139,14 @@ export function DslEditor({
   // new closure on every render does not mean rebuilding the editor.
   const onChangeRef = useRef(onChange);
   const onSaveRef = useRef(onSave);
+  const onFontSizeRef = useRef(onFontSize);
   const readOnlyRef = useRef(readOnly);
   const valueRef = useRef(value);
   const docKeyRef = useRef(docKey);
   const completionsRef = useRef(completions);
   onChangeRef.current = onChange;
   onSaveRef.current = onSave;
+  onFontSizeRef.current = onFontSize;
   readOnlyRef.current = readOnly;
   valueRef.current = value;
   completionsRef.current = completions;
@@ -190,6 +199,24 @@ export function DslEditor({
                 return true;
               },
             },
+            // Text size (PP-300). In the editor these take over the
+            // browser's page zoom, which would scale the diagram too.
+            ...(
+              [
+                ["Mod-=", 1],
+                ["Mod-+", 1],
+                ["Mod-Shift-=", 1],
+                ["Mod--", -1],
+                ["Mod-0", 0],
+              ] as const
+            ).map(([key, change]) => ({
+              key,
+              preventDefault: true,
+              run: () => {
+                onFontSizeRef.current(change);
+                return true;
+              },
+            })),
             // Before defaultKeymap, so Enter and Escape reach the open
             // completion list rather than inserting a newline.
             ...completionKeymap,
@@ -305,5 +332,16 @@ export function DslEditor({
     }, 2200);
   }, [flash]);
 
-  return <div className="editor__surface" ref={hostRef} />;
+  // CodeMirror caches line heights, so a new size needs a fresh measure.
+  useEffect(() => {
+    viewRef.current?.requestMeasure();
+  }, [fontSize]);
+
+  return (
+    <div
+      className="editor__surface"
+      ref={hostRef}
+      style={{ "--editor-font-size": `${fontSize}px` } as CSSProperties}
+    />
+  );
 }

@@ -9,6 +9,7 @@ import type {
   StyleLocation,
 } from "../types";
 import type { DslCompletionModel } from "../dslComplete";
+import { EDITOR_FONT_SIZES, useEditorFontSize } from "../editorFontSize";
 import { isDirty, tabPaths } from "../sourceBuffers";
 import type { SourceBuffers } from "../useSourceBuffers";
 import { AssistantPanel } from "./AssistantPanel";
@@ -79,6 +80,7 @@ export function SourcePane({
   // switched by then, so silence reads as the app being broken.
   const [focusMiss, setFocusMiss] = useState<string | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [fontSize, changeFontSize] = useEditorFontSize();
   const appliedFocus = useRef<number | null>(null);
 
   // Apply an element focus once the source is available. Tracked by nonce
@@ -279,6 +281,26 @@ export function SourcePane({
             </span>
           ) : null}
           <span className="editor__spacer" />
+          <span className="editor__font" role="group" aria-label="Text size">
+            <button
+              className="editor__font-btn"
+              onClick={() => changeFontSize(-1)}
+              disabled={fontSize === EDITOR_FONT_SIZES[0]}
+              aria-label="Smaller text"
+              title="Smaller text (⌘−, Ctrl −)"
+            >
+              A−
+            </button>
+            <button
+              className="editor__font-btn editor__font-btn--large"
+              onClick={() => changeFontSize(1)}
+              disabled={fontSize === EDITOR_FONT_SIZES[EDITOR_FONT_SIZES.length - 1]}
+              aria-label="Larger text"
+              title={`Larger text (⌘+, Ctrl +). Now ${fontSize}px; ⌘0 resets`}
+            >
+              A+
+            </button>
+          </span>
           {assistantEnabled && !editorReadOnly ? (
             <button
               className="editor__assistant"
@@ -347,6 +369,8 @@ export function SourcePane({
           flash={flash}
           onChange={handleChange}
           onSave={handleSave}
+          fontSize={fontSize}
+          onFontSize={changeFontSize}
         />
 
         <div className="editor__status">
