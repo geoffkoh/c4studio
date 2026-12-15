@@ -1,11 +1,15 @@
 # c4studio
 
-Python implementation of [Structurizr](https://structurizr.com/) for architecture
-modeling and C4 diagram generation — with a local-first **Studio** for writing
-the DSL and watching the diagram follow.
+**Architecture as code, drawn as C4 diagrams.** Keep your architecture in
+text files in git, written in [Structurizr DSL](https://docs.structurizr.com/dsl)
+or [FINOS CALM](https://calm.finos.org/), and c4studio draws them as C4
+diagrams, checks them against your standards, shows what changed in a pull
+request, and publishes them as a website. A local-first **Studio** puts the
+diagram beside the text.
 
 **Documentation: [geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**
-— guides, the DSL reference, c4studio's extensions to the DSL, and a
+— guides, a [FINOS CALM section](https://geoffkoh.github.io/c4studio/calm.html),
+the DSL reference, and a
 [live example](https://geoffkoh.github.io/c4studio/example/index.html)
 published from the model of c4studio itself.
 
@@ -17,6 +21,7 @@ and the command is `c4`:
 pipx install c4studio          # or: pip install c4studio
 c4 new my-architecture.dsl     # start from a template
 c4 webapp my-architecture.dsl  # edit it, and see it
+c4 webapp architectures/       # or see the FINOS CALM files you already have
 
 # or run without installing:
 uvx --from c4studio c4 webapp my-architecture.dsl
@@ -25,29 +30,61 @@ uvx --from c4studio c4 webapp my-architecture.dsl
 Requires Python 3.13+ (uv/uvx can provision it automatically).
 
 ## Features
-- ✅ Full Structurizr metamodel support (C4 architecture model)
-- ✅ DSL and JSON parsing
-- ✅ **In-browser DSL editor** — syntax highlighting, autocomplete, live
-  diagnostics, save straight to disk, diagram beside the text
-- ✅ **Searchable file tree** with create, rename and delete
-- ✅ **Starter templates** and `c4 new`
-- ✅ Mermaid diagram generation — C4 syntax or `flowchart`/`subgraph`
-- ✅ Headless SVG rendering for CI and docs-as-code
-- ✅ Comprehensive type hints
-- ✅ **Perspectives** — annotate elements and relationships with security,
-  ownership or anything else, then show one over the diagram
-- ✅ **`c4 lint`** — model standards in CI: orphans, missing descriptions,
-  duplicate relationships, styles that match nothing
-- ✅ **Model rules of your own** — a JSON file of required properties, tags
-  and relationships ("every firewall rule has an id"), checked by `c4 lint`
-  and marked on the diagram in the Studio
-- ✅ **Two layout engines** — dagre, or ELK for right-angled lines routed
+
+**Two architecture-as-code languages, one toolchain.** Every command, the
+Studio and CI work the same on either:
+
+- ✅ **Structurizr DSL and workspace JSON**: the full C4 metamodel, with
+  deployment, dynamic views, styles, themes and perspectives
+- ✅ **FINOS CALM architectures** (1.0–1.4): drawn as C4 by FINOS's own
+  mapping, with views created for you, your own C4 mapping files, and
+  validation against CALM patterns
+- ✅ **Export either way**: Structurizr JSON, or a CALM architecture
+
+**See it.**
+
+- ✅ **The Studio**: a local web app with the diagram beside the text.
+  Highlighting, autocomplete and live diagnostics for the DSL; CALM files
+  open read-only, ready to arrange and explore
+- ✅ **Diagrams you can arrange**: drag, align, re-route lines and keep
+  named layouts, saved beside the model and never in it
+- ✅ **Two layout engines**: dagre, or ELK for right-angled lines routed
   around the boxes with labels beside them
-- ✅ Custom properties on all elements
-- ✅ Deployment infrastructure modeling
-- ✅ Style and configuration management
+- ✅ **Perspectives and impact**: show security, ownership or a CALM
+  control over any diagram, or ask what one change touches
+- ✅ **Headless SVG rendering** and **Mermaid** generation for
+  docs-as-code, and a **published static site** of every view
+
+**Keep it right.**
+
+- ✅ **`c4 check`**: problems at their line, for DSL and CALM alike
+- ✅ **`c4 lint`**: orphans, missing descriptions, duplicate relationships,
+  styles that match nothing, and **model rules of your own** as a JSON
+  schema ("every firewall rule has an id"), marked on the diagram
+- ✅ **`c4 diff`**: what changed between two git revisions, and which views
+  a reviewer should look at again
+- ✅ **A GitHub Action** to render, diff and publish on every pull request
 - ⚙️ Optional AI assistant — off by default, and the only feature that
   uses the network
+
+## FINOS CALM
+
+c4studio reads a [FINOS CALM](https://calm.finos.org/) architecture the way
+it reads a DSL model, recognising it by its content:
+
+```bash
+c4 webapp architectures/                       # draw and arrange CALM files
+c4 check payments.architecture.json            # each problem at its line
+c4 lint payments.architecture.json --calm-pattern payments.pattern.json
+c4 publish payments.architecture.json -o site/
+c4 export shop.dsl --format calm -o shop.architecture.json
+```
+
+Node types map to C4 by FINOS's default mapping, the one `calm docify` uses,
+or by a mapping file of your own named in the architecture's metadata
+(`c4studio.calm.mappingFile`). Pattern validation runs the FINOS CALM CLI
+when you ask for it; c4studio itself never downloads anything. See the
+[FINOS CALM guide](https://geoffkoh.github.io/c4studio/calm.html).
 
 ## Studio — the web app
 A React (Vite + TypeScript) single-page app, served by a FastAPI backend and
@@ -104,7 +141,7 @@ Select several nodes (Shift+drag, or ⌘/Ctrl+click) to align or distribute
 them from the toolbar that appears, and nudge a selection with the arrow
 keys — 10px with Shift. Everything persists to the layout file (`<workspace>.layout.json`).
 
-Pass a directory to browse and load any `.dsl`/`.json` file from the
+Pass a directory to browse and load any DSL, workspace JSON or CALM file from the
 in-app file picker, or a single file to preload it. The element tree and
 per-view graph come from the parser and `graph/view_graph`;
 `systemLandscape`, `systemContext`, `container`, `component`, `dynamic`

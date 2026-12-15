@@ -1,6 +1,11 @@
 # Getting started
 
-c4studio reads Structurizr DSL, draws the C4 diagrams it describes, and gives you a local Studio to edit the model in. This page takes you from nothing to a published architecture site in about five minutes.
+c4studio is a toolkit for **architecture as code**. You describe your architecture in text files kept in git, and c4studio draws them as C4 diagrams, checks them against your standards, shows what changed in a pull request, and publishes them as a website. It reads two languages:
+
+- **[Structurizr DSL](tutorial.html)**, a compact language for writing C4 models by hand. The Studio is an editor for it, with the diagram beside the text.
+- **[FINOS CALM](calm.html)**, the JSON architecture standard from FINOS. c4studio draws, checks and publishes CALM architectures you already have.
+
+This page takes you from nothing to a published architecture site in about five minutes, writing a model in Structurizr DSL. If you have CALM files, [skip to them](#already-have-finos-calm-architectures).
 
 ## Install
 
@@ -134,7 +139,15 @@ c4 lint shop.dsl     # is it a good model? Exit 1 on any finding
 
 ## Already have FINOS CALM architectures?
 
-c4studio reads [FINOS CALM](calm.html) architecture files as well as Structurizr DSL. Point `c4 webapp` at a folder of them and they appear in the Studio beside your DSL, drawn as C4 diagrams. `c4 check`, `c4 render` and `c4 publish` take them too.
+Every command takes a [FINOS CALM](calm.html) architecture as it takes a DSL file. Point `c4 webapp` at a folder of them and they appear in the Studio, drawn as C4 diagrams you can arrange:
+
+```bash
+c4 webapp architectures/
+c4 check architectures/payments.architecture.json
+c4 publish architectures/payments.architecture.json -o site/
+```
+
+The Studio shows a CALM file read-only; you edit it in your own editor and the diagram follows. [FINOS CALM](calm.html) covers how architectures are drawn and checked.
 
 ## Share it
 
@@ -150,6 +163,7 @@ c4 export shop.dsl -f calm -o shop.calm.json # a FINOS CALM architecture
 ## Where next
 
 - [Structurizr tutorial](tutorial.html): the DSL from nothing, one step at a time.
+- [FINOS CALM](calm.html): drawing, checking and publishing CALM architectures.
 - [The Studio](studio.html): editing, arranging diagrams, perspectives, impact analysis and the keyboard shortcuts.
 - [Command line](cli.html): every command and option.
 - [CI and automation](ci.html): lint, diff, render and publish on every pull request.

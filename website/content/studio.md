@@ -1,10 +1,10 @@
 # The Studio
 
-The Studio is a local web app for writing Structurizr DSL and seeing the diagrams it produces. It is a FastAPI server and a React app, both shipped inside the Python package, so you need no Node toolchain to run it.
+The Studio is a local web app for seeing architecture as code: write Structurizr DSL beside the diagrams it produces, or open FINOS CALM architectures and arrange and explore them (see [FINOS CALM](calm.html#in-the-studio)). It is a FastAPI server and a React app, both shipped inside the Python package, so you need no Node toolchain to run it.
 
 ```bash
 c4 webapp shop.dsl          # one workspace
-c4 webapp architecture/     # browse every .dsl and .json file in a directory
+c4 webapp architecture/     # browse every DSL, workspace JSON and CALM file in a directory
 c4 webapp shop.dsl --port 9000 --no-browser
 ```
 

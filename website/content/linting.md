@@ -4,6 +4,7 @@ An architecture model is only useful while it is accurate and complete. `c4 lint
 
 ```bash
 c4 lint architecture.dsl
+c4 lint payments.architecture.json      # a FINOS CALM architecture is checked the same way
 ```
 
 This page covers:
@@ -268,18 +269,9 @@ Every rule needs an `id` made of letters, digits, `.`, `_` and `-`. Findings fro
 { "ignore": ["schema:data-classified"] }
 ```
 
-## FINOS CALM patterns: `--calm-pattern`
+## FINOS CALM architectures
 
-A FINOS CALM architecture can be checked against a CALM pattern, the JSON Schema a team publishes for what an architecture of some kind must contain. That check belongs to the CALM CLI, so `c4 lint` runs it when you ask:
-
-```bash
-npm install -g @finos/calm-cli        # once
-c4 lint architecture.json --calm-pattern patterns/api-service.pattern.json
-```
-
-The CLI's findings are listed with the rest, each at the line it names, with codes such as `calm:json-schema` and `calm:architecture-has-no-empty-string-properties`. Its errors fail the run like any other finding. The pattern can be a file or a URL. The CLI runs from the architecture's folder, and uses `url-to-local-file-mapping.json` there when there is one, so patterns and controls named by URL can be read from local files. The CLI may download the CALM meta-schemas a pattern names. If `calm` is not on your `PATH`, set `C4STUDIO_CALM` to its full path.
-
-The Studio does not run the CALM CLI: it checks the structure of a CALM file itself, as `c4 check` does, and leaves patterns to `c4 lint`.
+`c4 lint` takes a FINOS CALM architecture as it takes a DSL model, and applies the same checks and schema to the diagrams it draws. With `--calm-pattern` it also validates the architecture against a CALM pattern, by running the CALM CLI. See [Checking and validating](calm-checks.html).
 
 ## In the Studio
 

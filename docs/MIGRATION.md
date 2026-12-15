@@ -14,10 +14,14 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
-## Unreleased: FINOS CALM architectures
+## 0.7.0: FINOS CALM architectures
 
 Nothing needs action. c4studio now reads [FINOS CALM](../website/content/calm.md)
 architectures as well as Structurizr DSL and workspace JSON.
+
+- **CALM in the editor is highlighted.** A `.json` file opened in the
+  Studio's editor is now highlighted as JSON, with CALM's structure picked
+  out, where before it was plain text.
 
 - **A `.json` file is recognised by its content.** A file with `model` or
   `views` (bare or inside `workspace`) is Structurizr JSON, as before. A file
