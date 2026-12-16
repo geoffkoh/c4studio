@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, getFile, getSource } from "./api";
 import * as buffers from "./sourceBuffers";
 import type { BufferState } from "./sourceBuffers";
-import type { SourceKind, SourceResult } from "./types";
+import type { SingleFile, SourceKind, SourceResult } from "./types";
 
 /** What the file tree asks the editor to open. */
 export interface OpenRequest {
@@ -24,6 +24,9 @@ export interface SourceBuffers {
   markSaved: (path: string, written: string, fingerprint: string | null) => void;
   takeDisk: (path: string, content: string, fingerprint: string | null) => void;
   closeTab: (path: string, discard?: boolean) => void;
+  /** Open a file fetched elsewhere as a buffer (the assistant's Apply,
+      PP-301, for a file the editor has not loaded). */
+  adopt: (path: string, file: SingleFile, kind: SourceKind) => void;
 }
 
 /**
@@ -161,6 +164,11 @@ export function useSourceBuffers(
     closeTab: useCallback(
       (path, discard = false) =>
         setState((previous) => buffers.closeTab(previous, path, discard)),
+      [],
+    ),
+    adopt: useCallback(
+      (path, file, kind) =>
+        setState((previous) => buffers.openDetached(previous, path, file, kind)),
       [],
     ),
   };

@@ -141,9 +141,13 @@ export ANTHROPIC_API_KEY=...
 c4 webapp shop.dsl --assistant
 ```
 
-Describe a change in words. The reply comes back as a **diff against your editor buffer**, which you apply or reject. Applying only changes the editor; nothing is written until you save.
+To have it on every time, set `assistant = true` in your [configuration file](#configuration-file). The key still comes from the environment.
 
-**What leaves your machine:** the workspace source, including unsaved changes to the file you are editing. The panel lists exactly which files were sent. Without `--assistant`, the endpoint answers 403. The API key is read from the environment when it is used, and is never stored, logged or sent back.
+The **Assistant** button in the top bar opens a chat window that floats over the Studio. Drag it by its title bar and resize it from its corner; it stays where you put it. Because it is not part of the editor, you can ask about the diagram on screen, or about why a view is not drawing, with the editor closed or on any page.
+
+It is a conversation: each question builds on the last, until you press **Clear** or stop the server. Closing the window keeps it. Ask a question and you get an answer. Ask for a change and the reply comes with a **diff** of one file, which you apply or reject. Applying puts the change into the editor as an unsaved edit; nothing is written until you save. CALM architectures are read-only in the Studio, so the assistant explains them but never proposes edits to them.
+
+**What leaves your machine:** your first message sends every file of the loaded workspace, with your unsaved changes, and says which view is on screen and which file is open in the editor. Later messages send only the files that changed since. Each reply shows how many files were sent and the tokens it used. Every message is billed to your Anthropic account. Without `--assistant`, the assistant's endpoints answer 403. The API key is read from the environment when it is used, and is never stored, logged or sent back. The conversation lives only in the running server's memory.
 
 ## Dynamic perspectives
 

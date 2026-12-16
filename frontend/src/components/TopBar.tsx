@@ -34,6 +34,9 @@ interface TopBarProps {
     unsaved: boolean;
     onToggle: () => void;
   };
+  /** The assistant's chat window (PP-301); absent when the server does
+      not have the assistant on. */
+  assistant?: { open: boolean; onToggle: () => void };
 }
 
 /**
@@ -55,6 +58,7 @@ export function TopBar({
   modelReadOnly = false,
   back,
   source,
+  assistant,
 }: TopBarProps) {
   const tabs: { id: AppPage; label: string }[] = [
     { id: "diagrams", label: "Diagrams" },
@@ -133,6 +137,16 @@ export function TopBar({
       {/* Apart from the tabs, on the right: it shows or hides a panel on
           the diagram rather than changing page, and a pressed button among
           page tabs would read as a page. */}
+      {assistant ? (
+        <button
+          className="topbar__assistant"
+          onClick={assistant.onToggle}
+          aria-pressed={assistant.open}
+          title={`${assistant.open ? "Hide" : "Show"} the assistant. It sends your workspace to Anthropic.`}
+        >
+          Assistant
+        </button>
+      ) : null}
       {source ? (
         <button
           className="topbar__source"

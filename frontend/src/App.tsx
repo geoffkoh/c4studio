@@ -9,6 +9,7 @@ import {
   deleteLayout,
   deleteNamedLayout,
   getCapabilities,
+  getFile,
   getImpact,
   getPerspectiveValues,
   getModelChecks,
@@ -47,6 +48,7 @@ import { DocsPane } from "./components/DocsPane";
 import { ElementTree } from "./components/ElementTree";
 import { ExplorerPane } from "./components/ExplorerPane";
 import { FileTree, type FileOperations } from "./components/FileTree";
+import { AssistantChat, type AssistantContext } from "./components/AssistantChat";
 import { NewWorkspaceDialog } from "./components/NewWorkspaceDialog";
 import { GraphPane } from "./components/GraphPane";
 import { ModelChecksPanel } from "./components/ModelChecks";
@@ -126,6 +128,8 @@ export default function App() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [views, setViews] = useState<ViewInfo[]>([]);
   const [selectedView, setSelectedView] = useState<ViewInfo | null>(null);
+  // The assistant's window. Closing it hides it, so the conversation stays.
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadError, setReloadError] = useState<string | null>(null);
   // Constructs the parser understood but skipped. They have always been in
@@ -377,6 +381,45 @@ export default function App() {
     setPage("diagrams");
     setEditorOpen(true);
   }, []);
+
+  const assistantOn = capabilities?.features?.assistant === true && !readOnly;
+  const openAssistant = useCallback(() => setAssistantOpen(true), []);
+
+  /** What the assistant is told about the screen when a message is sent. */
+  const assistantContext = useCallback((): AssistantContext => {
+    const state = source.state;
+    return {
+      buffers: Object.entries(state.buffers)
+        .filter(([, buffer]) => buffer.text !== buffer.disk)
+        .map(([path, buffer]) => ({ path, content: buffer.text })),
+      view: selectedView ? `${selectedView.title} (${selectedView.key})` : null,
+      editorPath:
+        page === "diagrams" && editorOpen ? state.selectedPath : null,
+    };
+  }, [source.state, selectedView, page, editorOpen]);
+
+  const assistantText = useCallback(
+    (path: string) => source.state.buffers[path]?.text ?? null,
+    [source.state],
+  );
+
+  /** Put an accepted proposal into the editor, unsaved, opening it first. */
+  const applyAssistantEdit = useCallback(
+    async (path: string, content: string) => {
+      if (!source.state.buffers[path]) {
+        const file = await getFile(path);
+        source.adopt(
+          path,
+          file,
+          files.find((entry) => entry.path === path)?.kind ?? "fragment",
+        );
+      }
+      source.edit(path, content);
+      source.select(path);
+      showEditor();
+    },
+    [source, files, showEditor],
+  );
 
   /** Re-read the file list after something on disk moved. */
   const refreshFiles = useCallback(() => {
@@ -675,6 +718,14 @@ export default function App() {
               }
             : undefined
         }
+        assistant={
+          assistantOn
+            ? {
+                open: assistantOpen,
+                onToggle: () => setAssistantOpen((open) => !open),
+              }
+            : undefined
+        }
       />
       {/* The errors used to live inside the sidebar, which auto-collapses
           below 900px — so a failed reload showed a stale diagram and said
@@ -772,7 +823,7 @@ export default function App() {
                     focus={codeFocus}
                     readOnly={readOnly}
                     completions={completions}
-                    assistantEnabled={capabilities?.features?.assistant === true}
+                    onOpenAssistant={assistantOn ? openAssistant : undefined}
                     onSaved={handleSaved}
                   />
                 }
@@ -793,6 +844,15 @@ export default function App() {
           )}
         </main>
       </div>
+      {assistantOn ? (
+        <AssistantChat
+          open={assistantOpen}
+          onClose={() => setAssistantOpen(false)}
+          context={assistantContext}
+          currentText={assistantText}
+          onApply={applyAssistantEdit}
+        />
+      ) : null}
       {helpOpen ? <ShortcutHelp onClose={() => setHelpOpen(false)} /> : null}
       {newWorkspaceOpen ? (
         <NewWorkspaceDialog

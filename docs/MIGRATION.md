@@ -16,7 +16,23 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ## Unreleased
 
-Nothing needs action.
+Nothing needs action unless you use the optional assistant.
+
+- **The assistant is a chat window.** The panel above the editor is gone.
+  The **Assistant** button in the top bar opens a window that floats over
+  the Studio, which you can drag and resize, and which works with the
+  editor closed. It keeps the conversation until you clear it or the server
+  stops, answers questions, and proposes edits to one file at a time as a
+  diff you apply or reject. It now uses Claude Opus 5.5.
+
+- **`POST /api/assistant` is replaced** by `POST /api/assistant/chat`,
+  `POST /api/assistant/chat/{id}/proposals/{proposal}` and
+  `DELETE /api/assistant/chat/{id}`. Only a script that called the old
+  endpoint directly is affected; the Studio itself is updated.
+
+- **The editor folds and zooms.** Blocks in DSL and JSON fold from the
+  gutter, and the text size changes with the A− and A+ buttons or
+  ⌘/Ctrl + and −.
 
 - **`c4 webapp` can start from a configuration file.** Settings such as
   `assistant = true` or `port = 9000` go in
