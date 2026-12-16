@@ -34,6 +34,16 @@ Nothing needs action unless you use the optional assistant.
   gutter, and the text size changes with the A− and A+ buttons or
   ⌘/Ctrl + and −.
 
+- **`c4 webapp` can start from a configuration file.** Settings such as
+  `assistant = true` or `port = 9000` go in
+  `~/.config/c4studio/config.toml`, or a file named by `--config` or
+  `C4STUDIO_CONFIG`; `c4 config init` writes one. A flag on the command line
+  wins over the file. PATH may now be left out when the file names one.
+  Each switch gained an opposite (`--no-assistant`, `--no-dynamic-perspectives`,
+  `--studio`, `--browser`) so a flag can override the file either way; the
+  existing flags are unchanged. A script that must ignore your personal
+  settings can pass `--no-config`.
+
 ## 0.7.0: FINOS CALM architectures
 
 Nothing needs action. c4studio now reads [FINOS CALM](../website/content/calm.md)

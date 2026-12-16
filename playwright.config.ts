@@ -45,13 +45,13 @@ export default defineConfig({
     {
       // The real CLI, the real FastAPI app, the committed bundle. Serving
       // `samples/structurizr/` read-only: no test writes to disk.
-      command: `uv run c4 webapp samples/structurizr/ --port ${PORT} --host 127.0.0.1 --no-browser`,
+      command: `uv run c4 webapp samples/structurizr/ --port ${PORT} --host 127.0.0.1 --no-browser --no-config`,
       url: `http://127.0.0.1:${PORT}/api/capabilities`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
     {
-      command: `uv run c4 webapp samples/calm/ --port ${CALM_PORT} --host 127.0.0.1 --no-browser`,
+      command: `uv run c4 webapp samples/calm/ --port ${CALM_PORT} --host 127.0.0.1 --no-browser --no-config`,
       url: `${CALM_URL}api/capabilities`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
