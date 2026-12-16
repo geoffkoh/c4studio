@@ -53,6 +53,7 @@ c4 export architecture.dsl --format calm -o architecture.calm.json
 | --- | --- | --- |
 | `C4STUDIO_NODE` | `render`, `publish` | Path to a `node` binary when it is not on `PATH`, for example under nvm or conda. |
 | `ANTHROPIC_API_KEY` | `webapp --assistant` | The key for the optional assistant. Read when it is used, never stored. |
+| `C4STUDIO_CONFIG` | `webapp`, `config` | A configuration file to use instead of the one in your user config folder. See [The Studio](studio.html#configuration-file). |
 
 ## Reference
 

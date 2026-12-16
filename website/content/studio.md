@@ -10,6 +10,36 @@ c4 webapp shop.dsl --port 9000 --no-browser
 
 ![The c4studio Studio with the source editor open beside a container diagram](assets/editor.jpg)
 
+## Configuration file
+
+Rather than typing the same flags each time, put them in a configuration file. `c4 config init` writes one with every setting commented out:
+
+```bash
+c4 config init      # writes ~/.config/c4studio/config.toml
+c4 config show      # checks it and prints what it sets
+```
+
+```toml
+[webapp]
+path = "~/architecture"   # served when `c4 webapp` is given no path
+assistant = true
+dynamic_perspectives = false
+viewer = false
+host = "127.0.0.1"
+port = 8090
+browser = true            # open a browser window on start
+```
+
+With that file, `c4 webapp` on its own starts the Studio on `~/architecture` with the assistant on. A relative `path` is relative to the file.
+
+- **Which file:** `--config FILE` if given, else the file named by `C4STUDIO_CONFIG`, else `config.toml` in your user config folder (`$XDG_CONFIG_HOME/c4studio`, by default `~/.config/c4studio`). `--no-config` ignores them all. `c4 config path` prints which one applies.
+- **Flags win.** A flag on the command line overrides the file, and every switch has an opposite for that purpose: `--no-assistant`, `--no-dynamic-perspectives`, `--studio` (against `viewer = true`) and `--browser`/`--no-browser`.
+- **Never read from a workspace folder.** The assistant and dynamic perspectives make your machine reach the network, so only a file you put in your own config folder, or name yourself, can switch them on. A file that arrives with a cloned repository cannot.
+- **No credentials.** A key such as `anthropic_api_key` is refused: the assistant reads `ANTHROPIC_API_KEY` from the environment.
+- **Mistakes stop the server.** An unknown setting, a misspelling or a wrong type is reported with its name, rather than silently ignored.
+
+When a file is used, `c4 webapp` says so when it starts, and names the features it switched on.
+
 ## Studio and Viewer
 
 | Mode | Command | What it allows |

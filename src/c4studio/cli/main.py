@@ -999,10 +999,25 @@ def new(
 
 
 @cli.command("webapp")
-@click.argument("path", type=click.Path(exists=True, path_type=Path))
+@click.argument("path", required=False, type=click.Path(exists=True, path_type=Path))
 @click.option(
-    "--assistant",
+    "--config",
+    "config_file",
+    type=click.Path(dir_okay=False, path_type=Path),
+    help=(
+        "Read settings from this TOML file. Without it, the file named by "
+        "C4STUDIO_CONFIG, else ~/.config/c4studio/config.toml if it exists. "
+        "Flags given here win over the file."
+    ),
+)
+@click.option(
+    "--no-config",
     is_flag=True,
+    help="Ignore every configuration file.",
+)
+@click.option(
+    "--assistant/--no-assistant",
+    default=False,
     help=(
         "Enable the DSL assistant. OFF BY DEFAULT: it is the one feature "
         "that sends your workspace source to an external API. Needs "
@@ -1011,8 +1026,8 @@ def new(
     ),
 )
 @click.option(
-    "--dynamic-perspectives",
-    is_flag=True,
+    "--dynamic-perspectives/--no-dynamic-perspectives",
+    default=False,
     help=(
         "Let the server read a perspective's url for its live value. OFF "
         "BY DEFAULT: the addresses come from the workspace file, so "
@@ -1023,22 +1038,24 @@ def new(
 @click.option("--port", default=8090, show_default=True, help="Port to listen on.")
 @click.option("--host", default="127.0.0.1", show_default=True)
 @click.option(
-    "--no-browser",
-    is_flag=True,
-    default=False,
-    help="Do not open a browser window automatically.",
+    "--browser/--no-browser",
+    default=True,
+    help="Open a browser window when the server starts (default: open).",
 )
 @click.option(
-    "--viewer",
-    is_flag=True,
+    "--viewer/--studio",
     default=False,
-    help="Serve read-only: the DSL cannot be edited in the browser.",
+    help="Serve read-only (Viewer): the DSL cannot be edited in the browser.",
 )
+@click.pass_context
 def webapp(
-    path: Path,
+    ctx: click.Context,
+    path: Path | None,
+    config_file: Path | None,
+    no_config: bool,
     port: int,
     host: str,
-    no_browser: bool,
+    browser: bool,
     viewer: bool,
     assistant: bool,
     dynamic_perspectives: bool,
@@ -1046,7 +1063,8 @@ def webapp(
     """Launch the React web application backend for PATH.
 
     PATH may be a directory (browsed as the source root) or a single source
-    file (loaded eagerly, with its parent directory as the root).
+    file (loaded eagerly, with its parent directory as the root). It may be
+    left out when the configuration file names one.
 
     Serves the full Studio by default. ``--viewer`` serves Viewer instead:
     the DSL cannot be edited, though diagrams can still be arranged —
@@ -1054,9 +1072,65 @@ def webapp(
 
     ``--assistant`` additionally enables the DSL assistant, which is the
     one feature that sends your workspace source to an external API. It is
-    off unless you ask for it.
+    off unless you ask for it, here or in your configuration file.
     """
+    from c4studio.config import ConfigError, find_config, load_config
     from c4studio.webapp.server import run_server
+
+    if no_config and config_file is not None:
+        raise click.UsageError("--config and --no-config cannot be used together")
+    try:
+        config = load_config(None if no_config else find_config(config_file))
+    except ConfigError as exc:
+        raise click.ClickException(str(exc)) from exc
+    settings = config.webapp
+
+    def pick[T](name: str, given: T, configured: T | None) -> T:
+        """A flag typed on the command line wins; then the file; then the default."""
+        source = ctx.get_parameter_source(name)
+        if source is click.core.ParameterSource.DEFAULT and configured is not None:
+            return configured
+        return given
+
+    assistant = pick("assistant", assistant, settings.assistant)
+    dynamic_perspectives = pick(
+        "dynamic_perspectives", dynamic_perspectives, settings.dynamic_perspectives
+    )
+    viewer = pick("viewer", viewer, settings.viewer)
+    host = pick("host", host, settings.host)
+    port = pick("port", port, settings.port)
+    browser = pick("browser", browser, settings.browser)
+
+    if path is None:
+        if settings.path is None:
+            raise click.UsageError(
+                "Missing argument 'PATH', and no configuration file names one "
+                "(webapp.path)."
+            )
+        if not settings.path.exists():
+            raise click.ClickException(
+                f"{config.source}: webapp.path: {settings.path} does not exist"
+            )
+        path = settings.path
+
+    if config.source is not None:
+        on = [
+            name
+            for name, value in (
+                ("assistant", assistant),
+                ("dynamic perspectives", dynamic_perspectives),
+                ("viewer", viewer),
+            )
+            if value
+        ]
+        click.echo(
+            f"Using configuration {config.source}"
+            + (f" ({', '.join(on)} on)" if on else ""),
+            err=True,
+        )
+    if assistant and viewer:
+        # Viewer cannot apply an edit, so the server leaves the assistant off.
+        click.echo("The assistant is not available in Viewer mode.", err=True)
 
     if path.is_dir():
         root: Path = path
@@ -1065,7 +1139,7 @@ def webapp(
         root = path.parent
         initial = path
 
-    if not no_browser:
+    if browser:
         import threading
         import webbrowser
 
@@ -1081,3 +1155,73 @@ def webapp(
         assistant=assistant,
         dynamic_perspectives=dynamic_perspectives,
     )
+
+
+@cli.group("config")
+def config_group() -> None:
+    """The configuration file that ``c4 webapp`` starts from."""
+
+
+@config_group.command("path")
+def config_path() -> None:
+    """Print which configuration file ``c4 webapp`` would read.
+
+    Prints the file named by C4STUDIO_CONFIG when it is set, else the user
+    configuration file, and says whether it exists.
+    """
+    import os
+
+    from c4studio.config import ENV_VAR, user_config_path
+
+    named = os.environ.get(ENV_VAR)
+    path = Path(named).expanduser() if named else user_config_path()
+    state = "exists" if path.is_file() else "does not exist"
+    via = f" (from {ENV_VAR})" if named else ""
+    click.echo(f"{path}{via}: {state}")
+
+
+@config_group.command("init")
+@click.option(
+    "--file",
+    "target",
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="Write here instead of the user configuration file.",
+)
+@click.option("--force", is_flag=True, help="Overwrite an existing file.")
+def config_init(target: Path | None, force: bool) -> None:
+    """Write a configuration file with every setting, commented out."""
+    from c4studio.config import TEMPLATE, user_config_path
+
+    path = target or user_config_path()
+    if path.exists() and not force:
+        raise click.ClickException(f"{path} already exists; pass --force to replace it")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(TEMPLATE, encoding="utf-8")
+    click.echo(f"Wrote {path}")
+
+
+@config_group.command("show")
+@click.option(
+    "--config",
+    "config_file",
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="Check this file instead of the one c4 webapp would find.",
+)
+def config_show(config_file: Path | None) -> None:
+    """Check the configuration file and print the settings it makes."""
+    from dataclasses import asdict
+
+    from c4studio.config import ConfigError, find_config, load_config
+
+    try:
+        config = load_config(find_config(config_file))
+    except ConfigError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if config.source is None:
+        click.echo("No configuration file; c4 webapp uses its defaults.")
+        return
+    click.echo(f"{config.source}")
+    for key, value in asdict(config.webapp).items():
+        if value is not None:
+            shown = str(value).lower() if isinstance(value, bool) else value
+            click.echo(f"  webapp.{key} = {shown}")
