@@ -5,7 +5,8 @@
 // the same origin as the backend.
 
 import type {
-  AssistantResult,
+  AssistantChatReply,
+  AssistantChatRequest,
   BundledPack,
   Capabilities,
   CheckResult,
@@ -291,22 +292,46 @@ export function deleteFolder(path: string): Promise<{ deleted: string }> {
   );
 }
 
-/** POST /api/assistant -> a proposed rewrite of one file.
+/** POST /api/assistant/chat -> the assistant's reply to one message.
 
     The only call in this client that leaves the machine. Refused with 403
     unless the server was started with `--assistant`; 503 when the optional
-    dependency or ANTHROPIC_API_KEY is missing. Returns text — applying it
-    is an ordinary buffer edit followed by an ordinary save. */
-export function askAssistant(
-  instruction: string,
-  path: string,
-  content: string,
-): Promise<AssistantResult> {
-  return request<AssistantResult>("/api/assistant", {
+    dependency or ANTHROPIC_API_KEY is missing; 404 when the conversation is
+    gone (the server restarted). A reply may carry a proposed file, which
+    the caller shows as a diff; nothing is written. */
+export function sendAssistantMessage(
+  body: AssistantChatRequest,
+): Promise<AssistantChatReply> {
+  return request<AssistantChatReply>("/api/assistant/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ instruction, path, content }),
+    body: JSON.stringify(body),
   });
+}
+
+/** POST /api/assistant/chat/{id}/proposals/{pid} -> tell the assistant
+    whether a proposal was applied, for its next reply. */
+export function decideAssistantProposal(
+  conversationId: string,
+  proposalId: string,
+  decision: "applied" | "rejected",
+): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>(
+    `/api/assistant/chat/${encodeURIComponent(conversationId)}/proposals/${encodeURIComponent(proposalId)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ decision }),
+    },
+  );
+}
+
+/** DELETE /api/assistant/chat/{id} -> forget a conversation. */
+export function clearAssistantChat(conversationId: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>(
+    `/api/assistant/chat/${encodeURIComponent(conversationId)}`,
+    { method: "DELETE" },
+  );
 }
 
 /** GET /api/templates -> the starter workspaces this server ships. */

@@ -20,7 +20,7 @@ import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
@@ -238,6 +238,9 @@ class AppState:
     # Each view's line style (PP-222), from the sidecar's `lineStyle`
     # section: ``{view_key: "smoothstep"}``.
     line_styles: dict[str, str] = field(default_factory=dict)
+    # Assistant conversations (PP-301), in memory only: cleared by the
+    # person or by stopping the server, never written to disk.
+    chats: dict[str, assistant_module.Conversation] = field(default_factory=dict)
     # Per-view UI state from the sidecar's `expanded`/`collapsed` sections:
     # element ids expanded in place and group node ids collapsed, as
     # ``{view_key: [id, ...]}``. Applied when a graph request names neither.
@@ -363,16 +366,31 @@ class RenameRequest(BaseModel):
     to: str
 
 
-class AssistantRequest(BaseModel):
-    """Body for ``POST /api/assistant``."""
+class ChatBuffer(BaseModel):
+    """An unsaved editor buffer, sent in place of the file on disk."""
 
-    # What the person asked for, in their words.
-    instruction: str
-    # Root-relative path of the file to rewrite.
     path: str
-    # The editor's current buffer for that file, saved or not, so the
-    # assistant sees what the person is looking at.
     content: str
+
+
+class ChatRequest(BaseModel):
+    """Body for ``POST /api/assistant/chat``."""
+
+    # Absent for the first message; the reply names the conversation.
+    conversation_id: str | None = None
+    # What the person said, in their words.
+    message: str
+    # Unsaved buffers, so the assistant sees what the person sees.
+    buffers: list[ChatBuffer] = []
+    # Where they are: the view on screen and the file in the editor.
+    view: str | None = None
+    editor_path: str | None = None
+
+
+class ProposalDecision(BaseModel):
+    """Body for ``POST /api/assistant/chat/{id}/proposals/{proposal_id}``."""
+
+    decision: Literal["applied", "rejected"]
 
 
 class SnapshotRequest(BaseModel):
@@ -432,6 +450,10 @@ def _require_workspace(state: AppState) -> Workspace:
     if state.workspace is None:
         raise HTTPException(status_code=409, detail="No workspace loaded")
     return state.workspace
+
+
+#: Assistant conversations kept in memory at once (PP-301).
+_MAX_CHATS = 8
 
 
 def _require_assistant(state: AppState = Depends(_get_state)) -> AppState:
@@ -1208,62 +1230,134 @@ def create_app(
 
     app.state.app_state = state
 
-    @app.post("/api/assistant")
-    def ask_assistant(
-        body: AssistantRequest, state: AppState = Depends(_require_assistant)
-    ) -> dict[str, Any]:
-        """Propose a rewritten file. Returns text and executes nothing.
-
-        **This is the one route that sends data off the machine.** It ships
-        the workspace source — every DSL file, with the caller's unsaved
-        buffer substituted for the one being edited — to an external API.
-        That scope is the operator's choice, made when they passed
-        ``--assistant``, and the UI states it before the first request.
-
-        The reply is DSL for a person to diff and accept. Nothing here
-        writes a file: applying a proposal is an ordinary save, which keeps
-        the conflict detection and the Viewer guard that path already has.
-        """
-        target = _safe_resolve(state.root, body.path)
-        files = [assistant_module.AssistantFile(body.path, body.content)]
-        # The rest of the workspace, from disk, minus the buffer's own file.
+    def _chat_files(
+        state: AppState, buffers: list[ChatBuffer]
+    ) -> list[assistant_module.AssistantFile]:
+        """The workspace source as the person has it: buffers over disk."""
+        texts: dict[str, str] = {}
         for path in [state.current_path, *state.watch_files]:
-            if path is None or path == target:
+            if path is None:
                 continue
             try:
                 content, _ = _read_source(path)
                 relative = path.relative_to(state.root).as_posix()
             except (OSError, ValueError):
                 continue
-            if any(existing.path == relative for existing in files):
-                continue
-            files.append(assistant_module.AssistantFile(relative, content))
+            texts.setdefault(relative, content)
+        for buffer in buffers:
+            # Refuses a path outside the root, like every other route.
+            target = _safe_resolve(state.root, buffer.path)
+            texts[target.relative_to(state.root).as_posix()] = buffer.content
+        return [
+            assistant_module.AssistantFile(
+                path,
+                content,
+                # CALM is read-only in the Studio (PP-290), so never offered.
+                editable=not _is_calm(state.root / path, content),
+            )
+            for path, content in texts.items()
+        ]
 
+    def _conversation(
+        state: AppState, conversation_id: str
+    ) -> assistant_module.Conversation:
+        conversation = state.chats.get(conversation_id)
+        if conversation is None:
+            raise HTTPException(
+                status_code=404,
+                detail="That conversation is gone; the server may have restarted.",
+            )
+        return conversation
+
+    @app.post("/api/assistant/chat")
+    def assistant_chat(
+        body: ChatRequest, state: AppState = Depends(_require_assistant)
+    ) -> dict[str, Any]:
+        """Send one message to the assistant (PP-301). Executes nothing.
+
+        **This is the one route that sends data off the machine.** It ships
+        the workspace source — every file on the first message, then only
+        what changed, unsaved buffers in place of disk — to an external
+        API. That scope is the operator's choice, made when they passed
+        ``--assistant``, and the window states it.
+
+        A reply may carry one proposed rewrite of one editable file. Nothing
+        here writes a file: applying a proposal puts it in the editor, and
+        only the person's own save writes it, with the conflict detection
+        and the guards that path already has.
+        """
+        if body.conversation_id is None:
+            conversation = assistant_module.Conversation()
+            # One person, a handful of chats at most: keep the newest few.
+            while len(state.chats) >= _MAX_CHATS:
+                state.chats.pop(next(iter(state.chats)))
+            state.chats[conversation.id] = conversation
+        else:
+            conversation = _conversation(state, body.conversation_id)
+        files = _chat_files(state, body.buffers)
         try:
-            reply = assistant_module.propose(
-                assistant_module.AssistantRequest(
-                    instruction=body.instruction, target=body.path, files=files
-                )
+            reply = assistant_module.send(
+                conversation,
+                body.message,
+                files,
+                assistant_module.ChatContext(
+                    view=body.view, editor_path=body.editor_path
+                ),
             )
         except assistant_module.AssistantUnavailableError as exc:
             # 503: the server is willing, the operator has something to fix.
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except assistant_module.ConversationBusyError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except assistant_module.AssistantError as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
-
+        proposal = reply.proposal
         return {
-            "content": reply.content,
-            "model": reply.model,
+            "conversationId": conversation.id,
+            "text": reply.text,
+            "proposal": None
+            if proposal is None
+            else {
+                "id": proposal.id,
+                "path": proposal.path,
+                "content": proposal.content,
+                "summary": proposal.summary,
+                "original": proposal.original,
+            },
+            "note": reply.note,
             "refused": reply.refused,
             "refusalReason": reply.refusal_reason,
+            "model": reply.model,
             "usage": {
                 "inputTokens": reply.input_tokens,
                 "outputTokens": reply.output_tokens,
+                "cacheReadTokens": reply.cache_read_tokens,
             },
-            # What was actually sent, so the UI can be specific rather than
-            # vague about the disclosure.
-            "filesSent": [file.path for file in files],
+            # What was actually sent this time, so the window can be
+            # specific rather than vague about the disclosure.
+            "filesSent": list(reply.files_sent),
         }
+
+    @app.post("/api/assistant/chat/{conversation_id}/proposals/{proposal_id}")
+    def assistant_decision(
+        conversation_id: str,
+        proposal_id: str,
+        body: ProposalDecision,
+        state: AppState = Depends(_require_assistant),
+    ) -> dict[str, bool]:
+        """Record whether a proposal was applied, for the next message."""
+        conversation = _conversation(state, conversation_id)
+        if not conversation.decide(proposal_id, body.decision):
+            raise HTTPException(status_code=404, detail="No such proposal is waiting.")
+        return {"ok": True}
+
+    @app.delete("/api/assistant/chat/{conversation_id}")
+    def assistant_clear(
+        conversation_id: str, state: AppState = Depends(_require_assistant)
+    ) -> dict[str, bool]:
+        """Forget a conversation. Clearing one that is gone is not an error."""
+        state.chats.pop(conversation_id, None)
+        return {"ok": True}
 
     @app.get("/api/templates")
     def list_starter_templates() -> list[dict[str, str]]:
