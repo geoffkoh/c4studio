@@ -77,3 +77,45 @@ Each entry maps a node type to `person`, `software-system`, `container`, `compon
 - **It stays live.** The Studio reloads when the mapping file changes, and `c4 diff` reads the mapping as it was at each revision, even when it is kept elsewhere in the repository.
 
 A mapping file that cannot be used is reported by `c4 check`, each mistake at its line, and the architecture is drawn with the default mapping meanwhile.
+
+## Styling with a theme: `c4studio.calm.theme`
+
+CALM describes an architecture, not how it looks, so it has no styles of its own. To give your diagrams house colours, shapes and icons, name a Structurizr theme file in the architecture's `metadata`, by a path relative to the architecture. Name several with a list; they apply in order.
+
+```json
+{
+  "metadata": {
+    "c4studio.calm.theme": "../house/theme.json"
+  },
+  "nodes": [ ... ]
+}
+```
+
+A theme matches elements by tag, and every element drawn from CALM carries two kinds:
+
+| Tag | On |
+| --- | --- |
+| `CALM:<node-type>` | Every element, by its node type: `CALM:database`, `CALM:service`, `CALM:actor`, or one of your own such as `CALM:message-queue` |
+| `CALM:control:<id>` | Every element and relationship a control applies to, such as `CALM:control:pci` |
+
+The theme is the same JSON file a Structurizr workspace names with `theme <file>`, so one house theme can style both. Give it an entry for each language's tag:
+
+```json
+{
+  "name": "House",
+  "elements": [
+    { "tag": "Database", "shape": "Cylinder", "background": "#1168bd", "color": "#ffffff" },
+    { "tag": "CALM:database", "shape": "Cylinder", "background": "#1168bd", "color": "#ffffff" },
+    { "tag": "CALM:service", "background": "#438dd5", "color": "#ffffff", "icon": "icons/service.svg" },
+    { "tag": "CALM:control:pci", "border": "Dashed", "stroke": "#d9480f" }
+  ],
+  "relationships": [
+    { "tag": "CALM:control:pci", "color": "#d9480f" }
+  ]
+}
+```
+
+- An `icon` is relative to the theme file and embedded into the diagram, so a theme folder can be copied around as a unit and diagrams need no network.
+- The theme is a file. A theme named by URL is not downloaded, like everything else a CALM file names by URL; save it beside your architectures instead.
+- A theme file that is missing or is not a valid theme is a warning from `c4 check`, at its line, and the diagrams draw without it.
+- The Studio reloads when the theme file changes, and `c4 diff` reads the theme as it was at the older revision.

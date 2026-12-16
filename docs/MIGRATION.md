@@ -34,6 +34,11 @@ Nothing needs action unless you use the optional assistant.
   gutter, and the text size changes with the A− and A+ buttons or
   ⌘/Ctrl + and −.
 
+- **A CALM architecture can be styled with a theme.** Name a Structurizr
+  theme file in its metadata under `c4studio.calm.theme`; its styles match
+  the `CALM:<node-type>` and `CALM:control:<id>` tags every element carries,
+  so one theme file can style DSL workspaces and CALM architectures alike.
+
 - **`c4 webapp` can start from a configuration file.** Settings such as
   `assistant = true` or `port = 9000` go in
   `~/.config/c4studio/config.toml`, or a file named by `--config` or

@@ -19,10 +19,12 @@ from __future__ import annotations
 import json
 import logging
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
 from urllib.request import urlopen
 
+from c4studio.icons import file_data_uri
 from c4studio.models import (
     ElementStyle,
     RelationshipStyle,
@@ -114,6 +116,34 @@ def parse_theme(text: str, base_url: str = "") -> Styles:
             if isinstance(r, dict)
         ],
     )
+
+
+def load_theme_file(path: Path) -> Styles:
+    """Read a theme file, with every relative icon embedded.
+
+    As structurizr-java's ``ThemeUtils.inlineAllStylesFromTheme``: a
+    relative ``icon`` is read, relative to the theme file rather than to
+    whatever uses it, into a ``data:`` URI, so a theme folder can be copied
+    around as a unit and the result needs no file server or network. Shared
+    by the DSL's ``theme <file>`` and a CALM architecture's
+    ``c4studio.calm.theme`` (PP-303).
+
+    Args:
+        path: The theme file.
+
+    Returns:
+        The theme's styles.
+
+    Raises:
+        OSError: The file cannot be read.
+        ThemeLoadError: It is not a valid theme.
+    """
+    styles = parse_theme(path.read_text(encoding="utf-8"))
+    for style in styles.element_styles:
+        icon = style.icon
+        if icon and not icon.startswith(("http://", "https://", "data:")):
+            style.icon = file_data_uri(path.parent / icon) or ""
+    return styles
 
 
 @lru_cache(maxsize=32)
