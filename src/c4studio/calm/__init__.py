@@ -25,9 +25,15 @@ from c4studio.calm.project import Projection, project
 from c4studio.calm.reader import CalmReadResult, read_calm, read_calm_file
 from c4studio.calm.views import VIEW_FAMILIES, VIEWS_KEY, add_views
 from c4studio.diagnostics import Diagnostic, Severity
-from c4studio.models import Workspace
+from c4studio.models import Styles, Workspace
+from c4studio.themes import ThemeLoadError, load_theme_file
+
+#: The metadata key naming Structurizr theme files (PP-303): a path, or a
+#: list of paths, relative to the architecture.
+THEME_KEY = "c4studio.calm.theme"
 
 __all__ = [
+    "THEME_KEY",
     "CalmDocument",
     "CalmLoadError",
     "CalmReadResult",
@@ -81,6 +87,10 @@ def project_calm(text: str, *, path: Path | None = None, name: str = "") -> Proj
         locator=result.locator,
         families=settings.view_families(),
     )
+    themed = projection.workspace.views.configuration.theme_file_styles
+    styles, _ = settings.themes()
+    themed.element_styles.extend(styles.element_styles)
+    themed.relationship_styles.extend(styles.relationship_styles)
     projection.workspace.diagnostics.extend(settings.diagnostics)
     workspace = projection.workspace
     if any(d.severity is Severity.ERROR for d in workspace.diagnostics):
@@ -119,6 +129,8 @@ def calm_watched_files(path: Path) -> list[Path]:
     if isinstance(reference, str) and reference:
         with suppress(MappingError):
             files.extend(load_mapping(reference, path.parent)[1])
+    settings = _Settings(result.document, None, path)
+    files.extend(settings.themes()[1])
     return files
 
 
@@ -218,3 +230,67 @@ class _Settings:
                 Severity.WARNING,
             )
         return frozenset(n for n in names if n in VIEW_FAMILIES)
+
+    def themes(self) -> tuple[Styles, list[Path]]:
+        """The styles of the theme files the architecture names.
+
+        A theme fails soft, as the DSL's ``theme <file>`` does: a file that
+        is missing or not a theme is a warning, and the diagram draws
+        without it. A URL is never fetched, like everything else a CALM
+        file names by URL; a theme is a file beside the architecture.
+
+        Returns:
+            The merged styles, in the order named, and the files read.
+        """
+        value = self.metadata.get(THEME_KEY)
+        if value is None:
+            return Styles(), []
+        if isinstance(value, str):
+            references = [value]
+        elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+            references = list(value)
+        else:
+            self._report(
+                THEME_KEY,
+                "must be the path of a theme file, or a list of them",
+                "theme",
+                Severity.WARNING,
+            )
+            return Styles(), []
+        base = self.path.parent if self.path is not None else Path.cwd()
+        merged = Styles()
+        files: list[Path] = []
+        for reference in references:
+            if reference.startswith(("http://", "https://")):
+                self._report(
+                    THEME_KEY,
+                    f"{reference!r} is not fetched: c4studio downloads nothing "
+                    "a CALM file names by URL. Save the theme beside the "
+                    "architecture and name the file",
+                    "theme",
+                    Severity.WARNING,
+                )
+                continue
+            path = (base / reference).resolve()
+            try:
+                styles = load_theme_file(path)
+            except OSError:
+                self._report(
+                    THEME_KEY,
+                    f"theme file not found: {reference!r} ({path})",
+                    "theme",
+                    Severity.WARNING,
+                )
+                continue
+            except ThemeLoadError as exc:
+                self._report(
+                    THEME_KEY,
+                    f"{reference!r} is not a valid theme: {exc}",
+                    "theme",
+                    Severity.WARNING,
+                )
+                continue
+            merged.element_styles.extend(styles.element_styles)
+            merged.relationship_styles.extend(styles.relationship_styles)
+            files.append(path)
+        return merged, files

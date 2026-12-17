@@ -68,7 +68,7 @@ from c4studio.parser.expressions import (
 )
 from c4studio.parser.implied import apply_implied_relationships
 from c4studio.parser.sourcemap import SourceMap
-from c4studio.themes import ThemeLoadError, parse_theme
+from c4studio.themes import ThemeLoadError, load_theme_file
 
 # ---------------------------------------------------------------------------
 # Tokeniser
@@ -2004,7 +2004,7 @@ class _Parser:
             return
         path = ((self._dir_for(token.line) or self._base_dir) / target).resolve()
         try:
-            text = path.read_text(encoding="utf-8")
+            styles = load_theme_file(path)
         except OSError:
             self._warn(
                 f"theme file not found: {target!r} ({path})",
@@ -2012,8 +2012,6 @@ class _Parser:
                 **where,
             )
             return
-        try:
-            styles = parse_theme(text)
         except ThemeLoadError as exc:
             self._warn(
                 f"theme file {target!r} is not a valid theme: {exc}",
@@ -2021,12 +2019,6 @@ class _Parser:
                 **where,
             )
             return
-        for style in styles.element_styles:
-            icon = style.icon
-            if icon and not icon.startswith(("http://", "https://", "data:")):
-                # Relative to the theme file, not the workspace — which is
-                # what lets a theme folder be copied around as a unit.
-                style.icon = file_data_uri(path.parent / icon) or ""
         inlined = ws.views.configuration.theme_file_styles
         inlined.element_styles.extend(styles.element_styles)
         inlined.relationship_styles.extend(styles.relationship_styles)

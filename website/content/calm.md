@@ -74,7 +74,7 @@ c4studio uses FINOS's default C4 mapping, the one `calm docify` and CALM Hub use
 | Flow | Dynamic view, one step per transition |
 | Control | A tag and properties on the element, and a perspective you can show |
 
-c4studio creates the standard C4 views for you, because CALM has none of its own. [C4 mapping and views](calm-mapping.html) has the detail, and shows how to map node types your own way.
+c4studio creates the standard C4 views for you, because CALM has none of its own. [C4 mapping and views](calm-mapping.html) has the detail, shows how to map node types your own way, and how to style diagrams with a [theme](calm-mapping.html#styling-with-a-theme-c4studiocalmtheme) shared with your Structurizr workspaces.
 
 ## In the Studio
 
