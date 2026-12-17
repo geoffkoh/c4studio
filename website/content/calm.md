@@ -88,7 +88,7 @@ Open a folder of CALM files with `c4 webapp`, and pick one in the file tree, whe
 
 ## Rendering and publishing
 
-`c4 render`, `c4 publish`, `c4 generate` and `c4 list-views` take a CALM architecture as they take a `.dsl` file. The diagrams match the Studio's, including your saved arrangement. `c4 publish` writes a static site with a page per view, ready for GitHub Pages; see [CI and automation](ci.html) for doing that on every merge.
+`c4 render`, `c4 publish`, `c4 generate` and `c4 list-views` take a CALM architecture as they take a `.dsl` file. The diagrams match the Studio's, including your saved arrangement. `c4 publish` writes a static site with a page per view and a page per node, where a node's diagram boxes link to the view that zooms into it, ready for GitHub Pages; see [CI and automation](ci.html) for doing that on every merge.
 
 ## What is not supported yet
 
