@@ -18,6 +18,7 @@ import json
 import os
 import shutil
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -149,6 +150,7 @@ def render_view(
     perspective: str | None = None,
     layout_source: Path | None = None,
     layout_engine: str | None = None,
+    links: Mapping[str, str] | None = None,
 ) -> str:
     """Render ``view`` as a standalone SVG document.
 
@@ -185,6 +187,10 @@ def render_view(
             property it only places what has no stored position, so with a
             saved arrangement it changes nothing unless ``layout_source``
             is ``None``.
+        links: Element id → URL. A box drawn for one of these ids is
+            wrapped in a link to it (a boundary, only its label), which is
+            how ``c4 publish`` makes a diagram something to click through
+            (PP-304). Ids not drawn are ignored.
 
     Returns:
         A complete SVG document.
@@ -206,6 +212,11 @@ def render_view(
     # Theme icons are remote URLs; embedding them here keeps the rendered
     # file self-contained and keeps the Node side off the network.
     inline_icons(payload)
+    if links:
+        for node in payload["nodes"]:
+            href = links.get(node["id"])
+            if href:
+                node["data"]["href"] = href
     command = [node_executable(), str(script), "--padding", str(padding)]
     caption = title if title is not None else (view.title or view.key)
     if caption:

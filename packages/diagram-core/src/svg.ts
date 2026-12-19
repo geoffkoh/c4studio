@@ -111,6 +111,10 @@ export interface GraphPayloadNode {
     /** Structurizr's base text size, for an element a workspace JSON
         layout placed (PP-228). */
     fontSize?: number;
+    /** A page to open when the box is clicked: `c4 publish` links a box
+        to the view that zooms into it or to its element page (PP-304).
+        Wrapped as an SVG `<a>`, so the link needs no script. */
+    href?: string;
   };
 }
 
@@ -325,6 +329,15 @@ function escapeXml(text: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+/** Wrap `markup` in a link when the node has one (PP-304). */
+function linked(href: string | undefined, label: string, markup: string): string {
+  if (!href) return markup;
+  return (
+    `<a href="${escapeXml(href)}" class="c4-link">` +
+    `<title>${escapeXml(label)}</title>${markup}</a>`
+  );
 }
 
 function textLine(
@@ -732,10 +745,11 @@ function paintNode(node: Placed): string {
   // wraps the finished node — the label must fade with its box, not stay
   // crisp on top of a washed-out shape.
   const opacity = node.data.opacity;
-  if (opacity !== undefined && opacity < 100) {
-    return `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>`;
-  }
-  return parts.join("");
+  const markup =
+    opacity !== undefined && opacity < 100
+      ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>`
+      : parts.join("");
+  return linked(node.data.href, node.data.label ?? "", markup);
 }
 
 function paintBoundary(node: Placed): string {
@@ -754,9 +768,15 @@ function paintBoundary(node: Placed): string {
     `height="${round(node.height)}" rx="${BOUNDARY_RADIUS}" ry="${BOUNDARY_RADIUS}" ` +
     `fill="${BOUNDARY_FILL}" stroke="${BOUNDARY_STROKE}" stroke-width="2" ` +
     `stroke-dasharray="6 4"/>` +
-    `<text x="${round(node.x + 12)}" y="${round(node.y + node.height - 9)}" ` +
-    `font-family="${FONT}" font-size="${BOUNDARY_LABEL_SIZE}" font-weight="600" ` +
-    `fill="${BOUNDARY_LABEL_COLOUR}">${label}${type}</text>`;
+    // Only the label links, never the whole area: a click on empty space
+    // inside a boundary is too easy to make by accident.
+    linked(
+      node.data.href,
+      node.data.label ?? "",
+      `<text x="${round(node.x + 12)}" y="${round(node.y + node.height - 9)}" ` +
+        `font-family="${FONT}" font-size="${BOUNDARY_LABEL_SIZE}" font-weight="600" ` +
+        `fill="${BOUNDARY_LABEL_COLOUR}">${label}${type}</text>`,
+    );
   return fade ? `<g${fade}>${markup}</g>` : markup;
 }
 

@@ -34,6 +34,13 @@ Nothing needs action unless you use the optional assistant.
   gutter, and the text size changes with the A− and A+ buttons or
   ⌘/Ctrl + and −.
 
+- **The published site is clickable.** `c4 publish` links each box in a
+  diagram to the view that zooms into it, or to a new page for the element
+  listing what it uses, what uses it and the diagrams that draw it. The
+  element pages are under `elements/`, with an index at
+  `elements/index.html`. Nothing to change; a script that counted the
+  files in a published site will find more.
+
 - **A CALM architecture can be styled with a theme.** Name a Structurizr
   theme file in its metadata under `c4studio.calm.theme`; its styles match
   the `CALM:<node-type>` and `CALM:control:<id>` tags every element carries,

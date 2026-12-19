@@ -115,7 +115,13 @@ A workspace that the base branch does not have yet cannot be compared, so the co
 
 ## Publish the model to GitHub Pages
 
-`c4 publish` writes a static site: one page per view, so a link to a diagram survives being pasted into a ticket, with the `!docs` prose and ADRs beside them. Publish it on every merge:
+`c4 publish` writes a static site: one page per view, so a link to a diagram survives being pasted into a ticket, with the `!docs` prose and ADRs beside them.
+
+- **Diagrams are clickable.** A software system opens its container view, or its system context view when it has no container view, and a container opens its component view, as in the Structurizr viewer. Any other box opens its element's page. A boundary links from its label only.
+- **Every element has a page**, listed by kind under **Elements**. It shows the element's description, technology, tags and properties, what it contains, where it is deployed, and the diagrams that draw it. **Uses** and **Used by** count everything inside the element, as the diagrams do, so a container lists the calls its components make, with the component in a **Via** column.
+- **No script, no network.** The links are plain links in the SVG, so the site still works from `file://`. Element pages are named after the element's identifier (the DSL alias or the CALM `unique-id`), so their links survive renaming the element.
+
+Publish it on every merge:
 
 ```yaml
 name: Architecture site

@@ -11115,6 +11115,11 @@ function paintTitle(title, logo, x, y) {
 function escapeXml(text) {
 	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
+/** Wrap `markup` in a link when the node has one (PP-304). */
+function linked(href, label, markup) {
+	if (!href) return markup;
+	return `<a href="${escapeXml(href)}" class="c4-link"><title>${escapeXml(label)}</title>${markup}</a>`;
+}
 function textLine(content, x, y, size, colour, opacity = 1, weight = 400, anchor = "middle") {
 	const fill = opacity === 1 ? colour : `${colour}" opacity="${opacity}`;
 	return `<text x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${escapeXml(content)}</text>`;
@@ -11365,8 +11370,8 @@ function paintNode(node) {
 		parts.push(`<rect x="${round(badgeX)}" y="${round(badgeY)}" width="${round(badgeWidth)}" height="${BADGE_HEIGHT}" rx="7" ry="7" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + textLine(text, badgeX + badgeWidth / 2, badgeY + BADGE_HEIGHT - 4, BADGE_SIZE, EDGE_LABEL_COLOUR, 1, 600));
 	}
 	const opacity = node.data.opacity;
-	if (opacity !== void 0 && opacity < 100) return `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>`;
-	return parts.join("");
+	const markup = opacity !== void 0 && opacity < 100 ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>` : parts.join("");
+	return linked(node.data.href, node.data.label ?? "", markup);
 }
 function paintBoundary(node) {
 	const label = escapeXml(node.data.label ?? "");
@@ -11374,7 +11379,7 @@ function paintBoundary(node) {
 	const fade = opacity !== void 0 && opacity < 100 ? ` opacity="${round(Math.max(0, opacity) / 100)}"` : "";
 	const meta = boundaryMeta(node.data);
 	const type = meta ? `<tspan font-weight="400" font-style="italic" opacity="0.85"> [${escapeXml(meta)}]</tspan>` : "";
-	const markup = `<rect x="${round(node.x)}" y="${round(node.y)}" width="${round(node.width)}" height="${round(node.height)}" rx="${BOUNDARY_RADIUS}" ry="${BOUNDARY_RADIUS}" fill="${BOUNDARY_FILL}" stroke="${BOUNDARY_STROKE}" stroke-width="2" stroke-dasharray="6 4"/><text x="${round(node.x + 12)}" y="${round(node.y + node.height - 9)}" font-family="${FONT}" font-size="${BOUNDARY_LABEL_SIZE}" font-weight="600" fill="${BOUNDARY_LABEL_COLOUR}">${label}${type}</text>`;
+	const markup = `<rect x="${round(node.x)}" y="${round(node.y)}" width="${round(node.width)}" height="${round(node.height)}" rx="${BOUNDARY_RADIUS}" ry="${BOUNDARY_RADIUS}" fill="${BOUNDARY_FILL}" stroke="${BOUNDARY_STROKE}" stroke-width="2" stroke-dasharray="6 4"/>` + linked(node.data.href, node.data.label ?? "", `<text x="${round(node.x + 12)}" y="${round(node.y + node.height - 9)}" font-family="${FONT}" font-size="${BOUNDARY_LABEL_SIZE}" font-weight="600" fill="${BOUNDARY_LABEL_COLOUR}">${label}${type}</text>`);
 	return fade ? `<g${fade}>${markup}</g>` : markup;
 }
 /** One tint filter per icon colour (PP-234). */

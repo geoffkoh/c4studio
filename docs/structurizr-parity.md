@@ -66,6 +66,8 @@ inferring behaviour from this document when the two might disagree.
 | --- | --- | --- |
 | Double-click drill-in (landscape → context → container → component) | ✅ | ✅ |
 | Drill-out | ◐ (back button) | ✅ breadcrumb + boundary double-click |
+| Drill-in on a published static site | not compared | ✅ | `c4 publish` links each box to the view that zooms into it (container view, else system context, for a system; component view for a container), else to an element page; a boundary links from its label. Plain SVG `<a>`, no script (PP-304) |
+| Element catalogue on the published site | not compared | ✅ extension | A page per element (not instances): description, technology, tags, properties, contents, deployments, uses / used by lifted through containment with a Via column, and the views that draw it; indexed by kind at `elements/index.html` (PP-304) |
 | View list / quick navigation | ✅ | ✅ sidebar |
 | Element tree | ✅ (`tree.jsp`) | ✅ sidebar |
 | Full-model graph exploration | ✅ (`explore.jsp`, d3) | ✅ Explorer tab: whole static model at a selectable level (systems / containers / components), nested boundaries, declared relationships |
