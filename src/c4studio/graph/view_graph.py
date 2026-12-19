@@ -1435,8 +1435,13 @@ def rank_direction(workspace: Workspace, view: View) -> str:
 #: property, which upstream ignores and the JSON round trip keeps.
 LAYOUT_ENGINE_PROPERTY = "c4studio.layout.engine"
 
-#: The engines the layout code knows; the first is the default.
+#: The engines the layout code knows.
 LAYOUT_ENGINES = ("dagre", "elk")
+
+#: The engine for a view nothing chooses one for (PP-305; dagre before).
+#: ELK lays out the whole hierarchy at once and leaves room for labels,
+#: which reads better on most real models than dagre's level by level.
+DEFAULT_LAYOUT_ENGINE = "elk"
 
 
 def declared_layout_engine(workspace: Workspace, view: View) -> tuple[str, str] | None:
@@ -1472,9 +1477,9 @@ def layout_engine(workspace: Workspace, view: View) -> str:
     """
     declared = declared_layout_engine(workspace, view)
     if declared is None:
-        return LAYOUT_ENGINES[0]
+        return DEFAULT_LAYOUT_ENGINE
     value = declared[1].strip().lower()
-    return value if value in LAYOUT_ENGINES else LAYOUT_ENGINES[0]
+    return value if value in LAYOUT_ENGINES else DEFAULT_LAYOUT_ENGINE
 
 
 def _filtered_data(

@@ -412,7 +412,7 @@ class InvalidIconTint:
 class InvalidLayoutEngine:
     """A ``c4studio.layout.engine`` that names no layout engine.
 
-    The diagram falls back to dagre, so without this a typo (``"elkk"``)
+    The diagram falls back to the default engine, so without this a typo (``"elkk"``)
     would look like a setting that does nothing (PP-277).
     """
 

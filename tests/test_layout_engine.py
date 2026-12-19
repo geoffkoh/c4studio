@@ -93,14 +93,20 @@ def _view(workspace: Workspace, key: str) -> View:
 
 
 class TestResolution:
-    def test_dagre_when_nothing_declares_an_engine(self) -> None:
+    def test_elk_when_nothing_declares_an_engine(self) -> None:
+        """The default since PP-305; dagre before."""
         ws = _workspace()
         assert declared_layout_engine(ws, _view(ws, "cont")) is None
-        assert layout_engine(ws, _view(ws, "cont")) == "dagre"
+        assert layout_engine(ws, _view(ws, "cont")) == "elk"
 
     def test_a_view_property_chooses_for_that_view_only(self) -> None:
-        ws = _workspace(view_engine="elk")
-        assert layout_engine(ws, _view(ws, "cont")) == "elk"
+        ws = _workspace(view_engine="dagre")
+        assert layout_engine(ws, _view(ws, "cont")) == "dagre"
+        assert layout_engine(ws, _view(ws, "ctx")) == "elk"
+
+    def test_a_workspace_can_keep_dagre(self) -> None:
+        ws = _workspace(workspace_engine="dagre")
+        assert layout_engine(ws, _view(ws, "cont")) == "dagre"
         assert layout_engine(ws, _view(ws, "ctx")) == "dagre"
 
     def test_a_workspace_property_chooses_for_every_view(self) -> None:
@@ -118,14 +124,14 @@ class TestResolution:
         ws = _workspace(view_engine=" ELK ")
         assert layout_engine(ws, _view(ws, "cont")) == "elk"
 
-    def test_an_unknown_engine_falls_back_to_dagre(self) -> None:
-        ws = _workspace(view_engine="elkk")
-        assert layout_engine(ws, _view(ws, "cont")) == "dagre"
+    def test_an_unknown_engine_falls_back_to_the_default(self) -> None:
+        ws = _workspace(view_engine="dagger")
+        assert layout_engine(ws, _view(ws, "cont")) == "elk"
 
     def test_a_filtered_view_inherits_its_base_views_engine(self) -> None:
         ws = _workspace()
-        _view(ws, "ctx").properties[LAYOUT_ENGINE_PROPERTY] = "elk"
-        assert layout_engine(ws, _view(ws, "ctxFiltered")) == "elk"
+        _view(ws, "ctx").properties[LAYOUT_ENGINE_PROPERTY] = "dagre"
+        assert layout_engine(ws, _view(ws, "ctxFiltered")) == "dagre"
 
 
 class TestPayload:
@@ -137,7 +143,7 @@ class TestPayload:
     def test_the_default_is_sent_too(self) -> None:
         ws = _workspace()
         payload: dict[str, Any] = dict(react_flow_graph(ws, _view(ws, "cont")))
-        assert payload["layoutEngine"] == "dagre"
+        assert payload["layoutEngine"] == "elk"
 
 
 class TestLint:
@@ -282,8 +288,8 @@ class TestRender:
             return result.output
 
         default = render()
-        assert render("--layout-engine", "dagre") == default
-        assert render("--layout-engine", "ELK") != default
+        assert render("--layout-engine", "ELK") == default
+        assert render("--layout-engine", "dagre") != default
 
     def test_the_cli_rejects_an_unknown_engine(self, tmp_path: Path) -> None:
         source = tmp_path / "ws.dsl"
