@@ -877,6 +877,7 @@ def publish_command(
             clean=clean,
             template=template,
             source_dir=input_file.parent,
+            warn=lambda message: click.echo(f"warning: {message}", err=True),
         )
     except (RenderError, TemplateError) as exc:
         raise click.ClickException(str(exc)) from exc

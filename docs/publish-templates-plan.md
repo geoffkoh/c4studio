@@ -1,7 +1,7 @@
 # Plan: templates for `c4 publish`, and an Architecture View template
 
 Status: **decisions taken**, 20 December 2026; revised the same day for
-YAML and four capability levels. PP-306 merged; PP-307 in review.
+YAML and four capability levels. PP-306 and PP-307 merged; PP-308 in review.
 
 `c4 publish` writes one fixed site (`publish.py`): a sidebar with
 Overview, Elements, every view, Documentation and Decisions. This plan
@@ -39,7 +39,7 @@ A folder:
 
 Chosen by, in order: `c4 publish --template <name-or-path>`, the
 workspace property `c4studio.publish.template`, then `default`. A name is
-a bundled template (`src/c4studio/publish_templates/<name>/`); anything
+a bundled template (`src/c4studio/publish/templates/<name>/`); anything
 with a path separator, or an existing folder, is a path, resolved against
 the workspace's folder. `c4 publish --list-templates` lists the bundled
 ones; `c4 publish --copy-template <name> <dir>` writes one out to edit.

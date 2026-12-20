@@ -30,6 +30,7 @@ Plan: ``docs/publish-templates-plan.md``.
 from __future__ import annotations
 
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 
 from c4studio.models import Workspace
@@ -51,6 +52,7 @@ def publish(
     clean: bool = False,
     template: Template | str | None = None,
     source_dir: Path | None = None,
+    warn: Callable[[str], None] | None = None,
 ) -> list[Path]:
     """Write a self-contained site for ``workspace``.
 
@@ -70,6 +72,9 @@ def publish(
         source_dir: The workspace file's folder, which a template folder
             and the files a template reads are relative to. ``None``
             means the current folder.
+        warn: Called with each thing worth fixing that need not stop the
+            publish, such as a record naming no element; ``None`` drops
+            them.
 
     Returns:
         Every file written, in the order it was written.
@@ -77,26 +82,34 @@ def publish(
     Raises:
         RenderError: If Node is unavailable or a view fails to render —
             a site with a missing diagram is worse than no site.
-        TemplateError: The template cannot be found or used. Raised
-            before anything is written.
+        TemplateError: The template, or a file it reads, cannot be found
+            or used. Raised before anything is written.
     """
     if not isinstance(template, Template):
         template = resolve_template(template, workspace, source_dir)
-    if clean and out_dir.exists():
-        shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
     site = Site.build(
         workspace,
         layout_source=layout_source,
         perspective=perspective,
         views=template.views(workspace),
         catalogue=template.has("catalogue"),
+        source_dir=source_dir,
     )
     sections = sections_for(template)
+    # Read the project folder first: a mistake there must stop the run
+    # before the output folder is touched.
+    for _, section in sections:
+        section.prepare(site)
     # Every page carries the whole navigation, so plan it all first.
     for _, section in sections:
         site.pages.extend(section.plan(site))
+    if warn is not None:
+        for message in site.warnings:
+            warn(message)
+
+    if clean and out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     written: list[Path] = []
 

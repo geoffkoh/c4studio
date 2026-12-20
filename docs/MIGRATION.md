@@ -52,6 +52,11 @@ optional assistant.
   help you start one. Templates are YAML, so PyYAML is now a declared
   dependency; it was already installed alongside c4studio.
 
+- **A published site can carry records.** A template's `records` section
+  publishes requirements and other records kept beside the workspace, as
+  Markdown files with a YAML header or as a CSV, each linked both ways with
+  the elements it names. Nothing changes unless a template asks for one.
+
 - **The assistant is a chat window.** The panel above the editor is gone.
   The **Assistant** button in the top bar opens a window that floats over
   the Studio, which you can drag and resize, and which works with the

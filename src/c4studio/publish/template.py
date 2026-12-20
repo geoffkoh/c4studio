@@ -25,7 +25,7 @@ from __future__ import annotations
 import fnmatch
 import importlib.resources
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib.resources.abc import Traversable
 from pathlib import Path
 from string import Template as StringTemplate
@@ -42,7 +42,10 @@ TEMPLATE_PROPERTY = "c4studio.publish.template"
 LAYOUTS = ("sidebar", "tabs")
 
 #: The section kinds a template can use, in the plan's order.
-KINDS = ("overview", "catalogue", "views", "docs", "decisions")
+KINDS = ("overview", "catalogue", "views", "docs", "decisions", "records")
+
+#: The kinds that read a file or folder named by ``source``.
+SOURCED_KINDS = ("records",)
 
 #: The placeholders a ``page.html`` may use.
 FRAME_PLACEHOLDERS = ("title", "stylesheet", "nav", "subnav", "content")
@@ -73,12 +76,28 @@ class SectionSpec:
         types: For ``views``, the view types it takes; empty means any.
         keys: For ``views``, the view keys it takes, as shell-style
             patterns (``ems*``); empty means any.
+        source: For a kind that reads the project folder, the file or
+            folder it reads, relative to the workspace's folder.
+        optional: Leave the section out when ``source`` is missing,
+            rather than refuse to publish.
+        where: The template file and the entry, for messages
+            (``template.yaml: sections[3]``).
     """
 
     title: str
     kind: str
     types: tuple[ViewType, ...] = ()
     keys: tuple[str, ...] = ()
+    source: str | None = None
+    optional: bool = False
+    where: str = field(default="", compare=False)
+
+    def source_path(self, source_dir: Path | None) -> Path | None:
+        """``source`` resolved against the workspace's folder, or ``None``
+        when the section reads nothing."""
+        if self.source is None:
+            return None
+        return ((source_dir or Path.cwd()) / self.source).expanduser()
 
     def selects(self, view: View) -> bool:
         """Whether this ``views`` section takes ``view``."""
@@ -196,7 +215,10 @@ def load_template(folder: Traversable | Path, origin: str | None = None) -> Temp
 
 def _section(fields: Fields, entry: object, place: str) -> SectionSpec:
     data = fields.mapping(
-        entry, place, allowed=("title", "kind", "select"), required=("title", "kind")
+        entry,
+        place,
+        allowed=("title", "kind", "select", "source", "optional"),
+        required=("title", "kind"),
     )
     title = fields.text(data["title"], f"{place}.title")
     kind = fields.text(data["kind"], f"{place}.kind")
@@ -204,8 +226,27 @@ def _section(fields: Fields, entry: object, place: str) -> SectionSpec:
         raise fields.error(
             f"{place}.kind", f'unknown kind "{kind}" (kinds: {", ".join(KINDS)})'
         )
+    where = f"{fields.origin}: {place}"
+    source: str | None = None
+    optional = False
+    if kind in SOURCED_KINDS:
+        if "source" not in data:
+            raise fields.error(f"{place}.source", f"a {kind} section needs a source")
+        source = fields.text(data["source"], f"{place}.source")
+        if "optional" in data:
+            optional = fields.boolean(data["optional"], f"{place}.optional")
+    else:
+        for key in ("source", "optional"):
+            if key in data:
+                raise fields.error(
+                    f"{place}.{key}",
+                    f"only a section that reads a file has a {key} "
+                    f"({', '.join(SOURCED_KINDS)})",
+                )
     if "select" not in data:
-        return SectionSpec(title=title, kind=kind)
+        return SectionSpec(
+            title=title, kind=kind, source=source, optional=optional, where=where
+        )
     if kind != "views":
         raise fields.error(f"{place}.select", "only a views section selects")
     select = fields.mapping(data["select"], f"{place}.select", allowed=("type", "key"))
@@ -220,7 +261,9 @@ def _section(fields: Fields, entry: object, place: str) -> SectionSpec:
                 raise fields.error(at, f'unknown view type "{raw}" (types: {known})')
             types.append(found)
     keys = fields.texts(select["key"], f"{place}.select.key") if "key" in select else ()
-    return SectionSpec(title=title, kind=kind, types=tuple(types), keys=keys)
+    return SectionSpec(
+        title=title, kind=kind, types=tuple(types), keys=keys, where=where
+    )
 
 
 def _optional_text(folder: Traversable | Path, name: str) -> str | None:
