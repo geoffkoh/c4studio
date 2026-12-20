@@ -19,9 +19,12 @@ site.
 
 **Built from sections** (PP-306): ``site.py`` holds the site model and
 the facts every section shares, ``sections/`` one module per kind of
-section, and ``layouts.py`` the frame pages are written in. The site
-``c4 publish`` writes is ``sections.default_sections`` in the sidebar
-layout. Plan: ``docs/publish-templates-plan.md``.
+section, and ``layouts.py`` the frame pages are written in.
+
+**Shaped by a template** (PP-307, ``template.py``): which sections, in
+what order and under which titles, in which layout. The bundled
+``default`` template is the site ``c4 publish`` has always written.
+Plan: ``docs/publish-templates-plan.md``.
 """
 
 from __future__ import annotations
@@ -30,11 +33,13 @@ import shutil
 from pathlib import Path
 
 from c4studio.models import Workspace
-from c4studio.publish.layouts import STYLESHEET, sidebar_page
-from c4studio.publish.sections import default_sections
+from c4studio.publish.layouts import builtin_stylesheet, render_page
+from c4studio.publish.sections import Emit, sections_for
 from c4studio.publish.site import Page, Site
+from c4studio.publish.template import Template, resolve_template
+from c4studio.publish.yamlfile import TemplateError
 
-__all__ = ["Page", "Site", "publish"]
+__all__ = ["Page", "Site", "Template", "TemplateError", "publish"]
 
 
 def publish(
@@ -44,6 +49,8 @@ def publish(
     layout_source: Path | None = None,
     perspective: str | None = None,
     clean: bool = False,
+    template: Template | str | None = None,
+    source_dir: Path | None = None,
 ) -> list[Path]:
     """Write a self-contained site for ``workspace``.
 
@@ -57,6 +64,12 @@ def publish(
         clean: Remove ``out_dir`` first. Off by default: publishing into
             a directory should not be a way to lose what is already in
             it.
+        template: A loaded template, or a bundled name or folder as
+            ``c4 publish --template`` takes. ``None`` uses the workspace's
+            ``c4studio.publish.template``, else ``default``.
+        source_dir: The workspace file's folder, which a template folder
+            and the files a template reads are relative to. ``None``
+            means the current folder.
 
     Returns:
         Every file written, in the order it was written.
@@ -64,15 +77,25 @@ def publish(
     Raises:
         RenderError: If Node is unavailable or a view fails to render —
             a site with a missing diagram is worse than no site.
+        TemplateError: The template cannot be found or used. Raised
+            before anything is written.
     """
+    if not isinstance(template, Template):
+        template = resolve_template(template, workspace, source_dir)
     if clean and out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    site = Site.build(workspace, layout_source=layout_source, perspective=perspective)
-    sections = default_sections()
+    site = Site.build(
+        workspace,
+        layout_source=layout_source,
+        perspective=perspective,
+        views=template.views(workspace),
+        catalogue=template.has("catalogue"),
+    )
+    sections = sections_for(template)
     # Every page carries the whole navigation, so plan it all first.
-    for section in sections:
+    for _, section in sections:
         site.pages.extend(section.plan(site))
 
     written: list[Path] = []
@@ -83,19 +106,28 @@ def publish(
         target.write_text(text, encoding="utf-8")
         written.append(target)
 
-    def emit(page: Page, body: str, *, title: str | None = None) -> None:
-        write(
-            page.path,
-            sidebar_page(
-                title=title or page.title,
-                body=body,
-                pages=site.pages,
-                current=page.path,
-                workspace=workspace,
-            ),
-        )
+    def emitter(tab: str) -> Emit:
+        def emit(page: Page, body: str, *, title: str | None = None) -> None:
+            # A view two sections select is listed under both, written once.
+            if out_dir / page.path in written:
+                return
+            write(
+                page.path,
+                render_page(
+                    layout=template.layout,
+                    frame=template.frame,
+                    title=title or page.title,
+                    body=body,
+                    pages=site.pages,
+                    current=page.path,
+                    current_tab=tab,
+                    workspace=workspace,
+                ),
+            )
 
-    write("site.css", STYLESHEET)
-    for section in sections:
-        section.write(site, emit)
+        return emit
+
+    write("site.css", template.stylesheet or builtin_stylesheet(template.layout))
+    for tab, section in sections:
+        section.write(site, emitter(tab))
     return written

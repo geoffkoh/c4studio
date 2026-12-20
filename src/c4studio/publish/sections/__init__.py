@@ -1,17 +1,19 @@
 """Section kinds: what a site is built from.
 
 A section adds pages to the navigation and writes their bodies; the
-layout puts each body in the site's frame. The bundled ``default`` site
-is the sections in ``default_sections``, in that order.
+layout puts each body in the site's frame. A template lists its sections
+(``template.SectionSpec``), and ``sections_for`` makes them.
 """
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from c4studio.publish.site import Page, Site
+    from c4studio.publish.template import SectionSpec, Template
 
 
 class Emit(Protocol):
@@ -41,18 +43,25 @@ class Section(ABC):
         """Write every page this section owns."""
 
 
-def default_sections() -> list[Section]:
-    """The site ``c4 publish`` has always written."""
+def section_for(spec: SectionSpec) -> Section:
+    """The section a template's entry describes."""
     from c4studio.publish.sections.catalogue import CatalogueSection
     from c4studio.publish.sections.decisions import DecisionsSection
     from c4studio.publish.sections.docs import DocsSection
     from c4studio.publish.sections.overview import OverviewSection
     from c4studio.publish.sections.views import ViewsSection
 
-    return [
-        OverviewSection(),
-        CatalogueSection(),
-        ViewsSection(),
-        DocsSection(),
-        DecisionsSection(),
-    ]
+    if spec.kind == "views":
+        return ViewsSection(spec.title, spec)
+    kinds: dict[str, Callable[[str], Section]] = {
+        "overview": OverviewSection,
+        "catalogue": CatalogueSection,
+        "docs": DocsSection,
+        "decisions": DecisionsSection,
+    }
+    return kinds[spec.kind](spec.title)
+
+
+def sections_for(template: Template) -> list[tuple[str, Section]]:
+    """Each of ``template``'s sections, with its title."""
+    return [(spec.title, section_for(spec)) for spec in template.sections]

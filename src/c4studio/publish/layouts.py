@@ -1,12 +1,21 @@
 """The frame every page is written in, and the stylesheet.
 
-Today one layout, ``sidebar``: the navigation in a column on the left,
-grouped by section, and the page beside it.
+Two layouts (PP-307). ``sidebar``, the site ``c4 publish`` has always
+written: the navigation in a column on the left, grouped by section, and
+the page beside it. ``tabs``: the workspace's name and a bar of tabs
+across the top, one per section title; when the current tab has several
+pages, a list of them down the side.
+
+A layout is a frame with ``$title``, ``$stylesheet``, ``$nav``,
+``$subnav`` and ``$content`` placeholders, which a template's
+``page.html`` replaces, and a stylesheet, which its ``site.css``
+replaces. Every value put into a frame is already HTML, escaped here.
 """
 
 from __future__ import annotations
 
 import html
+from string import Template as StringTemplate
 
 from c4studio.graph.view_graph import workspace_icon
 from c4studio.icons import data_uri
@@ -166,27 +175,160 @@ def sidebar_nav(pages: list[Page], current: str, workspace: Workspace) -> str:
     return "".join(parts)
 
 
-def sidebar_page(
+#: The ``sidebar`` frame. Written out exactly as the site always was.
+SIDEBAR_FRAME = (
+    "<!DOCTYPE html>\n"
+    '<html lang="en">\n<head>\n'
+    '<meta charset="utf-8">\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    "<title>$title</title>\n"
+    '<link rel="stylesheet" href="$stylesheet">\n'
+    "</head>\n<body>\n"
+    '<div class="layout">$nav$subnav<main>$content</main></div>\n'
+    "</body>\n</html>\n"
+)
+
+#: The ``tabs`` frame: the header and tab bar, then the side list (when
+#: the tab has one) and the page.
+TABS_FRAME = (
+    "<!DOCTYPE html>\n"
+    '<html lang="en">\n<head>\n'
+    '<meta charset="utf-8">\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    "<title>$title</title>\n"
+    '<link rel="stylesheet" href="$stylesheet">\n'
+    "</head>\n<body>\n"
+    "$nav\n"
+    '<div class="layout">$subnav<main>$content</main></div>\n'
+    "</body>\n</html>\n"
+)
+
+#: What the ``tabs`` layout adds to the stylesheet. The base rules give
+#: every ``nav`` a sidebar column, which is right for the side list; the
+#: tab bar undoes them.
+TABS_STYLESHEET = """\
+.site-header { border-bottom: 1px solid var(--border); padding: 16px 40px 0; }
+.site-title { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.site-title .logo { max-height: 32px; }
+.site-description { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+nav.tabs {
+  width: auto;
+  flex: none;
+  border-right: none;
+  padding: 0;
+  margin-top: 12px;
+  overflow: visible;
+}
+nav.tabs ul { display: flex; flex-wrap: wrap; gap: 0 28px; }
+nav.tabs li { margin: 0; }
+nav.tabs a { padding: 8px 0 10px; border-bottom: 2px solid transparent; }
+nav.tabs a.current { border-bottom-color: var(--accent); }
+nav.subnav h2 { margin-top: 0; }
+@media (max-width: 800px) {
+  .site-header { padding: 12px 20px 0; }
+  nav.tabs { border-bottom: none; }
+  nav.tabs ul { gap: 0 18px; }
+}
+"""
+
+
+def builtin_frame(layout: str) -> str:
+    """The frame ``layout`` uses when a template has no ``page.html``."""
+    return TABS_FRAME if layout == "tabs" else SIDEBAR_FRAME
+
+
+def builtin_stylesheet(layout: str) -> str:
+    """The stylesheet ``layout`` uses when a template has no ``site.css``."""
+    return STYLESHEET + TABS_STYLESHEET if layout == "tabs" else STYLESHEET
+
+
+def tabs_nav(
+    pages: list[Page], current_tab: str, current: str, workspace: Workspace
+) -> str:
+    """The header and tab bar: one tab per section title, in order, each
+    opening the first page under it."""
+    first: dict[str, Page] = {}
+    for page in pages:
+        first.setdefault(page.group, page)
+    depth = current.count("/")
+    parts = [
+        '<header class="site-header">',
+        (
+            '<div class="site-title">'
+            f"{logo(workspace)}{html.escape(workspace.name or 'Workspace')}</div>"
+        ),
+    ]
+    if workspace.description:
+        parts.append(
+            f'<p class="site-description">{html.escape(workspace.description)}</p>'
+        )
+    parts.append('<nav class="tabs" aria-label="Sections"><ul>')
+    for tab, page in first.items():
+        href = ("../" * depth) + page.path
+        here = ' class="current" aria-current="page"' if tab == current_tab else ""
+        parts.append(f'<li><a href="{href}"{here}>{html.escape(tab)}</a></li>')
+    parts.append("</ul></nav></header>")
+    return "".join(parts)
+
+
+def tabs_subnav(pages: list[Page], current_tab: str, current: str) -> str:
+    """The current tab's pages down the side, when it has more than one."""
+    mine = [page for page in pages if page.group == current_tab]
+    if len(mine) < 2:
+        return ""
+    depth = current.count("/")
+    parts = [
+        f'<nav class="subnav" aria-label="{html.escape(current_tab)}">',
+        f"<h2>{html.escape(current_tab)}</h2><ul>",
+    ]
+    for page in mine:
+        href = ("../" * depth) + page.path
+        css = ' class="current"' if page.path == current else ""
+        subtitle = (
+            f'<div class="kind">{html.escape(page.subtitle)}</div>'
+            if page.subtitle
+            else ""
+        )
+        parts.append(
+            f'<li><a href="{href}"{css}>{html.escape(page.title)}{subtitle}</a></li>'
+        )
+    parts.append("</ul></nav>")
+    return "".join(parts)
+
+
+def render_page(
     *,
+    layout: str,
+    frame: str | None,
     title: str,
     body: str,
     pages: list[Page],
     current: str,
+    current_tab: str,
     workspace: Workspace,
 ) -> str:
-    """Wrap ``body`` in the site's chrome."""
-    depth = current.count("/")
-    stylesheet = ("../" * depth) + "site.css"
-    return (
-        "<!DOCTYPE html>\n"
-        '<html lang="en">\n<head>\n'
-        '<meta charset="utf-8">\n'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        f"<title>{html.escape(title)}</title>\n"
-        f'<link rel="stylesheet" href="{stylesheet}">\n'
-        "</head>\n<body>\n"
-        '<div class="layout">'
-        + sidebar_nav(pages, current, workspace)
-        + f"<main>{body}</main>"
-        + "</div>\n</body>\n</html>\n"
+    """Wrap ``body`` in the site's frame.
+
+    Args:
+        layout: ``sidebar`` or ``tabs``.
+        frame: The template's ``page.html``, or ``None`` for the layout's.
+        title: The document's ``<title>``, as text.
+        body: The page's content, as HTML.
+        pages: The whole navigation.
+        current: This page's path.
+        current_tab: The title of the section that wrote this page.
+        workspace: The workspace, for its name and logo.
+    """
+    if layout == "tabs":
+        nav = tabs_nav(pages, current_tab, current, workspace)
+        subnav = tabs_subnav(pages, current_tab, current)
+    else:
+        nav = sidebar_nav(pages, current, workspace)
+        subnav = ""
+    return StringTemplate(frame or builtin_frame(layout)).substitute(
+        title=html.escape(title),
+        stylesheet=("../" * current.count("/")) + "site.css",
+        nav=nav,
+        subnav=subnav,
+        content=body,
     )
