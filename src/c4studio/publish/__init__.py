@@ -29,6 +29,7 @@ Plan: ``docs/publish-templates-plan.md``.
 
 from __future__ import annotations
 
+import html
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -146,4 +147,17 @@ def publish(
     )
     for tab, section in sections:
         section.write(site, emitter(tab))
+    if site.pages and not (out_dir / "index.html").exists():
+        # A site opens at index.html. A template without an overview
+        # still gets one: a pointer to its first page (no script: a
+        # meta refresh, and a link for anything that ignores it).
+        first = html.escape(site.pages[0].path)
+        write(
+            "index.html",
+            '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            f'<meta http-equiv="refresh" content="0; url={first}">\n'
+            f"<title>{html.escape(workspace.name or 'Workspace')}</title>\n"
+            f'</head>\n<body>\n<p><a href="{first}">Open the site</a></p>\n'
+            "</body>\n</html>\n",
+        )
     return written

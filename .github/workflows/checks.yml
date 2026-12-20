@@ -52,7 +52,8 @@ jobs:
       # model is worse than no rule, and this is where that shows.
       - name: Lint the samples
         run: |
-          for f in samples/structurizr/*.dsl samples/structurizr/hedge_fund/workspace.dsl; do
+          for f in samples/structurizr/*.dsl samples/structurizr/hedge_fund/workspace.dsl \
+                   samples/structurizr/architecture_view/workspace.dsl; do
             case "$f" in
               # Deliberately incomplete: it demonstrates lifecycle tags
               # rather than a finished model.

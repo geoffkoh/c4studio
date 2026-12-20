@@ -68,6 +68,19 @@ optional assistant.
   dynamic views with `c4studio.publish.dataFlow`. Nothing changes unless a
   template asks for them.
 
+- **A second bundled template, `architecture-view`.** Tabs across the top:
+  overview, capabilities, data flow, data lineage, context, containers,
+  components, requirements, decisions and elements. It reads
+  `capabilities.yaml`, `data-concepts.yaml` and `requirements/` beside the
+  workspace when they are there. `samples/structurizr/architecture_view/`
+  fills every tab. A site whose template has no overview now opens at its
+  first page through a small `index.html`.
+
+- **A diagram is no longer cut off at its boxes.** `c4 render`, `c4
+  publish` and the VS Code preview sized each diagram to its boxes, so a
+  line routed around them, and its label, could be clipped. Rendered SVGs
+  can be a little larger than before.
+
 - **The assistant is a chat window.** The panel above the editor is gone.
   The **Assistant** button in the top bar opens a window that floats over
   the Studio, which you can drag and resize, and which works with the
