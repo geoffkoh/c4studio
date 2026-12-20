@@ -57,6 +57,11 @@ optional assistant.
   Markdown files with a YAML header or as a CSV, each linked both ways with
   the elements it names. Nothing changes unless a template asks for one.
 
+- **A published site can carry a capability map.** A template's
+  `capability-map` section reads `capabilities.yaml` (one to four levels,
+  written as nesting) and the `capability` element property, and draws
+  which elements cover which capabilities, with gaps and overlaps marked.
+
 - **The assistant is a chat window.** The panel above the editor is gone.
   The **Assistant** button in the top bar opens a window that floats over
   the Studio, which you can drag and resize, and which works with the

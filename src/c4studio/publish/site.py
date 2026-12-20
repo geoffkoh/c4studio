@@ -208,8 +208,10 @@ class Site:
         source_dir: The workspace file's folder, which the files a
             template reads are relative to; ``None`` means the current one.
         pages: The navigation, in order, once every section has planned.
-        records: Element id → the record pages that name it, each with
-            the title of its section, filled as sections prepare.
+        traces: Element id → the pages of other sections that name it,
+            such as records and capabilities, each with the title of its
+            section, which heads them on the element's page. Filled as
+            sections prepare (``Site.trace``).
         warnings: What a reader of the site should fix but need not stop
             a publish, such as a record naming no element.
     """
@@ -226,8 +228,27 @@ class Site:
     catalogue: bool = True
     source_dir: Path | None = None
     pages: list[Page] = field(default_factory=list)
-    records: dict[str, list[tuple[str, Page]]] = field(default_factory=dict)
+    traces: dict[str, list[tuple[str, Page]]] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+
+    def trace(self, element_id: str, title: str, page: Page) -> None:
+        """List ``page`` on the page of the element ``element_id`` stands
+        for, under ``title``; once, however often it is named."""
+        pages = self.traces.setdefault(target_id(self.index, element_id), [])
+        if (title, page) not in pages:
+            pages.append((title, page))
+
+    def element_ref(self, element_id: str, current: str) -> str:
+        """An element named by another section, as HTML: a link to its
+        page, else its name, else the id as written."""
+        if element_id not in self.index.by_id:
+            return html.escape(element_id)
+        target = target_id(self.index, element_id)
+        page = self.element_pages.get(target)
+        if page is not None:
+            return f'<a href="{href(current, page.path)}">{html.escape(page.title)}</a>'
+        element = self.index.by_id[target]
+        return html.escape(element.name or element.id)
 
     @classmethod
     def build(
