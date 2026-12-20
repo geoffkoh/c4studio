@@ -246,11 +246,41 @@ sections:
     kind: decisions
 ```
 
-- **Section kinds.** `overview` (the front page), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation) and `decisions` (its decision records).
+- **Section kinds.** `overview` (the front page), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation), `decisions` (its decision records) and `records` (requirements and other records kept beside the workspace; see below).
 - **Choosing views.** A `views` section takes every view unless it has a `select`: `type` (one or a list) and `key` (one or a list of patterns such as `Billing*`). A box in a diagram links only to pages the site has: without a `catalogue` section, elements get no pages and nothing links to one.
 - **Titles.** In the `sidebar` layout a title heads a group in the navigation; in `tabs` it is a tab. Sections with the same title share one. A tab with several pages lists them down the side.
 - **Mistakes stop the run.** An unknown key or kind, a title that YAML did not read as text (an unquoted `no` reads as false), or a `page.html` placeholder c4studio does not fill is an error naming the file and the place, such as `template.yaml: sections[2].kind: unknown kind`, and nothing is written.
 - **Nothing runs.** A template only arranges what c4studio provides, so a template from someone else's repository is as safe to publish with as your own.
+
+### Records: requirements and the like
+
+A `records` section publishes records kept in the project folder, such as requirements, risks or constraints: a table of them all, and a page each. Its `source`, relative to the workspace's folder, is either a folder of Markdown files or a CSV file:
+
+```yaml
+  - title: Requirements
+    kind: records
+    source: requirements/     # or requirements.csv
+    optional: true            # leave the tab out when the source is missing
+```
+
+Each Markdown file opens with a YAML header between `---` lines, as Jekyll, Hugo and Obsidian write them, and the text after it is the record's body:
+
+```markdown
+---
+id: REQ-012
+title: Pre-trade risk check under 5 ms
+status: Accepted
+elements: [riskEngine, oms]
+owner: Risk
+---
+
+The pre-trade check must answer within 5 ms at the 99th percentile.
+```
+
+- **Fields.** `id` (the file's name when left out), `title`, `status`, `elements` and `description`. Any other field, such as `owner`, is shown on the record's page. Records from a folder are listed by id, with numbers in order: `REQ-2` before `REQ-10`. Subfolders are read too, except ones whose names start with a dot.
+- **CSV.** The columns `id,title,status,elements,description`, with `elements` separated by `;`, as Jira or DOORS export them. Any other column is shown on the record's page. Rows keep the file's order.
+- **Traceability.** `elements` names elements by identifier: the DSL identifier, or a CALM node's `unique-id`. A record links to their pages, and each element's page lists the records that name it, under the section's title. An identifier that names no element is a warning, and the publish goes on.
+- **Mistakes stop the run.** A Markdown file without a header, an id YAML did not read as text, two records with one id, or a missing source (unless `optional: true`) is an error naming the file and the place, raised before anything is written.
 
 ## Layout files: `<workspace>.layout.json`
 

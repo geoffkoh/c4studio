@@ -205,7 +205,13 @@ class Site:
         drawn_in: Element id → the view pages that draw it.
         catalogue: Whether elements have pages; when not, nothing links
             to one.
+        source_dir: The workspace file's folder, which the files a
+            template reads are relative to; ``None`` means the current one.
         pages: The navigation, in order, once every section has planned.
+        records: Element id → the record pages that name it, each with
+            the title of its section, filled as sections prepare.
+        warnings: What a reader of the site should fix but need not stop
+            a publish, such as a record naming no element.
     """
 
     workspace: Workspace
@@ -218,7 +224,10 @@ class Site:
     view_nodes: dict[str, list[str]]
     drawn_in: dict[str, list[Page]]
     catalogue: bool = True
+    source_dir: Path | None = None
     pages: list[Page] = field(default_factory=list)
+    records: dict[str, list[tuple[str, Page]]] = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
 
     @classmethod
     def build(
@@ -229,6 +238,7 @@ class Site:
         perspective: str | None = None,
         views: list[View] | None = None,
         catalogue: bool = True,
+        source_dir: Path | None = None,
     ) -> Site:
         """Work out the shared facts for ``workspace``.
 
@@ -239,6 +249,7 @@ class Site:
             views: The views the site publishes; ``None`` for every view a
                 renderer can draw. Only these are zoomed into or listed.
             catalogue: Whether elements get pages.
+            source_dir: As ``Site.source_dir``.
         """
         index = ModelIndex(workspace)
         published = view_pages(workspace)
@@ -265,4 +276,5 @@ class Site:
             view_nodes=view_nodes,
             drawn_in=drawn_in,
             catalogue=catalogue,
+            source_dir=source_dir,
         )

@@ -30,6 +30,15 @@ class Emit(Protocol):
 class Section(ABC):
     """One part of a site."""
 
+    def prepare(self, site: Site) -> None:  # noqa: B027 - most need nothing
+        """Read what the section needs from the project folder, before
+        anything is written, and add what it knows to ``site`` (such as
+        which records name an element).
+
+        Raises:
+            TemplateError: What it reads cannot be used as written.
+        """
+
     @abstractmethod
     def plan(self, site: Site) -> list[Page]:
         """The pages this section adds to the navigation, in order.
@@ -49,10 +58,13 @@ def section_for(spec: SectionSpec) -> Section:
     from c4studio.publish.sections.decisions import DecisionsSection
     from c4studio.publish.sections.docs import DocsSection
     from c4studio.publish.sections.overview import OverviewSection
+    from c4studio.publish.sections.records import RecordsSection
     from c4studio.publish.sections.views import ViewsSection
 
     if spec.kind == "views":
         return ViewsSection(spec.title, spec)
+    if spec.kind == "records":
+        return RecordsSection(spec)
     kinds: dict[str, Callable[[str], Section]] = {
         "overview": OverviewSection,
         "catalogue": CatalogueSection,
