@@ -832,10 +832,10 @@ function paintEdge(
   placed: Map<string, Placed>,
   lineStyle: LineStyle | undefined,
   curveOffset: number | undefined,
-): { line: string; label: string } {
+): PaintedEdge {
   const source = placed.get(edge.source);
   const target = placed.get(edge.target);
-  if (!source || !target) return { line: "", label: "" };
+  if (!source || !target) return { line: "", label: "", extent: [] };
 
   // The canvas's own geometry (PP-222): the same line style, the same
   // offset between parallel lines, the same label point.
@@ -874,7 +874,19 @@ function paintEdge(
     `stroke-width="${strokeWidth}"${dash}${opacity} ` +
     `marker-end="url(#${arrowMarkerId(colour)})"/>`;
 
-  if (!edge.label) return { line: path, label: "" };
+  // What the line covers, so the document is sized to hold it (PP-312): a
+  // line routed around the boxes would otherwise be cut off at their edge.
+  // Every point of the path, control points included, widened by the
+  // arrowhead and the stroke.
+  const reach = ARROW / 2 + strokeWidth;
+  const extent: Rect[] = pathPoints(geometry.path).map(([x, y]) => ({
+    x: x - reach,
+    y: y - reach,
+    width: 2 * reach,
+    height: 2 * reach,
+  }));
+
+  if (!edge.label) return { line: path, label: "", extent };
 
   // The offset is stored relative to the computed point, not absolutely,
   // so a label dragged clear of a crossing line stays clear of it after a
@@ -902,10 +914,38 @@ function paintEdge(
   // the canvas (PP-262). A dimmed edge's label fades with it: crisp over a
   // faded line, it would read as belonging to something the perspective
   // says it does not.
+  extent.push({ x: cx - width / 2, y: top, width, height });
   return {
     line: path,
     label: edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label,
+    extent,
   };
+}
+
+/** A rectangle in diagram coordinates. */
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** One line, painted: the path, its label, and the area they cover. */
+interface PaintedEdge {
+  line: string;
+  label: string;
+  extent: Rect[];
+}
+
+/** Every coordinate pair in path data, in order. Each command this file's
+    paths use (`M`, `L`, `C`, `Q`) takes only x, y pairs. */
+export function pathPoints(d: string): [number, number][] {
+  const numbers = (d.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g) ?? []).map(Number);
+  const points: [number, number][] = [];
+  for (let i = 0; i + 1 < numbers.length; i += 2) {
+    points.push([numbers[i], numbers[i + 1]]);
+  }
+  return points;
 }
 
 /** Path data with every number rounded, as the rest of this file writes. */
@@ -1296,6 +1336,16 @@ export async function renderSvg(
   if (legendAt && legendSize) {
     include(legendAt[0], legendAt[1], legendSize.width, legendSize.height);
   }
+  // Lines and their labels: painted before the bounds are known, which
+  // they need nothing from, so the bounds can hold them.
+  const lineStyle = asLineStyle(payload.lineStyle);
+  const offsets = curveOffsets(payload.edges);
+  const painted = payload.edges.map((edge) =>
+    paintEdge(edge, placed, lineStyle, offsets.get(edge.id)),
+  );
+  for (const area of painted.flatMap((edge) => edge.extent)) {
+    include(area.x, area.y, area.width, area.height);
+  }
   const diagramWidth = maxX - minX;
   const diagramHeight = maxY - minY;
 
@@ -1313,12 +1363,6 @@ export async function renderSvg(
   // React Flow's label layer puts them (PP-263).
   const boundaries = boxes.filter((b) => b.isBoundary);
   const leaves = boxes.filter((b) => !b.isBoundary);
-  const lineStyle = asLineStyle(payload.lineStyle);
-  const offsets = curveOffsets(payload.edges);
-
-  const painted = payload.edges.map((edge) =>
-    paintEdge(edge, placed, lineStyle, offsets.get(edge.id)),
-  );
   const body = [
     ...boundaries.map(paintBoundary),
     ...painted.map((edge) => edge.line),
