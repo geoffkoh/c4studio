@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { fitView, openFile } from "./helpers";
+
 /**
  * The key to merged lines (PP-229).
  *
@@ -23,11 +25,12 @@ async function open(page: Page) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect(
     page.locator(".react-flow__node", { hasText: /^Delivery Platform – Containers$/ }),
   ).toBeVisible({ timeout: 20_000 });
+  await fitView(page);
 }
 
 /** Collapse Core Services; the ids of the lines that came back numbered. */

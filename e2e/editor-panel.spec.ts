@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The source editor as a panel beside the diagram (PP-214), where it was
  * once a page of its own holding a second copy of the diagram.
@@ -33,7 +35,7 @@ async function open(page: Page, width = 1440) {
   const graphed = page.waitForResponse(
     (r) => loadDone && /\/api\/views\/[^/]+\/graph/.test(r.url()),
   );
-  await page.getByRole("button", { name: "workspace.dsl", exact: true }).click();
+  await openFile(page, "workspace.dsl");
   await loaded;
   await graphed;
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 20_000 });

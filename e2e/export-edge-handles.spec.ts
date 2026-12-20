@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * A line's own handles stay out of an exported image (PP-221).
  *
@@ -33,7 +35,7 @@ async function open(page: Page, { bend = false } = {}) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("ecommerce_platform.dsl");
-  await page.getByRole("button", { name: "ecommerce_platform.dsl", exact: true }).click();
+  await openFile(page, "ecommerce_platform.dsl");
   await page.getByRole("button", { name: /^E-Commerce – Containers container$/ }).click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({
     timeout: 20_000,
@@ -42,13 +44,14 @@ async function open(page: Page, { bend = false } = {}) {
 
 /** Every handle the export holds is `display: none` — html-to-image copies
     an <svg> whole, so they are there, but none is drawn. Returns how many
-    there were, so a caller can see the check had something to check. */
-function hiddenHandles(svg: string): number {
+    there were, or how many of one kind, so a caller can see the check had
+    something to check. */
+function hiddenHandles(svg: string, kind?: string): number {
   const found = [...svg.matchAll(/<(?:circle|rect)\b[^>]*>/g)]
     .map((match) => match[0])
     .filter((tag) => HANDLES.some((handle) => tag.includes(handle)));
   for (const tag of found) expect(tag, tag).toContain("display: none");
-  return found.length;
+  return kind ? found.filter((tag) => tag.includes(kind)).length : found.length;
 }
 
 async function exported(page: Page, format: "PNG" | "SVG"): Promise<Buffer> {
@@ -78,6 +81,8 @@ test("a bend point's handle is not exported", async ({ page }) => {
   await expect(page.locator(".edge-waypoint")).toHaveCount(1);
   const svg = (await exported(page, "SVG")).toString("utf-8");
   expect(svg).toContain("react-flow__edge");
-  expect(hiddenHandles(svg)).toBe(1);
+  // The other lines keep the routes ELK drew, with handles of their own
+  // (hidden too, which `hiddenHandles` checks); the one bend is this line's.
+  expect(hiddenHandles(svg, "edge-waypoint")).toBe(1);
   await expect(page.locator(".edge-waypoint")).not.toHaveCSS("display", "none");
 });

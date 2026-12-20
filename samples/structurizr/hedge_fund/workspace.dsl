@@ -3,6 +3,11 @@ workspace "Quantia Capital Trading Platform" "Front-to-back trading architecture
     !docs docs
     !adrs adrs
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         enterprise "Quantia Capital"
 

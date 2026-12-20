@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * Re-routing a Step / Smooth step line by dragging a segment (PP-196).
  *
@@ -37,9 +39,7 @@ async function open(page: Page): Promise<Saved[]> {
   await page
     .getByRole("searchbox", { name: "Search files" })
     .fill("logistics_network.dsl");
-  await page
-    .getByRole("button", { name: "logistics_network.dsl", exact: true })
-    .click();
+  await openFile(page, "logistics_network.dsl");
   await page
     .getByRole("button", { name: /Delivery Platform – Containers/ })
     .click();
@@ -123,6 +123,12 @@ async function grabbable(page: Page) {
 test.describe("re-routing", () => {
   test("a curved style has no segment handles", async ({ page }) => {
     await open(page);
+    // The view opens with ELK's routes, which are orthogonal and so have
+    // handles; choosing a line style drops them (PP-278). Step first, so
+    // Bezier is a change rather than the style already shown.
+    await page.getByRole("button", { name: "Step", exact: true }).click();
+    await page.getByRole("button", { name: "Bezier", exact: true }).click();
+    await expect(page.locator(".react-flow__edge-path").first()).toBeAttached();
     await expect(page.locator(".edge-segment-handle")).toHaveCount(0);
   });
 

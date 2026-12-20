@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * A relationship style's `routing Orthogonal` on the canvas (PP-209).
  *
@@ -41,7 +43,7 @@ async function open(page: Page) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect.poll(() => styled.id).not.toBe("");
   await expect(page.locator(`[id="${styled.id}"]`)).toBeAttached({ timeout: 20_000 });

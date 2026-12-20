@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * Adding steps to an orthogonal line, and pinning the side of a node it
  * attaches to (PP-201) — the follow-up to segment dragging (PP-196).
@@ -36,7 +38,7 @@ async function open(page: Page): Promise<Saved[]> {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect(
     page.locator(".react-flow__node", { hasText: /^Delivery Platform – Containers$/ }),

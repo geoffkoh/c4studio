@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * Choosing an icon from the details card (PP-233), over the sample icons
  * in `samples/structurizr/icons/basic/`.
@@ -37,7 +39,7 @@ async function open(page: Page, width = 1440): Promise<string[]> {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect(
     page.locator(".react-flow__node", { hasText: /^Delivery Platform – Containers$/ }),

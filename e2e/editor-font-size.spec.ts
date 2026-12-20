@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The source editor's text size (PP-300): buttons in its toolbar, the
  * ⌘/Ctrl +, − and 0 keys inside it, remembered across a reload.
@@ -14,7 +16,7 @@ async function openSource(page: Page) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("c4studio/workspace.dsl");
-  await page.getByRole("button", { name: "workspace.dsl", exact: true }).click();
+  await openFile(page, "workspace.dsl");
   // The Studio remembers that the editor was open, so after a reload the
   // Source button would close it.
   if (!(await page.locator(".editor__surface .cm-editor").isVisible())) {

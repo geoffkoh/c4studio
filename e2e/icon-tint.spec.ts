@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * `c4studio.iconTint` (PP-234): `logistics_network.dsl`'s Message Bus style
  * draws a one-colour outline glyph in the box's text colour, as a mask
@@ -13,7 +15,7 @@ test("a tinted icon is its image as a mask over the text colour", async ({ page 
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
 
   const node = page.locator(".react-flow__node-element", { hasText: "Event Bus" });
@@ -48,7 +50,7 @@ test("the Studio's SVG export keeps the tint", async ({ page }) => {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   // Laid out, as the export test waits: an export taken mid-layout
   // copies nodes React Flow has not yet shown.

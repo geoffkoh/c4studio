@@ -1,5 +1,10 @@
 workspace "Line Styles" "Relationship colours, dashes, thickness, routing, parallel lines and long labels, for checking that c4 render draws what the Studio draws (PP-255)" {
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         trader = person "Trader" "Places and amends orders during the trading day"
         ops = person "Operations" "Watches settlement and fixes breaks"

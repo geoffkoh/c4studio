@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * Marching ants on the hovered element's relationships (PP-195).
  *
@@ -18,9 +20,7 @@ async function openContainers(page: Page) {
   await page
     .getByRole("searchbox", { name: "Search files" })
     .fill("logistics_network.dsl");
-  await page
-    .getByRole("button", { name: "logistics_network.dsl", exact: true })
-    .click();
+  await openFile(page, "logistics_network.dsl");
   await page
     .getByRole("button", { name: /Delivery Platform – Containers/ })
     .click();

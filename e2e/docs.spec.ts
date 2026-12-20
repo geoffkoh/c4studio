@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The Docs page, which is the only consumer of `marked`.
  *
@@ -22,7 +24,7 @@ test("workspace documentation renders as HTML, not as escaped text", async ({
   await page
     .getByRole("searchbox", { name: "Search files" })
     .fill("hedge_fund/workspace.dsl");
-  await page.getByRole("button", { name: "workspace.dsl", exact: true }).click();
+  await openFile(page, "workspace.dsl");
 
   // The tab carries a count — "Documentation (3)" — so match the prefix.
   await page.getByRole("button", { name: /^Documentation/ }).click();

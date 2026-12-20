@@ -10,7 +10,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | --- | --- | --- |
 | `c4studio.autolayout` | Element property | Lays out the children of a boundary in their own direction. |
 | `c4studio.autolayout.<group>` | View property | The same, for a group inside a view. |
-| `c4studio.layout.engine` | View or workspace property | Picks the auto-layout engine: `dagre` (default) or `elk`. |
+| `c4studio.layout.engine` | View or workspace property | Picks the auto-layout engine: `elk` (default) or `dagre`. |
 | `c4studio.legend` | Style property | Replaces the legend label for elements or relationships with that style. |
 | `c4studio.badge` | Element style property | Colours the properties badge for elements with that tag. |
 | `c4studio.iconTint` | Element style property | Draws a one-colour icon in the box's text colour, or a colour you name. |
@@ -67,17 +67,17 @@ The diagram as a whole runs top to bottom, the Shop boundary arranges its childr
 
 When a view says `autoLayout`, or you have not arranged it yet, c4studio decides where every box and line goes. It can do that with either of two layout engines, both open-source libraries:
 
-- **dagre**, the default, lays out one boundary at a time. It is quick and gives compact diagrams for most context and container views.
-- **ELK** (the Eclipse Layout Kernel) lays out the whole nesting in one pass. It routes each line around the boxes at right angles and places each label beside its line rather than on top of it. It suits deployment views with deeply nested nodes and long labels, such as firewall rules.
+- **ELK** (the Eclipse Layout Kernel), the default, lays out the whole nesting in one pass. It routes each line around the boxes at right angles and places each label beside its line rather than on top of it, which keeps busy views readable, deployment views with deeply nested nodes and long labels such as firewall rules most of all.
+- **dagre** lays out one boundary at a time. It is quick and gives compact diagrams for small context and container views. Earlier releases used it by default.
 
-The quickest way to compare them is the Studio's **Reset layout** menu: **With ELK** and **With dagre** redraw the current view with that engine. To make the choice permanent, set the property.
+The quickest way to compare them is the Studio's **Reset layout** menu: **With dagre** and **With ELK** redraw the current view with that engine. To make the choice permanent, set the property.
 
 Set the engine for every view in the workspace's `properties`, and override it in a view's own:
 
 ```dsl
 workspace "Engines" {
     properties {
-        "c4studio.layout.engine" "elk"
+        "c4studio.layout.engine" "dagre"
     }
     model {
         u = person "User"
@@ -92,7 +92,7 @@ workspace "Engines" {
         systemContext s "Context" {
             include *
             properties {
-                "c4studio.layout.engine" "dagre"
+                "c4studio.layout.engine" "elk"
             }
         }
         container s "Containers" {
@@ -103,8 +103,8 @@ workspace "Engines" {
 ```
 
 - `autoLayout` direction and spacing apply under either engine, and so do `c4studio.autolayout` hints.
-- The engine only places what has no saved position. To see a view you have already arranged under the other engine, use **Reset layout → With ELK** (or **With dagre**) in the Studio, or `c4 render --no-layout --layout-engine elk`.
-- A value other than `dagre` or `elk` falls back to dagre, and `c4 lint` reports it.
+- The engine only places what has no saved position. To see a view you have already arranged under the other engine, use **Reset layout → With dagre** (or **With ELK**) in the Studio, or `c4 render --no-layout --layout-engine dagre`.
+- A value other than `dagre` or `elk` falls back to ELK, and `c4 lint` reports it.
 - ELK's lines are saved with the layout, and `c4 render` draws them too. A line keeps ELK's route until you move or resize a box at either end of it; it then follows the toolbar's line style again. Choosing a line style hands every line back to that style. A route you drag into shape yourself is yours, and stays.
 - A line into a boundary with its own `c4studio.autolayout` direction keeps the automatic line, because ELK lays that boundary out on its own and its route stops at the boundary.
 

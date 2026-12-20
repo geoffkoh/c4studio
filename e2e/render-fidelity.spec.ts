@@ -6,6 +6,8 @@ import type { ElkEngine } from "../packages/diagram-core/src/layoutElk";
 import { nodeDrawnBox } from "../packages/diagram-core/src/nodeMetrics";
 import { renderSvg, type GraphPayload } from "../packages/diagram-core/src/svg";
 
+import { openFile } from "./helpers";
+
 /**
  * `c4 render` draws what the Studio draws, and the Studio is the
  * reference. Each box comes from `nodeDrawnBox`, worked out from the
@@ -47,8 +49,9 @@ async function open(page: Page, file: string, key: string) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(file);
-  await page.getByRole("button", { name: file, exact: true }).click();
-  // The file loads after the click; the listing is the previous one until then.
+  // Waits for the load: the listing is the previous one until then, and a
+  // view clicked in it is replaced by the default view when the load lands.
+  await openFile(page, file);
   let title = "";
   await expect
     .poll(async () => {

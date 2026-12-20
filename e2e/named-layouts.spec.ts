@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The toolbar's Layouts menu (PP-197): save the current arrangement under
  * a name, load one back, delete one.
@@ -51,7 +53,7 @@ async function open(page: Page) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect(
     page.locator(".react-flow__node", { hasText: /^Delivery Platform – Containers$/ }),

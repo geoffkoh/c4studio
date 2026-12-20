@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The Reset layout menu re-runs auto-layout with either engine (PP-277).
  * ELK is the default (PP-305) but not in the SPA bundle: a view fetches
@@ -25,7 +27,7 @@ test("a view is laid out with ELK, Reset layout tries dagre, and back", async ({
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("network_security.dsl");
-  await page.getByRole("button", { name: "network_security.dsl", exact: true }).click();
+  await openFile(page, "network_security.dsl");
   await page.getByRole("button", { name: /every firewall rule and proxy route/ }).first().click();
   await elkLoaded;
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible();
@@ -77,6 +79,13 @@ test("ELK's routes are saved, dropped when a box moves, then by a line style", a
     }
     return route.fulfill({ json: { ok: true } });
   });
+  // The view's own engine is dagre here, so ELK is a trial: only a trial
+  // layout is saved at once (the view's own engine is re-run on every load).
+  await page.route(/\/api\/views\/ProductionNetwork\/graph/, async (route) => {
+    const payload = await (await route.fetch()).json();
+    payload.layoutEngine = "dagre";
+    await route.fulfill({ json: payload });
+  });
   // Curved lines by default, so an ELK route is easy to tell apart.
   await page.addInitScript(() => window.localStorage.setItem("c4studio.edgeStyle", "bezier"));
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -84,12 +93,12 @@ test("ELK's routes are saved, dropped when a box moves, then by a line style", a
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("network_security.dsl");
-  await page.getByRole("button", { name: "network_security.dsl", exact: true }).click();
+  await openFile(page, "network_security.dsl");
   await page.getByRole("button", { name: /every firewall rule and proxy route/ }).first().click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Reset layout" }).click();
-  await page.getByRole("button", { name: "With ELK" }).click();
+  await page.getByRole("button", { name: "With ELK", exact: true }).click();
 
   // Saved at once, with ELK's routes.
   await expect.poll(() => writes.filter((w) => w.kind === "layout").length).toBe(1);

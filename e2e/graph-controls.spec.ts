@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The canvas's top-left controls (PP-206): breadcrumb, then the toolbar,
  * then the selection's tools, as one column.
@@ -24,7 +26,7 @@ async function open(page: Page, { width = 1440, height = 900, details = "closed"
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Routing Engine – Components/ }).click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({
     timeout: 20_000,

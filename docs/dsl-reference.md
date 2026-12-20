@@ -882,7 +882,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.autolayout` | On an element with children (a system or container drawn as a boundary) | Lays that boundary's children out in its own direction: `tb`, `bt`, `lr`, `rl`. |
 | `c4studio.autolayout.<group name>` | In a **view's** `properties` | The same, for a group — groups have no properties of their own, so the hint lives on the view. |
 | `c4studio.schema` | In the **workspace's** `properties` | A path, relative to the workspace file, to a model schema: JSON rules such as "every infrastructure node tagged Firewall has `fw.defaultPolicy`", checked by `c4 lint`. `c4 lint --schema` overrides it. Each finding is coded `schema:<rule id>`, and a rule with `"severity": "error"` fails `c4 lint` even under `--exit-zero`. A schema that cannot be read, or has a mistake in it, stops `c4 lint` with the place it is wrong. |
-| `c4studio.layout.engine` | In a **view's** `properties`, or the **workspace's** for every view | The auto-layout engine: `dagre` (the default) or `elk`. A view's value beats the workspace's; a filtered view uses its base view's. It only places what has no saved position. Anything else falls back to dagre and is reported by `c4 lint` (`invalid-layout-engine`). |
+| `c4studio.layout.engine` | In a **view's** `properties`, or the **workspace's** for every view | The auto-layout engine: `elk` (the default) or `dagre`. A view's value beats the workspace's; a filtered view uses its base view's. It only places what has no saved position. Anything else falls back to ELK and is reported by `c4 lint` (`invalid-layout-engine`). |
 | `c4studio.legend` | In a style's `properties` | Replaces that style's legend row label with a sentence. |
 | `c4studio.badge` | In an **element** style's `properties` | Colours the Studio's properties badge (the ⓘ on an element that has properties) for elements with that tag: `#rgb` or `#rrggbb`. Without it the badge is the element's text colour. The "i" is drawn black or white, whichever reads on it. Anything but hex is ignored and reported by `c4 lint` (`invalid-badge-colour`). |
 | `c4studio.iconTint` | In an **element** style's `properties` | Draws the style's icon in one colour, keeping its shape: `true` for the element's text colour, `#rgb`/`#rrggbb` for that colour, `false` to turn off a broader style's tint. For one-colour glyphs; a multi-colour icon would become a silhouette, so it is never applied unasked, except to an SVG that paints only in `currentColor` (Tabler, Lucide, Feather), which is tinted to the text colour unless the property says `false`. Anything else is ignored and reported by `c4 lint` (`invalid-icon-tint`). |
@@ -927,16 +927,18 @@ workspace "Extensions" {
 }
 ```
 
-**Choosing the layout engine.** dagre lays a diagram out one boundary at
-a time; ELK lays out the whole nesting in one pass and leaves room
-between ranks for line labels, which suits deployment views with many
-nested nodes and long labels. Set it for every view in the workspace's
-`properties` and override it per view:
+**Choosing the layout engine.** ELK, the default, lays out the whole
+nesting in one pass and leaves room between ranks for line labels, which
+keeps busy views readable, deployment views with many nested nodes and
+long labels most of all. dagre lays a diagram out one boundary at a time,
+which can be more compact for a small view; it was the default before
+ELK. Set the engine for every view in the workspace's `properties` and
+override it per view:
 
 ```dsl
 workspace "Engines" {
     properties {
-        "c4studio.layout.engine" "elk"
+        "c4studio.layout.engine" "dagre"
     }
     model {
         u = person "User"
@@ -951,7 +953,7 @@ workspace "Engines" {
         systemContext s "Context" {
             include *
             properties {
-                "c4studio.layout.engine" "dagre"
+                "c4studio.layout.engine" "elk"
             }
         }
         container s "Containers" {

@@ -1,5 +1,10 @@
 workspace "SaaS Monitoring Platform" "A multi-tenant observability platform with agents, ingestion, and dashboards" {
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         devops    = person "DevOps Engineer" "Configures monitors, views dashboards, responds to alerts"
         developer = person "Application Developer" "Instruments applications and reviews traces"

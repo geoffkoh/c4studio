@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * What the app does before anyone touches it (PP-182).
  *
@@ -19,9 +21,7 @@ async function openWorkspace(page: Page) {
   await page
     .getByRole("searchbox", { name: "Search files" })
     .fill("logistics_network.dsl");
-  await page
-    .getByRole("button", { name: "logistics_network.dsl", exact: true })
-    .click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("searchbox", { name: "Search files" }).fill("");
 }
 

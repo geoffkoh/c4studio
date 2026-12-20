@@ -1,5 +1,10 @@
 workspace "Shapes Gallery" "Every element shape, border and text size, for checking that c4 render draws what the Studio draws (PP-255)" {
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         visitor = person "Visitor" "Someone browsing the shop on a phone or a laptop"
         robot = person "Price Bot" "An automated client that polls the catalogue every few minutes" "Robot"

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * Expanding in place tweens the diagram to its new shape. Each frame must
  * keep what React Flow has measured: a node handed over without its size
@@ -20,7 +22,7 @@ async function openContainers(page: Page) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect(page.locator('[title="Expand components in place"]').first()).toBeVisible({ timeout: 20_000 });
 }

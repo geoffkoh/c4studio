@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The toolbar's line style is saved per view (PP-222), so `c4 render`
  * draws what the screen shows.
@@ -32,7 +34,7 @@ async function open(page: Page, { saved }: { saved?: string } = {}): Promise<Ope
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("ecommerce_platform.dsl");
-  await page.getByRole("button", { name: "ecommerce_platform.dsl", exact: true }).click();
+  await openFile(page, "ecommerce_platform.dsl");
   await page.getByRole("button", { name: /^E-Commerce – Containers container$/ }).click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({
     timeout: 20_000,
@@ -58,6 +60,8 @@ test("choosing a line style saves it for the view", async ({ page }) => {
 test("a view's saved style outranks this browser's default", async ({ page }) => {
   await open(page, { saved: "straight" });
   await expect(active(page)).toHaveText("Straight");
+  // Lines are drawn just after their boxes, once the boxes are measured.
+  await expect(page.locator(".react-flow__edge-path").first()).toBeAttached();
   // Straight lines carry no curve and no corner.
   const paths = await page
     .locator(".react-flow__edge-path")

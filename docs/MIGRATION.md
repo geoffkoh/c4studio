@@ -16,7 +16,33 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ## Unreleased
 
-Nothing needs action unless you use the optional assistant.
+Diagrams you have not arranged will look different: ELK is now the
+default layout engine. Nothing else needs action unless you use the
+optional assistant.
+
+- **ELK lays out every view that does not choose an engine.** Before, such
+  a view was laid out with dagre. ELK lays out the whole view in one pass,
+  routes each line around the boxes at right angles, and places each label
+  beside its line. A view you have arranged is drawn from its layout file
+  as before. A view is laid out afresh, now with ELK, when it has no saved
+  arrangement, when an element in it has no saved position (one added
+  since you arranged it, say), or when you use **Reset layout**. An unrecognised
+  `c4studio.layout.engine` value now falls back to ELK, and `c4 lint` still
+  reports it.
+
+  To keep dagre, set it for the whole workspace, or for one view in that
+  view's `properties`:
+
+  ```dsl
+  workspace {
+      properties {
+          "c4studio.layout.engine" "dagre"
+      }
+  }
+  ```
+
+  `c4 render --layout-engine dagre` does the same for one render, and the
+  Studio's **Reset layout → With dagre** for one view.
 
 - **The assistant is a chat window.** The panel above the editor is gone.
   The **Assistant** button in the top bar opens a window that floats over

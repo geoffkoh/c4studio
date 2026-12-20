@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * Element and relationship properties in the Explorer's details panel
  * (PP-203).
@@ -55,7 +57,7 @@ async function openExplorer(page: Page): Promise<{ id: string; name: string }> {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("internet_banking.dsl");
-  await page.getByRole("button", { name: "internet_banking.dsl", exact: true }).click();
+  await openFile(page, "internet_banking.dsl");
   await page.locator(".topbar__tab", { hasText: "Explorer" }).click();
   await expect.poll(() => chosen.id).not.toBe("");
   const node = page.locator(`.react-flow__node[data-id="${chosen.id}"]`);

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * A click on the diagram's title is not a drag (PP-242). React Flow's
  * default drag threshold of 0 turned every click into a zero-length drag:
@@ -21,7 +23,7 @@ test("clicking the title neither pins it nor clears the selection", async ({ pag
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform in its neighbourhood/ }).click();
 
   const node = page.locator(".react-flow__node-element").first();

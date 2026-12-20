@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The logo picker (PP-238). `logistics_network.dsl` draws
  * `brand/northwind-logo.svg` as its `Workspace:Icon`; the card's Workspace
@@ -41,7 +43,7 @@ async function open(page: Page, details: "open" | "closed"): Promise<Recorded> {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform in its neighbourhood/ }).click();
   await expect(titleLogo(page)).toHaveAttribute("src", /^data:image\/svg\+xml/, { timeout: 20_000 });
   return recorded;
