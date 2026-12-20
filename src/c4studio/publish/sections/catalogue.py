@@ -118,12 +118,13 @@ def element_body(
     element_pages: dict[str, Page],
     zoom: dict[str, list[Page]],
     drawn_in: list[Page],
-    records: list[tuple[str, Page]] | None = None,
+    traces: list[tuple[str, Page]] | None = None,
 ) -> str:
     """The catalogue page for one element.
 
-    ``records`` are the record pages that name it, each with its
-    section's title, which heads them.
+    ``traces`` are the pages of other sections that name it, such as
+    records and capabilities, each with its section's title, which heads
+    them.
     """
     current = page.path
     body = [f"<h1>{html.escape(page.title)}</h1>"]
@@ -206,10 +207,10 @@ def element_body(
         )
 
     by_section: dict[str, list[Page]] = {}
-    for title, record_page in records or []:
-        by_section.setdefault(title, []).append(record_page)
-    for title, record_pages in by_section.items():
-        body.append(f"<h2>{html.escape(title)}</h2>" + page_list(record_pages, current))
+    for title, traced in traces or []:
+        by_section.setdefault(title, []).append(traced)
+    for title, traced_pages in by_section.items():
+        body.append(f"<h2>{html.escape(title)}</h2>" + page_list(traced_pages, current))
 
     if drawn_in:
         body.append("<h2>Drawn in</h2>" + page_list(drawn_in, current))
@@ -280,7 +281,7 @@ class CatalogueSection(Section):
                     site.element_pages,
                     site.zoom,
                     site.drawn_in.get(element.id, []),
-                    site.records.get(element.id, []),
+                    site.traces.get(element.id, []),
                 ),
             )
         for page in self.plan(site):

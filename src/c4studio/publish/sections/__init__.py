@@ -65,6 +65,10 @@ def section_for(spec: SectionSpec) -> Section:
         return ViewsSection(spec.title, spec)
     if spec.kind == "records":
         return RecordsSection(spec)
+    if spec.kind == "capability-map":
+        from c4studio.publish.sections.capability_map import CapabilityMapSection
+
+        return CapabilityMapSection(spec)
     kinds: dict[str, Callable[[str], Section]] = {
         "overview": OverviewSection,
         "catalogue": CatalogueSection,

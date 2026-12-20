@@ -13,7 +13,7 @@ import html
 from c4studio.markdown import render as render_markdown
 from c4studio.publish.records import Record, load_records
 from c4studio.publish.sections import Emit, Section
-from c4studio.publish.site import Page, Site, href, slugify, target_id
+from c4studio.publish.site import Page, Site, href, slugify
 from c4studio.publish.template import SectionSpec
 from c4studio.publish.yamlfile import TemplateError
 
@@ -66,25 +66,12 @@ class RecordsSection(Section):
                         f'{record.origin}: elements: no element with id "{element_id}"'
                     )
                     continue
-                pages = site.records.setdefault(target_id(site.index, element_id), [])
-                if (self.spec.title, page) not in pages:
-                    pages.append((self.spec.title, page))
+                site.trace(element_id, self.spec.title, page)
 
     def plan(self, site: Site) -> list[Page]:
         if self.index_page is None:
             return []
         return [self.index_page] + [page for _, page in self.records]
-
-    def _element(self, site: Site, element_id: str, current: str) -> str:
-        """An element a record names: a link to its page, else its name."""
-        if element_id not in site.index.by_id:
-            return html.escape(element_id)
-        target = target_id(site.index, element_id)
-        page = site.element_pages.get(target)
-        if page is not None:
-            return f'<a href="{href(current, page.path)}">{html.escape(page.title)}</a>'
-        element = site.index.by_id[target]
-        return html.escape(element.name or element.id)
 
     def write(self, site: Site, emit: Emit) -> None:
         if self.index_page is None:
@@ -94,7 +81,7 @@ class RecordsSection(Section):
             f'<tr><td><a href="{href(current, page.path)}">{html.escape(record.id)}'
             f"</a></td><td>{html.escape(record.title)}</td>"
             f"<td>{html.escape(record.status)}</td><td>"
-            + ", ".join(self._element(site, e, current) for e in record.elements)
+            + ", ".join(site.element_ref(e, current) for e in record.elements)
             + "</td></tr>"
             for record, page in self.records
         )
@@ -124,7 +111,7 @@ class RecordsSection(Section):
             facts.append(
                 (
                     "Elements",
-                    ", ".join(self._element(site, e, current) for e in record.elements),
+                    ", ".join(site.element_ref(e, current) for e in record.elements),
                 )
             )
         if facts:

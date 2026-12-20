@@ -246,7 +246,7 @@ sections:
     kind: decisions
 ```
 
-- **Section kinds.** `overview` (the front page), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation), `decisions` (its decision records) and `records` (requirements and other records kept beside the workspace; see below).
+- **Section kinds.** `overview` (the front page), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation), `decisions` (its decision records), `records` (requirements and other records kept beside the workspace) and `capability-map` (which elements cover which business capabilities). Both of the last two are described below.
 - **Choosing views.** A `views` section takes every view unless it has a `select`: `type` (one or a list) and `key` (one or a list of patterns such as `Billing*`). A box in a diagram links only to pages the site has: without a `catalogue` section, elements get no pages and nothing links to one.
 - **Titles.** In the `sidebar` layout a title heads a group in the navigation; in `tabs` it is a tab. Sections with the same title share one. A tab with several pages lists them down the side.
 - **Mistakes stop the run.** An unknown key or kind, a title that YAML did not read as text (an unquoted `no` reads as false), or a `page.html` placeholder c4studio does not fill is an error naming the file and the place, such as `template.yaml: sections[2].kind: unknown kind`, and nothing is written.
@@ -281,6 +281,50 @@ The pre-trade check must answer within 5 ms at the 99th percentile.
 - **CSV.** The columns `id,title,status,elements,description`, with `elements` separated by `;`, as Jira or DOORS export them. Any other column is shown on the record's page. Rows keep the file's order.
 - **Traceability.** `elements` names elements by identifier: the DSL identifier, or a CALM node's `unique-id`. A record links to their pages, and each element's page lists the records that name it, under the section's title. An identifier that names no element is a warning, and the publish goes on.
 - **Mistakes stop the run.** A Markdown file without a header, an id YAML did not read as text, two records with one id, or a missing source (unless `optional: true`) is an error naming the file and the place, raised before anything is written.
+
+### Capability map: which elements cover which capabilities
+
+A `capability-map` section draws the business's capabilities and the elements that provide them, so gaps and overlaps show at a glance. The capabilities live in a YAML file beside the workspace, written as nesting, one to four levels deep:
+
+```yaml
+  - title: Capability footprint
+    kind: capability-map
+    source: capabilities.yaml
+```
+
+```yaml
+capabilities:
+  - name: Trading
+    children:
+      - name: Order execution
+        id: trade.exec            # optional
+        description: Routing and filling client and house orders.
+        children:
+          - name: Smart order routing
+            children:
+              - name: Venue selection     # level 4
+  - name: Risk                    # one level is fine
+```
+
+Elements claim capabilities with the `capability` property, naming them by id or by name, separated by commas:
+
+```dsl
+workspace "Fund" {
+    model {
+        ems = softwareSystem "Execution Management System" {
+            properties {
+                "capability" "trade.exec, Venue selection"
+            }
+        }
+    }
+}
+```
+
+- **Levels.** How deep a capability sits is its level; you never write it down. Branches may differ in depth. A fifth level is an error naming its place.
+- **Names and ids.** Names and ids are matched ignoring case and surrounding spaces. An `id` is optional. Two capabilities without ids may not share a name, since a claim could not say which; give one an `id`. Capabilities that share a name and both have ids are fine, but a claim must use the id.
+- **Claims roll up.** Claiming *Venue selection* also counts toward the three capabilities above it.
+- **The pages.** The tab opens on the top two levels as nested boxes, each shaded by how many elements claim it, directly or through a capability under it. Every capability has a page showing the three levels below it, the elements that claim it directly, and those that claim something under it. The level-1 capabilities are listed down the side. A capability nothing claims is a **gap**, drawn dashed; one that several elements claim directly is an **overlap**, marked on its left edge. Each element's page lists the capabilities it claims.
+- **Unknown claims.** A name or id in a `capability` property that is not in the map, or that names two capabilities, is a warning, and the publish goes on.
 
 ## Layout files: `<workspace>.layout.json`
 

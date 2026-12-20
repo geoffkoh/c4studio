@@ -42,10 +42,18 @@ TEMPLATE_PROPERTY = "c4studio.publish.template"
 LAYOUTS = ("sidebar", "tabs")
 
 #: The section kinds a template can use, in the plan's order.
-KINDS = ("overview", "catalogue", "views", "docs", "decisions", "records")
+KINDS = (
+    "overview",
+    "catalogue",
+    "views",
+    "docs",
+    "decisions",
+    "records",
+    "capability-map",
+)
 
 #: The kinds that read a file or folder named by ``source``.
-SOURCED_KINDS = ("records",)
+SOURCED_KINDS = ("records", "capability-map")
 
 #: The placeholders a ``page.html`` may use.
 FRAME_PLACEHOLDERS = ("title", "stylesheet", "nav", "subnav", "content")
@@ -137,6 +145,10 @@ class Template:
             for view in workspace.views
             if is_supported(view) and any(spec.selects(view) for spec in specs)
         ]
+
+    def kinds(self) -> tuple[str, ...]:
+        """Its section kinds, each once, in order."""
+        return tuple(dict.fromkeys(section.kind for section in self.sections))
 
     def has(self, kind: str) -> bool:
         """Whether some section is of ``kind``."""
@@ -352,7 +364,8 @@ def copy_template(name: str, destination: Path) -> list[Path]:
     files = {
         TEMPLATE_FILE: source.joinpath(TEMPLATE_FILE).read_text(encoding="utf-8"),
         FRAME_FILE: template.frame or builtin_frame(template.layout),
-        STYLESHEET_FILE: template.stylesheet or builtin_stylesheet(template.layout),
+        STYLESHEET_FILE: template.stylesheet
+        or builtin_stylesheet(template.layout, template.kinds()),
     }
     for file_name, text in files.items():
         target = destination / file_name

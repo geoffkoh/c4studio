@@ -140,7 +140,10 @@ def publish(
 
         return emit
 
-    write("site.css", template.stylesheet or builtin_stylesheet(template.layout))
+    write(
+        "site.css",
+        template.stylesheet or builtin_stylesheet(template.layout, template.kinds()),
+    )
     for tab, section in sections:
         section.write(site, emitter(tab))
     return written

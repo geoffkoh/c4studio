@@ -15,6 +15,7 @@ replaces. Every value put into a frame is already HTML, escaped here.
 from __future__ import annotations
 
 import html
+from collections.abc import Iterable
 from string import Template as StringTemplate
 
 from c4studio.graph.view_graph import workspace_icon
@@ -237,9 +238,29 @@ def builtin_frame(layout: str) -> str:
     return TABS_FRAME if layout == "tabs" else SIDEBAR_FRAME
 
 
-def builtin_stylesheet(layout: str) -> str:
-    """The stylesheet ``layout`` uses when a template has no ``site.css``."""
-    return STYLESHEET + TABS_STYLESHEET if layout == "tabs" else STYLESHEET
+def kind_stylesheets() -> dict[str, str]:
+    """The CSS a section kind adds to the built-in stylesheet, by kind."""
+    from c4studio.publish.sections.capability_map import (
+        STYLESHEET as CAPABILITY_MAP,
+    )
+
+    return {"capability-map": CAPABILITY_MAP}
+
+
+def builtin_stylesheet(layout: str, kinds: Iterable[str] = ()) -> str:
+    """The stylesheet ``layout`` uses when a template has no ``site.css``.
+
+    Args:
+        layout: ``sidebar`` or ``tabs``.
+        kinds: The template's section kinds. A kind that needs its own
+            rules, such as ``capability-map``, adds them, once, so a site
+            without it carries none of them.
+    """
+    sheet = STYLESHEET + TABS_STYLESHEET if layout == "tabs" else STYLESHEET
+    extra = kind_stylesheets()
+    for kind in dict.fromkeys(kinds):
+        sheet += extra.get(kind, "")
+    return sheet
 
 
 def tabs_nav(
