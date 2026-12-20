@@ -18,7 +18,8 @@ from click.testing import CliRunner
 
 from c4studio.cli.main import cli
 from c4studio.parser.dsl import parse_dsl
-from c4studio.publish import _properties_section, publish
+from c4studio.publish import publish
+from c4studio.publish.sections.views import properties_section
 from c4studio.render import RenderError, node_executable
 
 SAMPLES = Path(__file__).parent.parent / "samples" / "structurizr"
@@ -268,7 +269,7 @@ class TestProperties:
     def sections(self) -> dict[str, str]:
         workspace = parse_dsl(PROPERTIES)
         return {
-            view.key: _properties_section(workspace, view) for view in workspace.views
+            view.key: properties_section(workspace, view) for view in workspace.views
         }
 
     def test_an_element_and_a_relationship_are_listed(
@@ -308,14 +309,14 @@ class TestProperties:
     def test_a_view_with_none_has_no_section(self) -> None:
         workspace = parse_dsl(WORKSPACE)
         assert all(
-            _properties_section(workspace, view) == "" for view in workspace.views
+            properties_section(workspace, view) == "" for view in workspace.views
         )
 
     def test_markup_in_a_key_or_value_is_escaped(self) -> None:
         workspace = parse_dsl(
             PROPERTIES.replace('"owner" "team-*a*"', '"<b>k</b>" "<script>x</script>"')
         )
-        cont = _properties_section(workspace, workspace.views[1])
+        cont = properties_section(workspace, workspace.views[1])
         assert "<script>" not in cont
         assert "<b>" not in cont
         assert "&lt;script&gt;x&lt;/script&gt;" in cont

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claims API</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<div class="layout"><nav><h1>Network Security</h1><div class="subtitle">Firewall rules and proxy routes on a deployment diagram: what goes on the edge label, in a perspective, and in properties</div><h2>Start</h2><ul><li><a href="../index.html">Overview</a></li><li><a href="../elements/index.html">Elements</a></li></ul><h2>Views</h2><ul><li><a href="../views/context.html">Who uses the Claims Platform and what it depends on<div class="kind">systemContext</div></a></li><li><a href="../views/containers.html">What talks to what, before any network is involved<div class="kind">container</div></a></li><li><a href="../views/productionnetwork.html">How traffic travels: every firewall rule and proxy route on the path<div class="kind">deployment</div></a></li></ul></nav><main><h1>Claims API</h1><p class="breadcrumb">Container in <a href="../elements/claims.html">Claims Platform</a></p><p>Validates claims, stores documents and records decisions</p><table class="facts"><tbody><tr><th scope="row">Technology</th><td>Java, Spring Boot</td></tr></tbody></table><h2>Deployed</h2><ul class="elements"><li>Container Instance on <a href="../elements/appservers.html">App Servers</a> <span class="kind">Production</span></li></ul><h2>Uses</h2><table class="related"><thead><tr><th>To</th><th>Description</th><th>Technology</th></tr></thead><tbody><tr><td><a href="../elements/db.html">Claims Database</a></td><td>Reads and writes claims</td><td>SQL/TLS</td></tr><tr><td><a href="../elements/store.html">Document Store</a></td><td>Stores uploaded documents in</td><td>S3 API/HTTPS</td></tr></tbody></table><h2>Used by</h2><table class="related"><thead><tr><th>From</th><th>Description</th><th>Technology</th></tr></thead><tbody><tr><td><a href="../elements/portal.html">Customer Portal</a></td><td>Calls</td><td>JSON/HTTPS</td></tr></tbody></table><h2>Drawn in</h2><ul class="elements"><li><a href="../views/containers.html">What talks to what, before any network is involved</a> <span class="kind">container</span></li><li><a href="../views/productionnetwork.html">How traffic travels: every firewall rule and proxy route on the path</a> <span class="kind">deployment</span></li></ul></main></div>
+</body>
+</html>

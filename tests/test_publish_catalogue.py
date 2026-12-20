@@ -17,15 +17,10 @@ import pytest
 from c4studio.lint_model import ModelIndex
 from c4studio.models import View
 from c4studio.parser.dsl import parse_dsl
-from c4studio.publish import (
-    Page,
-    _box_links,
-    _element_pages,
-    _lifted,
-    _view_pages,
-    _zoom_views,
-    publish,
-)
+from c4studio.publish import Page, publish
+from c4studio.publish.sections.catalogue import lifted
+from c4studio.publish.sections.views import box_links
+from c4studio.publish.site import element_page_map, view_pages, zoom_views
 from c4studio.render import RenderError, node_executable, render_view
 
 WORKSPACE = """
@@ -94,7 +89,7 @@ def index(workspace) -> ModelIndex:  # type: ignore[no-untyped-def]
 
 @pytest.fixture(scope="module")
 def views(workspace) -> list[tuple[View, Page]]:  # type: ignore[no-untyped-def]
-    return _view_pages(workspace)
+    return view_pages(workspace)
 
 
 def _page_of(views: list[tuple[View, Page]], key: str) -> Page:
@@ -103,7 +98,7 @@ def _page_of(views: list[tuple[View, Page]], key: str) -> Page:
 
 class TestElementPages:
     def test_every_element_but_an_instance_has_one(self, index: ModelIndex) -> None:
-        pages = _element_pages(index)
+        pages = element_page_map(index)
         assert set(pages) == {"u", "pay", "s", "web", "api", "ctl", "repo", "server"}
         assert pages["api"].path == "elements/api.html"
         assert pages["api"].subtitle == "Container"
@@ -113,7 +108,7 @@ class TestElementPages:
             'workspace { model {\n a = person "Lower"\n A = person "Upper"\n'
             ' index = person "Index"\n } }'
         )
-        pages = _element_pages(ModelIndex(workspace))
+        pages = element_page_map(ModelIndex(workspace))
         assert pages["a"].path == "elements/a.html"
         assert pages["A"].path == "elements/a-2.html"
         # The catalogue itself is elements/index.html.
@@ -124,13 +119,13 @@ class TestZoom:
     def test_a_system_opens_its_container_view_before_its_context(
         self, views: list[tuple[View, Page]]
     ) -> None:
-        zoom = _zoom_views(views)
+        zoom = zoom_views(views)
         assert [p.title for p in zoom["s"]] == ["Containers", "Context"]
 
     def test_a_container_opens_its_component_view(
         self, views: list[tuple[View, Page]]
     ) -> None:
-        assert [p.title for p in _zoom_views(views)["api"]] == ["Components"]
+        assert [p.title for p in zoom_views(views)["api"]] == ["Components"]
 
 
 class TestBoxLinks:
@@ -138,8 +133,8 @@ class TestBoxLinks:
         self, index: ModelIndex, views: list[tuple[View, Page]]
     ) -> None:
         here = _page_of(views, "Landscape").path
-        links = _box_links(
-            ["s", "u"], here, index, _element_pages(index), _zoom_views(views)
+        links = box_links(
+            ["s", "u"], here, index, element_page_map(index), zoom_views(views)
         )
         assert links["s"] == "../views/containers.html"
         # Nothing zooms into a person: its page instead.
@@ -151,8 +146,8 @@ class TestBoxLinks:
         """The system is the boundary of its own container view; clicking it
         there opens the next view that zooms in, not the same page."""
         here = _page_of(views, "Containers").path
-        links = _box_links(
-            ["s"], here, index, _element_pages(index), _zoom_views(views)
+        links = box_links(
+            ["s"], here, index, element_page_map(index), zoom_views(views)
         )
         assert links["s"] == "../views/context.html"
 
@@ -161,37 +156,37 @@ class TestBoxLinks:
     ) -> None:
         instance = next(e.id for e in index.elements if e.instance_of == "api")
         here = _page_of(views, "Deploy").path
-        links = _box_links(
-            [instance], here, index, _element_pages(index), _zoom_views(views)
+        links = box_links(
+            [instance], here, index, element_page_map(index), zoom_views(views)
         )
         assert links[instance] == "../views/components.html"
 
     def test_a_group_box_has_no_link(
         self, index: ModelIndex, views: list[tuple[View, Page]]
     ) -> None:
-        links = _box_links(
-            ["__group____Team"], "views/x.html", index, {}, _zoom_views(views)
+        links = box_links(
+            ["__group____Team"], "views/x.html", index, {}, zoom_views(views)
         )
         assert links == {}
 
 
 class TestLifted:
     def test_a_container_uses_what_its_components_use(self, index: ModelIndex) -> None:
-        out = [(r.destination_id, near) for r, near in _lifted(index, "api", "out")]
+        out = [(r.destination_id, near) for r, near in lifted(index, "api", "out")]
         assert out == [("pay", "ctl")]
 
     def test_calls_inside_it_are_not_listed(self, index: ModelIndex) -> None:
         """Controller → Repository happens inside the API."""
-        out = {r.destination_id for r, _ in _lifted(index, "api", "out")}
+        out = {r.destination_id for r, _ in lifted(index, "api", "out")}
         assert "repo" not in out
 
     def test_incoming_is_lifted_the_same_way(self, index: ModelIndex) -> None:
-        into = [(r.source_id, near) for r, near in _lifted(index, "api", "in")]
+        into = [(r.source_id, near) for r, near in lifted(index, "api", "in")]
         assert into == [("web", "ctl")]
 
     def test_a_system_counts_everything_inside_it(self, index: ModelIndex) -> None:
-        out = {r.destination_id for r, _ in _lifted(index, "s", "out")}
-        into = {r.source_id for r, _ in _lifted(index, "s", "in")}
+        out = {r.destination_id for r, _ in lifted(index, "s", "out")}
+        into = {r.source_id for r, _ in lifted(index, "s", "in")}
         assert out == {"pay"}
         assert into == {"u"}
 

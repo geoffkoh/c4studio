@@ -21,7 +21,7 @@ from c4studio.graph.view_graph import workspace_icon
 from c4studio.icons import data_uri, image_size, inline_icons
 from c4studio.lint import lint
 from c4studio.parser.dsl import parse_dsl, parse_dsl_file
-from c4studio.publish import _logo
+from c4studio.publish.layouts import logo
 from c4studio.webapp.server import create_app
 
 WIDE_SVG = (
@@ -172,7 +172,7 @@ class TestSurfaces:
         assert client.get("/api/workspace").json()["icon"] is None
 
     def test_the_published_site_shows_it(self, root: Path) -> None:
-        html = _logo(parse_dsl_file(root / "w.dsl"))
+        html = logo(parse_dsl_file(root / "w.dsl"))
         assert html.startswith('<img class="logo" src="data:image/svg+xml;base64,')
 
 
