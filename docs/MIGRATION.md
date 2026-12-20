@@ -62,6 +62,12 @@ optional assistant.
   written as nesting) and the `capability` element property, and draws
   which elements cover which capabilities, with gaps and overlaps marked.
 
+- **A published site can show data flow and lineage.** A template's
+  `data-flow` and `data-lineage` sections read the `data` relationship
+  property, the `data.owns` element property, an optional glossary, and
+  dynamic views with `c4studio.publish.dataFlow`. Nothing changes unless a
+  template asks for them.
+
 - **The assistant is a chat window.** The panel above the editor is gone.
   The **Assistant** button in the top bar opens a window that floats over
   the Studio, which you can drag and resize, and which works with the

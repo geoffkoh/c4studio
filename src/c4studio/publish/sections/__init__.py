@@ -69,6 +69,14 @@ def section_for(spec: SectionSpec) -> Section:
         from c4studio.publish.sections.capability_map import CapabilityMapSection
 
         return CapabilityMapSection(spec)
+    if spec.kind == "data-flow":
+        from c4studio.publish.sections.data_flow import DataFlowSection
+
+        return DataFlowSection(spec)
+    if spec.kind == "data-lineage":
+        from c4studio.publish.sections.data_lineage import DataLineageSection
+
+        return DataLineageSection(spec)
     kinds: dict[str, Callable[[str], Section]] = {
         "overview": OverviewSection,
         "catalogue": CatalogueSection,

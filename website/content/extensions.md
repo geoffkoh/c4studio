@@ -18,6 +18,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.lint.json` | File beside the workspace | Which built-in checks `c4 lint` runs. See [Linting and model rules](linting.html). |
 | `c4studio.schema` | Workspace property | Names a model schema: your own rules, such as "every firewall rule has an id", checked by `c4 lint` and marked in the Studio. See [Linting and model rules](linting.html#your-own-rules-a-model-schema). |
 | `c4studio.publish.template` | Workspace property | The template `c4 publish` builds the site with: which sections, in what order, in a sidebar or under tabs. |
+| `c4studio.publish.dataFlow` | Dynamic view property | `"true"` gives the view a page in a published site's data-flow tab. |
 | `<workspace>.layout.json` | File beside the workspace | Your arrangement of each view: per-user, never committed. |
 | Dynamic perspectives | Behaviour | A perspective's `url` supplies its value live, when you allow it. |
 | `c4studio.calm.mappingFile` | CALM architecture metadata | Draws a FINOS CALM architecture with your own C4 mapping file instead of FINOS's default. |
@@ -246,7 +247,7 @@ sections:
     kind: decisions
 ```
 
-- **Section kinds.** `overview` (the front page), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation), `decisions` (its decision records), `records` (requirements and other records kept beside the workspace) and `capability-map` (which elements cover which business capabilities). Both of the last two are described below.
+- **Section kinds.** `overview` (the front page), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation), `decisions` (its decision records), `records` (requirements and other records kept beside the workspace), `capability-map` (which elements cover which business capabilities), `data-flow` (what data moves between what) and `data-lineage` (where each kind of data comes from). The last four are described below.
 - **Choosing views.** A `views` section takes every view unless it has a `select`: `type` (one or a list) and `key` (one or a list of patterns such as `Billing*`). A box in a diagram links only to pages the site has: without a `catalogue` section, elements get no pages and nothing links to one.
 - **Titles.** In the `sidebar` layout a title heads a group in the navigation; in `tabs` it is a tab. Sections with the same title share one. A tab with several pages lists them down the side.
 - **Mistakes stop the run.** An unknown key or kind, a title that YAML did not read as text (an unquoted `no` reads as false), or a `page.html` placeholder c4studio does not fill is an error naming the file and the place, such as `template.yaml: sections[2].kind: unknown kind`, and nothing is written.
@@ -325,6 +326,49 @@ workspace "Fund" {
 - **Claims roll up.** Claiming *Venue selection* also counts toward the three capabilities above it.
 - **The pages.** The tab opens on the top two levels as nested boxes, each shaded by how many elements claim it, directly or through a capability under it. Every capability has a page showing the three levels below it, the elements that claim it directly, and those that claim something under it. The level-1 capabilities are listed down the side. A capability nothing claims is a **gap**, drawn dashed; one that several elements claim directly is an **overlap**, marked on its left edge. Each element's page lists the capabilities it claims.
 - **Unknown claims.** A name or id in a `capability` property that is not in the map, or that names two capabilities, is a warning, and the publish goes on.
+
+### Data flow and data lineage
+
+Two sections read what data your relationships carry. Name the data concepts a relationship carries with its `data` property, written in the direction the data moves, and mark the element that is the system of record for a concept with `data.owns`:
+
+```dsl
+workspace "Fund" {
+    model {
+        oms = softwareSystem "OMS" {
+            properties {
+                "data.owns" "Order"
+            }
+        }
+        ems = softwareSystem "EMS"
+        lake = softwareSystem "Data Lake"
+        oms -> ems "Releases orders" "FIX" {
+            properties {
+                "data" "Order"
+            }
+        }
+        ems -> lake "Archives" "S3" {
+            properties {
+                "data" "Order, Fill"
+            }
+        }
+    }
+}
+```
+
+```yaml
+  - title: Data flow
+    kind: data-flow
+    level: container          # or system
+  - title: Data lineage
+    kind: data-lineage
+    glossary: data-concepts.yaml   # optional
+```
+
+- **Data flow.** One diagram of every element at the section's `level` that has a relationship carrying data, and every such relationship, each line labelled with what it carries rather than its description. Relationships inside a container are lifted to it, as views lift them, and lines between the same two boxes are merged. Two boxes with the same name are told apart by what holds them, such as "OMS: API". A table of the flows follows. A dynamic view with `"c4studio.publish.dataFlow" "true"` in its `properties` gets a page of its own in the tab, drawn as declared.
+- **Data lineage.** A glossary of every concept, then a page each: its system of record, a diagram of what carries it, and each step traced from the system of record (into it, inside it, read from it, or from a copy some steps away), then who reads it. It flags a concept with no system of record or with more than one, elements that read it from a copy rather than from the system of record, and a concept nothing carries. Anything inside a system of record counts as it, so a container reading its own system's data reads from the system of record.
+- **The glossary.** An optional YAML file describing concepts: `concepts:`, each with a `name` and optionally a `description` and a `classification`, such as `PII`. Concepts are matched ignoring case and extra spaces, and are spelled as the glossary spells them. Without `optional: true`, a glossary that is named but missing stops the run.
+- **Element pages.** Each element lists the concepts it keeps, sends or receives, under the section's title.
+- **Drawn fresh.** These diagrams are built for the site, so they have no layout file; the dynamic views keep theirs.
 
 ## Layout files: `<workspace>.layout.json`
 

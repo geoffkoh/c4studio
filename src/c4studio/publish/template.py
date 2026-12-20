@@ -25,7 +25,7 @@ from __future__ import annotations
 import fnmatch
 import importlib.resources
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from importlib.resources.abc import Traversable
 from pathlib import Path
 from string import Template as StringTemplate
@@ -50,10 +50,24 @@ KINDS = (
     "decisions",
     "records",
     "capability-map",
+    "data-flow",
+    "data-lineage",
 )
 
 #: The kinds that read a file or folder named by ``source``.
 SOURCED_KINDS = ("records", "capability-map")
+
+#: The keys a section of each kind may have besides ``title`` and ``kind``.
+KIND_KEYS: dict[str, tuple[str, ...]] = {
+    "views": ("select",),
+    "records": ("source", "optional"),
+    "capability-map": ("source", "optional"),
+    "data-flow": ("level",),
+    "data-lineage": ("glossary", "optional"),
+}
+
+#: The levels a ``data-flow`` section draws at.
+DATA_FLOW_LEVELS = ("system", "container")
 
 #: The placeholders a ``page.html`` may use.
 FRAME_PLACEHOLDERS = ("title", "stylesheet", "nav", "subnav", "content")
@@ -86,8 +100,12 @@ class SectionSpec:
             patterns (``ems*``); empty means any.
         source: For a kind that reads the project folder, the file or
             folder it reads, relative to the workspace's folder.
-        optional: Leave the section out when ``source`` is missing,
-            rather than refuse to publish.
+        optional: Leave the section out when ``source`` is missing, or
+            for ``data-lineage`` do without the glossary, rather than
+            refuse to publish.
+        level: For ``data-flow``, ``system`` or ``container``.
+        glossary: For ``data-lineage``, the data concepts file, relative
+            to the workspace's folder.
         where: The template file and the entry, for messages
             (``template.yaml: sections[3]``).
     """
@@ -98,14 +116,19 @@ class SectionSpec:
     keys: tuple[str, ...] = ()
     source: str | None = None
     optional: bool = False
+    level: str = "container"
+    glossary: str | None = None
     where: str = field(default="", compare=False)
 
     def source_path(self, source_dir: Path | None) -> Path | None:
         """``source`` resolved against the workspace's folder, or ``None``
         when the section reads nothing."""
-        if self.source is None:
-            return None
-        return ((source_dir or Path.cwd()) / self.source).expanduser()
+        return _resolve(self.source, source_dir)
+
+    def glossary_path(self, source_dir: Path | None) -> Path | None:
+        """``glossary`` resolved against the workspace's folder, or
+        ``None`` when the section has none."""
+        return _resolve(self.glossary, source_dir)
 
     def selects(self, view: View) -> bool:
         """Whether this ``views`` section takes ``view``."""
@@ -114,6 +137,17 @@ class SectionSpec:
         return not self.keys or any(
             fnmatch.fnmatchcase(view.key, pattern) for pattern in self.keys
         )
+
+
+def _either(words: list[str]) -> str:
+    """``a``, ``a or b``, ``a, b or c``."""
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} or {words[-1]}"
+
+
+def _resolve(relative: str | None, source_dir: Path | None) -> Path | None:
+    if relative is None:
+        return None
+    return ((source_dir or Path.cwd()) / relative).expanduser()
 
 
 @dataclass(frozen=True)
@@ -226,11 +260,9 @@ def load_template(folder: Traversable | Path, origin: str | None = None) -> Temp
 
 
 def _section(fields: Fields, entry: object, place: str) -> SectionSpec:
+    every_key = tuple(dict.fromkeys(k for keys in KIND_KEYS.values() for k in keys))
     data = fields.mapping(
-        entry,
-        place,
-        allowed=("title", "kind", "select", "source", "optional"),
-        required=("title", "kind"),
+        entry, place, allowed=("title", "kind", *every_key), required=("title", "kind")
     )
     title = fields.text(data["title"], f"{place}.title")
     kind = fields.text(data["kind"], f"{place}.kind")
@@ -238,29 +270,39 @@ def _section(fields: Fields, entry: object, place: str) -> SectionSpec:
         raise fields.error(
             f"{place}.kind", f'unknown kind "{kind}" (kinds: {", ".join(KINDS)})'
         )
+    for key in every_key:
+        if key in data and key not in KIND_KEYS.get(kind, ()):
+            takers = [k for k, keys in KIND_KEYS.items() if key in keys]
+            raise fields.error(
+                f"{place}.{key}",
+                "only a views section selects"
+                if key == "select"
+                else f"only a {_either(takers)} section has {key}",
+            )
     where = f"{fields.origin}: {place}"
-    source: str | None = None
-    optional = False
+    spec = SectionSpec(title=title, kind=kind, where=where)
     if kind in SOURCED_KINDS:
         if "source" not in data:
             raise fields.error(f"{place}.source", f"a {kind} section needs a source")
-        source = fields.text(data["source"], f"{place}.source")
-        if "optional" in data:
-            optional = fields.boolean(data["optional"], f"{place}.optional")
-    else:
-        for key in ("source", "optional"):
-            if key in data:
-                raise fields.error(
-                    f"{place}.{key}",
-                    f"only a section that reads a file has a {key} "
-                    f"({', '.join(SOURCED_KINDS)})",
-                )
-    if "select" not in data:
-        return SectionSpec(
-            title=title, kind=kind, source=source, optional=optional, where=where
+        spec = replace(spec, source=fields.text(data["source"], f"{place}.source"))
+    if "optional" in data:
+        spec = replace(
+            spec, optional=fields.boolean(data["optional"], f"{place}.optional")
         )
-    if kind != "views":
-        raise fields.error(f"{place}.select", "only a views section selects")
+    if "level" in data:
+        level = fields.text(data["level"], f"{place}.level")
+        if level not in DATA_FLOW_LEVELS:
+            raise fields.error(
+                f"{place}.level",
+                f'unknown level "{level}" (levels: {", ".join(DATA_FLOW_LEVELS)})',
+            )
+        spec = replace(spec, level=level)
+    if "glossary" in data:
+        spec = replace(
+            spec, glossary=fields.text(data["glossary"], f"{place}.glossary")
+        )
+    if "select" not in data:
+        return spec
     select = fields.mapping(data["select"], f"{place}.select", allowed=("type", "key"))
     types: list[ViewType] = []
     if "type" in select:
@@ -273,9 +315,7 @@ def _section(fields: Fields, entry: object, place: str) -> SectionSpec:
                 raise fields.error(at, f'unknown view type "{raw}" (types: {known})')
             types.append(found)
     keys = fields.texts(select["key"], f"{place}.select.key") if "key" in select else ()
-    return SectionSpec(
-        title=title, kind=kind, types=tuple(types), keys=keys, where=where
-    )
+    return replace(spec, types=tuple(types), keys=keys)
 
 
 def _optional_text(folder: Traversable | Path, name: str) -> str | None:

@@ -243,8 +243,14 @@ def kind_stylesheets() -> dict[str, str]:
     from c4studio.publish.sections.capability_map import (
         STYLESHEET as CAPABILITY_MAP,
     )
+    from c4studio.publish.sections.data_flow import STYLESHEET as DATA_FLOW
+    from c4studio.publish.sections.data_lineage import STYLESHEET as DATA_LINEAGE
 
-    return {"capability-map": CAPABILITY_MAP}
+    return {
+        "capability-map": CAPABILITY_MAP,
+        "data-flow": DATA_FLOW,
+        "data-lineage": DATA_LINEAGE,
+    }
 
 
 def builtin_stylesheet(layout: str, kinds: Iterable[str] = ()) -> str:

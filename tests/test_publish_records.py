@@ -228,7 +228,10 @@ def test_records_section_needs_a_source(tmp_path: Path) -> None:
 
 def test_only_sourced_kinds_take_source_or_optional(tmp_path: Path) -> None:
     _template(tmp_path, "  - title: V\n    kind: views\n    optional: true\n")
-    with pytest.raises(TemplateError, match=r"sections\[0\]\.optional: only"):
+    with pytest.raises(
+        TemplateError,
+        match=r"sections\[0\]\.optional: only a records, capability-map or data-lineage section",
+    ):
         load_template(tmp_path)
 
 

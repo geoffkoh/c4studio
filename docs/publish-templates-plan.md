@@ -1,7 +1,7 @@
 # Plan: templates for `c4 publish`, and an Architecture View template
 
 Status: **decisions taken**, 20 December 2026; revised the same day for
-YAML and four capability levels. PP-306 to PP-308 merged; PP-309 in review.
+YAML and four capability levels. PP-306 to PP-309 merged; PP-310 in review.
 
 `c4 publish` writes one fixed site (`publish.py`): a sidebar with
 Overview, Elements, every view, Documentation and Decisions. This plan
