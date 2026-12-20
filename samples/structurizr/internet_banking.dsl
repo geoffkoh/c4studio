@@ -1,5 +1,10 @@
 workspace "Internet Banking System" "A classic C4 example: online banking platform" {
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         customer = person "Personal Banking Customer" "A customer of the bank with personal accounts"
         staff    = person "Customer Service Staff" "Internal staff handling customer queries"

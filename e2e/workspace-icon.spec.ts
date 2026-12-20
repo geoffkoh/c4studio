@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The workspace logo (PP-237): `logistics_network.dsl`'s `Workspace:Icon`
  * style, a 132 × 36 SVG, drawn before the diagram's title and the
@@ -11,7 +13,7 @@ test("the logo sits before the title and the workspace's name", async ({ page })
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform in its neighbourhood/ }).click();
 
   const logo = page.locator(".diagram-title img.diagram-title__logo");

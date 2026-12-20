@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The Diagrams page's details card (PP-205).
  *
@@ -71,7 +73,7 @@ async function open(
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await page.getByRole("button", { name: "logistics_network.dsl", exact: true }).click();
+  await openFile(page, "logistics_network.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect.poll(() => found.element.id).not.toBe("");
   await expect(page.locator(`.react-flow__node[data-id="${found.element.id}"]`)).toBeVisible({

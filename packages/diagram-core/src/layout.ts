@@ -82,8 +82,9 @@ export interface Spacing {
 
 /**
  * The auto-layout engines, chosen per view by the `c4studio.layout.engine`
- * property (PP-277). dagre is the default and what every diagram used
- * before the choice existed.
+ * property (PP-277). The server names one for every view, ELK unless the
+ * model chooses dagre (PP-305); a payload that names none gets dagre here,
+ * which is also what a host without an ELK loader falls back to.
  */
 export type LayoutEngine = "dagre" | "elk";
 

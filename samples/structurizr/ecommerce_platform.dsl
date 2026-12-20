@@ -1,5 +1,10 @@
 workspace "E-Commerce Platform" "Microservices-based online retail system" {
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         shopper  = person "Shopper" "A customer browsing and purchasing products"
         merchant = person "Merchant" "A seller managing products and orders"

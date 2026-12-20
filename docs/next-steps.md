@@ -8,7 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **15 December 2026**, after the 0.7.0 release (PP-298), CALM
+Last updated: **20 December 2026**, after ELK became the default layout
+engine (PP-305); before that **15 December 2026**, after the 0.7.0 release (PP-298), CALM
 highlighting in the editor (PP-296) and the architecture-as-code docs rework
 (PP-297); earlier the same day, after FINOS CALM support
 (PP-285 … PP-295, plan in `calm-plan.md`); before that **10 December 2026**, after the 0.6.0 release and the
@@ -37,7 +38,7 @@ folded into Diagrams as an editor panel (PP-214).
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | Nothing waiting. Start a new "Unreleased" section in `MIGRATION.md` with the next behaviour change |
+| Next release | `MIGRATION.md`'s "Unreleased" section lists what is waiting, ELK as the default layout engine (PP-305) among it: unarranged diagrams look different |
 | Open `PP` tickets | PP-272 (`c4 render` draws no perspective badge on edges), PP-273 (a deployment node's label can overrun its box), PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
@@ -49,6 +50,26 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### ELK is the default layout engine (PP-305)
+
+A view that does not choose an engine is laid out with ELK
+(`DEFAULT_LAYOUT_ENGINE` in `graph/view_graph.py`); an unknown value falls
+back to ELK too. dagre stays one property, or **Reset layout → With
+dagre**, away. Every Structurizr sample also declares
+`"c4studio.layout.engine" "elk"` in its workspace `properties`; the
+vendored CALM samples cannot, and get ELK as the default.
+
+- **Choosing the view's own engine from Reset layout saves nothing**; only
+  a trial of the other engine is saved. `layout-engine.spec`'s routes
+  test makes ELK a trial by giving the view dagre in its graph response.
+- **ELK flushed out two spec races, not app bugs** — see the traps
+  below. `e2e/helpers.ts` holds `openFile` and `fitView`; use them in new
+  specs.
+- **Switching views keeps the previous view's zoom** (React Flow's
+  `fitView` prop fits only on mount). Unchanged here and true under dagre
+  too, but ELK's larger layouts make it show: worth a ticket if it
+  bothers anyone.
 
 ### FINOS CALM as a native format (PP-285 … PP-295)
 
@@ -329,6 +350,18 @@ interface run; fuller context is in the tickets they name.
   `libsqlite3.dylib` symlink (two packages ship it) and a `node` that
   crashes by path; `conda install --force-reinstall libsqlite=3.52.0`
   fixed it (PP-271).
+- **A view clicked straight after its file races the file's load.** The
+  test server keeps the previous spec's workspace, so the page can open
+  already listing this file's views; a view clicked before the reload
+  answers is replaced by the default view when it lands. Under dagre it
+  rarely lost; ELK's first use parses a 1.5 MB script on the main thread
+  and it lost about one run in fourteen (PP-305). Open files with
+  `openFile` from `e2e/helpers.ts`, which waits for the file button to be
+  enabled again.
+- **Under ELK a box a spec clicks can sit under the minimap** or off
+  screen, because a view switch keeps the old zoom. Playwright retries
+  the click into the minimap, which pans the canvas, until the test times
+  out. Call `fitView` from `e2e/helpers.ts` first (PP-305).
 - **A busy machine fails timing specs.** With the load average above 10,
   a full Playwright run took 32 minutes and `icon-picker` PP-249 and
   `view-switch` timed out; both passed alone. Re-run failures on their own

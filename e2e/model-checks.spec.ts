@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The model check in the Studio (PP-282): what `c4 lint` and the
  * workspace's schema find is listed in the sidebar, each finding a link to
@@ -58,7 +60,7 @@ test("failing elements are marked on the diagram and listed in the sidebar", asy
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("network_security.dsl");
-  await page.getByRole("button", { name: "network_security.dsl", exact: true }).click();
+  await openFile(page, "network_security.dsl");
   await page.getByRole("button", { name: /every firewall rule and proxy route/ }).first().click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible();
 

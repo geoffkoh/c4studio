@@ -34,6 +34,7 @@ workspace "Network Security" "Firewall rules and proxy routes on a deployment di
     // identified rule, every listener in a zone is reached through one.
     properties {
         "c4studio.schema" "network_security.schema.json"
+        "c4studio.layout.engine" "elk"
     }
 
     model {

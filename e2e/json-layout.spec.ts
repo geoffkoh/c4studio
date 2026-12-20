@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * A layout from Structurizr workspace JSON (PP-220), in the Studio.
  *
@@ -61,7 +63,7 @@ async function open(page: Page): Promise<Shape> {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill("ecommerce_platform.dsl");
-  await page.getByRole("button", { name: "ecommerce_platform.dsl", exact: true }).click();
+  await openFile(page, "ecommerce_platform.dsl");
   await page.getByRole("button", { name: VIEW }).click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({
     timeout: 20_000,

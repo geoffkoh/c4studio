@@ -169,7 +169,8 @@ export interface GraphPayload {
   /** Spacing the view declared via `autoLayout`, honoured by the layout. */
   rankSeparation?: number;
   nodeSeparation?: number;
-  /** `c4studio.layout.engine` for this view: `dagre` (default) or `elk`. */
+  /** `c4studio.layout.engine` for this view: `elk` or `dagre`. The server
+      names one for every view (ELK unless chosen, PP-305); none means dagre. */
   layoutEngine?: string;
   /** Distinct styles used by this view, derived in the graph layer. */
   legend?: LegendEntry[];

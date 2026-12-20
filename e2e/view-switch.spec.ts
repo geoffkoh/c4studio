@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * Switching views while a layout tween is running (PP-200).
  *
@@ -30,9 +32,7 @@ test("a view switch mid-tween shows the view that was chosen", async ({
   await page
     .getByRole("searchbox", { name: "Search files" })
     .fill("logistics_network.dsl");
-  await page
-    .getByRole("button", { name: "logistics_network.dsl", exact: true })
-    .click();
+  await openFile(page, "logistics_network.dsl");
 
   const title = (text: RegExp) =>
     page.locator(".react-flow__node", { hasText: text });

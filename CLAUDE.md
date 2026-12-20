@@ -33,8 +33,9 @@ features that assume a hosted multi-user deployment.
 - **Frontend:** an npm **workspace** at the repo root. `packages/diagram-core`
   holds the renderer-agnostic diagram layer (layout, React Flow node/edge
   components, image export); `frontend/` is the Vite + React SPA that consumes
-  it. React Flow for the canvas, and dagre or ELK (elkjs) for auto-layout,
-  chosen per view by `c4studio.layout.engine` (PP-277); CodeMirror 6 for the DSL editor,
+  it. React Flow for the canvas, and ELK (elkjs) or dagre for auto-layout,
+  chosen per view by `c4studio.layout.engine` (PP-277), ELK when nothing
+  chooses (PP-305); CodeMirror 6 for the DSL editor,
   which is a `frontend/` dependency **only** — `diagram-core` is bundled into
   the headless Node renderer and must never need a DOM. `npm run build` writes to
   `src/c4studio/webapp/static/` — a **committed** bundle, so the wheel

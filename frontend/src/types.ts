@@ -233,7 +233,7 @@ export interface GraphData {
   rankSeparation?: number;
   nodeSeparation?: number;
   /** The view's auto-layout engine from `c4studio.layout.engine`:
-      `dagre` (default) or `elk` (PP-277). */
+      `elk` (the server's default, PP-305) or `dagre` (PP-277). */
   layoutEngine?: string;
   /** Distinct element styles used by this view, for the legend. */
   legend?: GLegendEntry[];

@@ -1,7 +1,12 @@
+import { createRequire } from "node:module";
+
 import { expect, test, type Page } from "@playwright/test";
 
+import type { ElkEngine } from "../packages/diagram-core/src/layoutElk";
 import { nodeDrawnBox } from "../packages/diagram-core/src/nodeMetrics";
 import { renderSvg, type GraphPayload } from "../packages/diagram-core/src/svg";
+
+import { openFile } from "./helpers";
 
 /**
  * `c4 render` draws what the Studio draws, and the Studio is the
@@ -14,6 +19,14 @@ import { renderSvg, type GraphPayload } from "../packages/diagram-core/src/svg";
 // The text is wrapped from glyph widths measured in the macOS system
 // font; elsewhere the browser's own font breaks lines in other places.
 test.skip(process.platform !== "darwin", "the glyph table is the macOS system font");
+
+/** ELK as `c4 render` loads it. Without a loader `renderSvg` quietly lays
+    out with dagre, so a view the Studio draws with ELK (the default since
+    PP-305) would be compared with a different layout. */
+const loadElk = async (): Promise<ElkEngine> => {
+  const ELK = createRequire(__filename)("elkjs/lib/elk.bundled.js") as new () => ElkEngine;
+  return new ELK();
+};
 
 const VIEWS: [file: string, key: string][] = [
   ["shapes_gallery.dsl", "Containers"],
@@ -36,8 +49,9 @@ async function open(page: Page, file: string, key: string) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(file);
-  await page.getByRole("button", { name: file, exact: true }).click();
-  // The file loads after the click; the listing is the previous one until then.
+  // Waits for the load: the listing is the previous one until then, and a
+  // view clicked in it is replaced by the default view when the load lands.
+  await openFile(page, file);
   let title = "";
   await expect
     .poll(async () => {
@@ -97,7 +111,7 @@ for (const [file, key] of VIEWS) {
         return studio.length;
       })
       .toBeGreaterThan(0);
-    const svg = await renderSvg(payload, { showLegend: false });
+    const svg = await renderSvg(payload, { showLegend: false, loadElk });
     const drawn = [...svg.matchAll(/<path d="([^"]+)" fill="none" stroke=/g)].map((m) => numbers(m[1]));
     // Within half a pixel: the renderer writes coordinates to two places.
     const near = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 0.5);
@@ -119,7 +133,7 @@ for (const [file, key] of VIEWS) {
       const box = legend.getBoundingClientRect();
       return { x: at.e, y: at.f, width: box.width / zoom, height: box.height / zoom };
     });
-    const svg = await renderSvg(payload, {});
+    const svg = await renderSvg(payload, { loadElk });
     // The panel: drawn half a pixel in, so its 1px border is inside it.
     const match = svg.match(
       /<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" rx="6" fill="#ffffff"/,

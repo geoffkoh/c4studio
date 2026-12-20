@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The assistant as a floating chat window (PP-301).
  *
@@ -28,7 +30,7 @@ async function loadWorkspace(page: Page) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(PATH);
-  await page.getByRole("button", { name: "workspace.dsl", exact: true }).click();
+  await openFile(page, "workspace.dsl");
   await expect(page.locator(".topbar__source")).toBeVisible();
   if ((await page.locator(".topbar__source").getAttribute("aria-pressed")) === "true") {
     await page.locator(".topbar__source").click();

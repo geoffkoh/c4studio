@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openFile } from "./helpers";
+
 /**
  * The Studio's layout, at the widths it is actually used at.
  *
@@ -36,7 +38,7 @@ async function openSource(page: Page) {
   await page
     .getByRole("searchbox", { name: "Search files" })
     .fill("hedge_fund/workspace.dsl");
-  await page.getByRole("button", { name: "workspace.dsl", exact: true }).click();
+  await openFile(page, "workspace.dsl");
   // The editor's rail only exists once something is loaded, and not at
   // all when an earlier call in the same test left the editor open.
   const sourceRail = page.locator(".topbar__source[aria-pressed=false]");
@@ -215,9 +217,7 @@ test.describe("diagram nodes", () => {
     await page
       .getByRole("searchbox", { name: "Search files" })
       .fill("internet_banking");
-    await page
-      .getByRole("button", { name: "internet_banking.dsl", exact: true })
-      .click();
+    await openFile(page, "internet_banking.dsl");
     await page.getByRole("button", { name: /System Context/ }).first().click();
     await expect(page.locator(".react-flow__node").first()).toBeVisible();
   }

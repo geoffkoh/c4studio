@@ -3,6 +3,11 @@ workspace "c4studio" "c4studio described in its own DSL, rendered by itself." {
     !docs docs
     !adrs adrs
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         # Split across model/ so each file stays readable on its own. Both
         # comment forms work here: `#` only opens a comment at the start of

@@ -22,6 +22,11 @@ workspace "Delta Release" "Marking what is new, existing and being retired on a 
      * which is meant to name its row, comes after them.
      */
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         analyst = person "Risk Analyst" "Reviews flagged orders."
 

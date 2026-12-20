@@ -25,6 +25,11 @@ workspace "NorthWind Logistics" "Parcel network: booking, routing, tracking and 
         }
     }
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         group "Customers & Partners" {
             shipper  = person "Shipper" "Books parcel pickups, prints labels and pays for postage"

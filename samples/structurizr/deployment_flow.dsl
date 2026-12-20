@@ -1,5 +1,10 @@
 workspace "Deployment Flow" "Nested deployment nodes, infrastructure, instances and a dynamic view, for checking that c4 render draws what the Studio draws (PP-255)" {
 
+    // Every view is laid out with ELK, stated rather than left to the default.
+    properties {
+        "c4studio.layout.engine" "elk"
+    }
+
     model {
         rider = person "Rider" "Books a ride from the app"
         driver = person "Driver" "Accepts rides and drives"
