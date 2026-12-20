@@ -11410,7 +11410,8 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const target = placed.get(edge.target);
 	if (!source || !target) return {
 		line: "",
-		label: ""
+		label: "",
+		extent: []
 	};
 	const geometry = edgeGeometry({
 		source,
@@ -11427,19 +11428,42 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const strokeWidth = edge.thickness ?? 2;
 	const lineStyleOfStroke = edge.lineStyle === "solid" || edge.lineStyle === "dashed" || edge.lineStyle === "dotted" ? edge.lineStyle : EDGE_LINE_STYLE;
 	const path = `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${lineStyleOfStroke === "dashed" ? ` stroke-dasharray="${round(strokeWidth * 5)} ${round(strokeWidth * 3)}"` : lineStyleOfStroke === "dotted" ? ` stroke-dasharray="${round(strokeWidth)} ${round(strokeWidth * 2.5)}"` : ""}${edge.opacity !== void 0 ? ` opacity="${edge.opacity / 100}"` : ""} marker-end="url(#${arrowMarkerId(colour)})"/>`;
+	const reach = ARROW / 2 + strokeWidth;
+	const extent = pathPoints(geometry.path).map(([x, y]) => ({
+		x: x - reach,
+		y: y - reach,
+		width: 2 * reach,
+		height: 2 * reach
+	}));
 	if (!edge.label) return {
 		line: path,
-		label: ""
+		label: "",
+		extent
 	};
 	const cx = geometry.labelX + (edge.labelOffset?.[0] ?? 0);
 	const cy = geometry.labelY + (edge.labelOffset?.[1] ?? 0);
 	const { lines, width, height } = edgeLabelBox(edge.label);
 	const top = cy - height / 2;
 	const label = `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + lines.map((line, i) => textLine(line, cx, top + 2 + 12 * i + 6 + 3.5, 10, EDGE_LABEL_COLOUR)).join("");
+	extent.push({
+		x: cx - width / 2,
+		y: top,
+		width,
+		height
+	});
 	return {
 		line: path,
-		label: edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label
+		label: edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label,
+		extent
 	};
+}
+/** Every coordinate pair in path data, in order. Each command this file's
+paths use (`M`, `L`, `C`, `Q`) takes only x, y pairs. */
+function pathPoints(d) {
+	const numbers = (d.match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g) ?? []).map(Number);
+	const points = [];
+	for (let i = 0; i + 1 < numbers.length; i += 2) points.push([numbers[i], numbers[i + 1]]);
+	return points;
 }
 /** Path data with every number rounded, as the rest of this file writes. */
 /** Path data with rounded numbers, in one spelling — `M 1 2 L 3 4` — so
@@ -11657,6 +11681,10 @@ async function renderSvg(payload, options = {}) {
 	};
 	if (draggedTitle) include(draggedTitle[0], draggedTitle[1], titleWidth, titleRow);
 	if (legendAt && legendSize) include(legendAt[0], legendAt[1], legendSize.width, legendSize.height);
+	const lineStyle = asLineStyle(payload.lineStyle);
+	const offsets = curveOffsets(payload.edges);
+	const painted = payload.edges.map((edge) => paintEdge(edge, placed, lineStyle, offsets.get(edge.id)));
+	for (const area of painted.flatMap((edge) => edge.extent)) include(area.x, area.y, area.width, area.height);
 	const diagramWidth = maxX - minX;
 	const diagramHeight = maxY - minY;
 	const titleHeight = drawTitle && !draggedTitle ? titleRow + TITLE_GAP : 0;
@@ -11665,9 +11693,6 @@ async function renderSvg(payload, options = {}) {
 	const shift = `translate(${round(padding - minX)},${round(padding + titleHeight - minY)})`;
 	const boundaries = boxes.filter((b) => b.isBoundary);
 	const leaves = boxes.filter((b) => !b.isBoundary);
-	const lineStyle = asLineStyle(payload.lineStyle);
-	const offsets = curveOffsets(payload.edges);
-	const painted = payload.edges.map((edge) => paintEdge(edge, placed, lineStyle, offsets.get(edge.id)));
 	const body = [
 		...boundaries.map(paintBoundary),
 		...painted.map((edge) => edge.line),
