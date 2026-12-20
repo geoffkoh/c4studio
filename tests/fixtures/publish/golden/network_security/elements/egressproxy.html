@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Egress Proxy</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<div class="layout"><nav><h1>Network Security</h1><div class="subtitle">Firewall rules and proxy routes on a deployment diagram: what goes on the edge label, in a perspective, and in properties</div><h2>Start</h2><ul><li><a href="../index.html">Overview</a></li><li><a href="../elements/index.html">Elements</a></li></ul><h2>Views</h2><ul><li><a href="../views/context.html">Who uses the Claims Platform and what it depends on<div class="kind">systemContext</div></a></li><li><a href="../views/containers.html">What talks to what, before any network is involved<div class="kind">container</div></a></li><li><a href="../views/productionnetwork.html">How traffic travels: every firewall rule and proxy route on the path<div class="kind">deployment</div></a></li></ul></nav><main><h1>Egress Proxy</h1><p class="breadcrumb">Infrastructure Node in <a href="../elements/dc.html">Meridian Data Centre</a> › <a href="../elements/dmz.html">DMZ</a></p><p>The only way out to the internet, by allowlist</p><table class="facts"><tbody><tr><th scope="row">Technology</th><td>Squid 6</td></tr><tr><th scope="row">Environment</th><td>Production</td></tr><tr><th scope="row">Tags</th><td><span class="tag">Proxy</span></td></tr><tr><th scope="row">net.ip</th><td>10.10.0.20</td></tr><tr><th scope="row">proxy.listen</th><td>3128</td></tr><tr><th scope="row">proxy.mode</th><td>forward, CONNECT only</td></tr><tr><th scope="row">proxy.allowlist</th><td>api.payments.example:443</td></tr><tr><th scope="row">proxy.defaultPolicy</th><td>deny</td></tr></tbody></table><h2>Uses</h2><table class="related"><thead><tr><th>To</th><th>Description</th><th>Technology</th></tr></thead><tbody><tr><td><a href="../elements/edgefw.html">Edge Firewall</a></td><td>Tunnels allowlisted payout calls</td><td>HTTPS CONNECT</td></tr></tbody></table><h2>Used by</h2><table class="related"><thead><tr><th>From</th><th>Description</th><th>Technology</th></tr></thead><tbody><tr><td><a href="../elements/corefw.html">Core Firewall</a></td><td>CORE-240 allow app zone to egress proxy</td><td>TCP/3128</td></tr></tbody></table><h2>Drawn in</h2><ul class="elements"><li><a href="../views/productionnetwork.html">How traffic travels: every firewall rule and proxy route on the path</a> <span class="kind">deployment</span></li></ul></main></div>
+</body>
+</html>
