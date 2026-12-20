@@ -1,0 +1,35 @@
+# Harbour Mutual's business capabilities, as the business writes them.
+# Levels come from nesting (at most four); an element claims a capability
+# with its "capability" property, by name or id.
+capabilities:
+  - name: Policy
+    children:
+      - name: Policy administration
+        id: policy.admin
+        description: Issuing, changing and renewing cover.
+      - name: Customer records
+        description: Who our policyholders are and how to reach them.
+  - name: Claims
+    children:
+      - name: Claim intake
+        children:
+          - name: First notice of loss
+            description: Taking a claim the first time a customer reports it.
+          - name: Claim tracking
+      - name: Assessment
+        description: Deciding whether, and how much, to pay.
+        children:
+          - name: Fraud screening
+            children:
+              - name: Bureau checks
+              - name: Fraud scoring
+          - name: Damage estimation
+      - name: Settlement
+        children:
+          - name: Claim payment
+          - name: Recovery
+            description: Getting money back from third parties and their insurers.
+  - name: Insight
+    children:
+      - name: Claims reporting
+      - name: Actuarial analysis

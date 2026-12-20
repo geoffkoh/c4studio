@@ -207,168 +207,17 @@ Both are covered step by step in [Linting and model rules](linting.html).
 
 ## Site templates: `c4studio.publish.template`
 
-`c4 publish` builds its site from a **template**: which sections the site has, in what order and under which titles, and whether the navigation runs down the side or across the top as tabs. Without one it uses `default`, the site it has always written. `c4 publish --list-templates` lists the templates that come with c4studio.
-
-Name a template for a workspace with this property, or for one run with `c4 publish --template`, which wins:
+`c4 publish` builds its site from a template: which sections the site has, in what order, and whether the navigation runs down the side or across the top as tabs. Name one for a workspace with this property, or for one run with `c4 publish --template`, which wins:
 
 ```dsl
 workspace "Shop" {
     properties {
-        "c4studio.publish.template" "site-template"
+        "c4studio.publish.template" "architecture-view"
     }
 }
 ```
 
-The value is a folder, relative to the workspace's folder, or the name of a template that comes with c4studio. A template folder holds:
-
-- `template.yaml`, the site's structure (required);
-- `page.html`, the frame every page is written in, with `$title`, `$stylesheet`, `$nav`, `$subnav` and `$content` where c4studio fills them in (optional);
-- `site.css`, which replaces the stylesheet (optional).
-
-`c4 publish --copy-template default site-template` writes all three into a new folder to start from. A `template.yaml`:
-
-```yaml
-name: Architecture site
-layout: tabs              # or sidebar
-sections:
-  - title: Overview
-    kind: overview
-  - title: Context
-    kind: views
-    select: { type: [systemLandscape, systemContext] }
-  - title: Containers
-    kind: views
-    select: { type: container }
-  - title: Elements
-    kind: catalogue
-  - title: Documentation
-    kind: docs
-  - title: Decisions
-    kind: decisions
-```
-
-- **Section kinds.** `overview` (the front page), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation), `decisions` (its decision records), `records` (requirements and other records kept beside the workspace), `capability-map` (which elements cover which business capabilities), `data-flow` (what data moves between what) and `data-lineage` (where each kind of data comes from). The last four are described below.
-- **Choosing views.** A `views` section takes every view unless it has a `select`: `type` (one or a list) and `key` (one or a list of patterns such as `Billing*`). A box in a diagram links only to pages the site has: without a `catalogue` section, elements get no pages and nothing links to one.
-- **Titles.** In the `sidebar` layout a title heads a group in the navigation; in `tabs` it is a tab. Sections with the same title share one. A tab with several pages lists them down the side.
-- **Mistakes stop the run.** An unknown key or kind, a title that YAML did not read as text (an unquoted `no` reads as false), or a `page.html` placeholder c4studio does not fill is an error naming the file and the place, such as `template.yaml: sections[2].kind: unknown kind`, and nothing is written.
-- **Nothing runs.** A template only arranges what c4studio provides, so a template from someone else's repository is as safe to publish with as your own.
-
-### Records: requirements and the like
-
-A `records` section publishes records kept in the project folder, such as requirements, risks or constraints: a table of them all, and a page each. Its `source`, relative to the workspace's folder, is either a folder of Markdown files or a CSV file:
-
-```yaml
-  - title: Requirements
-    kind: records
-    source: requirements/     # or requirements.csv
-    optional: true            # leave the tab out when the source is missing
-```
-
-Each Markdown file opens with a YAML header between `---` lines, as Jekyll, Hugo and Obsidian write them, and the text after it is the record's body:
-
-```markdown
----
-id: REQ-012
-title: Pre-trade risk check under 5 ms
-status: Accepted
-elements: [riskEngine, oms]
-owner: Risk
----
-
-The pre-trade check must answer within 5 ms at the 99th percentile.
-```
-
-- **Fields.** `id` (the file's name when left out), `title`, `status`, `elements` and `description`. Any other field, such as `owner`, is shown on the record's page. Records from a folder are listed by id, with numbers in order: `REQ-2` before `REQ-10`. Subfolders are read too, except ones whose names start with a dot.
-- **CSV.** The columns `id,title,status,elements,description`, with `elements` separated by `;`, as Jira or DOORS export them. Any other column is shown on the record's page. Rows keep the file's order.
-- **Traceability.** `elements` names elements by identifier: the DSL identifier, or a CALM node's `unique-id`. A record links to their pages, and each element's page lists the records that name it, under the section's title. An identifier that names no element is a warning, and the publish goes on.
-- **Mistakes stop the run.** A Markdown file without a header, an id YAML did not read as text, two records with one id, or a missing source (unless `optional: true`) is an error naming the file and the place, raised before anything is written.
-
-### Capability map: which elements cover which capabilities
-
-A `capability-map` section draws the business's capabilities and the elements that provide them, so gaps and overlaps show at a glance. The capabilities live in a YAML file beside the workspace, written as nesting, one to four levels deep:
-
-```yaml
-  - title: Capability footprint
-    kind: capability-map
-    source: capabilities.yaml
-```
-
-```yaml
-capabilities:
-  - name: Trading
-    children:
-      - name: Order execution
-        id: trade.exec            # optional
-        description: Routing and filling client and house orders.
-        children:
-          - name: Smart order routing
-            children:
-              - name: Venue selection     # level 4
-  - name: Risk                    # one level is fine
-```
-
-Elements claim capabilities with the `capability` property, naming them by id or by name, separated by commas:
-
-```dsl
-workspace "Fund" {
-    model {
-        ems = softwareSystem "Execution Management System" {
-            properties {
-                "capability" "trade.exec, Venue selection"
-            }
-        }
-    }
-}
-```
-
-- **Levels.** How deep a capability sits is its level; you never write it down. Branches may differ in depth. A fifth level is an error naming its place.
-- **Names and ids.** Names and ids are matched ignoring case and surrounding spaces. An `id` is optional. Two capabilities without ids may not share a name, since a claim could not say which; give one an `id`. Capabilities that share a name and both have ids are fine, but a claim must use the id.
-- **Claims roll up.** Claiming *Venue selection* also counts toward the three capabilities above it.
-- **The pages.** The tab opens on the top two levels as nested boxes, each shaded by how many elements claim it, directly or through a capability under it. Every capability has a page showing the three levels below it, the elements that claim it directly, and those that claim something under it. The level-1 capabilities are listed down the side. A capability nothing claims is a **gap**, drawn dashed; one that several elements claim directly is an **overlap**, marked on its left edge. Each element's page lists the capabilities it claims.
-- **Unknown claims.** A name or id in a `capability` property that is not in the map, or that names two capabilities, is a warning, and the publish goes on.
-
-### Data flow and data lineage
-
-Two sections read what data your relationships carry. Name the data concepts a relationship carries with its `data` property, written in the direction the data moves, and mark the element that is the system of record for a concept with `data.owns`:
-
-```dsl
-workspace "Fund" {
-    model {
-        oms = softwareSystem "OMS" {
-            properties {
-                "data.owns" "Order"
-            }
-        }
-        ems = softwareSystem "EMS"
-        lake = softwareSystem "Data Lake"
-        oms -> ems "Releases orders" "FIX" {
-            properties {
-                "data" "Order"
-            }
-        }
-        ems -> lake "Archives" "S3" {
-            properties {
-                "data" "Order, Fill"
-            }
-        }
-    }
-}
-```
-
-```yaml
-  - title: Data flow
-    kind: data-flow
-    level: container          # or system
-  - title: Data lineage
-    kind: data-lineage
-    glossary: data-concepts.yaml   # optional
-```
-
-- **Data flow.** One diagram of every element at the section's `level` that has a relationship carrying data, and every such relationship, each line labelled with what it carries rather than its description. Relationships inside a container are lifted to it, as views lift them, and lines between the same two boxes are merged. Two boxes with the same name are told apart by what holds them, such as "OMS: API". A table of the flows follows. A dynamic view with `"c4studio.publish.dataFlow" "true"` in its `properties` gets a page of its own in the tab, drawn as declared.
-- **Data lineage.** A glossary of every concept, then a page each: its system of record, a diagram of what carries it, and each step traced from the system of record (into it, inside it, read from it, or from a copy some steps away), then who reads it. It flags a concept with no system of record or with more than one, elements that read it from a copy rather than from the system of record, and a concept nothing carries. Anything inside a system of record counts as it, so a container reading its own system's data reads from the system of record.
-- **The glossary.** An optional YAML file describing concepts: `concepts:`, each with a `name` and optionally a `description` and a `classification`, such as `PII`. Concepts are matched ignoring case and extra spaces, and are spelled as the glossary spells them. Without `optional: true`, a glossary that is named but missing stops the run.
-- **Element pages.** Each element lists the concepts it keeps, sends or receives, under the section's title.
-- **Drawn fresh.** These diagrams are built for the site, so they have no layout file; the dynamic views keep theirs.
+The value is a template that comes with c4studio or a template folder, relative to the workspace's folder. [Publishing a site](publishing.html) describes templates, the sections they can hold, and the files and properties those sections read: `capability`, `data`, `data.owns` and `c4studio.publish.dataFlow`.
 
 ## Layout files: `<workspace>.layout.json`
 

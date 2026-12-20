@@ -111,6 +111,14 @@ PAGES: tuple[Page, ...] = (
         "diff, impact, render, publish, export and more.",
     ),
     Page(
+        "publishing",
+        "Publishing a site",
+        CONTENT / "publishing.md",
+        "Guide",
+        "Publish a C4 model as a static website, with templates: capability maps, "
+        "data flow and lineage, requirements and decisions beside the diagrams.",
+    ),
+    Page(
         "linting",
         "Linting and model rules",
         CONTENT / "linting.md",

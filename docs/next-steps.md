@@ -8,8 +8,9 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **20 December 2026**, after ELK became the default layout
-engine (PP-305); before that **15 December 2026**, after the 0.7.0 release (PP-298), CALM
+Last updated: **21 December 2026**, after publish templates and the
+Architecture View template (PP-306 … PP-312); before that **20 December
+2026**, after ELK became the default layout engine (PP-305); before that **15 December 2026**, after the 0.7.0 release (PP-298), CALM
 highlighting in the editor (PP-296) and the architecture-as-code docs rework
 (PP-297); earlier the same day, after FINOS CALM support
 (PP-285 … PP-295, plan in `calm-plan.md`); before that **10 December 2026**, after the 0.6.0 release and the
@@ -38,7 +39,7 @@ folded into Diagrams as an editor panel (PP-214).
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | `MIGRATION.md`'s "Unreleased" section lists what is waiting, ELK as the default layout engine (PP-305) among it: unarranged diagrams look different |
+| Next release | `MIGRATION.md`'s "Unreleased" section lists what is waiting: ELK as the default layout engine (PP-305), so unarranged diagrams look different; publish templates and `architecture-view` (PP-306 … PP-311); rendered SVGs sized to hold every line (PP-312). PyYAML is now a declared dependency |
 | Open `PP` tickets | PP-272 (`c4 render` draws no perspective badge on edges), PP-273 (a deployment node's label can overrun its box), PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
@@ -50,6 +51,37 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### Publish templates, and an Architecture View (PP-306 … PP-312)
+
+Plan and decisions: `publish-templates-plan.md` (complete). One PR per
+ticket, #368 … #375.
+
+- **PP-306** `publish.py` became `publish/`: a site model, one module per
+  section kind, layouts. `tests/test_publish_golden.py` holds the default
+  site byte for byte; it never moved through the whole run.
+- **PP-307** templates: `template.yaml` (YAML, via `yamlfile.py`; PyYAML
+  declared, agreed), `page.html`, `site.css`, `--template`,
+  `c4studio.publish.template`, `--list-templates`, `--copy-template`, the
+  `tabs` layout.
+- **PP-308** `records` (Markdown with a YAML header, or CSV) and
+  `Section.prepare`, which reads the project folder before the output
+  folder is touched; `Site.trace` puts other sections' pages on element
+  pages.
+- **PP-309** `capability-map`: `capabilities.yaml`, one to four levels by
+  nesting, claims by `capability` property rolling up.
+- **PP-310** `data-flow` and `data-lineage`: `data`, `data.owns`, a
+  glossary, views built in memory over a derived workspace.
+- **PP-312** found on the way: `svg.ts` sized the SVG from boxes only, so
+  ELK routes outside them were clipped in every `c4 render`.
+- **PP-311** the bundled `architecture-view` template, the
+  `samples/structurizr/architecture_view/` sample, and the site's
+  "Publishing a site" page.
+
+Worth doing next: a `c4 lint` rule for a `capability` claim not in the map
+(the plan's "later"); "Read by" lists can show two boxes called "API" with
+nothing to tell them apart (the diagrams disambiguate, the lists do not);
+data-flow boxes are drawn flat, without their system's boundary.
 
 ### ELK is the default layout engine (PP-305)
 
@@ -338,6 +370,14 @@ into "done" if nobody writes them down.
 ---
 
 ## Traps worth not rediscovering
+
+- **Stubbing the renderer in publish tests means patching every module
+  that imported `render_view`**, including ones imported lazily
+  (`sections/data_flow.py`). `conftest.stubbed_render` imports the whole
+  `c4studio.publish` package first; a test that patches one module by
+  hand only sees that one.
+- **A site's DSL examples must be whole workspaces**: `test_docs_examples`
+  parses every `dsl` block on every site page.
 
 Each of these cost time. The first few are from 13 September, the next
 from the perspectives run, and the e2e ones near the end from the October

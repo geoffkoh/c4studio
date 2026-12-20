@@ -1,0 +1,19 @@
+# The data concepts relationships carry ("data" property), with what each
+# is and how it is classified. Elements mark the system of record for a
+# concept with "data.owns".
+concepts:
+  - name: Claim
+    description: A policyholder's request for payment under a policy, and everything decided about it.
+    classification: Confidential
+  - name: Policy
+    description: The cover a policyholder bought, its limits and excesses.
+    classification: Confidential
+  - name: Customer
+    description: A policyholder's identity and contact details.
+    classification: PII
+  - name: Evidence
+    description: Photos, invoices and reports attached to a claim.
+    classification: Confidential
+  - name: Payment
+    description: Money released to a policyholder or repairer.
+    classification: Restricted

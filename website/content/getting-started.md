@@ -158,7 +158,7 @@ c4 export shop.dsl -o workspace.json         # Structurizr JSON, for structurizr
 c4 export shop.dsl -f calm -o shop.calm.json # a FINOS CALM architecture
 ```
 
-`c4 publish` writes a self-contained site that works from `file://` or any static host. Click a box in a diagram to open the view that zooms into it, or a page about that element: what it is, what it uses, what uses it, and every diagram it appears in. The [live example](example/index.html) on this site was made that way, from the model of c4studio itself.
+`c4 publish` writes a self-contained site that works from `file://` or any static host. Click a box in a diagram to open the view that zooms into it, or a page about that element: what it is, what it uses, what uses it, and every diagram it appears in. The [live example](example/index.html) on this site was made that way, from the model of c4studio itself. [Publishing a site](publishing.html) shows how to choose what the site holds, with templates.
 
 ## Where next
 

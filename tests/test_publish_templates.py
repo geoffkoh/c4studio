@@ -98,7 +98,9 @@ class TestTheBundledTemplates:
         ]
 
     def test_an_unknown_name_lists_the_bundled_ones(self) -> None:
-        with pytest.raises(TemplateError, match=r'"nope".*bundled: default'):
+        with pytest.raises(
+            TemplateError, match=r'"nope".*bundled: architecture-view, default'
+        ):
             load_bundled("nope")
 
 
@@ -389,7 +391,10 @@ class TestTheCommand:
     def test_list_templates_needs_no_workspace(self) -> None:
         result = CliRunner().invoke(cli, ["publish", "--list-templates"])
         assert result.exit_code == 0, result.output
-        assert result.output.startswith("default\tsidebar\tDefault")
+        assert result.output.splitlines() == [
+            "architecture-view\ttabs\tArchitecture View",
+            "default\tsidebar\tDefault",
+        ]
 
     def test_copy_template(self, tmp_path: Path) -> None:
         result = CliRunner().invoke(

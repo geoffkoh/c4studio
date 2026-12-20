@@ -1,0 +1,37 @@
+# Architecture View: the architecture across a bar of tabs, from what the
+# business does to the decisions behind it. The files it reads live beside
+# the workspace; each is optional, and a tab whose file is missing is left
+# out. Copy it to change it: c4 publish --copy-template architecture-view DIR
+name: Architecture View
+layout: tabs
+sections:
+  - title: Overview
+    kind: overview
+  - title: Capabilities
+    kind: capability-map
+    source: capabilities.yaml
+    optional: true
+  - title: Data flow
+    kind: data-flow
+    level: container
+  - title: Data lineage
+    kind: data-lineage
+    glossary: data-concepts.yaml
+    optional: true
+  - title: Context
+    kind: views
+    select: { type: [systemLandscape, systemContext] }
+  - title: Containers
+    kind: views
+    select: { type: container }
+  - title: Components
+    kind: views
+    select: { type: component }
+  - title: Requirements
+    kind: records
+    source: requirements
+    optional: true
+  - title: Decisions
+    kind: decisions
+  - title: Elements
+    kind: catalogue
