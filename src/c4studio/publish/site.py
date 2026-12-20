@@ -203,6 +203,8 @@ class Site:
         zoom: Element id → the view pages that zoom into it, best first.
         view_nodes: View page path → the ids of the boxes it draws.
         drawn_in: Element id → the view pages that draw it.
+        catalogue: Whether elements have pages; when not, nothing links
+            to one.
         pages: The navigation, in order, once every section has planned.
     """
 
@@ -215,6 +217,7 @@ class Site:
     zoom: dict[str, list[Page]]
     view_nodes: dict[str, list[str]]
     drawn_in: dict[str, list[Page]]
+    catalogue: bool = True
     pages: list[Page] = field(default_factory=list)
 
     @classmethod
@@ -224,15 +227,29 @@ class Site:
         *,
         layout_source: Path | None = None,
         perspective: str | None = None,
+        views: list[View] | None = None,
+        catalogue: bool = True,
     ) -> Site:
-        """Work out the shared facts for ``workspace``."""
+        """Work out the shared facts for ``workspace``.
+
+        Args:
+            workspace: The parsed workspace.
+            layout_source: As ``Site.layout_source``.
+            perspective: As ``Site.perspective``.
+            views: The views the site publishes; ``None`` for every view a
+                renderer can draw. Only these are zoomed into or listed.
+            catalogue: Whether elements get pages.
+        """
         index = ModelIndex(workspace)
-        views = view_pages(workspace)
+        published = view_pages(workspace)
+        if views is not None:
+            chosen = {id(view) for view in views}
+            published = [(v, p) for v, p in published if id(v) in chosen]
         # Each view's boxes, asked of the graph builder once: the links in
         # its diagram and every element's "Drawn in" list both come from it.
         view_nodes: dict[str, list[str]] = {}
         drawn_in: dict[str, list[Page]] = {}
-        for view, page in views:
+        for view, page in published:
             ids = [node["id"] for node in build_view_graph(workspace, view)["nodes"]]
             view_nodes[page.path] = ids
             for target in dict.fromkeys(target_id(index, i) for i in ids):
@@ -242,9 +259,10 @@ class Site:
             layout_source=layout_source,
             perspective=perspective,
             index=index,
-            views=views,
-            element_pages=element_page_map(index),
-            zoom=zoom_views(views),
+            views=published,
+            element_pages=element_page_map(index) if catalogue else {},
+            zoom=zoom_views(published),
             view_nodes=view_nodes,
             drawn_in=drawn_in,
+            catalogue=catalogue,
         )

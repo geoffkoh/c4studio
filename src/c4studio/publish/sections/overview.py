@@ -6,7 +6,7 @@ import html
 
 from c4studio.publish.sections import Emit, Section
 from c4studio.publish.sections.catalogue import CATALOGUE_PATH
-from c4studio.publish.site import Page, Site
+from c4studio.publish.site import Page, Site, element_page_map
 
 
 class OverviewSection(Section):
@@ -33,8 +33,12 @@ class OverviewSection(Section):
             "<table><thead><tr><th>Views</th><th>Elements</th><th>Documentation</th>"
             "<th>Decisions</th></tr></thead><tbody><tr>"
             f"<td>{len(site.views)}</td>"
-            f'<td><a href="{CATALOGUE_PATH}">{len(site.element_pages)}</a></td>'
-            f"<td>{len(documentation.sections)}</td>"
+            + (
+                f'<td><a href="{CATALOGUE_PATH}">{len(site.element_pages)}</a></td>'
+                if site.catalogue
+                else f"<td>{len(element_page_map(site.index))}</td>"
+            )
+            + f"<td>{len(documentation.sections)}</td>"
             f"<td>{len(documentation.decisions)}</td></tr></tbody></table>"
         )
         if site.views:

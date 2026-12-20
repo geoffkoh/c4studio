@@ -1,0 +1,15 @@
+# The site `c4 publish` has always written: the navigation down the left,
+# grouped by section title. Sections that share a title share a group.
+name: Default
+layout: sidebar
+sections:
+  - title: Start
+    kind: overview
+  - title: Start
+    kind: catalogue
+  - title: Views
+    kind: views
+  - title: Documentation
+    kind: docs
+  - title: Decisions
+    kind: decisions

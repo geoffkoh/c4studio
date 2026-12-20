@@ -746,6 +746,36 @@ def diff_command(
     section("Views to look at again", list(result.affected_views))
 
 
+def _list_templates(ctx: click.Context, value: bool) -> None:
+    """``c4 publish --list-templates``: each bundled template and its layout."""
+    if not value or ctx.resilient_parsing:
+        return
+    from c4studio.publish.template import bundled_names, load_bundled
+
+    for name in bundled_names():
+        template = load_bundled(name)
+        click.echo(f"{name}\t{template.layout}\t{template.name}")
+    ctx.exit()
+
+
+def _copy_template(ctx: click.Context, value: tuple[str, Path] | None) -> None:
+    """``c4 publish --copy-template NAME DIR``: a bundled template to edit."""
+    if not value or ctx.resilient_parsing:
+        return
+    from c4studio.publish import TemplateError
+    from c4studio.publish.template import copy_template
+
+    name, destination = value
+    try:
+        written = copy_template(name, destination)
+    except TemplateError as exc:
+        raise click.ClickException(str(exc)) from exc
+    for path in written:
+        click.echo(f"Written: {path}")
+    click.echo(f"Use it with: c4 publish <file> --template {destination}")
+    ctx.exit()
+
+
 @cli.command("publish")
 @click.argument("input_file", type=click.Path(exists=True, path_type=Path))
 @click.option(
@@ -773,12 +803,42 @@ def diff_command(
     default=False,
     help="Delete the output directory first.",
 )
+@click.option(
+    "--template",
+    "template_choice",
+    default=None,
+    metavar="NAME|DIR",
+    help=(
+        "The site's template: a bundled name (see --list-templates) or a "
+        "template folder, relative to the workspace's folder. Default: the "
+        "workspace's c4studio.publish.template, else 'default'."
+    ),
+)
+@click.option(
+    "--list-templates",
+    is_flag=True,
+    is_eager=True,
+    expose_value=False,
+    callback=lambda ctx, _param, value: _list_templates(ctx, value),
+    help="List the bundled templates and exit.",
+)
+@click.option(
+    "--copy-template",
+    nargs=2,
+    type=(str, click.Path(path_type=Path)),
+    is_eager=True,
+    expose_value=False,
+    metavar="NAME DIR",
+    callback=lambda ctx, _param, value: _copy_template(ctx, value),
+    help="Write the bundled template NAME into the new folder DIR, to edit, and exit.",
+)
 def publish_command(
     input_file: Path,
     output: Path,
     perspective: str | None,
     no_layout: bool,
     clean: bool,
+    template_choice: str | None,
 ) -> None:
     """Write INPUT_FILE as a self-contained HTML site.
 
@@ -792,10 +852,15 @@ def publish_command(
     path, on an air-gapped machine, or on any static host.
     """
     from c4studio.graph.view_graph import perspective_names
-    from c4studio.publish import publish
+    from c4studio.publish import TemplateError, publish
+    from c4studio.publish.template import resolve_template
     from c4studio.render import RenderError
 
     workspace = _load_workspace(input_file)
+    try:
+        template = resolve_template(template_choice, workspace, input_file.parent)
+    except TemplateError as exc:
+        raise click.ClickException(str(exc)) from exc
     if perspective is not None:
         names = perspective_names(workspace)
         if perspective not in names:
@@ -810,8 +875,10 @@ def publish_command(
             layout_source=None if no_layout else input_file,
             perspective=perspective,
             clean=clean,
+            template=template,
+            source_dir=input_file.parent,
         )
-    except RenderError as exc:
+    except (RenderError, TemplateError) as exc:
         raise click.ClickException(str(exc)) from exc
 
     click.echo(f"Written: {len(written)} files to {output}")

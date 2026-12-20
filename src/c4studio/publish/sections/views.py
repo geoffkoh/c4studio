@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import html
+from dataclasses import replace
+from typing import TYPE_CHECKING
 
 from c4studio.graph.view_graph import build_view_graph, shown_properties
 from c4studio.lint_model import ModelIndex
@@ -18,6 +20,9 @@ from c4studio.publish.site import (
     target_id,
 )
 from c4studio.render import render_view
+
+if TYPE_CHECKING:
+    from c4studio.publish.template import SectionSpec
 
 
 def properties_section(workspace: Workspace, view: View) -> str:
@@ -106,17 +111,26 @@ def box_links(
 
 
 class ViewsSection(Section):
-    """Every view a renderer can draw, a page each."""
+    """The views a template's section selects, a page each; every view a
+    renderer can draw when it selects nothing."""
 
-    def __init__(self, group: str = "Views") -> None:
+    def __init__(self, group: str = "Views", spec: SectionSpec | None = None) -> None:
         self.group = group
+        self.spec = spec
+
+    def _views(self, site: Site) -> list[tuple[View, Page]]:
+        return [
+            (view, replace(page, group=self.group))
+            for view, page in site.views
+            if self.spec is None or self.spec.selects(view)
+        ]
 
     def plan(self, site: Site) -> list[Page]:
-        return [page for _, page in site.views]
+        return [page for _, page in self._views(site)]
 
     def write(self, site: Site, emit: Emit) -> None:
         index = site.index
-        for view, page in site.views:
+        for view, page in self._views(site):
             svg = render_view(
                 site.workspace,
                 view,

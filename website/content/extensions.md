@@ -17,6 +17,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | Theme files | `theme` with a path | Inlined at parse time, so they work offline. Icons become `data:` URIs. |
 | `c4studio.lint.json` | File beside the workspace | Which built-in checks `c4 lint` runs. See [Linting and model rules](linting.html). |
 | `c4studio.schema` | Workspace property | Names a model schema: your own rules, such as "every firewall rule has an id", checked by `c4 lint` and marked in the Studio. See [Linting and model rules](linting.html#your-own-rules-a-model-schema). |
+| `c4studio.publish.template` | Workspace property | The template `c4 publish` builds the site with: which sections, in what order, in a sidebar or under tabs. |
 | `<workspace>.layout.json` | File beside the workspace | Your arrangement of each view: per-user, never committed. |
 | Dynamic perspectives | Behaviour | A perspective's `url` supplies its value live, when you allow it. |
 | `c4studio.calm.mappingFile` | CALM architecture metadata | Draws a FINOS CALM architecture with your own C4 mapping file instead of FINOS's default. |
@@ -202,6 +203,54 @@ workspace "Acme Shop" {
 ```
 
 Both are covered step by step in [Linting and model rules](linting.html).
+
+## Site templates: `c4studio.publish.template`
+
+`c4 publish` builds its site from a **template**: which sections the site has, in what order and under which titles, and whether the navigation runs down the side or across the top as tabs. Without one it uses `default`, the site it has always written. `c4 publish --list-templates` lists the templates that come with c4studio.
+
+Name a template for a workspace with this property, or for one run with `c4 publish --template`, which wins:
+
+```dsl
+workspace "Shop" {
+    properties {
+        "c4studio.publish.template" "site-template"
+    }
+}
+```
+
+The value is a folder, relative to the workspace's folder, or the name of a template that comes with c4studio. A template folder holds:
+
+- `template.yaml`, the site's structure (required);
+- `page.html`, the frame every page is written in, with `$title`, `$stylesheet`, `$nav`, `$subnav` and `$content` where c4studio fills them in (optional);
+- `site.css`, which replaces the stylesheet (optional).
+
+`c4 publish --copy-template default site-template` writes all three into a new folder to start from. A `template.yaml`:
+
+```yaml
+name: Architecture site
+layout: tabs              # or sidebar
+sections:
+  - title: Overview
+    kind: overview
+  - title: Context
+    kind: views
+    select: { type: [systemLandscape, systemContext] }
+  - title: Containers
+    kind: views
+    select: { type: container }
+  - title: Elements
+    kind: catalogue
+  - title: Documentation
+    kind: docs
+  - title: Decisions
+    kind: decisions
+```
+
+- **Section kinds.** `overview` (the front page), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation) and `decisions` (its decision records).
+- **Choosing views.** A `views` section takes every view unless it has a `select`: `type` (one or a list) and `key` (one or a list of patterns such as `Billing*`). A box in a diagram links only to pages the site has: without a `catalogue` section, elements get no pages and nothing links to one.
+- **Titles.** In the `sidebar` layout a title heads a group in the navigation; in `tabs` it is a tab. Sections with the same title share one. A tab with several pages lists them down the side.
+- **Mistakes stop the run.** An unknown key or kind, a title that YAML did not read as text (an unquoted `no` reads as false), or a `page.html` placeholder c4studio does not fill is an error naming the file and the place, such as `template.yaml: sections[2].kind: unknown kind`, and nothing is written.
+- **Nothing runs.** A template only arranges what c4studio provides, so a template from someone else's repository is as safe to publish with as your own.
 
 ## Layout files: `<workspace>.layout.json`
 

@@ -44,6 +44,14 @@ optional assistant.
   `c4 render --layout-engine dagre` does the same for one render, and the
   Studio's **Reset layout → With dagre** for one view.
 
+- **`c4 publish` takes a template.** `--template` (or the workspace
+  property `c4studio.publish.template`) chooses which sections the site
+  has, their titles and order, and a sidebar or tabs across the top; a
+  template may bring its own page frame and stylesheet. Without one the
+  site is exactly what it was. `--list-templates` and `--copy-template`
+  help you start one. Templates are YAML, so PyYAML is now a declared
+  dependency; it was already installed alongside c4studio.
+
 - **The assistant is a chat window.** The panel above the editor is gone.
   The **Assistant** button in the top bar opens a window that floats over
   the Studio, which you can drag and resize, and which works with the
