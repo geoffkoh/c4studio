@@ -12,6 +12,7 @@ drawn as declared, layout file and all.
 from __future__ import annotations
 
 import html
+from typing import Any
 
 from c4studio.graph.view_graph import build_view_graph
 from c4studio.models import View, Workspace
@@ -74,13 +75,13 @@ class DataFlowSection(Section):
         self.spec = spec
         self.group = spec.title
         self.folder = f"data-flow/{slugify(spec.title)}"
-        self.data: DataModel | None = None
+        self.model: DataModel | None = None
         self.edges: list[tuple[Edge, list[str]]] = []
 
     def prepare(self, site: Site) -> None:
-        self.data = read_data(site.index)
+        self.model = read_data(site.index)
         lines: dict[tuple[str, str], tuple[list[str], list[str]]] = {}
-        for flow in self.data.flows:
+        for flow in self.model.flows:
             source = at_level(site.index, flow.source_id, self.spec.level)
             destination = at_level(site.index, flow.destination_id, self.spec.level)
             if source is None or destination is None or source == destination:
@@ -90,7 +91,7 @@ class DataFlowSection(Section):
             if flow.technology and flow.technology not in technologies:
                 technologies.append(flow.technology)
         for (source, destination), (concepts, technologies) in lines.items():
-            names = [self.data.concepts[c].name for c in concepts]
+            names = [self.model.concepts[c].name for c in concepts]
             edge = Edge(source, destination, ", ".join(names), ", ".join(technologies))
             self.edges.append((edge, concepts))
         if not self.edges:
@@ -121,6 +122,31 @@ class DataFlowSection(Section):
 
     def plan(self, site: Site) -> list[Page]:
         return [self._index()] + [page for _, page in self._views(site)]
+
+    def data(self, site: Site) -> dict[str, list[Any]]:
+        """Every flow the model declares, between the elements it names,
+        with the data concepts it carries by name, so the drawer can say
+        what an element sends and receives."""
+        if self.model is None:
+            return {}
+        concepts = self.model.concepts
+        return {
+            "dataFlows": [
+                {
+                    key: value
+                    for key, value in {
+                        "section": self.spec.title,
+                        "source": flow.source_id,
+                        "target": flow.destination_id,
+                        "data": [concepts[c].name for c in flow.concepts],
+                        "description": flow.description,
+                        "technology": flow.technology,
+                    }.items()
+                    if value not in ("", [])
+                }
+                for flow in self.model.flows
+            ]
+        }
 
     def write(self, site: Site, emit: Emit) -> None:
         page = self._index()

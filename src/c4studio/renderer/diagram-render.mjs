@@ -11115,6 +11115,15 @@ function paintTitle(title, logo, x, y) {
 function escapeXml(text) {
 	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
+/**
+* Mark a drawn thing for a script to find (PP-313): `c4 publish` makes a
+* diagram interactive by looking boxes and lines up by these attributes.
+* Attributes only; nothing drawn changes, and a viewer with no script
+* ignores them.
+*/
+function hooked(className, attributes, markup) {
+	return `<g class="${className}"${Object.entries(attributes).filter(([, value]) => value !== void 0 && value !== "").map(([name, value]) => ` data-c4-${name}="${escapeXml(String(value))}"`).join("")}>${markup}</g>`;
+}
 /** Wrap `markup` in a link when the node has one (PP-304). */
 function linked(href, label, markup) {
 	if (!href) return markup;
@@ -11371,7 +11380,7 @@ function paintNode(node) {
 	}
 	const opacity = node.data.opacity;
 	const markup = opacity !== void 0 && opacity < 100 ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>` : parts.join("");
-	return linked(node.data.href, node.data.label ?? "", markup);
+	return hooked("c4-node", { id: node.id }, linked(node.data.href, node.data.label ?? "", markup));
 }
 function paintBoundary(node) {
 	const label = escapeXml(node.data.label ?? "");
@@ -11380,7 +11389,7 @@ function paintBoundary(node) {
 	const meta = boundaryMeta(node.data);
 	const type = meta ? `<tspan font-weight="400" font-style="italic" opacity="0.85"> [${escapeXml(meta)}]</tspan>` : "";
 	const markup = `<rect x="${round(node.x)}" y="${round(node.y)}" width="${round(node.width)}" height="${round(node.height)}" rx="${BOUNDARY_RADIUS}" ry="${BOUNDARY_RADIUS}" fill="${BOUNDARY_FILL}" stroke="${BOUNDARY_STROKE}" stroke-width="2" stroke-dasharray="6 4"/>` + linked(node.data.href, node.data.label ?? "", `<text x="${round(node.x + 12)}" y="${round(node.y + node.height - 9)}" font-family="${FONT}" font-size="${BOUNDARY_LABEL_SIZE}" font-weight="600" fill="${BOUNDARY_LABEL_COLOUR}">${label}${type}</text>`);
-	return fade ? `<g${fade}>${markup}</g>` : markup;
+	return hooked("c4-boundary", { id: node.id }, fade ? `<g${fade}>${markup}</g>` : markup);
 }
 /** One tint filter per icon colour (PP-234). */
 function tintFilterId(colour) {
@@ -11427,7 +11436,14 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const colour = edge.color || "#707070";
 	const strokeWidth = edge.thickness ?? 2;
 	const lineStyleOfStroke = edge.lineStyle === "solid" || edge.lineStyle === "dashed" || edge.lineStyle === "dotted" ? edge.lineStyle : EDGE_LINE_STYLE;
-	const path = `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${lineStyleOfStroke === "dashed" ? ` stroke-dasharray="${round(strokeWidth * 5)} ${round(strokeWidth * 3)}"` : lineStyleOfStroke === "dotted" ? ` stroke-dasharray="${round(strokeWidth)} ${round(strokeWidth * 2.5)}"` : ""}${edge.opacity !== void 0 ? ` opacity="${edge.opacity / 100}"` : ""} marker-end="url(#${arrowMarkerId(colour)})"/>`;
+	const dash = lineStyleOfStroke === "dashed" ? ` stroke-dasharray="${round(strokeWidth * 5)} ${round(strokeWidth * 3)}"` : lineStyleOfStroke === "dotted" ? ` stroke-dasharray="${round(strokeWidth)} ${round(strokeWidth * 2.5)}"` : "";
+	const opacity = edge.opacity !== void 0 ? ` opacity="${edge.opacity / 100}"` : "";
+	const path = hooked("c4-edge", {
+		id: edge.id,
+		source: edge.source,
+		target: edge.target,
+		order: edge.order
+	}, `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${dash}${opacity} marker-end="url(#${arrowMarkerId(colour)})"/>`);
 	const reach = ARROW / 2 + strokeWidth;
 	const extent = pathPoints(geometry.path).map(([x, y]) => ({
 		x: x - reach,
@@ -11453,7 +11469,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	});
 	return {
 		line: path,
-		label: edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label,
+		label: hooked("c4-edge-label", { id: edge.id }, edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label),
 		extent
 	};
 }

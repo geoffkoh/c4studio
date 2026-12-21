@@ -146,6 +146,8 @@ export interface GraphPayloadEdge {
   /** Faded for want of the shown perspective: the label fades too, as
       `.edge-label--future` fades it on the canvas. */
   dimmed?: boolean;
+  /** A dynamic view's step number. */
+  order?: number;
 }
 
 export interface LegendEntry {
@@ -330,6 +332,24 @@ function escapeXml(text: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+/**
+ * Mark a drawn thing for a script to find (PP-313): `c4 publish` makes a
+ * diagram interactive by looking boxes and lines up by these attributes.
+ * Attributes only; nothing drawn changes, and a viewer with no script
+ * ignores them.
+ */
+function hooked(
+  className: string,
+  attributes: Record<string, string | number | undefined>,
+  markup: string,
+): string {
+  const named = Object.entries(attributes)
+    .filter(([, value]) => value !== undefined && value !== "")
+    .map(([name, value]) => ` data-c4-${name}="${escapeXml(String(value))}"`)
+    .join("");
+  return `<g class="${className}"${named}>${markup}</g>`;
 }
 
 /** Wrap `markup` in a link when the node has one (PP-304). */
@@ -750,7 +770,7 @@ function paintNode(node: Placed): string {
     opacity !== undefined && opacity < 100
       ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>`
       : parts.join("");
-  return linked(node.data.href, node.data.label ?? "", markup);
+  return hooked("c4-node", { id: node.id }, linked(node.data.href, node.data.label ?? "", markup));
 }
 
 function paintBoundary(node: Placed): string {
@@ -778,7 +798,7 @@ function paintBoundary(node: Placed): string {
         `font-family="${FONT}" font-size="${BOUNDARY_LABEL_SIZE}" font-weight="600" ` +
         `fill="${BOUNDARY_LABEL_COLOUR}">${label}${type}</text>`,
     );
-  return fade ? `<g${fade}>${markup}</g>` : markup;
+  return hooked("c4-boundary", { id: node.id }, fade ? `<g${fade}>${markup}</g>` : markup);
 }
 
 /** One tint filter per icon colour (PP-234). */
@@ -869,10 +889,13 @@ function paintEdge(
         : "";
   const opacity =
     edge.opacity !== undefined ? ` opacity="${edge.opacity / 100}"` : "";
-  const path =
+  const path = hooked(
+    "c4-edge",
+    { id: edge.id, source: edge.source, target: edge.target, order: edge.order },
     `<path d="${d}" fill="none" stroke="${colour}" ` +
-    `stroke-width="${strokeWidth}"${dash}${opacity} ` +
-    `marker-end="url(#${arrowMarkerId(colour)})"/>`;
+      `stroke-width="${strokeWidth}"${dash}${opacity} ` +
+      `marker-end="url(#${arrowMarkerId(colour)})"/>`,
+  );
 
   // What the line covers, so the document is sized to hold it (PP-312): a
   // line routed around the boxes would otherwise be cut off at their edge.
@@ -917,7 +940,11 @@ function paintEdge(
   extent.push({ x: cx - width / 2, y: top, width, height });
   return {
     line: path,
-    label: edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label,
+    label: hooked(
+      "c4-edge-label",
+      { id: edge.id },
+      edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label,
+    ),
     extent,
   };
 }

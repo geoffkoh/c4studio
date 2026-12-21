@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
     from c4studio.publish.site import Page, Site
@@ -50,6 +50,12 @@ class Section(ABC):
     @abstractmethod
     def write(self, site: Site, emit: Emit) -> None:
         """Write every page this section owns."""
+
+    def data(self, site: Site) -> dict[str, list[Any]]:
+        """What this section adds to an interactive site's ``model.js``
+        (PP-313), by key; lists under one key from several sections are
+        joined. JSON-ready, paths relative to the site's top folder."""
+        return {}
 
 
 def section_for(spec: SectionSpec) -> Section:

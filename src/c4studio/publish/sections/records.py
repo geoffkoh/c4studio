@@ -9,6 +9,7 @@ under the section's title, so traceability runs both ways.
 from __future__ import annotations
 
 import html
+from typing import Any
 
 from c4studio.markdown import render as render_markdown
 from c4studio.publish.records import Record, load_records
@@ -72,6 +73,31 @@ class RecordsSection(Section):
         if self.index_page is None:
             return []
         return [self.index_page] + [page for _, page in self.records]
+
+    def data(self, site: Site) -> dict[str, list[Any]]:
+        """The records for the viewer: each one's id, title, status, the
+        elements it names and its page."""
+        if self.index_page is None:
+            return {}
+        items = [
+            {
+                key: value
+                for key, value in {
+                    "id": record.id,
+                    "title": record.title,
+                    "status": record.status,
+                    "elements": [e for e in record.elements if e in site.index.by_id],
+                    "page": page.path,
+                }.items()
+                if value not in ("", [])
+            }
+            for record, page in self.records
+        ]
+        return {
+            "records": [
+                {"title": self.spec.title, "page": self.index_page.path, "items": items}
+            ]
+        }
 
     def write(self, site: Site, emit: Emit) -> None:
         if self.index_page is None:
