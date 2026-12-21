@@ -1,8 +1,8 @@
 # Plan: an interactive, themeable architecture portal for `c4 publish`
 
-Status: **decisions taken**, 21 December 2026. Follows
-`publish-templates-plan.md` (complete): templates, section kinds, the
-`architecture-view` template.
+Status: **complete**, 21 December 2026: PP-313 … PP-317, PRs #377 …
+#381. Follows `publish-templates-plan.md` (complete): templates, section
+kinds, the `architecture-view` template.
 
 The published site is functional and plain. This plan makes a template
 that reads like a professional site, with **theme packs** to restyle it,
