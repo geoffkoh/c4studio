@@ -18,6 +18,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.lint.json` | File beside the workspace | Which built-in checks `c4 lint` runs. See [Linting and model rules](linting.html). |
 | `c4studio.schema` | Workspace property | Names a model schema: your own rules, such as "every firewall rule has an id", checked by `c4 lint` and marked in the Studio. See [Linting and model rules](linting.html#your-own-rules-a-model-schema). |
 | `c4studio.publish.template` | Workspace property | The template `c4 publish` builds the site with: which sections, in what order, in a sidebar or under tabs. |
+| `c4studio.publish.theme` | Workspace property | The theme `c4 publish` styles the site with: its colours, type and finish. |
 | `c4studio.publish.dataFlow` | Dynamic view property | `"true"` gives the view a page in a published site's data-flow tab. |
 | `<workspace>.layout.json` | File beside the workspace | Your arrangement of each view: per-user, never committed. |
 | Dynamic perspectives | Behaviour | A perspective's `url` supplies its value live, when you allow it. |
@@ -218,6 +219,20 @@ workspace "Shop" {
 ```
 
 The value is a template that comes with c4studio or a template folder, relative to the workspace's folder. [Publishing a site](publishing.html) describes templates, the sections they can hold, and the files and properties those sections read: `capability`, `data`, `data.owns` and `c4studio.publish.dataFlow`.
+
+## Site themes: `c4studio.publish.theme`
+
+A theme sets how a published site looks, apart from what it holds: colours, type, corners and shadows. Name one for a workspace with this property, or for one run with `c4 publish --theme`, which wins; without either, the site uses its template's theme, if it names one:
+
+```dsl
+workspace "Shop" {
+    properties {
+        "c4studio.publish.theme" "corporate"
+    }
+}
+```
+
+The value is a theme that comes with c4studio (`corporate`, `slate` or `midnight`) or a theme folder, relative to the workspace's folder. [Publishing a site](publishing.html#themes) describes theme folders.
 
 ## Layout files: `<workspace>.layout.json`
 

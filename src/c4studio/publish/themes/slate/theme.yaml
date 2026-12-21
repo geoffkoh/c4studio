@@ -1,0 +1,6 @@
+# Slate: neutral greys with a teal accent and Inter. Copy it to change it:
+# c4 publish --copy-theme slate DIR
+name: Slate
+description: Neutral greys with a teal accent and Inter.
+mode: light
+fonts: [inter]

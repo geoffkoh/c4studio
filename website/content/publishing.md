@@ -198,3 +198,43 @@ sections:
 - **Steps and flows.** A dynamic view gets a player that steps through its numbered interactions, each step's text as a caption. On data-flow and data-lineage pages the lines move the way the data goes.
 - **Search.** `/` or ⌘/Ctrl + K searches elements, capabilities and pages. An element the page draws is selected in place.
 - **Still self-contained.** The viewer is c4studio's own, copied into the site as `assets/viewer.js` and `assets/viewer.css` with the model it reads, `model.js`. It loads nothing and works from a `file://` path. A template cannot bring script of its own. Without script, every page is the same drawing with every box a link, and nothing moves for a reader whose system asks for reduced motion.
+
+## Themes
+
+A theme sets how a site looks: its colours, its type, the corners and shadows of its panels. It changes nothing about what the site holds, so one template can be published in a house style. Three come with c4studio:
+
+| Theme | What it is |
+| --- | --- |
+| `corporate` | Light, with a navy header and Inter. |
+| `slate` | Neutral greys with a teal accent and Inter. |
+| `midnight` | Dark, with diagrams on light paper and Inter. |
+
+Choose one with `c4 publish --theme`, the workspace property `c4studio.publish.theme`, or a `theme:` line in the template's `template.yaml`, in that order of precedence. Without any, the site keeps its template's own look. `c4 publish --list-themes` lists them, and `c4 publish --copy-theme corporate my-theme` writes one into a new folder to change.
+
+A theme folder holds:
+
+- `theme.yaml`: its `name`, a one-line `description`, its `mode` (`light` or `dark`) and the `fonts` it uses that come with c4studio (`inter`);
+- `theme.css`: design tokens, and any rules of its own;
+- any file `theme.css` refers to, such as a logo, which is copied into the site beside it.
+
+```yaml
+name: House style
+description: Our colours.
+mode: light
+fonts: [inter]
+```
+
+```css
+:root {
+  --c4-font: "Inter Variable", system-ui, sans-serif;
+  --c4-accent: #6d28d9;
+  --c4-header-bg: #1e1b4b;
+  --c4-header-text: #ede9fe;
+  --c4-header-accent: #ffffff;
+}
+```
+
+- **Tokens.** `--c4-font`, `--c4-bg` (the page), `--c4-surface` (panels and tables), `--c4-subtle` (table headings, code, chips), `--c4-canvas` (behind a diagram), `--c4-text`, `--c4-muted`, `--c4-border`, `--c4-accent` and `--c4-on-accent` (text on it), `--c4-nav-bg`, `--c4-header-bg`, `--c4-header-text`, `--c4-header-muted`, `--c4-header-accent`, `--c4-header-border`, `--c4-radius`, `--c4-shadow`, and `--c4-cap-1` to `--c4-cap-8`, the colours of the capability lens. Set the ones you care about; the rest keep the site's own.
+- **Diagrams keep their colours.** A box's colour comes from the model's styles and means something there, so a theme frames diagrams rather than recolouring them. `midnight` draws them on light paper.
+- **Inter.** The fonts a theme names are copied into the site with their licence (Inter is under the SIL Open Font License), so the site never reaches a font host.
+- **Self-contained, checked.** `theme.css` may refer only to files in its own folder and to `data:` URIs. An `@import`, or any address with a scheme or a host, stops the run with an error naming the file, and so does a `url()` naming a file the folder does not have.

@@ -1,0 +1,29 @@
+/* Slate: neutral greys with a teal accent and Inter. */
+:root {
+  --c4-font: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --c4-bg: #f7f7f8;
+  --c4-surface: #ffffff;
+  --c4-subtle: #f0f1f3;
+  --c4-canvas: #ffffff;
+  --c4-text: #1f2328;
+  --c4-muted: #656d76;
+  --c4-border: #e1e4e8;
+  --c4-accent: #0f766e;
+  --c4-on-accent: #ffffff;
+  --c4-nav-bg: #f7f7f8;
+  --c4-header-bg: #ffffff;
+  --c4-header-text: #1f2328;
+  --c4-header-muted: #656d76;
+  --c4-header-accent: #0f766e;
+  --c4-header-border: #e1e4e8;
+  --c4-radius: 8px;
+  --c4-shadow: 0 1px 2px rgba(31, 35, 40, 0.06), 0 8px 24px rgba(31, 35, 40, 0.08);
+  --c4-cap-1: #0f766e;
+  --c4-cap-2: #b45309;
+  --c4-cap-3: #4338ca;
+  --c4-cap-4: #be185d;
+  --c4-cap-5: #0369a1;
+  --c4-cap-6: #4d7c0f;
+  --c4-cap-7: #b91c1c;
+  --c4-cap-8: #7e22ce;
+}

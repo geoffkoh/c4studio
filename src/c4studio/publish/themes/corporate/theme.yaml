@@ -1,0 +1,6 @@
+# Corporate: light, with a navy header and Inter. Copy it to change it:
+# c4 publish --copy-theme corporate DIR
+name: Corporate
+description: Light, with a navy header and Inter.
+mode: light
+fonts: [inter]
