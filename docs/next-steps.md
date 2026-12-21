@@ -8,8 +8,10 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **21 December 2026**, after publish templates and the
-Architecture View template (PP-306 … PP-312); before that **20 December
+Last updated: **21 December 2026**, after the interactive, themeable
+portal for `c4 publish` (PP-313 … PP-317); earlier the same day, after
+publish templates and the Architecture View template (PP-306 …
+PP-312); before that **20 December
 2026**, after ELK became the default layout engine (PP-305); before that **15 December 2026**, after the 0.7.0 release (PP-298), CALM
 highlighting in the editor (PP-296) and the architecture-as-code docs rework
 (PP-297); earlier the same day, after FINOS CALM support
@@ -39,9 +41,9 @@ folded into Diagrams as an editor panel (PP-214).
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | `MIGRATION.md`'s "Unreleased" section lists what is waiting: ELK as the default layout engine (PP-305), so unarranged diagrams look different; publish templates and `architecture-view` (PP-306 … PP-311); rendered SVGs sized to hold every line (PP-312). PyYAML is now a declared dependency |
+| Next release | `MIGRATION.md`'s "Unreleased" section lists what is waiting: ELK as the default layout engine (PP-305), so unarranged diagrams look different; publish templates and `architecture-view` (PP-306 … PP-311); rendered SVGs sized to hold every line (PP-312); interactive sites, theme packs, Inter and `architecture-portal` (PP-313 … PP-317). PyYAML is now a declared dependency, and Inter ships in the wheel |
 | Open `PP` tickets | PP-272 (`c4 render` draws no perspective badge on edges), PP-273 (a deployment node's label can overrun its box), PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
-| Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217) |
+| Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Two live examples: `example/` (this codebase's model) and `example-bank/` (`meridian_bank` with `architecture-portal`, PP-317) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
 
 ---
@@ -51,6 +53,45 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### An interactive, themeable portal for `c4 publish` (PP-313 … PP-317)
+
+Plan and decisions: `publish-portal-plan.md` (complete). One PR per
+ticket, #377 … #381. Every published site is still self-contained:
+classic `<script src>` (a module is refused on `file://`), `model.js`
+instead of `fetch`, fonts vendored, theme CSS checked, and a test per
+sample that every script, stylesheet and link resolves inside the folder.
+
+- **PP-313** `svg.ts` marks every box, boundary, line and label
+  (`data-c4-*`, attributes only); `model.js` from `sitedata.py`;
+  `interactive: true` in a template; `$head`/`$scripts` in the frames.
+- **PP-314** `packages/viewer`: dependency-free TypeScript built to a
+  committed IIFE (`publish/assets/viewer.js`, CI's staleness check covers
+  it): zoom and pan by `viewBox`, a drawer from `model.js`, hover, the
+  capability lens, dynamic-view playback, search. No dragging, as asked.
+- **PP-315** theme packs (`theme.yaml` + `theme.css` of `--c4-*` tokens):
+  `corporate`, `slate`, `midnight`; `--theme`, `--list-themes`,
+  `--copy-theme`; Inter vendored by `scripts/vendor_inter.py` (agreed).
+- **PP-316** the `portal` layout (app bar, tabs, side card, breadcrumbs,
+  page card, footer), the `dashboard` kind (each section reports through
+  `Section.summary`), capability **highlight diagrams** (`highlight.py`),
+  `optional: true` for the data sections, and the bundled
+  `architecture-portal` template.
+- **PP-317** `samples/structurizr/meridian_bank/`, a fictional retail bank
+  that fills every portal tab, and the site's second live example,
+  `example-bank/`. The sample showed up three things, fixed there: a
+  level-1 highlight past `MAX_BOXES` realisers is drawn as systems; an
+  adr-tools status link reads as text; and an ADR's link to another ADR's
+  `.md` was dead in every published site. The reader now rewrites it
+  `#<id>` as upstream does, and `decisions` points that at the page.
+
+Worth doing next: a decision page shows its title twice (the page heading,
+then the ADR's own `# N. Title` and `Date:` lines), in every template;
+dropping the ADR's first heading changes the golden site, so read the
+diff. The status pill on a decision page is one colour whatever the
+status, where the dashboard colours it. A real bank is also called
+Meridian Bank; the sample says it is fictional everywhere it is shown, but
+a rename is cheap if anyone minds.
 
 ### Publish templates, and an Architecture View (PP-306 … PP-312)
 

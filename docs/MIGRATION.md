@@ -76,6 +76,41 @@ optional assistant.
   fills every tab. A site whose template has no overview now opens at its
   first page through a small `index.html`.
 
+- **A published site can be interactive.** A template with
+  `interactive: true` adds c4studio's viewer to every diagram: zoom and
+  pan, a drawer with everything known about the box you click, a lens
+  that colours boxes by business capability, dynamic views that play step
+  by step, and search. Its files (`model.js`, `assets/viewer.js`) are in
+  the site's folder, so the site still works from `file://` with no
+  network, and every page still reads without script. `default` and
+  `architecture-view` are unchanged and script-free.
+
+- **Theme packs restyle a published site.** `c4 publish --theme NAME`, the
+  workspace property `c4studio.publish.theme` or a template's `theme`
+  chooses one; `corporate`, `slate` and `midnight` come with c4studio, and
+  `--list-themes` and `--copy-theme` help you start your own. A theme's CSS
+  may not reach outside its own folder. The Inter font now ships with
+  c4studio, under the SIL Open Font License, and is copied into a site
+  whose theme uses it.
+
+- **A third bundled template, `architecture-portal`.** The architecture as
+  a product site: a dashboard front page (counts, capability coverage,
+  requirement and decision status, key views), tabs, a side list,
+  breadcrumbs, the `corporate` theme and interactive diagrams. Each
+  capability page draws the elements that realise it, in context.
+  `samples/structurizr/meridian_bank/` fills every tab.
+
+- **Data tabs with nothing to show are left out.** `data-flow` and
+  `data-lineage` sections take `optional: true`, and both bundled
+  templates that have them use it, so a workspace that names no data gets
+  no empty data tabs.
+
+- **Links between decision records now work.** A record that links to
+  another record's file, as adr-tools writes "Superseded by", now links to
+  `#` and that record's id, as Structurizr does, and a published site links
+  it to that record's page. Structurizr JSON exported from such a
+  workspace carries the rewritten link, as Structurizr's own does.
+
 - **A diagram is no longer cut off at its boxes.** `c4 render`, `c4
   publish` and the VS Code preview sized each diagram to its boxes, so a
   line routed around them, and its label, could be clipped. Rendered SVGs
