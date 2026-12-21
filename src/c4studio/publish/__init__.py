@@ -30,14 +30,17 @@ Plan: ``docs/publish-templates-plan.md``.
 from __future__ import annotations
 
 import html
+import importlib.resources
 import shutil
 from collections.abc import Callable
+from importlib.resources.abc import Traversable
 from pathlib import Path
 
 from c4studio.models import Workspace
-from c4studio.publish.layouts import builtin_stylesheet, render_page
+from c4studio.publish.layouts import MODEL_SCRIPT, builtin_stylesheet, render_page
 from c4studio.publish.sections import Emit, sections_for
 from c4studio.publish.site import Page, Site
+from c4studio.publish.sitedata import model_script, site_data
 from c4studio.publish.template import Template, resolve_template
 from c4studio.publish.yamlfile import TemplateError
 
@@ -113,6 +116,8 @@ def publish(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     written: list[Path] = []
+    # Every page, with the section that wrote it, for the viewer's model.
+    emitted: list[tuple[Page, str, str]] = []
 
     def write(relative: str, text: str) -> None:
         target = out_dir / relative
@@ -120,11 +125,12 @@ def publish(
         target.write_text(text, encoding="utf-8")
         written.append(target)
 
-    def emitter(tab: str) -> Emit:
+    def emitter(tab: str, kind: str) -> Emit:
         def emit(page: Page, body: str, *, title: str | None = None) -> None:
             # A view two sections select is listed under both, written once.
             if out_dir / page.path in written:
                 return
+            emitted.append((page, tab, kind))
             write(
                 page.path,
                 render_page(
@@ -136,6 +142,7 @@ def publish(
                     current=page.path,
                     current_tab=tab,
                     workspace=workspace,
+                    interactive=template.interactive,
                 ),
             )
 
@@ -145,8 +152,18 @@ def publish(
         "site.css",
         template.stylesheet or builtin_stylesheet(template.layout, template.kinds()),
     )
-    for tab, section in sections:
-        section.write(site, emitter(tab))
+    kinds = [spec.kind for spec in template.sections]
+    for (tab, section), kind in zip(sections, kinds, strict=True):
+        section.write(site, emitter(tab, kind))
+    if template.interactive:
+        # The viewer and the model it reads (PP-313): files in the folder,
+        # like everything else, so the site stays self-contained.
+        described = [
+            (tab, kind, section)
+            for (tab, section), kind in zip(sections, kinds, strict=True)
+        ]
+        write(MODEL_SCRIPT, model_script(site_data(site, template, described, emitted)))
+        written.extend(_copy_assets(out_dir))
     if site.pages and not (out_dir / "index.html").exists():
         # A site opens at index.html. A template without an overview
         # still gets one: a pointer to its first page (no script: a
@@ -161,3 +178,30 @@ def publish(
             "</body>\n</html>\n",
         )
     return written
+
+
+def _assets() -> Traversable:
+    return importlib.resources.files("c4studio.publish") / "assets"
+
+
+def _copy_assets(out_dir: Path) -> list[Path]:
+    """Copy c4studio's viewer and what it needs (``publish/assets/``)
+    into ``out_dir/assets/``, byte for byte."""
+    copied: list[Path] = []
+
+    def copy(folder: Traversable, relative: str) -> None:
+        for entry in sorted(folder.iterdir(), key=lambda e: e.name):
+            if entry.name.startswith((".", "_")):
+                continue  # __init__.py, __pycache__, editor litter
+            if entry.is_dir():
+                copy(entry, f"{relative}{entry.name}/")
+                continue
+            target = out_dir / relative / entry.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(entry.read_bytes())
+            copied.append(target)
+
+    root = _assets()
+    if root.is_dir():
+        copy(root, "assets/")
+    return copied

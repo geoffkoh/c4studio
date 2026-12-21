@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import html
 from collections import deque
+from typing import Any
 
 from c4studio.publish.dataflow import (
     OWNS_PROPERTY,
@@ -62,7 +63,7 @@ class DataLineageSection(Section):
         self.spec = spec
         self.group = spec.title
         self.folder = f"data-lineage/{slugify(spec.title)}"
-        self.data: DataModel | None = None
+        self.model: DataModel | None = None
         self.pages: dict[str, Page] = {}
 
     # --- reading ----------------------------------------------------------------
@@ -78,9 +79,9 @@ class DataLineageSection(Section):
                     f"{self.spec.where}.glossary: nothing at {path} "
                     "(add optional: true to publish without it when it is missing)"
                 )
-        self.data = read_data(site.index, glossary)
+        self.model = read_data(site.index, glossary)
         used = {"index"}
-        for key, concept in self.data.concepts.items():
+        for key, concept in self.model.concepts.items():
             base = slugify(concept.name)
             slug, n = base, 2
             while slug in used:
@@ -95,7 +96,7 @@ class DataLineageSection(Section):
             )
             involved = list(concept.owners) + [
                 e
-                for flow in self.data.carrying(key)
+                for flow in self.model.carrying(key)
                 for e in (flow.source_id, flow.destination_id)
             ]
             for element_id in dict.fromkeys(involved):
@@ -103,8 +104,8 @@ class DataLineageSection(Section):
 
     def _flags(self, site: Site, key: str) -> list[str]:
         """Short notes on what is off about a concept, worst first."""
-        assert self.data is not None
-        concept = self.data.concepts[key]
+        assert self.model is not None
+        concept = self.model.concepts[key]
         notes: list[str] = []
         if not concept.owners:
             notes.append("no system of record")
@@ -114,7 +115,7 @@ class DataLineageSection(Section):
             hops is not None and hops > 1 for _, hops in self.trace(site, key)
         ):
             notes.append("read from a copy")
-        if not self.data.carrying(key):
+        if not self.model.carrying(key):
             notes.append("carried by nothing")
         return notes
 
@@ -125,9 +126,9 @@ class DataLineageSection(Section):
         path leads back to it. Anything inside a system of record counts as
         it: a container reading its own system's data reads from it.
         Into and inside first, then nearest first, then in model order."""
-        assert self.data is not None
-        flows = self.data.carrying(key)
-        owners = set(self.data.concepts[key].owners)
+        assert self.model is not None
+        flows = self.model.carrying(key)
+        owners = set(self.model.concepts[key].owners)
 
         def inside(element_id: str) -> bool:
             return element_id in owners or any(
@@ -166,27 +167,50 @@ class DataLineageSection(Section):
         )
 
     def plan(self, site: Site) -> list[Page]:
-        if self.data is None:
+        if self.model is None:
             return []
-        return [self._index()] + [self.pages[key] for key in self.data.concepts]
+        return [self._index()] + [self.pages[key] for key in self.model.concepts]
+
+    def data(self, site: Site) -> dict[str, list[Any]]:
+        """Every data concept: what it is, its systems of record and its
+        page."""
+        if self.model is None:
+            return {}
+        return {
+            "dataConcepts": [
+                {
+                    key: value
+                    for key, value in {
+                        "section": self.spec.title,
+                        "name": concept.name,
+                        "description": concept.description,
+                        "classification": concept.classification,
+                        "owners": concept.owners,
+                        "page": self.pages[ref].path,
+                    }.items()
+                    if value not in ("", [])
+                }
+                for ref, concept in self.model.concepts.items()
+            ]
+        }
 
     def write(self, site: Site, emit: Emit) -> None:
-        if self.data is None:
+        if self.model is None:
             return
         page = self._index()
         current = page.path
         rows = []
-        for key, concept in self.data.concepts.items():
+        for key, concept in self.model.concepts.items():
             owners = ", ".join(site.element_ref(o, current) for o in concept.owners)
             notes = self._flags(site, key)
             rows.append(
                 f'<tr><td><a href="{href(current, self.pages[key].path)}">'
                 f"{html.escape(concept.name)}</a></td>"
                 f"<td>{html.escape(concept.classification)}</td>"
-                f"<td>{owners}</td><td>{len(self.data.carrying(key))}</td>"
+                f"<td>{owners}</td><td>{len(self.model.carrying(key))}</td>"
                 f'<td class="flag">{html.escape("; ".join(notes))}</td></tr>'
             )
-        count = len(self.data.concepts)
+        count = len(self.model.concepts)
         body = [
             f"<h1>{html.escape(self.spec.title)}</h1>",
             (
@@ -207,16 +231,16 @@ class DataLineageSection(Section):
                 f"<code>{OWNS_PROPERTY}</code>.</p>"
             )
         emit(page, "".join(body))
-        for key in self.data.concepts:
+        for key in self.model.concepts:
             emit(
                 self.pages[key],
                 self._concept_body(site, key),
-                title=f"{self.data.concepts[key].name} · {self.spec.title}",
+                title=f"{self.model.concepts[key].name} · {self.spec.title}",
             )
 
     def _concept_body(self, site: Site, key: str) -> str:
-        assert self.data is not None
-        concept = self.data.concepts[key]
+        assert self.model is not None
+        concept = self.model.concepts[key]
         page = self.pages[key]
         current = page.path
         body = [f"<h1>{html.escape(concept.name)}</h1>"]

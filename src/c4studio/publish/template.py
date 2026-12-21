@@ -5,9 +5,11 @@ A template is a folder:
 - ``template.yaml`` (required): its name, its layout (``sidebar`` or
   ``tabs``) and its sections, each a ``kind`` c4studio provides under a
   ``title`` that names its navigation group, or in the ``tabs`` layout its
-  tab;
+  tab; and whether it is ``interactive`` (PP-313), which adds
+  c4studio's own diagram viewer;
 - ``page.html`` (optional): the page frame, with ``$title``,
-  ``$stylesheet``, ``$nav``, ``$subnav`` and ``$content`` placeholders;
+  ``$stylesheet``, ``$head``, ``$nav``, ``$subnav``, ``$content`` and
+  ``$scripts`` placeholders;
 - ``site.css`` (optional): replaces the built-in stylesheet.
 
 Declarative on purpose (plan decision 1): a template picks from kinds
@@ -69,8 +71,18 @@ KIND_KEYS: dict[str, tuple[str, ...]] = {
 #: The levels a ``data-flow`` section draws at.
 DATA_FLOW_LEVELS = ("system", "container")
 
-#: The placeholders a ``page.html`` may use.
-FRAME_PLACEHOLDERS = ("title", "stylesheet", "nav", "subnav", "content")
+#: The placeholders a ``page.html`` may use. ``head`` and ``scripts`` are
+#: empty unless the template is ``interactive`` (PP-313): ``head`` goes
+#: last in ``<head>``, ``scripts`` last in ``<body>``.
+FRAME_PLACEHOLDERS = (
+    "title",
+    "stylesheet",
+    "head",
+    "nav",
+    "subnav",
+    "content",
+    "scripts",
+)
 
 #: The file names in a template folder.
 TEMPLATE_FILE = "template.yaml"
@@ -161,6 +173,10 @@ class Template:
         frame: ``page.html``, if the template has one.
         stylesheet: ``site.css``, if the template has one.
         origin: Where it came from: a bundled name or a folder.
+        interactive: Whether its diagrams can be zoomed and clicked
+            (PP-313): the site then carries c4studio's viewer and the
+            model it reads, ``model.js``. A template never brings script
+            of its own.
     """
 
     name: str
@@ -169,6 +185,7 @@ class Template:
     frame: str | None = None
     stylesheet: str | None = None
     origin: str = ""
+    interactive: bool = False
 
     def views(self, workspace: Workspace) -> list[View]:
         """Every view some section of this template publishes, in the
@@ -230,7 +247,7 @@ def load_template(folder: Traversable | Path, origin: str | None = None) -> Temp
     data = fields.mapping(
         load_yaml(spec_file.read_text(encoding="utf-8"), where),
         "",
-        allowed=("name", "layout", "sections"),
+        allowed=("name", "layout", "sections", "interactive"),
         required=("name", "sections"),
     )
     name = fields.text(data["name"], "name")
@@ -245,10 +262,15 @@ def load_template(folder: Traversable | Path, origin: str | None = None) -> Temp
     sections = tuple(
         _section(fields, entry, f"sections[{i}]") for i, entry in enumerate(entries)
     )
+    interactive = (
+        fields.boolean(data["interactive"], "interactive")
+        if "interactive" in data
+        else False
+    )
 
     frame = _optional_text(folder, FRAME_FILE)
     if frame is not None:
-        _check_frame(frame, f"{origin}/{FRAME_FILE}")
+        _check_frame(frame, f"{origin}/{FRAME_FILE}", interactive=interactive)
     return Template(
         name=name,
         layout=layout,
@@ -256,6 +278,7 @@ def load_template(folder: Traversable | Path, origin: str | None = None) -> Temp
         frame=frame,
         stylesheet=_optional_text(folder, STYLESHEET_FILE),
         origin=origin,
+        interactive=interactive,
     )
 
 
@@ -323,9 +346,10 @@ def _optional_text(folder: Traversable | Path, name: str) -> str | None:
     return entry.read_text(encoding="utf-8") if entry.is_file() else None
 
 
-def _check_frame(frame: str, origin: str) -> None:
-    """Refuse a frame that names a placeholder c4studio does not fill, or
-    that leaves out the page's content."""
+def _check_frame(frame: str, origin: str, *, interactive: bool = False) -> None:
+    """Refuse a frame that names a placeholder c4studio does not fill,
+    that leaves out the page's content, or, for an interactive template,
+    that has nowhere to put the viewer."""
     template = StringTemplate(frame)
     if not template.is_valid():
         raise TemplateError(
@@ -340,6 +364,11 @@ def _check_frame(frame: str, origin: str) -> None:
             )
     if "content" not in template.get_identifiers():
         raise TemplateError(f"{origin}: has no $content, so no page would show")
+    if interactive and "scripts" not in template.get_identifiers():
+        raise TemplateError(
+            f"{origin}: the template is interactive but the frame has no $scripts "
+            "(put it just before </body>)"
+        )
 
 
 def resolve_template(

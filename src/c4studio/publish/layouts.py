@@ -6,10 +6,13 @@ the page beside it. ``tabs``: the workspace's name and a bar of tabs
 across the top, one per section title; when the current tab has several
 pages, a list of them down the side.
 
-A layout is a frame with ``$title``, ``$stylesheet``, ``$nav``,
-``$subnav`` and ``$content`` placeholders, which a template's
-``page.html`` replaces, and a stylesheet, which its ``site.css``
-replaces. Every value put into a frame is already HTML, escaped here.
+A layout is a frame with ``$title``, ``$stylesheet``, ``$head``,
+``$nav``, ``$subnav``, ``$content`` and ``$scripts`` placeholders, which
+a template's ``page.html`` replaces, and a stylesheet, which its
+``site.css`` replaces. Every value put into a frame is already HTML,
+escaped here. ``$head`` and ``$scripts`` are empty unless the template
+is interactive, and sit where an empty value leaves the page exactly as
+it was before they existed.
 """
 
 from __future__ import annotations
@@ -184,9 +187,9 @@ SIDEBAR_FRAME = (
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     "<title>$title</title>\n"
     '<link rel="stylesheet" href="$stylesheet">\n'
-    "</head>\n<body>\n"
+    "$head</head>\n<body>\n"
     '<div class="layout">$nav$subnav<main>$content</main></div>\n'
-    "</body>\n</html>\n"
+    "$scripts</body>\n</html>\n"
 )
 
 #: The ``tabs`` frame: the header and tab bar, then the side list (when
@@ -198,10 +201,10 @@ TABS_FRAME = (
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     "<title>$title</title>\n"
     '<link rel="stylesheet" href="$stylesheet">\n'
-    "</head>\n<body>\n"
+    "$head</head>\n<body>\n"
     "$nav\n"
     '<div class="layout">$subnav<main>$content</main></div>\n'
-    "</body>\n</html>\n"
+    "$scripts</body>\n</html>\n"
 )
 
 #: What the ``tabs`` layout adds to the stylesheet. The base rules give
@@ -333,6 +336,7 @@ def render_page(
     current: str,
     current_tab: str,
     workspace: Workspace,
+    interactive: bool = False,
 ) -> str:
     """Wrap ``body`` in the site's frame.
 
@@ -345,6 +349,8 @@ def render_page(
         current: This page's path.
         current_tab: The title of the section that wrote this page.
         workspace: The workspace, for its name and logo.
+        interactive: Load c4studio's viewer and the model it reads at the
+            end of the page (PP-313).
     """
     if layout == "tabs":
         nav = tabs_nav(pages, current_tab, current, workspace)
@@ -352,10 +358,32 @@ def render_page(
     else:
         nav = sidebar_nav(pages, current, workspace)
         subnav = ""
+    root = "../" * current.count("/")
     return StringTemplate(frame or builtin_frame(layout)).substitute(
         title=html.escape(title),
-        stylesheet=("../" * current.count("/")) + "site.css",
+        stylesheet=root + "site.css",
+        head="",
         nav=nav,
         subnav=subnav,
         content=body,
+        scripts=viewer_scripts(root) if interactive else "",
+    )
+
+
+#: Where the viewer and its data sit in a published site (PP-313).
+MODEL_SCRIPT = "model.js"
+VIEWER_SCRIPT = "assets/viewer.js"
+
+
+def viewer_scripts(root: str) -> str:
+    """The tags that load the model and the viewer, from a page ``root``
+    away from the site's top.
+
+    Classic scripts, not modules: a browser refuses a module from a
+    ``file://`` page, and a published site must work opened from disk.
+    The model first, so the viewer finds it when it runs.
+    """
+    return (
+        f'<script src="{root}{MODEL_SCRIPT}"></script>\n'
+        f'<script src="{root}{VIEWER_SCRIPT}"></script>\n'
     )

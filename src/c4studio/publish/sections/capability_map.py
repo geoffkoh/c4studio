@@ -15,6 +15,7 @@ as a diagram, so the map reads as a page and every box is a link.
 from __future__ import annotations
 
 import html
+from typing import Any
 
 from c4studio.publish.capabilities import (
     CLAIM_PROPERTY,
@@ -175,6 +176,39 @@ class CapabilityMapSection(Section):
         return list(
             dict.fromkeys(e for each in node.walk() for e in self.direct[id(each)])
         )
+
+    def data(self, site: Site) -> dict[str, list[Any]]:
+        """The map for the viewer: every capability by its page, which is
+        unique in the site, with its parent, the elements that claim it
+        and its footprint, so a diagram can be coloured by capability."""
+        if self.map is None or self.index_page is None:
+            return {}
+        capabilities = [
+            {
+                "key": self.pages[id(node)].path,
+                "name": node.name,
+                "id": node.id or "",
+                "description": node.description,
+                "level": node.level,
+                "parent": self.pages[id(node.parent)].path if node.parent else "",
+                "page": self.pages[id(node)].path,
+                "elements": self.direct[id(node)],
+                "footprint": self.footprint(node),
+            }
+            for node in self.map.all()
+        ]
+        return {
+            "capabilityMaps": [
+                {
+                    "title": self.spec.title,
+                    "page": self.index_page.path,
+                    "capabilities": [
+                        {k: v for k, v in c.items() if v not in ("", [], None)}
+                        for c in capabilities
+                    ],
+                }
+            ]
+        }
 
     # --- pages ------------------------------------------------------------------
 
