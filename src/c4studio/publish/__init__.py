@@ -120,6 +120,10 @@ def publish(
     # Every page carries the whole navigation, so plan it all first.
     for _, section in sections:
         site.pages.extend(section.plan(site))
+    # What each section holds, for a dashboard: asked once all have planned.
+    site.summaries = [
+        summary for _, section in sections if (summary := section.summary(site))
+    ]
     if warn is not None:
         for message in site.warnings:
             warn(message)

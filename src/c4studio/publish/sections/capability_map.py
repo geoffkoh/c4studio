@@ -17,6 +17,7 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from c4studio.graph.view_graph import build_view_graph
 from c4studio.publish.capabilities import (
     CLAIM_PROPERTY,
     Capability,
@@ -25,10 +26,13 @@ from c4studio.publish.capabilities import (
     load_capabilities,
     ref_key,
 )
-from c4studio.publish.sections import Emit, Section
+from c4studio.publish.highlight import highlight_view
+from c4studio.publish.sections import Emit, Meter, Section, Summary, Tally
+from c4studio.publish.sections.views import box_links
 from c4studio.publish.site import INSTANCE_KINDS, Page, Site, href, slugify
 from c4studio.publish.template import SectionSpec
 from c4studio.publish.yamlfile import TemplateError
+from c4studio.render import render_view
 
 #: How many shades a box can take, past "claimed by nothing".
 HEAT_LEVELS = 4
@@ -84,6 +88,18 @@ STYLESHEET = """\
 .cap-legend .swatch.gap { border-style: dashed; }
 .cap-legend .swatch.overlap { box-shadow: inset 4px 0 0 #e08a00; }
 .cap-flag { color: #8a5a00; }
+.cap-key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 13px; }
+.cap-key .swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border-radius: 3px;
+  background: var(--muted);
+}
+.cap-key .swatch.faded { opacity: 0.35; }
+.diagram.natural svg { width: auto; max-width: 100%; margin: 0 auto; }
 """
 
 
@@ -210,6 +226,41 @@ class CapabilityMapSection(Section):
             ]
         }
 
+    def summary(self, site: Site) -> Summary | None:
+        """How much of the map is realised, overall and under each level-1
+        capability."""
+        if self.map is None or self.index_page is None:
+            return None
+        every = self.map.all()
+        realised = sum(1 for n in every if self.footprint(n))
+        overlaps = sum(1 for n in every if len(self.direct[id(n)]) > 1)
+        headline = f"{realised} of {len(every)} realised"
+        if overlaps:
+            headline += f" · {overlaps} overlap{'' if overlaps == 1 else 's'}"
+        meters = tuple(
+            Meter(
+                label=root.name,
+                page=self.pages[id(root)].path,
+                value=sum(1 for n in root.walk() if self.footprint(n)),
+                total=len(list(root.walk())),
+                note=_elements(len(self.footprint(root))),
+            )
+            for root in self.map.roots
+        )
+        return Summary(
+            title=self.spec.title,
+            kind="capability-map",
+            page=self.index_page.path,
+            total=len(every),
+            noun=("capability", "capabilities"),
+            headline=headline,
+            tallies=(
+                Tally("Realised", realised, "good"),
+                Tally("Gaps", len(every) - realised, "warn"),
+            ),
+            meters=meters,
+        )
+
     # --- pages ------------------------------------------------------------------
 
     def plan(self, site: Site) -> list[Page]:
@@ -292,6 +343,7 @@ class CapabilityMapSection(Section):
             body.append(
                 f'<h2>Under it</h2>{_legend()}<div class="cap-map">{boxes}</div>'
             )
+        body.append(self._diagram(site, node, page))
         if direct:
             items = "".join(f"<li>{site.element_ref(e, current)}</li>" for e in direct)
             body.append(f'<h2>Claimed by</h2><ul class="elements">{items}</ul>')
@@ -309,6 +361,49 @@ class CapabilityMapSection(Section):
                 f"<th>Claims</th></tr></thead><tbody>{''.join(rows)}</tbody></table>"
             )
         return "".join(body)
+
+    def _diagram(self, site: Site, node: Capability, page: Page) -> str:
+        """Where ``node`` lives in the architecture: what realises it, in
+        full, and what that works with, faded; empty when nothing does."""
+        found = highlight_view(
+            site.workspace,
+            site.index,
+            f"capability:{page.path}",
+            node.name,
+            self.footprint(node),
+        )
+        if found is None:
+            return ""
+        current = page.path
+        node_ids = [
+            box["id"] for box in build_view_graph(found.workspace, found.view)["nodes"]
+        ]
+        svg = render_view(
+            found.workspace,
+            found.view,
+            layout_source=None,
+            perspective=site.perspective,
+            show_title=False,
+            show_legend=False,
+            links=box_links(
+                node_ids, current, site.index, site.element_pages, site.zoom
+            ),
+        )
+        key = (
+            '<p class="cap-key">'
+            f'<span><span class="swatch"></span>Realises {html.escape(node.name)}</span>'
+            + (
+                '<span><span class="swatch faded"></span>Works with it</span>'
+                if found.context
+                else ""
+            )
+            + "</p>"
+        )
+        return (
+            f"<h2>In the architecture</h2>{key}"
+            f'<div class="diagram natural" data-c4-capability="{html.escape(page.path)}">'
+            f"{svg}</div>"
+        )
 
     def _box(
         self, node: Capability, current: str, peak: int, *, inner: int, labels: bool

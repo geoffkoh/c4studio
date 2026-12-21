@@ -99,7 +99,8 @@ class TestTheBundledTemplates:
 
     def test_an_unknown_name_lists_the_bundled_ones(self) -> None:
         with pytest.raises(
-            TemplateError, match=r'"nope".*bundled: architecture-view, default'
+            TemplateError,
+            match=r'"nope".*bundled: architecture-portal, architecture-view, default',
         ):
             load_bundled("nope")
 
@@ -129,7 +130,7 @@ class TestMistakesNameTheirPlace:
         )
         message = _error(tmp_path)
         assert 'sections[1].kind: unknown kind "data-flw"' in message
-        assert "overview, catalogue, views, docs, decisions" in message
+        assert "overview, dashboard, catalogue, views, docs, decisions" in message
 
     def test_a_title_yaml_did_not_read_as_text_says_to_quote_it(
         self, tmp_path: Path
@@ -160,8 +161,9 @@ class TestMistakesNameTheirPlace:
         _template(
             tmp_path, "name: X\nlayout: grid\nsections: [{title: A, kind: docs}]\n"
         )
-        assert 'layout: unknown layout "grid" (layouts: sidebar, tabs)' in _error(
-            tmp_path
+        assert (
+            'layout: unknown layout "grid" (layouts: sidebar, tabs, portal)'
+            in _error(tmp_path)
         )
 
     def test_no_sections(self, tmp_path: Path) -> None:
@@ -392,6 +394,7 @@ class TestTheCommand:
         result = CliRunner().invoke(cli, ["publish", "--list-templates"])
         assert result.exit_code == 0, result.output
         assert result.output.splitlines() == [
+            "architecture-portal\tportal\tArchitecture Portal",
             "architecture-view\ttabs\tArchitecture View",
             "default\tsidebar\tDefault",
         ]

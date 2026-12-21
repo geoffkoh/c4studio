@@ -1,0 +1,52 @@
+# Architecture Portal: the architecture as a product site, with
+# interactive diagrams. A dashboard opens it; every diagram zooms, pans
+# and opens a details drawer on a click, and with a capability map it can
+# be coloured by capability. Published in the corporate theme unless
+# --theme or c4studio.publish.theme names another. The files it reads
+# live beside the workspace; each is optional, and a tab whose file is
+# missing, or that has nothing to show, is left out.
+# Copy it to change it: c4 publish --copy-template architecture-portal DIR
+name: Architecture Portal
+layout: portal
+interactive: true
+theme: corporate
+sections:
+  - title: Overview
+    kind: dashboard
+  - title: Capabilities
+    kind: capability-map
+    source: capabilities.yaml
+    optional: true
+  - title: Context
+    kind: views
+    select: { type: [systemLandscape, systemContext] }
+  - title: Containers
+    kind: views
+    select: { type: container }
+  - title: Components
+    kind: views
+    select: { type: component }
+  - title: Flows
+    kind: views
+    select: { type: dynamic }
+  - title: Deployment
+    kind: views
+    select: { type: deployment }
+  - title: Data flow
+    kind: data-flow
+    level: container
+    optional: true
+  - title: Data lineage
+    kind: data-lineage
+    glossary: data-concepts.yaml
+    optional: true
+  - title: Requirements
+    kind: records
+    source: requirements
+    optional: true
+  - title: Decisions
+    kind: decisions
+  - title: Documentation
+    kind: docs
+  - title: Elements
+    kind: catalogue

@@ -15,6 +15,13 @@ import { h, s } from "./dom";
 
 export type LensMode = { mode: "off" } | { mode: "colour" } | { mode: "highlight"; key: string };
 
+/** Whether the drawing already fades a box, by its style's opacity, as a
+    capability page fades what a capability's realisers work with: dimming
+    it again would all but hide it. */
+function faded(node: SVGGElement): boolean {
+  return node.querySelector(":scope > g[opacity], :scope > a > g[opacity]") !== null;
+}
+
 export class Lens {
   private layer: SVGGElement | undefined;
   private defs: SVGDefsElement | undefined;
@@ -79,7 +86,8 @@ export class Lens {
     this.svg.classList.toggle("c4v-lens", on);
     this.ensureLayer().replaceChildren();
     for (const [id, node] of this.nodes) {
-      node.classList.toggle("c4v-dim", on && node.classList.contains("c4-node") && !this.matches(id));
+      const dim = on && node.classList.contains("c4-node") && !this.matches(id) && !faded(node);
+      node.classList.toggle("c4v-dim", dim);
     }
     this.legend.replaceChildren();
     this.legend.hidden = !on;

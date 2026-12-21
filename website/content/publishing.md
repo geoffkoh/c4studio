@@ -6,14 +6,15 @@
 c4 publish shop.dsl -o site/
 ```
 
-What the site holds, and how it is laid out, comes from a **template**. Without one, `c4 publish` uses `default`: a sidebar with an overview, every view, the documentation, the decisions and an index of elements. Two templates come with c4studio:
+What the site holds, and how it is laid out, comes from a **template**. Without one, `c4 publish` uses `default`: a sidebar with an overview, every view, the documentation, the decisions and an index of elements. Three templates come with c4studio:
 
 | Template | What it is |
 | --- | --- |
 | `default` | The sidebar site: overview, elements, views, documentation, decisions. |
 | `architecture-view` | Tabs across the top, from what the business does to the decisions behind it: overview, capabilities, data flow, data lineage, context, containers, components, requirements, decisions and elements. It reads `capabilities.yaml`, `data-concepts.yaml` and a `requirements/` folder beside the workspace when they are there, and leaves a tab out when its file is missing. |
+| `architecture-portal` | The same architecture as a product site, in the `corporate` theme, with interactive diagrams: a dashboard to open it, then capabilities, context, containers, components, flows, deployment, data flow, data lineage, requirements, decisions, documentation and elements. It reads the same files, and leaves out a tab with nothing to show. |
 
-`c4 publish --list-templates` lists them. The repository's `samples/structurizr/architecture_view/` folder is a workspace with every file `architecture-view` reads; publish it to see each tab filled.
+`c4 publish --list-templates` lists them. The repository's `samples/structurizr/architecture_view/` folder is a workspace with every file `architecture-view` and `architecture-portal` read; publish it to see each tab filled.
 
 ## Choosing a template
 
@@ -30,14 +31,14 @@ workspace "Shop" {
 The value is a folder, relative to the workspace's folder, or the name of a template that comes with c4studio. A template folder holds:
 
 - `template.yaml`, the site's structure (required);
-- `page.html`, the frame every page is written in, with `$title`, `$stylesheet`, `$head`, `$nav`, `$subnav`, `$content` and `$scripts` where c4studio fills them in (optional). `$head` belongs at the end of `<head>` and `$scripts` just before `</body>`; both are empty unless the template is interactive;
+- `page.html`, the frame every page is written in, with `$title`, `$stylesheet`, `$head`, `$nav`, `$subnav`, `$breadcrumbs`, `$content`, `$footer` and `$scripts` where c4studio fills them in (optional). `$head` belongs at the end of `<head>` and `$scripts` just before `</body>`; both are empty unless the template is interactive or has a theme. `$breadcrumbs` (home, the tab, the page) and `$footer` are filled in every layout, and only the `portal` frame places them;
 - `site.css`, which replaces the stylesheet (optional).
 
 `c4 publish --copy-template default site-template` writes all three into a new folder to start from. A `template.yaml`:
 
 ```yaml
 name: Architecture site
-layout: tabs              # or sidebar
+layout: tabs              # or sidebar, or portal
 sections:
   - title: Overview
     kind: overview
@@ -55,9 +56,9 @@ sections:
     kind: decisions
 ```
 
-- **Section kinds.** `overview` (the front page), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation), `decisions` (its decision records), `records` (requirements and other records kept beside the workspace), `capability-map` (which elements cover which business capabilities), `data-flow` (what data moves between what) and `data-lineage` (where each kind of data comes from). The last four are described below.
+- **Section kinds.** `overview` (the front page), `dashboard` (the front page as a dashboard, described below), `catalogue` (a page per element, and their index), `views` (a page per view), `docs` (the workspace's documentation), `decisions` (its decision records), `records` (requirements and other records kept beside the workspace), `capability-map` (which elements cover which business capabilities), `data-flow` (what data moves between what) and `data-lineage` (where each kind of data comes from). The last four are described below.
 - **Choosing views.** A `views` section takes every view unless it has a `select`: `type` (one or a list) and `key` (one or a list of patterns such as `Billing*`). A box in a diagram links only to pages the site has: without a `catalogue` section, elements get no pages and nothing links to one.
-- **Titles.** In the `sidebar` layout a title heads a group in the navigation; in `tabs` it is a tab. Sections with the same title share one. A tab with several pages lists them down the side.
+- **Titles.** In the `sidebar` layout a title heads a group in the navigation; in `tabs` and `portal` it is a tab. Sections with the same title share one. A tab with several pages lists them down the side.
 - **Mistakes stop the run.** An unknown key or kind, a title that YAML did not read as text (an unquoted `no` reads as false), or a `page.html` placeholder c4studio does not fill is an error naming the file and the place, such as `template.yaml: sections[2].kind: unknown kind`, and nothing is written.
 - **Nothing runs.** A template only arranges what c4studio provides, so a template from someone else's repository is as safe to publish with as your own.
 
@@ -133,6 +134,7 @@ workspace "Fund" {
 - **Names and ids.** Names and ids are matched ignoring case and surrounding spaces. An `id` is optional. Two capabilities without ids may not share a name, since a claim could not say which; give one an `id`. Capabilities that share a name and both have ids are fine, but a claim must use the id.
 - **Claims roll up.** Claiming *Venue selection* also counts toward the three capabilities above it.
 - **The pages.** The tab opens on the top two levels as nested boxes, each shaded by how many elements claim it, directly or through a capability under it. Every capability has a page showing the three levels below it, the elements that claim it directly, and those that claim something under it. The level-1 capabilities are listed down the side. A capability nothing claims is a **gap**, drawn dashed; one that several elements claim directly is an **overlap**, marked on its left edge. Each element's page lists the capabilities it claims.
+- **Where a capability lives.** Every capability that something claims also gets a diagram: the elements that realise it, drawn in full, and what they work with, faded. A claim inside a box is drawn as that box, and something in another system is drawn as that system, as a view would draw it. The diagram is built for the site, so it has no layout file.
 - **Unknown claims.** A name or id in a `capability` property that is not in the map, or that names two capabilities, is a warning, and the publish goes on.
 
 ## Data flow and data lineage
@@ -177,6 +179,7 @@ workspace "Fund" {
 - **The glossary.** An optional YAML file describing concepts: `concepts:`, each with a `name` and optionally a `description` and a `classification`, such as `PII`. Concepts are matched ignoring case and extra spaces, and are spelled as the glossary spells them. Without `optional: true`, a glossary that is named but missing stops the run.
 - **Element pages.** Each element lists the concepts it keeps, sends or receives, under the section's title.
 - **Drawn fresh.** These diagrams are built for the site, so they have no layout file; the dynamic views keep theirs.
+- **Nothing to show.** With `optional: true`, a `data-flow` section is left out when no relationship carries data, and a `data-lineage` section when the model names no data at all. Without it, the tab says how to add some.
 
 ## Interactive diagrams
 
@@ -194,10 +197,38 @@ sections:
 - **Zoom and pan.** The buttons above a diagram zoom in and out, fit it to its frame and fill the window. ⌘ or Ctrl with the scroll wheel, or a trackpad pinch, zooms where the pointer is; a plain scroll still scrolls the page. Drag to pan. With the diagram focused, `+`, `-` and `0` zoom and fit, and the arrow keys pan.
 - **Details.** A click on a box opens a panel at the side with what the site knows about the element: its description, the capabilities it realises (with those of anything inside it), what it uses and what uses it, the data it keeps, sends and receives, the records that name it, its properties and the views that draw it. A click on a line shows the relationship and the data it carries. ⌘ or Ctrl and a click still follows the box's link.
 - **Hover.** Pointing at a box lights it, its lines and what they lead to, and sets its lines moving in the direction they run.
-- **Capabilities.** When the template has a `capability-map` section, the layers button colours every box by the top-level capability it serves, or lights the boxes that realise one capability and fades the rest.
+- **Capabilities.** When the template has a `capability-map` section, the layers button colours every box by the top-level capability it serves, or lights the boxes that realise one capability and fades the rest. A capability's own page opens with that capability lit.
 - **Steps and flows.** A dynamic view gets a player that steps through its numbered interactions, each step's text as a caption. On data-flow and data-lineage pages the lines move the way the data goes.
 - **Search.** `/` or ⌘/Ctrl + K searches elements, capabilities and pages. An element the page draws is selected in place.
 - **Still self-contained.** The viewer is c4studio's own, copied into the site as `assets/viewer.js` and `assets/viewer.css` with the model it reads, `model.js`. It loads nothing and works from a `file://` path. A template cannot bring script of its own. Without script, every page is the same drawing with every box a link, and nothing moves for a reader whose system asks for reduced motion.
+
+## The portal layout and the dashboard
+
+`layout: portal` dresses the tabs layout as a product site: an app bar with the workspace's logo and name and, on an interactive site, the search box; the tabs beneath it; a tab's pages listed in a card down the side; breadcrumbs above the page; the page itself in a card; and a footer. Its colours, type, corners and shadows are a theme's tokens, so it takes any theme, and reads well without one. `architecture-portal` is this layout with every section and the `corporate` theme.
+
+```yaml
+name: Architecture portal
+layout: portal
+interactive: true
+theme: corporate
+sections:
+  - title: Overview
+    kind: dashboard
+  - title: Capabilities
+    kind: capability-map
+    source: capabilities.yaml
+    optional: true
+  - title: Containers
+    kind: views
+    select: { type: container }
+```
+
+A `dashboard` section writes the front page as a dashboard:
+
+- **Counts.** The elements by kind, the views and how many elements they draw, the relationships, and one count for each section that reports one.
+- **Cards.** A card for each section with a state to show. A capability map shows how many capabilities are realised, its gaps and overlaps, and a bar for each top-level capability. Records and decisions show their statuses as a bar, coloured by what the status says: accepted, approved, implemented, done and met read as settled; proposed, draft, open and in progress as pending; rejected, superseded, deprecated and not met as closed. The heading counts the settled ones, such as "3 of 4 accepted".
+- **Key views.** Up to six views to open, the widest first: landscape, context, container, dynamic, deployment, component.
+- **One front page.** A site has one: a template with a `dashboard` section has no `overview` section, and the other way round.
 
 ## Themes
 
@@ -234,7 +265,7 @@ fonts: [inter]
 }
 ```
 
-- **Tokens.** `--c4-font`, `--c4-bg` (the page), `--c4-surface` (panels and tables), `--c4-subtle` (table headings, code, chips), `--c4-canvas` (behind a diagram), `--c4-text`, `--c4-muted`, `--c4-border`, `--c4-accent` and `--c4-on-accent` (text on it), `--c4-nav-bg`, `--c4-header-bg`, `--c4-header-text`, `--c4-header-muted`, `--c4-header-accent`, `--c4-header-border`, `--c4-radius`, `--c4-shadow`, and `--c4-cap-1` to `--c4-cap-8`, the colours of the capability lens. Set the ones you care about; the rest keep the site's own.
+- **Tokens.** `--c4-font`, `--c4-bg` (the page), `--c4-surface` (panels and tables), `--c4-subtle` (table headings, code, chips), `--c4-canvas` (behind a diagram), `--c4-text`, `--c4-muted`, `--c4-border`, `--c4-accent` and `--c4-on-accent` (text on it), `--c4-nav-bg`, `--c4-header-bg`, `--c4-header-text`, `--c4-header-muted`, `--c4-header-accent`, `--c4-header-border`, `--c4-radius`, `--c4-shadow`, `--c4-cap-1` to `--c4-cap-8`, the colours of the capability lens, and `--c4-good`, `--c4-warn`, `--c4-bad` and `--c4-neutral`, the dashboard's status colours. Set the ones you care about; the rest keep the site's own.
 - **Diagrams keep their colours.** A box's colour comes from the model's styles and means something there, so a theme frames diagrams rather than recolouring them. `midnight` draws them on light paper.
 - **Inter.** The fonts a theme names are copied into the site with their licence (Inter is under the SIL Open Font License), so the site never reaches a font host.
 - **Self-contained, checked.** `theme.css` may refer only to files in its own folder and to `data:` URIs. An `@import`, or any address with a scheme or a host, stops the run with an error naming the file, and so does a `url()` naming a file the folder does not have.

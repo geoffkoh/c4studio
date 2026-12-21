@@ -153,7 +153,7 @@ def _index() -> ModelIndex:
         ("kind: data-flow\n    level: component", 'unknown level "component"'),
         ("kind: data-flow\n    glossary: g.yaml", "only a data-lineage section has"),
         ("kind: data-lineage\n    level: system", "only a data-flow section has level"),
-        ("kind: data-flow\n    optional: true", "section has optional"),
+        ("kind: overview\n    optional: true", "section has optional"),
     ],
 )
 def test_entry_keys_belong_to_their_kind(

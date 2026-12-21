@@ -32,7 +32,13 @@ function start(): void {
   for (const container of document.querySelectorAll<HTMLElement>("main .diagram")) {
     const svg = container.querySelector<SVGSVGElement>(":scope > svg");
     if (svg?.querySelector("g.c4-node, g.c4-boundary")) {
-      diagrams.push(new DiagramViewer(container, svg, site, drawer));
+      const viewer = new DiagramViewer(container, svg, site, drawer);
+      diagrams.push(viewer);
+      // A capability page's diagram opens lit for its capability.
+      const capability = container.dataset.c4Capability;
+      if (capability && site.capability(capability)) {
+        viewer.setLens({ mode: "highlight", key: capability });
+      }
     }
   }
   new Search(site, diagrams);

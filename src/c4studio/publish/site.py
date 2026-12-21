@@ -14,6 +14,7 @@ import html
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from c4studio.graph.view_graph import build_view_graph
 from c4studio.lint_model import IMPLICIT_KIND_TAGS, ModelIndex
@@ -21,6 +22,9 @@ from c4studio.markdown import render as render_markdown
 from c4studio.models import View, Workspace, endpoint_group
 from c4studio.models.enums import ViewType
 from c4studio.webapp.graph import is_supported
+
+if TYPE_CHECKING:
+    from c4studio.publish.sections import Summary
 
 
 @dataclass(frozen=True)
@@ -214,6 +218,9 @@ class Site:
             sections prepare (``Site.trace``).
         warnings: What a reader of the site should fix but need not stop
             a publish, such as a record naming no element.
+        summaries: What each section holds, in the template's order, for
+            a ``dashboard`` (PP-316). Filled once every section has
+            planned.
     """
 
     workspace: Workspace
@@ -230,6 +237,7 @@ class Site:
     pages: list[Page] = field(default_factory=list)
     traces: dict[str, list[tuple[str, Page]]] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    summaries: list[Summary] = field(default_factory=list)
 
     def trace(self, element_id: str, title: str, page: Page) -> None:
         """List ``page`` on the page of the element ``element_id`` stands

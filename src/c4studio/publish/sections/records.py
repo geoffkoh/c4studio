@@ -13,7 +13,14 @@ from typing import Any
 
 from c4studio.markdown import render as render_markdown
 from c4studio.publish.records import Record, load_records
-from c4studio.publish.sections import Emit, Section
+from c4studio.publish.sections import (
+    Emit,
+    Section,
+    Summary,
+    nouns,
+    status_headline,
+    tallies,
+)
 from c4studio.publish.site import Page, Site, href, slugify
 from c4studio.publish.template import SectionSpec
 from c4studio.publish.yamlfile import TemplateError
@@ -98,6 +105,21 @@ class RecordsSection(Section):
                 {"title": self.spec.title, "page": self.index_page.path, "items": items}
             ]
         }
+
+    def summary(self, site: Site) -> Summary | None:
+        """The records by status."""
+        if self.index_page is None or not self.records:
+            return None
+        counted = tallies([record.status for record, _ in self.records])
+        return Summary(
+            title=self.spec.title,
+            kind="records",
+            page=self.index_page.path,
+            total=len(self.records),
+            noun=nouns(self.spec.title, ("record", "records")),
+            headline=status_headline(counted),
+            tallies=counted,
+        )
 
     def write(self, site: Site, emit: Emit) -> None:
         if self.index_page is None:

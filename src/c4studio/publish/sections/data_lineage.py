@@ -80,6 +80,10 @@ class DataLineageSection(Section):
                     "(add optional: true to publish without it when it is missing)"
                 )
         self.model = read_data(site.index, glossary)
+        if self.spec.optional and not self.model.concepts:
+            # The model names no data: an optional section is left out.
+            self.model = None
+            return
         used = {"index"}
         for key, concept in self.model.concepts.items():
             base = slugify(concept.name)

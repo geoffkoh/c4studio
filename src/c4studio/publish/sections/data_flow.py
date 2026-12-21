@@ -95,6 +95,11 @@ class DataFlowSection(Section):
             edge = Edge(source, destination, ", ".join(names), ", ".join(technologies))
             self.edges.append((edge, concepts))
         if not self.edges:
+            if self.spec.optional and not self._views(site):
+                # Nothing to show: leave the tab out, as an optional
+                # section with nothing to read is.
+                self.model = None
+                return
             site.warnings.append(
                 f'{self.spec.where}: no relationship has a "{DATA_PROPERTY}" '
                 "property, so the data flow is empty"
@@ -121,6 +126,8 @@ class DataFlowSection(Section):
         ]
 
     def plan(self, site: Site) -> list[Page]:
+        if self.model is None:
+            return []
         return [self._index()] + [page for _, page in self._views(site)]
 
     def data(self, site: Site) -> dict[str, list[Any]]:
@@ -149,6 +156,8 @@ class DataFlowSection(Section):
         }
 
     def write(self, site: Site, emit: Emit) -> None:
+        if self.model is None:
+            return
         page = self._index()
         level = "system" if self.spec.level == "system" else "container"
         body = [

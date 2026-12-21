@@ -6,7 +6,7 @@ import html
 
 from c4studio.markdown import render as render_markdown
 from c4studio.models.documentation import Decision
-from c4studio.publish.sections import Emit, Section
+from c4studio.publish.sections import Emit, Section, Summary, status_headline, tallies
 from c4studio.publish.site import Page, Site, slugify
 
 
@@ -32,6 +32,22 @@ class DecisionsSection(Section):
 
     def plan(self, site: Site) -> list[Page]:
         return [page for _, page in self._pages(site)]
+
+    def summary(self, site: Site) -> Summary | None:
+        """The decisions by status."""
+        pages = self._pages(site)
+        if not pages:
+            return None
+        counted = tallies([decision.status for decision, _ in pages])
+        return Summary(
+            title=self.group,
+            kind="decisions",
+            page=pages[0][1].path,
+            total=len(pages),
+            noun=("decision", "decisions"),
+            headline=status_headline(counted),
+            tallies=counted,
+        )
 
     def write(self, site: Site, emit: Emit) -> None:
         for decision, page in self._pages(site):

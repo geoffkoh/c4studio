@@ -132,6 +132,14 @@ html.c4v-maximised { overflow: hidden; }
 .c4v-legend-item { white-space: nowrap; }
 .c4v-legend-title { font-weight: 600; }
 
+/* A narrow frame has no room beside the toolbar: the legend goes under
+   it, on one line. */
+@media (max-width: 640px) {
+  .c4v-legend { top: 56px; max-width: calc(100% - 20px); flex-wrap: nowrap; }
+  .c4v-legend-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c4v-legend > .c4v-muted { flex: none; white-space: nowrap; }
+}
+
 .c4v-panel {
   position: absolute;
   top: 54px;
