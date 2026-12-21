@@ -64,6 +64,126 @@ sections:
 - **Mistakes stop the run.** An unknown key or kind, a title that YAML did not read as text (an unquoted `no` reads as false), or a `page.html` placeholder c4studio does not fill is an error naming the file and the place, such as `template.yaml: sections[2].kind: unknown kind`, and nothing is written.
 - **Nothing runs.** A template only arranges what c4studio provides, so a template from someone else's repository is as safe to publish with as your own.
 
+[Writing your own template](#writing-your-own-template), next, builds one step by step.
+
+## Writing your own template
+
+The bundled templates suit most workspaces. Write your own when a team wants its site arranged its way: the tabs it uses, the views it cares about, the records it keeps, its own notice at the top of every page. A template is a folder of plain files, and nothing in it runs, so it can live in the repository beside the workspace and be reviewed like any other change.
+
+This walk-through builds a site for a payments team. The repository's `samples/structurizr/meridian_bank/` workspace fills it, if you want to follow along.
+
+### 1. Start from a copy
+
+Copy the bundled template closest to what you want into a new folder beside your workspace:
+
+```bash
+c4 publish --copy-template architecture-portal site-template
+```
+
+You get `template.yaml`, `page.html` and `site.css`. **Delete `page.html` and `site.css` unless you mean to change them.** A template without them uses its layout's built-in frame and stylesheet, and those improve with each c4studio release; a copy stays as it was the day you made it. Most templates are only a `template.yaml`.
+
+### 2. Lay out the sections
+
+`template.yaml` names the template, picks a layout and lists the sections in the order they appear. In `tabs` and `portal`, each title is a tab:
+
+```yaml
+name: Payments team
+layout: portal
+interactive: true
+theme: corporate
+sections:
+  - title: Overview
+    kind: dashboard
+  - title: Our systems
+    kind: views
+    select: { type: [systemContext, container], key: "Payments*" }
+  - title: Flows
+    kind: views
+    select: { type: dynamic }
+  - title: Requirements
+    kind: records
+    source: requirements
+    optional: true
+  - title: Risks
+    kind: records
+    source: risks.csv
+    optional: true
+  - title: Decisions
+    kind: decisions
+  - title: Elements
+    kind: catalogue
+```
+
+- **The front page.** The first section is usually `overview` or `dashboard`, which writes the site's `index.html`. Use one or the other: a `dashboard` cannot sit beside another front page. Without either, the site opens at its first page.
+- **Choose the views.** `select` narrows a `views` section by view `type` and by `key` pattern, and a view must match both. Patterns use `*` and `?` and are case-sensitive, so `Payments*` matches `PaymentsContext` and not `paymentsContext`. Leave `select` out to take every view. A view gets one page, so let each view match one section.
+- **Keep the element pages.** Without a `catalogue` section, elements get no pages, so the boxes in a diagram link only to other views.
+- **Several sections, one tab.** Sections with the same title share a tab, whose pages are listed down the side.
+
+### 3. Point it at your project's files
+
+A `records` or `capability-map` section reads a file or folder named by `source`, relative to the workspace's folder: [records](#records-requirements-and-the-like) from Markdown files or a CSV, a [capability map](#capability-map-which-elements-cover-which-capabilities) from `capabilities.yaml`. A `data-lineage` section may name a `glossary`. Each is described in its own section below.
+
+Mark a section `optional: true` when not every workspace that uses the template has its file: the tab is left out instead of the run failing. In the example, a workspace with no `risks.csv` simply has no Risks tab. The data sections take `optional` too, and are then left out when the model names no data.
+
+### 4. Choose the look
+
+- **`interactive: true`** adds zoom, the details drawer, search and dynamic-view playback to every diagram, described under [Interactive diagrams](#interactive-diagrams). Leave it out for a site with no script at all.
+- **`theme:`** names a bundled theme or a theme folder. A theme is the right place for colours, type and a logo, and works with any template; see [Themes](#themes).
+- **`layout:`** is `sidebar` (navigation down the left), `tabs` (tabs across the top) or `portal` (tabs in an app bar, with breadcrumbs, cards and a footer).
+
+### 5. Change the frame, if you need to
+
+Keep `page.html` only to change what is around every page, such as a notice at the top. Start from the copy, which is the layout's built-in frame, and change it around the placeholders:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<link rel="stylesheet" href="$stylesheet">
+<style>.notice { background: #fef3c7; color: #78350f; padding: 6px 16px; }</style>
+$head</head>
+<body class="portal">
+<div class="notice">Internal: Payments team. Ask in #payments-architecture.</div>
+$nav
+<div class="portal-body">$subnav<main>$breadcrumbs<div class="page">$content</div></main></div>
+$footer
+$scripts</body>
+</html>
+```
+
+Keep `$head` last in `<head>` and `$scripts` last in `<body>`: an interactive or themed site puts its stylesheets and scripts there. Put any styles in the page, as here, or in `site.css`, and nothing outside the site's folder: a published site works offline, and a frame that loads a font or script from the web would break that. A `site.css` replaces the built-in stylesheet entirely, so keep one only to restyle the whole site; for colours, a theme is less to maintain.
+
+### 6. Try it
+
+Name the folder for one run, or in the workspace's properties for every run:
+
+```bash
+c4 publish workspace.dsl --template site-template -o site/
+```
+
+```dsl
+workspace "Payments" {
+    properties {
+        "c4studio.publish.template" "site-template"
+    }
+}
+```
+
+A mistake stops the run before anything is written, naming the file and the place:
+
+```text
+Error: site-template/template.yaml: sections[5].kind: unknown kind "decision" (kinds: overview, dashboard, catalogue, views, docs, decisions, records, capability-map, data-flow, data-lineage)
+```
+
+Things worth fixing that need not stop the run, such as a record naming an element the model does not have, are printed as warnings and the site is written.
+
+### 7. Share it
+
+Commit the template folder beside the workspace. Anyone who publishes the workspace then gets the same site, and a CI job can publish it on every merge, as [CI and automation](ci.html) shows. To use one template for several workspaces, keep it in one place and give each workspace a relative path to it, such as `../site-template`.
+
 ## Records: requirements and the like
 
 A `records` section publishes records kept in the project folder, such as requirements, risks or constraints: a table of them all, and a page each. Its `source`, relative to the workspace's folder, is either a folder of Markdown files or a CSV file:
