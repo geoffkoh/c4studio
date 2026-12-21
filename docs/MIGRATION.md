@@ -14,7 +14,7 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
-## Unreleased
+## 0.8.0: ELK by default, and published sites with templates, themes and an interactive portal
 
 Diagrams you have not arranged will look different: ELK is now the
 default layout engine. Nothing else needs action unless you use the
