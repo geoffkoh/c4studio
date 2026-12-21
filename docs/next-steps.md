@@ -8,7 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **21 December 2026**, after the interactive, themeable
+Last updated: **21 December 2026**, after the 0.8.0 release (PP-319);
+earlier the same day, after the interactive, themeable
 portal for `c4 publish` (PP-313 … PP-317); earlier the same day, after
 publish templates and the Architecture View template (PP-306 …
 PP-312); before that **20 December
@@ -37,11 +38,11 @@ folded into Diagrams as an editor panel (PP-214).
 
 | | |
 |---|---|
-| PyPI | **0.7.0** — published 15 Dec 2026, tagged `v0.7.0` (PP-298): FINOS CALM. 0.6.0 was 10 Dec 2026 |
+| PyPI | **0.8.0** — published 21 Dec 2026, tagged `v0.8.0` (PP-319): ELK by default, publish templates, themes, the interactive portal. 0.7.0 was 15 Dec 2026 |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | `MIGRATION.md`'s "Unreleased" section lists what is waiting: ELK as the default layout engine (PP-305), so unarranged diagrams look different; publish templates and `architecture-view` (PP-306 … PP-311); rendered SVGs sized to hold every line (PP-312); interactive sites, theme packs, Inter and `architecture-portal` (PP-313 … PP-317). PyYAML is now a declared dependency, and Inter ships in the wheel |
+| Next release | Nothing waiting: `MIGRATION.md` has no Unreleased section since 0.8.0 |
 | Open `PP` tickets | PP-272 (`c4 render` draws no perspective badge on edges), PP-273 (a deployment node's label can overrun its box), PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Two live examples: `example/` (this codebase's model) and `example-bank/` (`meridian_bank` with `architecture-portal`, PP-317) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |

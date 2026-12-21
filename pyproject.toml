@@ -4,7 +4,7 @@
 # project. C4 is the notation, not a vendor's product, so the name stays
 # honest even if support broadens beyond Structurizr DSL.
 name = "c4studio"
-version = "0.7.0"
+version = "0.8.0"
 description = "Architecture as code: see Structurizr DSL and FINOS CALM models as C4 diagrams in a local Studio, and lint, diff, render and publish them from a CLI"
 readme = "README.md"
 # MIT for c4studio itself. The wheel also ships elkjs unmodified
