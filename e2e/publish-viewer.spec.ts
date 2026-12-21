@@ -1,15 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The viewer of an interactive published site (PP-314), over a real
- * `c4 publish` of the architecture_view sample, opened from `file://` as
- * a reader would open it from disk.
+ * `c4 publish` of the architecture_view sample with the bundled
+ * `architecture-portal` template (PP-316), opened from `file://` as a
+ * reader would open it from disk.
  *
  * What `tsc` and the Python tests cannot see: that a click opens the
  * drawer instead of following the box's link, that zoom moves the view,
@@ -19,7 +20,7 @@ import { expect, test, type Page } from "@playwright/test";
  */
 
 const SAMPLE = "samples/structurizr/architecture_view/workspace.dsl";
-const TEMPLATE = resolve("e2e/fixtures/interactive-template");
+const TEMPLATE = "architecture-portal";
 
 let site = "";
 
@@ -53,6 +54,7 @@ const width = async (page: Page) => Number((await viewBox(page))!.split(" ")[2])
 const node = (page: Page, id: string) => page.locator(`g.c4-node[data-c4-id="${id}"]`);
 const CONTAINERS = "views/claimscontainers.html";
 const FIRST_NOTICE = "data-flow/data-flow/firstnotice.html";
+const FNOL_CAPABILITY = "capabilities/capabilities/first-notice-of-loss.html";
 
 test.describe("the published site's viewer", () => {
   test("opens from disk and asks for nothing outside its folder", async ({ page }) => {
@@ -244,6 +246,40 @@ test.describe("the published site's viewer", () => {
     expect(box.height).toBeCloseTo(viewport.height, 0);
     await page.keyboard.press("Escape");
     await expect(stage).not.toHaveClass(/c4v-max/);
+  });
+
+  test("the portal's app bar holds the search", async ({ page }) => {
+    await page.goto(url(CONTAINERS));
+    const trigger = page.locator(".portal-bar").getByRole("button", { name: "Search the site" });
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await expect(page.getByRole("dialog", { name: "Search the site" })).toBeVisible();
+  });
+
+  test("a capability page opens with its capability lit", async ({ page }) => {
+    const seen = watch(page);
+    await page.goto(url(FNOL_CAPABILITY));
+    const legend = page.locator(".c4v-legend");
+    await expect(legend).toBeVisible();
+    await expect(legend).toContainText("Claims › Claim intake › First notice of loss");
+    await expect(page.locator(".c4v-halo")).toHaveCount(2);
+    await expect(node(page, "portal")).not.toHaveClass(/c4v-dim/);
+    await expect(node(page, "fnol")).not.toHaveClass(/c4v-dim/);
+    // What they work with is faded by the drawing itself: the lens does
+    // not dim it a second time.
+    const context = node(page, "policyholder");
+    await expect(context.locator("g[opacity]").first()).toHaveAttribute("opacity", "0.4");
+    await expect(context).not.toHaveClass(/c4v-dim/);
+    expect(seen.errors).toEqual([]);
+  });
+
+  test("the dashboard opens every section", async ({ page }) => {
+    await page.goto(url("index.html"));
+    await expect(page.locator(".stat")).toHaveCount(6);
+    await expect(page.locator(".dash-card")).toHaveCount(3);
+    await page.locator(".dash-card").filter({ hasText: "Requirements" }).getByRole("link", { name: "Requirements" }).click();
+    await expect(page).toHaveURL(/records\/requirements\/index\.html$/);
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Home");
   });
 
   test("without script the page is the drawing it always was", async ({ browser }) => {

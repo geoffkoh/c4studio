@@ -2,15 +2,14 @@
 
 A template is a folder:
 
-- ``template.yaml`` (required): its name, its layout (``sidebar`` or
-  ``tabs``) and its sections, each a ``kind`` c4studio provides under a
-  ``title`` that names its navigation group, or in the ``tabs`` layout its
-  tab; whether it is ``interactive`` (PP-313), which adds c4studio's
-  own diagram viewer; and the ``theme`` it is published in by default
-  (PP-315, ``publish/theme.py``);
-- ``page.html`` (optional): the page frame, with ``$title``,
-  ``$stylesheet``, ``$head``, ``$nav``, ``$subnav``, ``$content`` and
-  ``$scripts`` placeholders;
+- ``template.yaml`` (required): its name, its layout (``sidebar``,
+  ``tabs`` or ``portal``) and its sections, each a ``kind`` c4studio
+  provides under a ``title`` that names its navigation group, or in the
+  ``tabs`` and ``portal`` layouts its tab; whether it is ``interactive``
+  (PP-313), which adds c4studio's own diagram viewer; and the ``theme``
+  it is published in by default (PP-315, ``publish/theme.py``);
+- ``page.html`` (optional): the page frame, with the placeholders in
+  ``FRAME_PLACEHOLDERS``;
 - ``site.css`` (optional): replaces the built-in stylesheet.
 
 Declarative on purpose (plan decision 1): a template picks from kinds
@@ -42,11 +41,12 @@ from c4studio.webapp.graph import is_supported
 TEMPLATE_PROPERTY = "c4studio.publish.template"
 
 #: The page layouts a template can use.
-LAYOUTS = ("sidebar", "tabs")
+LAYOUTS = ("sidebar", "tabs", "portal")
 
 #: The section kinds a template can use, in the plan's order.
 KINDS = (
     "overview",
+    "dashboard",
     "catalogue",
     "views",
     "docs",
@@ -65,7 +65,7 @@ KIND_KEYS: dict[str, tuple[str, ...]] = {
     "views": ("select",),
     "records": ("source", "optional"),
     "capability-map": ("source", "optional"),
-    "data-flow": ("level",),
+    "data-flow": ("level", "optional"),
     "data-lineage": ("glossary", "optional"),
 }
 
@@ -73,17 +73,24 @@ KIND_KEYS: dict[str, tuple[str, ...]] = {
 DATA_FLOW_LEVELS = ("system", "container")
 
 #: The placeholders a ``page.html`` may use. ``head`` and ``scripts`` are
-#: empty unless the template is ``interactive`` (PP-313): ``head`` goes
-#: last in ``<head>``, ``scripts`` last in ``<body>``.
+#: empty unless the template is ``interactive`` or has a theme (PP-313,
+#: PP-315): ``head`` goes last in ``<head>``, ``scripts`` last in
+#: ``<body>``. ``breadcrumbs`` and ``footer`` (PP-316) are filled in every
+#: layout; only the ``portal`` frame places them.
 FRAME_PLACEHOLDERS = (
     "title",
     "stylesheet",
     "head",
     "nav",
     "subnav",
+    "breadcrumbs",
     "content",
+    "footer",
     "scripts",
 )
+
+#: The kinds that write the site's front page, ``index.html``.
+FRONT_PAGE_KINDS = ("overview", "dashboard")
 
 #: The file names in a template folder.
 TEMPLATE_FILE = "template.yaml"
@@ -115,7 +122,8 @@ class SectionSpec:
             folder it reads, relative to the workspace's folder.
         optional: Leave the section out when ``source`` is missing, or
             for ``data-lineage`` do without the glossary, rather than
-            refuse to publish.
+            refuse to publish. A ``data-flow`` or ``data-lineage``
+            section is also left out when the model names no data.
         level: For ``data-flow``, ``system`` or ``container``.
         glossary: For ``data-lineage``, the data concepts file, relative
             to the workspace's folder.
@@ -169,7 +177,7 @@ class Template:
 
     Attributes:
         name: Its name, from ``template.yaml``.
-        layout: ``sidebar`` or ``tabs``.
+        layout: ``sidebar``, ``tabs`` or ``portal``.
         sections: Its sections, in navigation order.
         frame: ``page.html``, if the template has one.
         stylesheet: ``site.css``, if the template has one.
@@ -266,6 +274,12 @@ def load_template(folder: Traversable | Path, origin: str | None = None) -> Temp
     sections = tuple(
         _section(fields, entry, f"sections[{i}]") for i, entry in enumerate(entries)
     )
+    front = [i for i, s in enumerate(sections) if s.kind in FRONT_PAGE_KINDS]
+    if len(front) > 1 and any(sections[i].kind == "dashboard" for i in front):
+        raise fields.error(
+            f"sections[{front[1]}].kind",
+            "a site has one front page: one overview or one dashboard section",
+        )
     interactive = (
         fields.boolean(data["interactive"], "interactive")
         if "interactive" in data

@@ -140,8 +140,10 @@ def test_the_template_publishes_a_workspace_with_none_of_its_files(
     index = (out / "index.html").read_text()
     assert ">Capabilities</a>" not in index
     assert ">Requirements</a>" not in index
-    assert ">Data lineage</a>" in index  # the glossary is optional; the tab is not
-    assert any('no relationship has a "data" property' in w for w in warnings)
+    # The model names no data, and both data sections are optional.
+    assert ">Data flow</a>" not in index
+    assert ">Data lineage</a>" not in index
+    assert warnings == []
 
 
 @pytest.mark.usefixtures("stubbed_render")

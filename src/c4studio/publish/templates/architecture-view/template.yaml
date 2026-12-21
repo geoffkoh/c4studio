@@ -1,7 +1,8 @@
 # Architecture View: the architecture across a bar of tabs, from what the
 # business does to the decisions behind it. The files it reads live beside
-# the workspace; each is optional, and a tab whose file is missing is left
-# out. Copy it to change it: c4 publish --copy-template architecture-view DIR
+# the workspace; each is optional, and a tab whose file is missing, or
+# whose data the model does not name, is left out.
+# Copy it to change it: c4 publish --copy-template architecture-view DIR
 name: Architecture View
 layout: tabs
 sections:
@@ -14,6 +15,7 @@ sections:
   - title: Data flow
     kind: data-flow
     level: container
+    optional: true
   - title: Data lineage
     kind: data-lineage
     glossary: data-concepts.yaml
