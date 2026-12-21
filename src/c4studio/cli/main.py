@@ -776,6 +776,36 @@ def _copy_template(ctx: click.Context, value: tuple[str, Path] | None) -> None:
     ctx.exit()
 
 
+def _list_themes(ctx: click.Context, value: bool) -> None:
+    """``c4 publish --list-themes``: each bundled theme, its mode and look."""
+    if not value or ctx.resilient_parsing:
+        return
+    from c4studio.publish.theme import bundled_theme_names, load_bundled_theme
+
+    for name in bundled_theme_names():
+        theme = load_bundled_theme(name)
+        click.echo(f"{name}\t{theme.mode}\t{theme.description}")
+    ctx.exit()
+
+
+def _copy_theme(ctx: click.Context, value: tuple[str, Path] | None) -> None:
+    """``c4 publish --copy-theme NAME DIR``: a bundled theme to edit."""
+    if not value or ctx.resilient_parsing:
+        return
+    from c4studio.publish import TemplateError
+    from c4studio.publish.theme import copy_theme
+
+    name, destination = value
+    try:
+        written = copy_theme(name, destination)
+    except TemplateError as exc:
+        raise click.ClickException(str(exc)) from exc
+    for path in written:
+        click.echo(f"Written: {path}")
+    click.echo(f"Use it with: c4 publish <file> --theme {destination}")
+    ctx.exit()
+
+
 @cli.command("publish")
 @click.argument("input_file", type=click.Path(exists=True, path_type=Path))
 @click.option(
@@ -832,6 +862,36 @@ def _copy_template(ctx: click.Context, value: tuple[str, Path] | None) -> None:
     callback=lambda ctx, _param, value: _copy_template(ctx, value),
     help="Write the bundled template NAME into the new folder DIR, to edit, and exit.",
 )
+@click.option(
+    "--theme",
+    "theme_choice",
+    default=None,
+    metavar="NAME|DIR",
+    help=(
+        "The site's theme: a bundled name (see --list-themes) or a theme "
+        "folder, relative to the workspace's folder. Default: the "
+        "workspace's c4studio.publish.theme, else the template's theme, "
+        "else none."
+    ),
+)
+@click.option(
+    "--list-themes",
+    is_flag=True,
+    is_eager=True,
+    expose_value=False,
+    callback=lambda ctx, _param, value: _list_themes(ctx, value),
+    help="List the bundled themes and exit.",
+)
+@click.option(
+    "--copy-theme",
+    nargs=2,
+    type=(str, click.Path(path_type=Path)),
+    is_eager=True,
+    expose_value=False,
+    metavar="NAME DIR",
+    callback=lambda ctx, _param, value: _copy_theme(ctx, value),
+    help="Write the bundled theme NAME into the new folder DIR, to edit, and exit.",
+)
 def publish_command(
     input_file: Path,
     output: Path,
@@ -839,6 +899,7 @@ def publish_command(
     no_layout: bool,
     clean: bool,
     template_choice: str | None,
+    theme_choice: str | None,
 ) -> None:
     """Write INPUT_FILE as a self-contained HTML site.
 
@@ -854,11 +915,15 @@ def publish_command(
     from c4studio.graph.view_graph import perspective_names
     from c4studio.publish import TemplateError, publish
     from c4studio.publish.template import resolve_template
+    from c4studio.publish.theme import resolve_theme
     from c4studio.render import RenderError
 
     workspace = _load_workspace(input_file)
     try:
         template = resolve_template(template_choice, workspace, input_file.parent)
+        theme = resolve_theme(
+            theme_choice, workspace, template.theme, input_file.parent
+        )
     except TemplateError as exc:
         raise click.ClickException(str(exc)) from exc
     if perspective is not None:
@@ -878,6 +943,7 @@ def publish_command(
             template=template,
             source_dir=input_file.parent,
             warn=lambda message: click.echo(f"warning: {message}", err=True),
+            theme=theme,
         )
     except (RenderError, TemplateError) as exc:
         raise click.ClickException(str(exc)) from exc

@@ -1,0 +1,33 @@
+/* Corporate: light, with a navy header and Inter. Tokens first; a
+   theme's rules after them may restyle anything. */
+:root {
+  --c4-font: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --c4-bg: #f4f6fa;
+  --c4-surface: #ffffff;
+  --c4-subtle: #eef1f6;
+  --c4-canvas: #ffffff;
+  --c4-text: #172033;
+  --c4-muted: #5b6679;
+  --c4-border: #dbe1ea;
+  --c4-accent: #1d4ed8;
+  --c4-on-accent: #ffffff;
+  --c4-nav-bg: #ffffff;
+  --c4-header-bg: #0f2747;
+  --c4-header-text: #d9e2f2;
+  --c4-header-muted: #93a5c4;
+  --c4-header-accent: #ffffff;
+  --c4-header-border: #0f2747;
+  --c4-radius: 10px;
+  --c4-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 28px rgba(16, 24, 40, 0.1);
+  --c4-cap-1: #2563eb;
+  --c4-cap-2: #d97706;
+  --c4-cap-3: #059669;
+  --c4-cap-4: #db2777;
+  --c4-cap-5: #7c3aed;
+  --c4-cap-6: #0891b2;
+  --c4-cap-7: #dc2626;
+  --c4-cap-8: #65a30d;
+}
+body { font-feature-settings: "cv11", "ss01"; }
+.site-header nav.tabs a.current { border-bottom-color: #60a5fa; }
+.diagram { box-shadow: var(--c4-shadow); border-color: transparent; }

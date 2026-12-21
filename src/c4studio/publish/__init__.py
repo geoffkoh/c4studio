@@ -37,14 +37,20 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 
 from c4studio.models import Workspace
-from c4studio.publish.layouts import MODEL_SCRIPT, builtin_stylesheet, render_page
+from c4studio.publish.layouts import (
+    MODEL_SCRIPT,
+    builtin_stylesheet,
+    render_page,
+    theme_bridge,
+)
 from c4studio.publish.sections import Emit, sections_for
 from c4studio.publish.site import Page, Site
 from c4studio.publish.sitedata import model_script, site_data
 from c4studio.publish.template import Template, resolve_template
+from c4studio.publish.theme import Theme, resolve_theme, theme_files
 from c4studio.publish.yamlfile import TemplateError
 
-__all__ = ["Page", "Site", "Template", "TemplateError", "publish"]
+__all__ = ["Page", "Site", "Template", "TemplateError", "Theme", "publish"]
 
 
 def publish(
@@ -57,6 +63,7 @@ def publish(
     template: Template | str | None = None,
     source_dir: Path | None = None,
     warn: Callable[[str], None] | None = None,
+    theme: Theme | str | None = None,
 ) -> list[Path]:
     """Write a self-contained site for ``workspace``.
 
@@ -79,6 +86,10 @@ def publish(
         warn: Called with each thing worth fixing that need not stop the
             publish, such as a record naming no element; ``None`` drops
             them.
+        theme: A loaded theme, or a bundled name or folder as
+            ``c4 publish --theme`` takes. ``None`` uses the workspace's
+            ``c4studio.publish.theme``, else the template's ``theme``,
+            else none.
 
     Returns:
         Every file written, in the order it was written.
@@ -86,11 +97,13 @@ def publish(
     Raises:
         RenderError: If Node is unavailable or a view fails to render —
             a site with a missing diagram is worse than no site.
-        TemplateError: The template, or a file it reads, cannot be found
-            or used. Raised before anything is written.
+        TemplateError: The template, its theme, or a file it reads,
+            cannot be found or used. Raised before anything is written.
     """
     if not isinstance(template, Template):
         template = resolve_template(template, workspace, source_dir)
+    if not isinstance(theme, Theme):
+        theme = resolve_theme(theme, workspace, template.theme, source_dir)
     site = Site.build(
         workspace,
         layout_source=layout_source,
@@ -143,6 +156,7 @@ def publish(
                     current_tab=tab,
                     workspace=workspace,
                     interactive=template.interactive,
+                    theme=theme,
                 ),
             )
 
@@ -152,6 +166,12 @@ def publish(
         "site.css",
         template.stylesheet or builtin_stylesheet(template.layout, template.kinds()),
     )
+    if theme is not None:
+        for relative, data in theme_files(theme, theme_bridge(template.layout)):
+            target = out_dir / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            written.append(target)
     kinds = [spec.kind for spec in template.sections]
     for (tab, section), kind in zip(sections, kinds, strict=True):
         section.write(site, emitter(tab, kind))

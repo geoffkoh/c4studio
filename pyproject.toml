@@ -8,10 +8,16 @@ version = "0.7.0"
 description = "Architecture as code: see Structurizr DSL and FINOS CALM models as C4 diagrams in a local Studio, and lint, diff, render and publish them from a CLI"
 readme = "README.md"
 # MIT for c4studio itself. The wheel also ships elkjs unmodified
-# (src/c4studio/renderer/elk.bundled.js, PP-277), which is EPL-2.0 —
-# hence the expression, and its licence text among the license files.
-license = "MIT AND EPL-2.0"
-license-files = ["LICENSE", "src/c4studio/renderer/elkjs-LICENSE.md"]
+# (src/c4studio/renderer/elk.bundled.js, PP-277), which is EPL-2.0, and
+# the Inter font for published sites (src/c4studio/publish/fonts/inter/,
+# PP-315), which is OFL-1.1 — hence the expression, and their licence
+# texts among the license files.
+license = "MIT AND EPL-2.0 AND OFL-1.1"
+license-files = [
+    "LICENSE",
+    "src/c4studio/renderer/elkjs-LICENSE.md",
+    "src/c4studio/publish/fonts/inter/LICENSE",
+]
 authors = [{ name = "Geoffrey Koh" }]
 requires-python = ">=3.13"
 keywords = ["architecture-as-code", "c4", "c4-model", "architecture", "diagrams", "structurizr", "dsl", "finos", "calm"]

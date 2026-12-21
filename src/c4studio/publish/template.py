@@ -5,8 +5,9 @@ A template is a folder:
 - ``template.yaml`` (required): its name, its layout (``sidebar`` or
   ``tabs``) and its sections, each a ``kind`` c4studio provides under a
   ``title`` that names its navigation group, or in the ``tabs`` layout its
-  tab; and whether it is ``interactive`` (PP-313), which adds
-  c4studio's own diagram viewer;
+  tab; whether it is ``interactive`` (PP-313), which adds c4studio's
+  own diagram viewer; and the ``theme`` it is published in by default
+  (PP-315, ``publish/theme.py``);
 - ``page.html`` (optional): the page frame, with ``$title``,
   ``$stylesheet``, ``$head``, ``$nav``, ``$subnav``, ``$content`` and
   ``$scripts`` placeholders;
@@ -177,6 +178,8 @@ class Template:
             (PP-313): the site then carries c4studio's viewer and the
             model it reads, ``model.js``. A template never brings script
             of its own.
+        theme: The theme it is published in unless ``--theme`` or the
+            workspace names another (PP-315): a bundled name or a folder.
     """
 
     name: str
@@ -186,6 +189,7 @@ class Template:
     stylesheet: str | None = None
     origin: str = ""
     interactive: bool = False
+    theme: str | None = None
 
     def views(self, workspace: Workspace) -> list[View]:
         """Every view some section of this template publishes, in the
@@ -247,7 +251,7 @@ def load_template(folder: Traversable | Path, origin: str | None = None) -> Temp
     data = fields.mapping(
         load_yaml(spec_file.read_text(encoding="utf-8"), where),
         "",
-        allowed=("name", "layout", "sections", "interactive"),
+        allowed=("name", "layout", "sections", "interactive", "theme"),
         required=("name", "sections"),
     )
     name = fields.text(data["name"], "name")
@@ -279,6 +283,7 @@ def load_template(folder: Traversable | Path, origin: str | None = None) -> Temp
         stylesheet=_optional_text(folder, STYLESHEET_FILE),
         origin=origin,
         interactive=interactive,
+        theme=fields.text(data["theme"], "theme") if "theme" in data else None,
     )
 
 

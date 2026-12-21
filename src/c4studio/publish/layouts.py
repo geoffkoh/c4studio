@@ -25,6 +25,7 @@ from c4studio.graph.view_graph import workspace_icon
 from c4studio.icons import data_uri
 from c4studio.models import Workspace
 from c4studio.publish.site import Page
+from c4studio.publish.theme import Theme, theme_head
 
 #: One stylesheet for the site, written once and linked by every page.
 STYLESHEET = """\
@@ -236,6 +237,54 @@ nav.subnav h2 { margin-top: 0; }
 """
 
 
+#: What applies a theme's tokens to the ``sidebar`` and ``tabs`` layouts
+#: (PP-315), whose own stylesheet predates themes. Written into the
+#: site's ``theme.css`` before the theme's own rules, so the theme can
+#: override any of them, and only when there is a theme, so a site
+#: without one is the site it always was. Every token has a fallback: a
+#: theme sets what it cares about.
+THEME_BRIDGE = """\
+:root {
+  --bg: var(--c4-bg, #ffffff);
+  --text: var(--c4-text, #1c2530);
+  --muted: var(--c4-muted, #6b7684);
+  --border: var(--c4-border, #e2e5ea);
+  --accent: var(--c4-accent, #1976d2);
+}
+body {
+  font-family: var(--c4-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Helvetica, Arial, sans-serif);
+  background: var(--bg);
+  color: var(--text);
+}
+a { color: var(--accent); }
+nav { background: var(--c4-nav-bg, transparent); }
+th, pre, .tag { background: var(--c4-subtle, #f5f6f8); }
+table { background: var(--c4-surface, transparent); }
+.status { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.diagram { background: var(--c4-canvas, #ffffff); border-radius: var(--c4-radius, 8px); }
+.site-header {
+  background: var(--c4-header-bg, transparent);
+  color: var(--c4-header-text, var(--text));
+  border-bottom-color: var(--c4-header-border, var(--border));
+}
+.site-header .site-description { color: var(--c4-header-muted, var(--muted)); }
+nav.tabs { background: transparent; }
+nav.tabs a { color: var(--c4-header-text, var(--text)); }
+nav.tabs a:hover { color: var(--c4-header-accent, var(--accent)); }
+nav.tabs a.current {
+  color: var(--c4-header-accent, var(--accent));
+  border-bottom-color: var(--c4-header-accent, var(--accent));
+}
+.cap { background: var(--c4-surface, #ffffff); }
+"""
+
+
+def theme_bridge(layout: str) -> str:
+    """The rules that apply a theme's tokens to ``layout``."""
+    return THEME_BRIDGE
+
+
 def builtin_frame(layout: str) -> str:
     """The frame ``layout`` uses when a template has no ``page.html``."""
     return TABS_FRAME if layout == "tabs" else SIDEBAR_FRAME
@@ -337,6 +386,7 @@ def render_page(
     current_tab: str,
     workspace: Workspace,
     interactive: bool = False,
+    theme: Theme | None = None,
 ) -> str:
     """Wrap ``body`` in the site's frame.
 
@@ -352,6 +402,8 @@ def render_page(
         interactive: Load c4studio's viewer: its stylesheet in the head,
             the model it reads and its script at the end of the page
             (PP-313, PP-314).
+        theme: The site's theme, whose fonts and stylesheet follow every
+            other stylesheet (PP-315).
     """
     if layout == "tabs":
         nav = tabs_nav(pages, current_tab, current, workspace)
@@ -363,7 +415,8 @@ def render_page(
     return StringTemplate(frame or builtin_frame(layout)).substitute(
         title=html.escape(title),
         stylesheet=root + "site.css",
-        head=viewer_head(root) if interactive else "",
+        head=(viewer_head(root) if interactive else "")
+        + (theme_head(theme, root) if theme else ""),
         nav=nav,
         subnav=subnav,
         content=body,

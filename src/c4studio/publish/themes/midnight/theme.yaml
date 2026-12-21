@@ -1,0 +1,6 @@
+# Midnight: dark, with diagrams on light paper and Inter. Copy it to
+# change it: c4 publish --copy-theme midnight DIR
+name: Midnight
+description: Dark, with diagrams on light paper and Inter.
+mode: dark
+fonts: [inter]
