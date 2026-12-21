@@ -247,6 +247,30 @@ def test_docs_and_adrs_directives_attach_documentation(tmp_path: Path) -> None:
     assert len(ws.views) == 1
 
 
+def test_a_decision_linking_another_links_to_its_id(tmp_path: Path) -> None:
+    """As Structurizr's adr-tools importer does: another decision's file
+    name becomes ``#`` and its id, and the status is kept as written."""
+    adrs = tmp_path / "adrs"
+    adrs.mkdir()
+    (adrs / "0001-batch.md").write_text(
+        "# 1. Batch\n\n## Status\n\n"
+        "Superseded by [2. Events](0002-events.md)\n\n## Context\n\nSlow.",
+        encoding="utf-8",
+    )
+    (adrs / "0002-events.md").write_text(
+        "# 2. Events\n\n## Status\n\nAccepted\n\nSupersedes [1. Batch](0001-batch.md)",
+        encoding="utf-8",
+    )
+    main = tmp_path / "workspace.dsl"
+    main.write_text("workspace {\n!adrs adrs\nmodel {\n}\n}", encoding="utf-8")
+
+    first, second = parse_dsl_file(main).documentation.decisions
+    assert first.status == "Superseded by [2. Events](0002-events.md)"
+    assert "Superseded by [2. Events](#2)" in first.content
+    assert "Supersedes [1. Batch](#1)" in second.content
+    assert ".md" not in first.content + second.content
+
+
 def test_docs_directive_without_file_context_raises() -> None:
     with pytest.raises(ParseError, match="file context"):
         parse_dsl('workspace "W" {\n!docs docs\n}')

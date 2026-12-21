@@ -81,6 +81,27 @@ def test_the_home_page_keeps_its_search_console_verification(site: Path) -> None
     ) in _text(site / "index.html")
 
 
+def test_every_live_example_is_linked_from_the_sidebar(site: Path) -> None:
+    page = _text(site / "publishing.html")
+    for example in builder.EXAMPLES:
+        assert example.workspace.is_file(), example.workspace
+        assert f'<a href="{example.folder}/index.html">{example.label} ↗</a>' in page
+
+
+@pytest.mark.usefixtures("stubbed_render")
+def test_the_portal_example_is_published_with_its_template(tmp_path: Path) -> None:
+    bank = next(e for e in builder.EXAMPLES if e.folder == "example-bank")
+    out = tmp_path / bank.folder
+    builder.build_example(out, bank)
+    index = _text(out / "index.html")
+    assert '<body class="portal"><div style=' in index
+    assert "a model of a fictional retail bank</a>" in index
+    # The template's files were read from beside the workspace.
+    assert (out / "capabilities" / "capabilities" / "index.html").is_file()
+    nested = _text(out / "capabilities" / "capabilities" / "payments.html")
+    assert '<a href="../../../index.html" style=' in nested
+
+
 def test_every_internal_link_and_anchor_resolves(site: Path) -> None:
     """A broken link is the commonest way a docs site rots."""
     checked = 0
@@ -91,7 +112,7 @@ def test_every_internal_link_and_anchor_resolves(site: Path) -> None:
             target = html.unescape(raw)
             if re.match(
                 r"^[a-z][a-z0-9+.-]*:", target, re.IGNORECASE
-            ) or target.startswith("example/"):
+            ) or target.startswith(tuple(f"{e.folder}/" for e in builder.EXAMPLES)):
                 continue
             path_part, _, anchor = target.partition("#")
             destination = page if not path_part else (page.parent / path_part)

@@ -53,7 +53,8 @@ jobs:
       - name: Lint the samples
         run: |
           for f in samples/structurizr/*.dsl samples/structurizr/hedge_fund/workspace.dsl \
-                   samples/structurizr/architecture_view/workspace.dsl; do
+                   samples/structurizr/architecture_view/workspace.dsl \
+                   samples/structurizr/meridian_bank/workspace.dsl; do
             case "$f" in
               # Deliberately incomplete: it demonstrates lifecycle tags
               # rather than a finished model.

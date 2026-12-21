@@ -90,7 +90,7 @@ inferring behaviour from this document when the two might disagree.
 | `deploymentEnvironment`, instances | ✅ | ✅ incl. instance counts, `deploymentGroup` declarations + instance membership, positional/nested instance tags, `healthCheck` |
 | Live reload on DSL edits | ✅ | ✅ mtime heartbeat over source + `!include` fragments + docs; parse errors keep the last good workspace |
 | In-browser DSL editor | ✅ (behind a feature flag, default off; Lite has none) | ✅ CodeMirror 6 editor, a panel beside the diagram since PP-214 (PP-125): shared-vocabulary highlighting, `POST /api/check` diagnostics as you type, ⌘S save through `PUT /api/source` with conflict detection. Read-only in Viewer mode (`--viewer`) and for files that are not valid UTF-8 |
-| Documentation / ADR rendering | ✅ | ✅ `!docs`/`!adrs` directives, TOC reader, ADR status badges |
+| Documentation / ADR rendering | ✅ | ✅ `!docs`/`!adrs` directives, TOC reader, ADR status badges; a record's link to another record's file becomes `#<id>`, as the adr-tools importer does |
 | `!const` / `!var` + `${NAME}` substitution | ✅ | ✅ preprocessing pass; const redefinition errors, unknown placeholders left intact |
 | `!impliedRelationships` | ✅ (default on) | ✅ opt-in via `!impliedRelationships true`; implied relationships carry `linkedRelationshipId` and are deduped in the webapp |
 | `!element` / `!relationship` extension blocks | ✅ | ✅ incl. relationship aliases (`rel = a -> b`) and adding children via `!element`. A relationship block takes `tags`/`url`/`properties`/`perspectives` and nothing else — it is a `ModelItemDslContext` upstream, so `technology` and `description` are not valid there either; both are now reported rather than dropped, along with an alias matching nothing (PP-103) |

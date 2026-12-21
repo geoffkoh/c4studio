@@ -1,0 +1,138 @@
+# Meridian Bank's business capabilities, as the business writes them.
+# Levels come from nesting (at most four); an element claims a capability
+# with its "capability" property, by name or id. Four capabilities are
+# claimed by nothing yet: they show on the map as gaps.
+capabilities:
+  - name: Customer management
+    description: Knowing our customers, from the first contact to a lifelong relationship.
+    children:
+      - name: Customer onboarding
+        description: Turning an applicant into a customer, safely and in minutes.
+        children:
+          - name: Identity verification
+            id: kyc
+            description: Proving an applicant is who they say they are, and is not a sanctioned party.
+            children:
+              - name: Document verification
+                description: Checking a passport or driving licence is genuine.
+              - name: Biometric matching
+                description: Matching a selfie to the photo on the document.
+          - name: Account opening
+            description: Opening the first account once the checks pass.
+      - name: Customer servicing
+        description: Helping customers wherever they reach us.
+        children:
+          - name: Self-service banking
+            description: Everything a customer can do in the app or online, without help.
+          - name: Assisted service
+            description: Help from a colleague in branch, by phone or in chat.
+          - name: Customer records
+            description: One golden record of each customer, kept current.
+          - name: Customer notifications
+            description: Telling customers what happened to their money, as it happens.
+  - name: Deposits
+    description: Holding customers' money and accounting for every penny of it.
+    children:
+      - name: Account management
+        description: Opening, running and closing accounts.
+        children:
+          - name: Current accounts
+            description: Everyday accounts with a debit card and an overdraft.
+          - name: Savings accounts
+            description: Interest-bearing accounts, easy access and fixed term.
+      - name: Ledger
+        description: The bank's book of record.
+        children:
+          - name: Real-time posting
+            description: Every movement of money posted the moment it happens.
+          - name: Interest and fees
+            description: Daily interest accrual and monthly fees.
+          - name: Statements
+            description: Monthly and on-demand statements of account.
+  - name: Payments
+    description: Moving money into, out of and around the bank.
+    children:
+      - name: Payment initiation
+        description: Taking an instruction to pay.
+        children:
+          - name: Channel payments
+            description: Payments a customer starts in the app or online.
+          - name: Open banking payments
+            description: Payments a licensed third party starts, with the customer's consent.
+      - name: Payment processing
+        description: Turning an instruction into a settled payment.
+        children:
+          - name: Payment validation
+            id: pay.validate
+            description: Checking format, limits and available funds before anything else.
+          - name: Payment screening
+            description: Fraud and sanctions checks before money leaves the bank.
+          - name: Payment routing
+            description: Choosing the scheme for each payment and sending it.
+            children:
+              - name: Instant payments
+                description: Real-time payments through the national scheme, any hour of any day.
+              - name: Bulk payments
+                description: Salary and supplier runs for business customers, in batches.
+      - name: Cards
+        description: Debit cards, from issue to every tap.
+        children:
+          - name: Card authorisation
+            description: Approving or declining each card payment in milliseconds.
+          - name: Card lifecycle
+            description: Issuing, freezing, replacing and closing cards.
+          - name: Card data protection
+            description: Keeping card numbers out of every system that does not need them.
+  - name: Lending
+    description: Personal loans, lent responsibly.
+    children:
+      - name: Loan origination
+        description: From an application to a decision and a loan.
+        children:
+          - name: Loan applications
+            description: Taking an application and making an offer.
+          - name: Credit decisioning
+            description: Deciding whether to lend, and how much.
+            children:
+              - name: Credit scoring
+                description: Predicting how likely an applicant is to repay.
+              - name: Affordability assessment
+                description: Checking a loan fits the applicant's income and outgoings.
+      - name: Loan servicing
+        description: Running a loan until it is repaid.
+        children:
+          - name: Repayments
+            description: Scheduling and collecting monthly repayments.
+          - name: Collections
+            description: Helping customers in arrears back on track.
+  - name: Risk and compliance
+    description: Keeping the bank, its customers and the financial system safe.
+    children:
+      - name: Financial crime
+        description: Stopping fraud and money laundering.
+        children:
+          - name: Fraud detection
+            description: Spotting fraud as it happens, not after.
+            children:
+              - name: Payment fraud scoring
+                description: Scoring every outbound payment before it leaves.
+              - name: Card fraud scoring
+                description: Scoring every card payment inside the authorisation window.
+          - name: Sanctions screening
+            description: Never banking or paying a sanctioned party.
+          - name: Investigations
+            description: Working alerts and hits through to a decision.
+      - name: Regulatory reporting
+        description: Telling the regulator what it needs to know, on time.
+        children:
+          - name: Prudential reporting
+            description: Capital, liquidity and large exposures.
+          - name: Conduct reporting
+            description: Complaints and evidence that customers are treated fairly.
+  - name: Insight
+    description: Turning the bank's data into decisions.
+    children:
+      - name: Analytics platform
+        description: One governed place for every system's data, with its history.
+      - name: Customer analytics
+        description: Understanding what each customer needs next.

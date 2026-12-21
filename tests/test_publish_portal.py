@@ -11,14 +11,27 @@ import pytest
 from c4studio.lint_model import ModelIndex
 from c4studio.parser.dsl import parse_dsl, parse_dsl_file
 from c4studio.publish import publish
-from c4studio.publish.highlight import CONTEXT_OPACITY, CONTEXT_TAG, highlight_view
+from c4studio.publish.highlight import (
+    CONTEXT_OPACITY,
+    CONTEXT_TAG,
+    MAX_BOXES,
+    highlight_view,
+)
 from c4studio.publish.layouts import (
     PORTAL_STYLESHEET,
     TABS_STYLESHEET,
     builtin_frame,
     builtin_stylesheet,
 )
-from c4studio.publish.sections import Tally, nouns, status_headline, status_tone
+from c4studio.publish.sections import (
+    Tally,
+    nouns,
+    status_headline,
+    status_text,
+    status_tone,
+    status_word,
+    tallies,
+)
 from c4studio.publish.sections.dashboard import STYLESHEET as DASHBOARD
 from c4studio.publish.template import load_bundled, load_template
 from c4studio.publish.yamlfile import TemplateError
@@ -264,6 +277,25 @@ def test_the_headline_counts_what_is_settled() -> None:
     assert status_headline((Tally("Draft", 2, "warn"),)) == ""
 
 
+def test_a_status_reads_as_text() -> None:
+    linked = "Superseded by [3. Post as events](0003-post-as-events.md)\n\nmore"
+    assert status_text(linked) == "Superseded by 3. Post as events"
+    assert status_word(linked) == "Superseded"
+    assert status_word("Accepted") == "Accepted"
+    assert status_text("") == status_word("  ") == ""
+
+
+def test_statuses_are_counted_by_what_they_are() -> None:
+    counted = tallies(
+        ["Accepted", "Superseded by [2](0002.md)", "Superseded by [4](0004.md)", ""]
+    )
+    assert counted == (
+        Tally("Accepted", 1, "good"),
+        Tally("Superseded", 2, "bad"),
+        Tally("No status", 1, ""),
+    )
+
+
 @pytest.mark.parametrize(
     ("title", "expected"),
     [
@@ -338,6 +370,59 @@ def test_the_context_is_faded_in_the_copy_only() -> None:
     assert workspace.views.configuration.styles.element_styles == styles_before
     assert all(CONTEXT_TAG not in r.tags for r in workspace.model.relationships)
     assert found.view.key.startswith("c4studio:publish:")
+
+
+def _estate(systems: int) -> str:
+    """A model of ``systems`` systems, each with a front and a back
+    container, the first few in a group."""
+    body = []
+    for i in range(systems):
+        system = (
+            f's{i} = softwareSystem "S{i}" {{\n'
+            f'    f{i} = container "F{i}"\n'
+            f'    b{i} = container "B{i}"\n'
+            "}"
+        )
+        body.append(f'group "Estate" {{\n{system}\n}}' if i < 2 else system)
+    body.append('o = softwareSystem "Outside"')
+    body.append('f0 -> f1 "Calls"')
+    body.append('b0 -> o "Reports to"')
+    model = "\n".join(body)
+    return f"workspace {{\nmodel {{\n{model}\n}}\nviews {{\n}}\n}}"
+
+
+def test_a_capability_across_the_estate_is_drawn_as_its_systems() -> None:
+    workspace = parse_dsl(_estate(MAX_BOXES + 1))
+    claimed = [f"f{i}" for i in range(MAX_BOXES + 1)]
+    found = highlight_view(workspace, ModelIndex(workspace), "k", "All", claimed)
+    assert found is not None
+    assert found.realisers == tuple(f"s{i}" for i in range(MAX_BOXES + 1))
+    lines = {
+        (r.source_id, r.destination_id) for r in found.workspace.model.relationships
+    }
+    # S0 is drawn for its front container: the back one's line to Outside
+    # is not the capability's, so it is not drawn.
+    assert lines == {("s0", "s1")}
+    assert found.context == ()
+
+
+def test_a_few_realisers_are_drawn_as_themselves() -> None:
+    workspace = parse_dsl(_estate(MAX_BOXES))
+    claimed = [f"f{i}" for i in range(MAX_BOXES)]
+    found = highlight_view(workspace, ModelIndex(workspace), "k", "Most", claimed)
+    assert found is not None
+    assert found.realisers == tuple(claimed)
+
+
+def test_a_highlight_draws_no_groups() -> None:
+    workspace = parse_dsl(_estate(MAX_BOXES + 1))
+    found = highlight_view(workspace, ModelIndex(workspace), "k", "All", ["f0", "f2"])
+    assert found is not None
+    for each in ("s0", "f0"):
+        box = found.workspace.model.find_element(each)
+        assert box is not None and not box.group
+    real = workspace.model.find_element("s0")
+    assert real is not None and real.group == "Estate"
 
 
 def test_nothing_known_draws_nothing() -> None:
