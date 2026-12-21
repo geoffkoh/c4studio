@@ -73,6 +73,7 @@ features that assume a hosted multi-user deployment.
 geometry, shared with the headless renderer). `glyphWidths.ts` is
 **generated** by `scripts/measure-glyphs.mjs` — the font's measured
 widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about the API or app state — that is what lets the headless renderer and the embedded surfaces reuse it. |
+| `packages/viewer/` | The viewer an interactive `c4 publish` site loads (PP-314): dependency-free TypeScript, built by Vite to a **committed** classic-script IIFE plus stylesheet, `src/c4studio/publish/assets/viewer.js` / `viewer.css` (CI's staleness check covers them; `tests/test_publish_sitedata.py` holds a size ceiling and checks the script names no URL but the SVG namespace and calls no `fetch`). It hydrates the SVG the page already has through the renderer's `data-c4-*` hooks: `camera.ts` (zoom and pan by moving the `viewBox`; fit never enlarges past `MAX_FIT`, insets keep the toolbar and player clear), `diagram.ts` (hover, select, keyboard, the tools), `drawer.ts` (built from `model.js` with `textContent` only), `lens.ts` (capability halos behind leaf boxes, stripes for several), `player.ts` (dynamic-view steps), `search.ts`. Defaults in `viewer.css` sit under `:where(:root)` so a theme's tokens win. `e2e/publish-viewer.spec.ts` publishes `architecture_view` with `e2e/fixtures/interactive-template/` and drives it over `file://`. |
 | `frontend/src/` | The SPA. Beyond the panes: `dslLanguage.ts` (CodeMirror `StreamLanguage`), `jsonLanguage.ts` (the same for every `.json`, with CALM's keys, ids and node types picked out; painted through the `dsl-*` classes, PP-296), `dslComplete.ts` (completion), `highlight.ts` (**the one copy of the DSL vocabulary** — build from it, never restate it), `fileTree.ts` and `lineDiff.ts` (pure, so they can be exercised headlessly), `iconSearch.ts` (the icon browser's ranking, synonyms, variant folding and suggestions), `keepInView.ts` (the pan that keeps a box clear of the widened card). |
 | `editors/vscode/` | VS Code extension (TypeScript, esbuild, packaged as `.vsix`). The preview renders **one view as an SVG** via `c4 render --view` (PP-170) — no server, no port, no iframe — with `Show View…` to switch, `Show Perspective…` to show one perspective, and `Open in Studio (browser)` for the full app, which is the only command that spawns `c4 webapp`. The webview CSP is `default-src 'none'` plus `img-src data:`, and dropping that `img-src` makes theme icons vanish silently; `e2e/svg-preview.spec.ts` pins it. |
 | `samples/` | Sample workspaces used for live verification, one folder per format: `structurizr/` (DSL) and `calm/` (FINOS CALM). |
@@ -136,7 +137,8 @@ widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about 
   when a layout change is intended, and look at the diff before accepting.
 - **Rebuild frontend:** `npm install && npm run build` **from the repo root** —
   it is a workspace, so `diagram-core` must be built before the SPA. The root
-  `build` script does both in order.
+  `build` script does both in order, then the published site's viewer
+  (`packages/viewer`).
 - **Audit frontend deps:** `npm audit` at the repo root **and**
   `npm --prefix editors/vscode audit` — two separate installs, two separate
   lockfiles. Both are kept at zero advisories. The root audit alone missed

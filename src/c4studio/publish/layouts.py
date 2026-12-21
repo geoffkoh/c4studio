@@ -349,8 +349,9 @@ def render_page(
         current: This page's path.
         current_tab: The title of the section that wrote this page.
         workspace: The workspace, for its name and logo.
-        interactive: Load c4studio's viewer and the model it reads at the
-            end of the page (PP-313).
+        interactive: Load c4studio's viewer: its stylesheet in the head,
+            the model it reads and its script at the end of the page
+            (PP-313, PP-314).
     """
     if layout == "tabs":
         nav = tabs_nav(pages, current_tab, current, workspace)
@@ -362,7 +363,7 @@ def render_page(
     return StringTemplate(frame or builtin_frame(layout)).substitute(
         title=html.escape(title),
         stylesheet=root + "site.css",
-        head="",
+        head=viewer_head(root) if interactive else "",
         nav=nav,
         subnav=subnav,
         content=body,
@@ -373,6 +374,14 @@ def render_page(
 #: Where the viewer and its data sit in a published site (PP-313).
 MODEL_SCRIPT = "model.js"
 VIEWER_SCRIPT = "assets/viewer.js"
+VIEWER_STYLESHEET = "assets/viewer.css"
+
+
+def viewer_head(root: str) -> str:
+    """The viewer's stylesheet, after the site's own (PP-314). Its rules
+    only touch what the viewer adds, so a page reads the same until the
+    script runs."""
+    return f'<link rel="stylesheet" href="{root}{VIEWER_STYLESHEET}">\n'
 
 
 def viewer_scripts(root: str) -> str:

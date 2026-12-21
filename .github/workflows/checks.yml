@@ -106,14 +106,17 @@ jobs:
         run: npm run build
 
       - name: The committed bundle must match the source
-        # src/c4studio/webapp/static/ and the bundled Node renderer are
-        # committed build artefacts, so the wheel ships a working UI with no
-        # npm. A PR that edits frontend/ without rebuilding ships a stale
+        # src/c4studio/webapp/static/, the bundled Node renderer and the
+        # published site's viewer (src/c4studio/publish/assets/) are
+        # committed build artefacts, so the wheel ships them with no npm. A
+        # PR that edits their source without rebuilding ships a stale
         # bundle, and nothing but this check would notice.
         run: |
-          if ! git diff --quiet -- src/c4studio/webapp/static src/c4studio/renderer; then
+          BUNDLES="src/c4studio/webapp/static src/c4studio/renderer src/c4studio/publish/assets"
+          if ! git diff --quiet -- $BUNDLES || [ -n "$(git ls-files --others --exclude-standard -- $BUNDLES)" ]; then
             echo "::error::The committed bundle is stale. Run 'npm run build' and commit the result."
-            git diff --stat -- src/c4studio/webapp/static src/c4studio/renderer
+            git diff --stat -- $BUNDLES
+            git ls-files --others --exclude-standard -- $BUNDLES
             exit 1
           fi
 

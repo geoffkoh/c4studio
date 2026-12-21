@@ -7,7 +7,7 @@
     "frontend"
   ],
   "scripts": {
-    "build": "npm run build --workspace @c4studio/diagram-core && npm run build --workspace c4studio-frontend",
+    "build": "npm run build --workspace @c4studio/diagram-core && npm run build --workspace c4studio-frontend && npm run build --workspace @c4studio/viewer",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots"
   },
