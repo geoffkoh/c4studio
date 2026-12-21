@@ -16,6 +16,8 @@ What the site holds, and how it is laid out, comes from a **template**. Without 
 
 `c4 publish --list-templates` lists them. The repository's `samples/structurizr/architecture_view/` folder is a workspace with every file `architecture-view` and `architecture-portal` read; publish it to see each tab filled.
 
+The [portal example](example-bank/index.html) on this site is `architecture-portal` at work: a fictional retail bank, published from `samples/structurizr/meridian_bank/`, with a four-level capability map and its gaps and overlaps, data concepts, requirements at every status, decisions with one superseded by another, and documentation. Its workspace names the template in its properties, so `c4 publish workspace.dsl` is all it takes.
+
 ## Choosing a template
 
 Name a template for a workspace with this property, or for one run with `c4 publish --template`, which wins:
@@ -204,7 +206,7 @@ sections:
 
 ## The portal layout and the dashboard
 
-`layout: portal` dresses the tabs layout as a product site: an app bar with the workspace's logo and name and, on an interactive site, the search box; the tabs beneath it; a tab's pages listed in a card down the side; breadcrumbs above the page; the page itself in a card; and a footer. Its colours, type, corners and shadows are a theme's tokens, so it takes any theme, and reads well without one. `architecture-portal` is this layout with every section and the `corporate` theme.
+`layout: portal` dresses the tabs layout as a product site: an app bar with the workspace's logo and name and, on an interactive site, the search box; the tabs beneath it; a tab's pages listed in a card down the side; breadcrumbs above the page; the page itself in a card; and a footer. Its colours, type, corners and shadows are a theme's tokens, so it takes any theme, and reads well without one. `architecture-portal` is this layout with every section and the `corporate` theme; the [portal example](example-bank/index.html) shows it.
 
 ```yaml
 name: Architecture portal

@@ -1,0 +1,37 @@
+# The data concepts relationships carry ("data" property), with what each
+# is and how it is classified. Elements mark the system of record for a
+# concept with "data.owns".
+concepts:
+  - name: Customer
+    description: Who a customer is and how to reach them.
+    classification: PII
+  - name: Account
+    description: A current or savings account, its terms and its balance.
+    classification: Confidential
+  - name: Transaction
+    description: One posting to an account, whatever caused it.
+    classification: Confidential
+  - name: Payment
+    description: An instruction to move money, and everything that happened to it.
+    classification: Confidential
+  - name: Card
+    description: A debit card's number, expiry and status.
+    classification: PCI
+  - name: Loan Application
+    description: An application for a personal loan, with the applicant's income and outgoings.
+    classification: PII
+  - name: Loan
+    description: A loan that was drawn down, its schedule and its balance.
+    classification: Confidential
+  - name: Credit Report
+    description: A bureau's record of an applicant's borrowing and repayment.
+    classification: PII
+  - name: Fraud Alert
+    description: A transaction the fraud engine thinks is suspicious.
+    classification: Restricted
+  - name: Sanctions Hit
+    description: A name that matched a sanctions list and needs a decision.
+    classification: Restricted
+  - name: Regulatory Return
+    description: A return filed with the regulator.
+    classification: Restricted

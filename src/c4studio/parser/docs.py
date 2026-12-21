@@ -12,13 +12,16 @@ directives in the DSL::
 ``!docs`` reads every markdown file in the directory (sorted by filename)
 as a documentation section; ``!adrs`` reads them as architecture decision
 records in the common adr-tools format (``# N. Title``, a ``Date:`` line,
-and a ``## Status`` section).
+and a ``## Status`` section). As Structurizr's adr-tools importer does, a
+decision's mention of another decision's file ("Superseded by [3. Use
+events](0003-use-events.md)") becomes a link to that decision, ``#3``.
 """
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 from c4studio.models import Decision, Section
 
@@ -78,8 +81,13 @@ def load_decisions(directory: Path) -> list[Decision]:
     Follows the adr-tools conventions: the first heading provides the id
     (leading number, else the file position) and title; a ``Date:`` line
     and the first line under ``## Status`` fill the metadata when present.
+    The status is kept as written; in the content, every decision's file
+    name is replaced by ``#`` and its id, as Structurizr does, so a link
+    between two decisions does not point at a Markdown file that a reader
+    of the workspace does not have.
     """
     decisions: list[Decision] = []
+    names: dict[str, str] = {}
     for position, path in enumerate(markdown_files(directory), start=1):
         try:
             content = path.read_text(encoding="utf-8")
@@ -96,6 +104,7 @@ def load_decisions(directory: Path) -> list[Decision]:
                 break
         date_match = _DATE_RE.search(content)
         status_match = _STATUS_RE.search(content)
+        names[path.name] = "#" + quote(decision_id, safe="")
         decisions.append(
             Decision(
                 id=decision_id,
@@ -105,4 +114,7 @@ def load_decisions(directory: Path) -> list[Decision]:
                 content=content,
             )
         )
+    for decision in decisions:
+        for name, url in names.items():
+            decision.content = decision.content.replace(name, url)
     return decisions

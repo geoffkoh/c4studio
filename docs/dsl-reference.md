@@ -788,7 +788,11 @@ workspace "Docs" {
 ```
 
 - Paths are relative to the DSL file. `!docs` reads Markdown files in
-  order; `!adrs` reads architecture decision records.
+  order; `!adrs` reads architecture decision records in the adr-tools
+  format. As Structurizr does, a record's mention of another record's
+  file (`Superseded by [3. Use events](0003-use-events.md)`) becomes a
+  link to that record, `#3`, and a published site links it to the
+  record's page. The status is kept as written.
 - Both need a **file** — parsing a string containing them raises
   `!docs '<path>' requires a file context`.
 - `!decisions` (the upstream alias for `!adrs`) is **not** wired up.

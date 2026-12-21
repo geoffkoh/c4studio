@@ -138,7 +138,7 @@ a.stat:hover { border-color: var(--c4-accent, #1976d2); }
 .meter > span { display: block; height: 100%; background: var(--c4-accent, #1976d2); border-radius: 3px; }
 .view-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 12px;
 }
 .view-card {

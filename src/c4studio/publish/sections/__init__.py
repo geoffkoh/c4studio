@@ -7,6 +7,7 @@ layout puts each body in the site's frame. A template lists its sections
 
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -146,12 +147,29 @@ def status_headline(counted: tuple[Tally, ...]) -> str:
     return f"{sum(t.count for t in good)} of {total} {said}"
 
 
+_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+
+
+def status_text(status: str) -> str:
+    """``status`` as text: its first line, a Markdown link written as its
+    words. ADR tools write "Superseded by [3. Use events](0003-….md)"."""
+    first = status.strip().splitlines()[0] if status.strip() else ""
+    return _LINK.sub(r"\1", first).strip()
+
+
+def status_word(status: str) -> str:
+    """What a status *is*, for counting: its text up to " by ", so every
+    "Superseded by …" counts as one "Superseded"."""
+    text = status_text(status)
+    return re.split(r"\s+by\s+", text, maxsplit=1, flags=re.IGNORECASE)[0].strip()
+
+
 def tallies(statuses: list[str], blank: str = "No status") -> tuple[Tally, ...]:
-    """``statuses`` counted, in the order each first appears, a missing
-    one counted as ``blank``."""
+    """``statuses`` counted by ``status_word``, in the order each first
+    appears, a missing one counted as ``blank``."""
     counts: dict[str, int] = {}
     for status in statuses:
-        label = status.strip() or blank
+        label = status_word(status) or blank
         counts[label] = counts.get(label, 0) + 1
     return tuple(
         Tally(label, count, "" if label == blank else status_tone(label))
