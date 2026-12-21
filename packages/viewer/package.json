@@ -1,0 +1,14 @@
+{
+  "name": "@c4studio/viewer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The viewer an interactive `c4 publish` site loads: zoom, a details drawer, a capability lens, playback and search over the SVG the site already has. No runtime dependencies.",
+  "scripts": {
+    "build": "tsc --noEmit && vite build"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}

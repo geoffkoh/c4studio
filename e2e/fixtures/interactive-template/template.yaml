@@ -1,0 +1,37 @@
+# The architecture-view template, made interactive: what
+# e2e/publish-viewer.spec.ts publishes the architecture_view sample with,
+# until a bundled template is interactive.
+name: Architecture View
+layout: tabs
+interactive: true
+sections:
+  - title: Overview
+    kind: overview
+  - title: Capabilities
+    kind: capability-map
+    source: capabilities.yaml
+    optional: true
+  - title: Data flow
+    kind: data-flow
+    level: container
+  - title: Data lineage
+    kind: data-lineage
+    glossary: data-concepts.yaml
+    optional: true
+  - title: Context
+    kind: views
+    select: { type: [systemLandscape, systemContext] }
+  - title: Containers
+    kind: views
+    select: { type: container }
+  - title: Components
+    kind: views
+    select: { type: component }
+  - title: Requirements
+    kind: records
+    source: requirements
+    optional: true
+  - title: Decisions
+    kind: decisions
+  - title: Elements
+    kind: catalogue

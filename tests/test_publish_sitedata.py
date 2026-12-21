@@ -19,7 +19,7 @@ import pytest
 
 from c4studio.parser.dsl import parse_dsl, parse_dsl_file
 from c4studio.publish import publish
-from c4studio.publish.layouts import render_page, viewer_scripts
+from c4studio.publish.layouts import render_page, viewer_head, viewer_scripts
 from c4studio.publish.sitedata import SITE_GLOBAL, model_script
 from c4studio.publish.template import copy_template, load_template
 from c4studio.publish.yamlfile import TemplateError
@@ -168,6 +168,11 @@ def test_the_viewer_loads_last_from_the_site_s_top_folder() -> None:
     assert page.endswith(tags + "</body>\n</html>\n")
     # Classic scripts: a browser refuses a module from a file:// page.
     assert 'type="module"' not in page
+    # The viewer's stylesheet follows the site's, last in the head.
+    assert (
+        '<link rel="stylesheet" href="../../site.css">\n'
+        '<link rel="stylesheet" href="../../assets/viewer.css">\n</head>'
+    ) in page
 
 
 # --- the site ----------------------------------------------------------------------
@@ -190,6 +195,39 @@ def test_every_page_loads_the_model_and_the_viewer(interactive_site: Path) -> No
         text = page.read_text(encoding="utf-8")
         depth = len(page.relative_to(interactive_site).parts) - 1
         assert viewer_scripts("../" * depth) in text, page
+        assert viewer_head("../" * depth) in text, page
+
+
+#: What the viewer may weigh, unzipped (plan: "in the tens of kilobytes").
+VIEWER_CEILING = 60_000
+STYLESHEET_CEILING = 20_000
+
+
+def test_the_viewer_is_copied_into_the_site(interactive_site: Path) -> None:
+    import c4studio.publish
+
+    assets = Path(c4studio.publish.__file__).parent / "assets"
+    for name in ("viewer.js", "viewer.css"):
+        copied = interactive_site / "assets" / name
+        assert copied.read_bytes() == (assets / name).read_bytes()
+
+
+def test_the_viewer_stays_small_and_reaches_nothing() -> None:
+    import c4studio.publish
+
+    assets = Path(c4studio.publish.__file__).parent / "assets"
+    script = (assets / "viewer.js").read_text(encoding="utf-8")
+    sheet = (assets / "viewer.css").read_text(encoding="utf-8")
+    assert len(script.encode()) < VIEWER_CEILING
+    assert len(sheet.encode()) < STYLESHEET_CEILING
+    # The one URL in the script is the SVG namespace, which names and
+    # fetches nothing.
+    assert set(re.findall(r"https?://[^\s\"'`)]+", script)) <= {
+        "http://www.w3.org/2000/svg"
+    }
+    for call in ("fetch(", "XMLHttpRequest", "WebSocket", "import(", "eval("):
+        assert call not in script, call
+    assert not re.search(r"url\(|@import", sheet)
 
 
 def test_a_site_that_is_not_interactive_has_no_script(

@@ -1,6 +1,6 @@
 # Publishing a site
 
-`c4 publish` turns a workspace into a website: a page per view, documentation and decisions beside them, a page per element, and navigation between them. The site is plain HTML with every diagram inlined as SVG, so it works from a `file://` path, on a machine with no network, or on any static host. Nothing in it is script.
+`c4 publish` turns a workspace into a website: a page per view, documentation and decisions beside them, a page per element, and navigation between them. The site is plain HTML with every diagram inlined as SVG, so it works from a `file://` path, on a machine with no network, or on any static host. Nothing in it is script unless the template asks for interactive diagrams (below), and even then nothing is fetched from anywhere.
 
 ```bash
 c4 publish shop.dsl -o site/
@@ -30,7 +30,7 @@ workspace "Shop" {
 The value is a folder, relative to the workspace's folder, or the name of a template that comes with c4studio. A template folder holds:
 
 - `template.yaml`, the site's structure (required);
-- `page.html`, the frame every page is written in, with `$title`, `$stylesheet`, `$nav`, `$subnav` and `$content` where c4studio fills them in (optional);
+- `page.html`, the frame every page is written in, with `$title`, `$stylesheet`, `$head`, `$nav`, `$subnav`, `$content` and `$scripts` where c4studio fills them in (optional). `$head` belongs at the end of `<head>` and `$scripts` just before `</body>`; both are empty unless the template is interactive;
 - `site.css`, which replaces the stylesheet (optional).
 
 `c4 publish --copy-template default site-template` writes all three into a new folder to start from. A `template.yaml`:
@@ -178,3 +178,23 @@ workspace "Fund" {
 - **Element pages.** Each element lists the concepts it keeps, sends or receives, under the section's title.
 - **Drawn fresh.** These diagrams are built for the site, so they have no layout file; the dynamic views keep theirs.
 
+## Interactive diagrams
+
+Add `interactive: true` to a `template.yaml` and every diagram in the site can be zoomed and clicked:
+
+```yaml
+name: Architecture site
+layout: tabs
+interactive: true
+sections:
+  - title: Containers
+    kind: views
+```
+
+- **Zoom and pan.** The buttons above a diagram zoom in and out, fit it to its frame and fill the window. ⌘ or Ctrl with the scroll wheel, or a trackpad pinch, zooms where the pointer is; a plain scroll still scrolls the page. Drag to pan. With the diagram focused, `+`, `-` and `0` zoom and fit, and the arrow keys pan.
+- **Details.** A click on a box opens a panel at the side with what the site knows about the element: its description, the capabilities it realises (with those of anything inside it), what it uses and what uses it, the data it keeps, sends and receives, the records that name it, its properties and the views that draw it. A click on a line shows the relationship and the data it carries. ⌘ or Ctrl and a click still follows the box's link.
+- **Hover.** Pointing at a box lights it, its lines and what they lead to, and sets its lines moving in the direction they run.
+- **Capabilities.** When the template has a `capability-map` section, the layers button colours every box by the top-level capability it serves, or lights the boxes that realise one capability and fades the rest.
+- **Steps and flows.** A dynamic view gets a player that steps through its numbered interactions, each step's text as a caption. On data-flow and data-lineage pages the lines move the way the data goes.
+- **Search.** `/` or ⌘/Ctrl + K searches elements, capabilities and pages. An element the page draws is selected in place.
+- **Still self-contained.** The viewer is c4studio's own, copied into the site as `assets/viewer.js` and `assets/viewer.css` with the model it reads, `model.js`. It loads nothing and works from a `file://` path. A template cannot bring script of its own. Without script, every page is the same drawing with every box a link, and nothing moves for a reader whose system asks for reduced motion.
