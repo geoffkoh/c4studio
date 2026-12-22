@@ -14,7 +14,7 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
-## Unreleased
+## 0.8.1: editing CALM in the Studio
 
 ### CALM architectures are editable in the Studio
 
