@@ -40,6 +40,7 @@ def is_web_url(url: str) -> bool:
     """Whether ``url`` is ``http`` or ``https``, the only ones fetched."""
     return urlparse(url).scheme.lower() in WEB_SCHEMES
 
+
 #: Icons larger than this are skipped rather than embedded. A service logo
 #: is a few KB; anything approaching this is a mistake in the theme, and
 #: base64 would inflate it by a third inside every diagram that uses it.
