@@ -8,7 +8,7 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **22 December 2026**, after CALM editing in the Studio (PP-321 … PP-326, `docs/calm-editing-plan.md`), fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.1 release (PP-327);
+Last updated: **22 December 2026**, after the 0.9 run (`docs/0.9-plan.md`: PP-329 … PP-337); earlier the same day, after CALM editing in the Studio (PP-321 … PP-326, `docs/calm-editing-plan.md`), fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.1 release (PP-327);
 earlier the same day, after the interactive, themeable
 portal for `c4 publish` (PP-313 … PP-317); earlier the same day, after
 publish templates and the Architecture View template (PP-306 …
@@ -40,10 +40,10 @@ folded into Diagrams as an editor panel (PP-214).
 |---|---|
 | PyPI | **0.8.1** — published 22 Dec 2026, tagged `v0.8.1` (PP-327): CALM editing in the Studio. 0.8.0 was 21 Dec 2026 (ELK by default, publish templates, themes, the interactive portal) |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
-| `main` | Green. Four CI jobs: Python gate, bundle + layout, VS Code extension packaging, and the `render` dogfood |
+| `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on macOS, Windows and Python 3.14 |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | Nothing waiting: `MIGRATION.md` has no Unreleased section since 0.8.1 |
-| Open `PP` tickets | PP-272 (`c4 render` draws no perspective badge on edges), PP-273 (a deployment node's label can overrun its box), PP-253 (line previews and a reload; the box half landed with PP-254), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
+| Next release | **0.9.0 (PP-337), ready and waiting for the owner's go-ahead.** `MIGRATION.md` and `CHANGELOG.md` have full Unreleased sections |
+| Open `PP` tickets | PP-337 (release 0.9.0), PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Two live examples: `example/` (this codebase's model) and `example-bank/` (`meridian_bank` with `architecture-portal`, PP-317) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
 
@@ -54,6 +54,42 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### The 0.9 run (PP-329 … PP-337)
+
+Plan and decisions: `0.9-plan.md`. One PR per ticket, #394 … #405.
+
+- **PP-329** `!identifiers hierarchical` as upstream (`IdentifiersRegister`):
+  aliases under their parent, lookup from the innermost scope out, the env
+  prefix in deployment; `unknown-identifier` with "did you mean shop.api?".
+  `locations.py` follows the same scopes.
+- **PP-330** `!decisions` plus the `madr` / `log4brains` / `adrtools`
+  importers (upstream class names accepted) and `exclude` blocks, in
+  `parser/docs.py`.
+- **PP-331** styles apply in tag order (`Element`, type, then own tags), as
+  `Styles.findElementStyle`; an instance takes its element's tags first.
+  0 of 1571 sample nodes and edges changed.
+- **PP-332** decision pages: the record's own title and `Date:` line
+  dropped when they repeat the page's; `status_pill` colours by tone.
+- **PP-272** `c4 render --perspective` puts the value as a pill after an
+  edge's label (only labelled edges, as on the canvas).
+- **PP-273** a boundary is at least `boundaryLabelWidth` wide, in dagre,
+  the stored-position fit and ELK. ELK trap: in an INCLUDE_CHILDREN run
+  going DOWN/UP, elkjs 0.12.2 applies a compound node's
+  `nodeSize.minimum` with the axes swapped; `layoutElk.ts` swaps it back.
+- **PP-253** line previews are an overlay (`linePreviews`), as box previews
+  became in PP-254.
+- **PP-336** (found writing `SECURITY.md`): theme and icon URLs were
+  fetched with any scheme, `file://` included. Now http/https only; the
+  tests fetch from a `serve` fixture (tmp_path on loopback).
+- **PP-333** `docs/compatibility.md` (also on the site), `CHANGELOG.md`,
+  `SECURITY.md`.
+- **PP-334** the `platforms` job. Windows found two real bugs: text-mode
+  subprocess calls decoded in cp1252 (garbled `c4 render`), and `file:`
+  mapping URIs. `.gitattributes` keeps LF; `tests/test_encoding.py` guards
+  explicit UTF-8 in the package; Windows tests run with `PYTHONUTF8=1`.
+- **PP-335** prep only: icon, manifest metadata,
+  `extension-publish.yml` (tag `vscode-v<version>`, `VSCE_PAT` secret).
 
 ### An interactive, themeable portal for `c4 publish` (PP-313 … PP-317)
 
@@ -86,11 +122,7 @@ sample that every script, stylesheet and link resolves inside the folder.
   `.md` was dead in every published site. The reader now rewrites it
   `#<id>` as upstream does, and `decisions` points that at the page.
 
-Worth doing next: a decision page shows its title twice (the page heading,
-then the ADR's own `# N. Title` and `Date:` lines), in every template;
-dropping the ADR's first heading changes the golden site, so read the
-diff. The status pill on a decision page is one colour whatever the
-status, where the dashboard colours it. A real bank is also called
+A real bank is also called
 Meridian Bank; the sample says it is fictional everywhere it is shown, but
 a rename is cheap if anyone minds.
 
@@ -296,6 +328,11 @@ time, and the sample landed last.
 
 ## Open now
 
+- **The 0.9 plan** (`0.9-plan.md`): everything merged except PP-337, the
+  release (waiting for the owner), and PP-335, the extension (needs the
+  owner's publisher account). After it, the owner reviews and makes the
+  first cut for 1.0, and goes through the folder structure for redundant
+  files. Archetypes were left out on purpose.
 - **Editing CALM in the Studio** (PP-321, `docs/calm-editing-plan.md`,
   decisions agreed as recommended). Ticket 1, **PP-322, done**: CALM source
   is editable, locked by `c4studio.calm.readOnly: true`; `styleEditable`
@@ -335,11 +372,6 @@ time, and the sample landed last.
     grid out as `.legend`'s CSS does, and an undragged legend sits at
     `chromePlacement`, as on the canvas. `render-fidelity.spec.ts`
     checks size and place on six views.
-  - Not fidelity, seen on the way: container instances are drawn with
-    the `Container Instance` default, not the container's own style,
-    where upstream inherits the container's tags; and dotted
-    identifiers (`shop.api`) fail because `!identifiers hierarchical`
-    is ignored.
 - **The icon queue, in order:** PP-240 (curated Simple Icons, which
   belongs in `bundled_icons.PACKS` beside Tabler), PP-241 (`c4 icons import` for a
   downloaded cloud pack), PP-236 (remove `branding`, warning towards
@@ -372,9 +404,8 @@ time, and the sample landed last.
   is panned clear of the widened card and back (PP-249,
   `keepInView.ts`); "Path or URL…" in every state (PP-250); cleanups
   (PP-251). PP-252 fixed two races that left the wrong logo on the
-  title — it was the logo picker's intermittent e2e failure. PP-253
-  holds the same fix for box and line previews, split out as it touches
-  the edge pipeline.
+  title — it was the logo picker's intermittent e2e failure. PP-254
+  and PP-253 gave box and line previews the same fix.
   Left for a human to judge: the Suggested list, and whether the
   browser should follow a new selection (today it closes, as before).
   Single-line labels were tried and dropped: the ellipsis cut the
@@ -399,7 +430,7 @@ time, and the sample landed last.
 
 ## Still needs a human
 
-Neither of these can be closed by an agent, and both are easy to let slide
+None of these can be closed by an agent, and all are easy to let slide
 into "done" if nobody writes them down.
 
 1. **The VS Code extension has never been installed and driven from a real
@@ -415,7 +446,15 @@ into "done" if nobody writes them down.
    ~330px editor feels at 1280 with the sidebar open. (The third, whether
    the right-edge rail would be found, was answered by use: it was not, and
    PP-215 added a Source button to the top bar.)
-3. **Tell Google the site exists.** Add `geoffkoh.github.io/c4studio` to
+3. **Private vulnerability reporting is off** on the repository, and
+   `SECURITY.md` sends reporters there: Settings → Code security → Private
+   vulnerability reporting. `SECURITY.md` also promises an acknowledgement
+   within a week; change it if that is not a promise to make.
+4. **Publish the extension (PP-335):** create the `geoffkoh` Marketplace
+   publisher and a PAT with Marketplace (Manage) scope as the `VSCE_PAT`
+   secret, after a day in a real VS Code (item 1, PP-192). Decide whether
+   to add `ovsx` for Open VSX.
+5. **Tell Google the site exists.** Add `geoffkoh.github.io/c4studio` to
    Google Search Console (ownership is verified by a file or meta tag, so
    only the owner can do it) and submit `sitemap.xml`. Without it, the
    site waits for a crawler to find a link to it.
