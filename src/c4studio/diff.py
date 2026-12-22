@@ -336,6 +336,10 @@ def workspace_at(revision: str, source: Path) -> Path:
                 ["git", "-C", str(source.parent), "rev-parse", "--show-toplevel"],
                 capture_output=True,
                 text=True,
+                # UTF-8, not the locale's codepage: on Windows that is
+                # cp1252, which garbles every non-ASCII name (PP-334).
+                encoding="utf-8",
+                errors="replace",
                 check=True,
             ).stdout.strip()
         )

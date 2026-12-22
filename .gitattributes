@@ -1,0 +1,4 @@
+# Check out the committed bytes on every platform (PP-334). Without this,
+# git on Windows turns LF into CRLF: an icon embedded in a published site
+# changes, and a file the Studio saved reads back different.
+* text=auto eol=lf

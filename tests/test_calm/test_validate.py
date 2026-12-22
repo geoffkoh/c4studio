@@ -8,6 +8,7 @@ no Node. One test runs the real CLI when it is installed.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import stat
 import sys
@@ -48,13 +49,33 @@ sys.exit(int(os.environ.get("FAKE_CALM_EXIT", "1")))
 """
 
 
+def install_fake(folder: Path) -> Path:
+    """Write the fake ``calm`` into ``folder`` and return what to run.
+
+    On Windows a script cannot be run by its shebang, so the fake is a
+    ``calm.cmd`` that hands its arguments to Python, which is also what
+    ``npm install -g`` puts on the ``PATH`` there (PP-334).
+    """
+    folder.mkdir(exist_ok=True)
+    if sys.platform == "win32":
+        (folder / "calm.py").write_text(
+            FAKE.format(python=sys.executable), encoding="utf-8"
+        )
+        command = folder / "calm.cmd"
+        command.write_text(
+            f'@"{sys.executable}" "%~dp0calm.py" %*\r\n', encoding="utf-8"
+        )
+        return command
+    script = folder / "calm"
+    script.write_text(FAKE.format(python=sys.executable), encoding="utf-8")
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    return script
+
+
 @pytest.fixture()
 def fake_calm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A ``calm`` that replays the recorded report; returns its argv log."""
-    script = tmp_path / "bin" / "calm"
-    script.parent.mkdir()
-    script.write_text(FAKE.format(python=sys.executable))
-    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    script = install_fake(tmp_path / "bin")
     log = tmp_path / "args.json"
     monkeypatch.setenv(CALM_ENV, str(script))
     monkeypatch.setenv("FAKE_CALM_ARGS", str(log))
@@ -190,7 +211,10 @@ def test_found_on_path(
 ) -> None:
     monkeypatch.delenv(CALM_ENV)
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))
-    assert find_calm() == str(tmp_path / "bin" / "calm")
+    name = "calm.cmd" if sys.platform == "win32" else "calm"
+    expected = str(tmp_path / "bin" / name)
+    # Windows spells the extension as PATHEXT does (`calm.CMD`).
+    assert os.path.normcase(find_calm()) == os.path.normcase(expected)
 
 
 def test_validate_against_pattern(fake_calm: Path, broken: Path) -> None:

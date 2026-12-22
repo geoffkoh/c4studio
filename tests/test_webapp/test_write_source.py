@@ -131,7 +131,7 @@ def test_a_stale_fingerprint_conflicts_without_clobbering(
 ) -> None:
     stale = _fingerprint_of(client, "example.dsl")
     external = 'workspace "Edited elsewhere" {\n    model {\n    }\n}\n'
-    (root / "example.dsl").write_text(external, encoding="utf-8")
+    (root / "example.dsl").write_text(external, encoding="utf-8", newline="")
 
     response = _put(client, path="example.dsl", content=RENAMED, fingerprint=stale)
     assert response.status_code == 409
@@ -145,7 +145,7 @@ def test_a_stale_fingerprint_conflicts_without_clobbering(
 
 def test_force_overwrites_a_conflict(client: TestClient, root: Path) -> None:
     stale = _fingerprint_of(client, "example.dsl")
-    (root / "example.dsl").write_text("workspace {}\n", encoding="utf-8")
+    (root / "example.dsl").write_text("workspace {}\n", encoding="utf-8", newline="")
 
     response = _put(
         client, path="example.dsl", content=RENAMED, fingerprint=stale, force=True

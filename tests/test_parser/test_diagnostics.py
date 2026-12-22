@@ -22,9 +22,11 @@ def test_diagnostic_renders_and_serialises() -> None:
         code="unsupported-block",
     )
 
-    assert str(diagnostic) == "/tmp/a.dsl:7: something went wrong"
+    # The platform's own spelling of the path (a backslash path on Windows).
+    shown = str(Path("/tmp/a.dsl"))
+    assert str(diagnostic) == f"{shown}:7: something went wrong"
     assert diagnostic.to_dict() == {
-        "path": "/tmp/a.dsl",
+        "path": shown,
         "line": 7,
         "column": None,
         "endColumn": None,

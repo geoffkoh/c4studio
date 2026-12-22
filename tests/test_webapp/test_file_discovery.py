@@ -36,9 +36,9 @@ FRAGMENT = "// just an include fragment\n"
 
 @pytest.fixture()
 def root(tmp_path: Path) -> Path:
-    (tmp_path / "alpha.dsl").write_text(WORKSPACE)
+    (tmp_path / "alpha.dsl").write_text(WORKSPACE, encoding="utf-8", newline="")
     (tmp_path / "model").mkdir()
-    (tmp_path / "model" / "frag.dsl").write_text(FRAGMENT)
+    (tmp_path / "model" / "frag.dsl").write_text(FRAGMENT, encoding="utf-8", newline="")
     return tmp_path
 
 
@@ -54,7 +54,7 @@ def _touch(path: Path, content: str) -> None:
     filesystem mtime tick would be testing the caveat rather than the
     behaviour. Production edits come from a human typing; this does not.
     """
-    path.write_text(content)
+    path.write_text(content, encoding="utf-8", newline="")
     stamp = path.stat().st_mtime_ns + 2_000_000_000
     os.utime(path, ns=(stamp, stamp))
 
@@ -172,7 +172,7 @@ def test_reading_an_unsupported_suffix_is_refused(
     client: TestClient, root: Path
 ) -> None:
     """The suffix allowlist holds here too — `!docs` markdown stays out."""
-    (root / "notes.md").write_text("# notes\n")
+    (root / "notes.md").write_text("# notes\n", encoding="utf-8", newline="")
     assert client.get("/api/file", params={"path": "notes.md"}).status_code == 400
 
 

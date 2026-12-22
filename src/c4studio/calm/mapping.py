@@ -22,7 +22,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, cast
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlparse
 
 C4Kind = Literal[
     "person",
@@ -191,7 +191,14 @@ def _reference(reference: str, base: Path) -> Path | None:
     ):
         parsed = urlparse(reference)
         if parsed.scheme == "file":
-            return Path(unquote(parsed.path))
+            # `Path.from_uri`, not the URI's path: on Windows that path is
+            # `/C:/...`, which is no path at all (PP-334).
+            try:
+                return Path.from_uri(reference)
+            except ValueError as exc:
+                raise MappingError(
+                    f"cannot load the C4 mapping {reference}: {exc}"
+                ) from exc
         raise MappingError(
             f"cannot load the C4 mapping {reference}: c4studio does not fetch "
             "mappings; save it beside the architecture and name it by its path"
