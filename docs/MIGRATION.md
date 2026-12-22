@@ -30,6 +30,13 @@ affected**:
 - Element ids change to the full names, so saved positions in a layout
   file keyed by the old ids are not found; the view lays itself out again.
 
+### `!decisions`, and MADR and log4brains records
+
+`!decisions` used to be skipped; it is now read exactly as `!adrs` is.
+Either can name the format of its records: `adrtools` (the default, and
+what was read before), `madr` or `log4brains`, and take an `exclude`
+block, as `!docs` can. Existing files read as before.
+
 ### A relationship to nothing is reported
 
 A relationship naming an element that does not exist, a typo for example,

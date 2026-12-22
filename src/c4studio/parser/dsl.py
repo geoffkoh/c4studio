@@ -58,7 +58,13 @@ from c4studio.models.replication import (
     InstanceRelationship,
     replicated_relationships,
 )
-from c4studio.parser.docs import load_decisions, load_sections, markdown_files
+from c4studio.parser.docs import (
+    DECISION_IMPORTERS,
+    DOCUMENTATION_IMPORTERS,
+    load_decisions,
+    load_sections,
+    markdown_files,
+)
 from c4studio.parser.expressions import (
     evaluate as evaluate_expression,
 )
@@ -933,6 +939,43 @@ class _Parser:
     def _directive_adrs(self, scope: str, line: int) -> None:
         self._read_documentation("adrs", scope, line)
 
+    def _directive_decisions(self, scope: str, line: int) -> None:
+        # Structurizr's newer name for `!adrs` (PP-330).
+        self._read_documentation("decisions", scope, line)
+
+    def _documentation_excludes(self, kind: str) -> tuple[str, ...]:
+        """Read the `{ exclude <name|regex> … }` block after `!docs`/`!adrs`.
+
+        Values come from the source lines, not tokens: a regular expression
+        such as `0001-.*` does not survive the tokenizer.
+        """
+        excludes: list[str] = []
+        self._expect(LBRACE)
+        while not self._match(RBRACE, EOF):
+            tok = self._peek()
+            raw = (
+                self._source_lines[tok.line - 1]
+                if 0 < tok.line <= len(self._source_lines)
+                else ""
+            )
+            words = raw.split()
+            if words and words[0].lower() == "exclude" and len(words) > 1:
+                excludes.extend(w.strip('"') for w in words[1:] if w != "}")
+            else:
+                self._warn(
+                    f"only `exclude` is valid inside !{kind}'s block; skipped",
+                    line=tok.line,
+                    column=tok.column,
+                    end_column=tok.end_column,
+                    code="unexpected-token",
+                )
+            line = tok.line
+            while not self._match(RBRACE, EOF) and self._peek().line == line:
+                self._advance()
+        if self._match(RBRACE):
+            self._advance()
+        return tuple(excludes)
+
     def _read_documentation(self, kind: str, scope: str, line: int) -> None:
         """Attach `!docs` / `!adrs` to the thing they were written inside.
 
@@ -941,9 +984,12 @@ class _Parser:
         them, the context they were written in was gone (PP-185).
         """
         # Consume whatever the path tokenised into, so none of it is left
-        # to be parsed as DSL.
-        while not self._match(EOF) and self._peek().line == line:
+        # to be parsed as DSL; an `exclude` block is read after it.
+        while not self._match(EOF, LBRACE) and self._peek().line == line:
             self._advance()
+        excludes: tuple[str, ...] = ()
+        if self._match(LBRACE) and self._peek().line == line:
+            excludes = self._documentation_excludes(kind)
         raw = (
             self._source_lines[line - 1] if 0 < line <= len(self._source_lines) else ""
         )
@@ -956,6 +1002,30 @@ class _Parser:
                 code="unsupported-directive",
             )
             return
+        importer = (match.group("importer") or "") if match else ""
+        reader = "adrtools"
+        if kind == "docs":
+            if importer and importer not in DOCUMENTATION_IMPORTERS:
+                self._warn(
+                    f"!docs importer {importer!r} is a Java class; not run, "
+                    "so nothing was read",
+                    line=line,
+                    code="unsupported-importer",
+                )
+                return
+        elif importer:
+            known = DECISION_IMPORTERS.get(importer) or DECISION_IMPORTERS.get(
+                importer.lower()
+            )
+            if known is None:
+                self._warn(
+                    f"!{kind} importer {importer!r} is not adrtools, madr or "
+                    "log4brains; a Java class is not run, so nothing was read",
+                    line=line,
+                    code="unsupported-importer",
+                )
+                return
+            reader = known
         if self._base_dir is None:
             raise ParseError(
                 f"!{kind} {target!r} requires a file context; "
@@ -975,9 +1045,11 @@ class _Parser:
         directory = (self._dir_for(line) or self._base_dir) / target
         directory = directory.resolve()
         if kind == "docs":
-            holder.documentation.sections.extend(load_sections(directory))
+            holder.documentation.sections.extend(load_sections(directory, excludes))
         else:
-            holder.documentation.decisions.extend(load_decisions(directory))
+            holder.documentation.decisions.extend(
+                load_decisions(directory, reader, excludes)
+            )
 
     def _directive_identifiers(self, scope: str, line: int) -> None:
         """``!identifiers hierarchical|flat``, from this line on (PP-329).
@@ -2885,9 +2957,12 @@ _INCLUDE_RE = re.compile(
     r'^[ \t]*!include[ \t]+(?P<target>"[^"]+"|\S+)[ \t]*$', re.MULTILINE
 )
 
+#: `!docs <path> [importer]`, `!adrs` and `!decisions` likewise, with an
+#: optional `{` opening an `exclude` block (PP-330).
 _DOCS_RE = re.compile(
-    r'^[ \t]*!(?P<kind>docs|adrs)[ \t]+(?P<target>"[^"]+"|\S+)[ \t]*$',
-    re.MULTILINE,
+    r'^[ \t]*!(?P<kind>docs|adrs|decisions)[ \t]+(?P<target>"[^"]+"|[^\s{]+)'
+    r"(?:[ \t]+(?P<importer>[^\s{]+))?[ \t]*(?P<brace>\{)?[ \t]*$",
+    re.MULTILINE | re.IGNORECASE,
 )
 
 #: `workspace extends <file|url> {` — the brace on the same line, as every

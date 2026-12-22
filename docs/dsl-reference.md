@@ -849,7 +849,42 @@ workspace "Docs" {
   record's page. The status is kept as written.
 - Both need a **file** — parsing a string containing them raises
   `!docs '<path>' requires a file context`.
-- `!decisions` (the upstream alias for `!adrs`) is **not** wired up.
+- `!decisions` is Structurizr's newer name for `!adrs`; they behave the
+  same.
+
+### Decision formats
+
+`!adrs` and `!decisions` take an optional second argument naming the
+format of the records, as Structurizr's importers do:
+
+| Importer | Files | Read from each record |
+| --- | --- | --- |
+| `adrtools` (default) | every `.md` | `# N. Title`, a `Date:` line, the first line under `## Status` |
+| `madr` | `NNNN-title.md` | the first `# ` heading; `status:` and `date:` from the YAML front matter (status `accepted` when absent), which is left out of the page |
+| `log4brains` | `YYYYMMDD-title.md` | the first line's `# ` heading; `- Status:` and `- Date:` lines (the file name's date when absent); links from the status line and a `## Links` section |
+
+A Java class name in that slot is not run: the directive reads nothing
+and reports `unsupported-importer`. The class names of the three
+importers above are accepted as their short names.
+
+A block after the path leaves files out, by name or by a regular
+expression matching the whole name. It works on `!docs` too:
+
+```dsl
+workspace "Decisions" {
+    !decisions decisions madr {
+        exclude 0000-template.md
+        exclude .*-draft\.md
+    }
+    !docs docs {
+        exclude README.md
+    }
+
+    model {
+        a = softwareSystem "A"
+    }
+}
+```
 
 Both are scoped to where they are written: at workspace level they
 document the workspace, and inside an element body they document that
@@ -1125,7 +1160,8 @@ Nothing below stops a parse. Each is skipped whole, recorded in
 | Construct | What happens |
 | --- | --- |
 | `!script`, `!plugin`, `!components` | Skipped with `unsupported-directive` — never executed. |
-| `!decisions`, any unknown `!directive` | Skipped with `unsupported-directive`. |
+| Any unknown `!directive` | Skipped with `unsupported-directive`. |
+| `!docs`/`!adrs`/`!decisions` naming a Java importer | Reads nothing, with `unsupported-importer`. |
 | `archetypes { … }` | Skipped with `unsupported-block`. |
 | `paperSize <size>` | Stored and exported; nothing here draws to a page size. An unrecognised value warns with `unknown-paper-size`. |
 | `branding`, `terminology` | Parsed and exported, but nothing reads them (§7). |
@@ -1139,6 +1175,7 @@ file, line and column.
 | Code | Meaning |
 | --- | --- |
 | `unsupported-directive` | A `!directive` this parser does not implement. |
+| `unsupported-importer` | `!docs`, `!adrs` or `!decisions` naming an importer class that is not run. |
 | `unsupported-block` | An unrecognised block, skipped whole. |
 | `unexpected-token` / `unexpected-keyword` | A keyword in a place it is not valid. |
 | `unexpected-element` | A child element type its parent cannot hold. |
