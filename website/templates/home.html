@@ -77,7 +77,7 @@
     <div class="wrap">
       <figure class="shot shot-hero">
         <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8090</span></div>
-        <img src="assets/studio.jpg" width="1800" height="1075" alt="The c4studio Studio showing a system landscape: people grouped into front, middle and back office inside an enterprise boundary, the trading systems they use, and the external systems below, with the file tree, view list and element tree on the left.">
+        <img src="assets/studio.jpg" width="1800" height="1075" alt="The c4studio Studio showing a fictional bank's card platform and the systems it talks to. The Card Platform is selected and its details card lists its relationships and its style. The file tree, the views and the element tree are on the left.">
       </figure>
     </div>
   </section>
@@ -204,7 +204,7 @@
     </div>
     <figure class="shot">
       <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8090</span></div>
-      <img src="assets/editor.jpg" width="1800" height="1075" loading="lazy" alt="The Studio with the source editor open beside a container diagram of an internet banking system. The editor shows the DSL with syntax highlighting and reports no problems.">
+      <img src="assets/editor.jpg" width="1800" height="1075" loading="lazy" alt="The Studio with the source editor open beside the container diagram of the card platform. The editor shows that system's DSL with syntax highlighting, and reports no problems.">
     </figure>
   </section>
 
@@ -249,7 +249,27 @@
       <a class="link-arrow" href="dsl-reference.html#9-perspectives">How perspectives work →</a>
     </div>
     <figure class="shot">
-      <img src="assets/images/perspective-overlay.png" width="2560" height="1150" loading="lazy" alt="The security perspective shown over a container diagram: two containers badged High, a person badged Medium, the rest faded, and a legend of the values.">
+      <img src="assets/images/perspective-overlay.png" width="1702" height="2392" loading="lazy" alt="A Resilience perspective shown over a system context diagram: each system badged Tier 1, Tier 2 or Tier 3 and coloured by tier, the external payment scheme faded, and a legend of the values.">
+    </figure>
+  </section>
+
+  <section class="split split-rev wrap">
+    <div class="split-text">
+      <p class="eyebrow">Publish</p>
+      <h2 class="section-h">A site anyone can read, nothing to install.</h2>
+      <p><code>c4 publish</code> turns the model into a website: a page per view, documentation and decisions beside them, a page per element. Every file it needs is in its folder, so it works from a laptop, a file share or GitHub Pages, offline.</p>
+      <ul class="ticks">
+        <li>Templates choose the tabs and what each holds; write your own in a few lines of YAML</li>
+        <li>A dashboard, capability maps, requirements, data flow and lineage beside the C4 views</li>
+        <li>Diagrams to zoom and click, with every detail in a panel at the side</li>
+        <li>Themes for your house style: <code>corporate</code>, <code>slate</code> and <code>midnight</code> included</li>
+      </ul>
+      <a class="link-arrow" href="publishing.html">Publishing a site →</a>
+      <a class="link-arrow" href="example-bank/index.html">See the portal example →</a>
+    </div>
+    <figure class="shot">
+      <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>site/index.html</span></div>
+      <img src="assets/images/publish-dashboard.jpg" width="1800" height="1125" loading="lazy" alt="A published site's front page, a dashboard: counts of elements, views, relationships, capabilities, requirements and decisions; cards showing capability coverage and the status of requirements and decisions as coloured bars; and the key views to open.">
     </figure>
   </section>
 

@@ -18,6 +18,8 @@ What the site holds, and how it is laid out, comes from a **template**. Without 
 
 The [portal example](example-bank/index.html) on this site is `architecture-portal` at work: a fictional retail bank, published from `samples/structurizr/meridian_bank/`, with a four-level capability map and its gaps and overlaps, data concepts, requirements at every status, decisions with one superseded by another, and documentation. Its workspace names the template in its properties, so `c4 publish workspace.dsl` is all it takes.
 
+![The portal example's front page: counts of elements, views, relationships, capabilities, requirements and decisions; cards showing capability coverage and the status of requirements and decisions as coloured bars; and the key views to open](assets/images/publish-dashboard.jpg)
+
 ## Choosing a template
 
 Name a template for a workspace with this property, or for one run with `c4 publish --template`, which wins:
@@ -322,6 +324,10 @@ sections:
 - **Capabilities.** When the template has a `capability-map` section, the layers button colours every box by the top-level capability it serves, or lights the boxes that realise one capability and fades the rest. A capability's own page opens with that capability lit.
 - **Steps and flows.** A dynamic view gets a player that steps through its numbered interactions, each step's text as a caption. On data-flow and data-lineage pages the lines move the way the data goes.
 - **Search.** `/` or ⌘/Ctrl + K searches elements, capabilities and pages. An element the page draws is selected in place.
+![A capability page in the portal example. The diagram shows the systems that realise Payments, ringed, with the systems they work with faded around them. The Payments Hub is selected, so it and its neighbours stand out, and the panel at the side lists its description, links to zoom in, the capabilities it realises and the views that draw it](assets/images/publish-capability.jpg)
+
+![A dynamic view of a card payment, three steps in: the steps so far are drawn, the third highlighted, the rest faded, and the player under the diagram reads "Step 3 of 6: Scores the transaction"](assets/images/publish-flow.jpg)
+
 - **Still self-contained.** The viewer is c4studio's own, copied into the site as `assets/viewer.js` and `assets/viewer.css` with the model it reads, `model.js`. It loads nothing and works from a `file://` path. A template cannot bring script of its own. Without script, every page is the same drawing with every box a link, and nothing moves for a reader whose system asks for reduced motion.
 
 ## The portal layout and the dashboard
@@ -361,6 +367,8 @@ A theme sets how a site looks: its colours, its type, the corners and shadows of
 | `corporate` | Light, with a navy header and Inter. |
 | `slate` | Neutral greys with a teal accent and Inter. |
 | `midnight` | Dark, with diagrams on light paper and Inter. |
+
+![The portal example published with the midnight theme: a dark page with the capability map's boxes in deep blue and the same tabs, side list and breadcrumbs](assets/images/publish-midnight.jpg)
 
 Choose one with `c4 publish --theme`, the workspace property `c4studio.publish.theme`, or a `theme:` line in the template's `template.yaml`, in that order of precedence. Without any, the site keeps its template's own look. `c4 publish --list-themes` lists them, and `c4 publish --copy-theme corporate my-theme` writes one into a new folder to change.
 

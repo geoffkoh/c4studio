@@ -99,6 +99,9 @@ uv run c4 webapp samples/ --viewer # read-only, for a kiosk or an embed
 # → opens http://127.0.0.1:8090 (use --no-browser to skip, --port to change)
 ```
 
+![The Studio showing a fictional bank's card platform in context, with the
+Card Platform selected and its details card open](https://raw.githubusercontent.com/geoffkoh/c4studio/main/website/assets/studio.jpg)
+
 ### Studio and Viewer
 
 | | Command | Behaviour |
@@ -318,9 +321,9 @@ api = container "Payments API" "Authorises and captures." "Python, FastAPI" {
 }
 ```
 
-![The security perspective shown over a container diagram: two containers
-badged "High", a person badged "Medium", the rest faded, and a legend of
-the values](https://raw.githubusercontent.com/geoffkoh/c4studio/main/docs/images/perspective-overlay.png)
+![A Resilience perspective shown over a system context diagram: each
+system badged Tier 1, Tier 2 or Tier 3 and coloured by tier, the external
+payment scheme faded, and a legend of the values](https://raw.githubusercontent.com/geoffkoh/c4studio/main/docs/images/perspective-overlay.png)
 
 Colour comes from ordinary styles, matched on the perspective and
 optionally on its value:
@@ -360,6 +363,18 @@ machine, or on any static host.
 Published diagrams follow the layout you arranged in the Studio
 (`--no-layout` for a fresh one), and `--perspective security` draws the
 whole site through one perspective.
+
+What the site holds comes from a **template**: `default`, the sidebar
+site; `architecture-view`, tabs from capabilities to decisions; and
+`architecture-portal`, a dashboard, capability maps, requirements, data
+flow and lineage, and diagrams you can zoom and click, with every detail
+in a panel at the side. Themes restyle any of them, and a template of
+your own is a few lines of YAML. See
+[Publishing a site](https://geoffkoh.github.io/c4studio/publishing.html)
+and the [portal example](https://geoffkoh.github.io/c4studio/example-bank/index.html).
+
+![A published portal's front page: counts, capability coverage, the status
+of requirements and decisions, and the key views](https://raw.githubusercontent.com/geoffkoh/c4studio/main/docs/images/publish-dashboard.jpg)
 
 To publish on every merge, add the site to a Pages workflow (the
 [complete workflow](https://geoffkoh.github.io/c4studio/ci.html#publish-the-model-to-github-pages),

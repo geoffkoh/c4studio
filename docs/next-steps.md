@@ -8,7 +8,7 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **21 December 2026**, after the 0.8.0 release (PP-319);
+Last updated: **22 December 2026**, after fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.0 release (PP-319);
 earlier the same day, after the interactive, themeable
 portal for `c4 publish` (PP-313 … PP-317); earlier the same day, after
 publish templates and the Architecture View template (PP-306 …

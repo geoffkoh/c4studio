@@ -20,6 +20,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
 
         group "Meridian Bank" {
             digital = softwareSystem "Digital Banking" "The mobile app and online banking" {
+                perspectives {
+                    Resilience "Back within 2 hours: branches and the contact centre carry customers meanwhile" "Tier 2"
+                }
                 mobile = container "Mobile App" "Everyday banking on iOS and Android" "Swift, Kotlin" "Mobile" {
                     properties {
                         "capability" "Self-service banking, Channel payments"
@@ -39,6 +42,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
 
             onboarding = softwareSystem "Customer Onboarding" "Turns applicants into customers" {
+                perspectives {
+                    Resilience "Back within 4 hours: applications wait, nothing is lost" "Tier 2"
+                }
                 onboardingApi = container "Onboarding API" "Takes applications to open an account" "Java, Quarkus" {
                     properties {
                         "capability" "Account opening"
@@ -53,6 +59,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
 
             core = softwareSystem "Core Banking" "Accounts, balances and the bank's ledger" {
+                perspectives {
+                    Resilience "Back within 15 minutes: the book of record, an important business service" "Tier 1"
+                }
                 accountsApi = container "Accounts API" "Accounts, balances and transaction history" "Java, Spring Boot" {
                     properties {
                         "capability" "Current accounts, Savings accounts"
@@ -76,6 +85,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
 
             payments = softwareSystem "Payments Hub" "Sends and receives every payment" {
+                perspectives {
+                    Resilience "Back within 15 minutes: payments are an important business service" "Tier 1"
+                }
                 paymentsApi = container "Payments API" "Takes payment instructions from every channel" "Kotlin, Spring Boot" {
                     properties {
                         "capability" "pay.validate"
@@ -126,6 +138,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
 
             cards = softwareSystem "Card Platform" "Issues debit cards and authorises card payments" {
+                perspectives {
+                    Resilience "Back within 15 minutes: a card authorisation cannot wait" "Tier 1"
+                }
                 cardAuth = container "Authorisation Service" "Approves or declines each card payment in milliseconds" "Java, Vert.x" {
                     properties {
                         "capability" "Card authorisation"
@@ -145,6 +160,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
 
             lending = softwareSystem "Lending" "Personal loans, from application to the last repayment" {
+                perspectives {
+                    Resilience "Back within a day: no customer is stranded without it" "Tier 3"
+                }
                 origination = container "Loan Origination" "Takes loan applications and offers loans" "Python, FastAPI" {
                     properties {
                         "capability" "Loan applications"
@@ -165,6 +183,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
 
             fincrime = softwareSystem "Financial Crime" "Fraud detection, sanctions screening and investigations" {
+                perspectives {
+                    Resilience "Back within 15 minutes: payments stop without screening" "Tier 1"
+                }
                 fraudEngine = container "Fraud Engine" "Scores payments and card transactions in real time" "Python, Apache Flink" {
                     properties {
                         "capability" "Payment fraud scoring, Card fraud scoring"
@@ -184,6 +205,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
 
             hub = softwareSystem "Customer Hub" "One view of each customer, for colleagues" {
+                perspectives {
+                    Resilience "Back within 2 hours: colleagues fall back to the core systems' own screens" "Tier 2"
+                }
                 desktop = container "Colleague Desktop" "What branch and contact-centre colleagues work in" "React, TypeScript" "Web" {
                     properties {
                         "capability" "Assisted service"
@@ -198,6 +222,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
 
             dataPlatform = softwareSystem "Data Platform" "Analytics and regulatory reporting" {
+                perspectives {
+                    Resilience "Back within a day: regulatory returns have days of slack" "Tier 3"
+                }
                 lakehouse = container "Lakehouse" "Every system's data, with its history" "Databricks, Delta Lake" "Database" {
                     properties {
                         "capability" "Analytics platform"
@@ -212,6 +239,9 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
 
             openBanking = softwareSystem "Open Banking Gateway" "Accounts and payments for licensed third parties, with the customer's consent" {
+                perspectives {
+                    Resilience "Back within 2 hours: the regulator allows short outages, reported" "Tier 2"
+                }
                 properties {
                     "capability" "Open banking payments"
                 }
@@ -608,6 +638,20 @@ workspace "Meridian Bank" "A retail bank's estate, from opening an account to re
             }
             element "External" {
                 background #8a8f98
+            }
+            // Shown when the Resilience perspective is: how soon each
+            // system must be back after an outage.
+            element "Perspective:Resilience[value==Tier 1]" {
+                background #b91c1c
+                color #ffffff
+            }
+            element "Perspective:Resilience[value==Tier 2]" {
+                background #d97706
+                color #ffffff
+            }
+            element "Perspective:Resilience[value==Tier 3]" {
+                background #15803d
+                color #ffffff
             }
         }
     }
