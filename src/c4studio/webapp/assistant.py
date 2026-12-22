@@ -32,12 +32,16 @@ by the person running it, and the UI says so.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import threading
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
+
+from c4studio.calm import read_calm
+from c4studio.sources import SourceFormat, json_format
 
 # The one model this asks for. Named here rather than threaded through the
 # API so a request cannot select a model — that would be a way to spend
@@ -120,9 +124,17 @@ reply; if a change spans several files, do the most important one and say \
 what remains.
 - Preserve their comments, ordering and formatting. A diff that rewrites \
 untouched lines is one they cannot review.
-- Never propose an edit to a file marked read-only. FINOS CALM files are \
-always marked so for you, though the user can edit them; explain the change \
-in prose instead.
+- Never propose an edit to a file marked read-only; explain the change in \
+prose instead. A FINOS CALM file is read-only when its metadata says \
+"c4studio.calm.readOnly": true, because another tool generates it.
+- In a FINOS CALM file: keep to the release its $schema names (1.4 when it \
+names none; 1.4 has no relationship "protocol"). Every node, relationship, \
+interface and flow has a "unique-id" unique among its kind, and a \
+relationship's "relationship-type" is exactly one of interacts {actor, \
+nodes}, connects {source, destination: {node, interfaces}}, deployed-in or \
+composed-of {container, nodes}, or options. When you rename an id, rename \
+every reference to it. Colours do not go in CALM: they go in the theme file \
+its metadata names with "c4studio.calm.theme".
 - If a request is unclear or would mean guessing at something important, \
 ask rather than edit.
 - Keep answers short and plain. Markdown is shown: paragraphs, lists, \
@@ -184,6 +196,9 @@ class Proposal:
         content: The whole proposed file.
         summary: One line from the model saying what changes.
         original: The text it was proposed against, for the diff.
+        findings: What c4studio's checks found in the proposed file, such
+            as a CALM relationship naming a node that does not exist
+            (PP-325). Shown beside the diff; empty when it is clean.
     """
 
     id: str
@@ -191,6 +206,7 @@ class Proposal:
     content: str
     summary: str
     original: str
+    findings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -219,6 +235,9 @@ class _Pending:
     valid: bool
     message: str
     decision: str | None = None
+    # c4studio's findings in the proposed file, told to the model with the
+    # decision so it can put them right (PP-325).
+    findings: tuple[str, ...] = ()
 
 
 @dataclass
@@ -320,6 +339,11 @@ def _tool_results(conversation: Conversation) -> list[dict[str, Any]]:
             text, is_error = "They rejected it. The file is unchanged.", False
         else:
             text, is_error = "They have not applied or rejected it.", False
+        if pending.valid and pending.findings:
+            text += (
+                " c4studio's checks found problems in the proposed file: "
+                + "; ".join(pending.findings)
+            )
         block: dict[str, Any] = {
             "type": "tool_result",
             "tool_use_id": tool_use_id,
@@ -361,8 +385,39 @@ def _proposal(
         )
     if not content.endswith("\n"):
         content += "\n"
-    proposal = Proposal(block.id, path, content, summary.strip(), file.content)
-    return proposal, _Pending(path, True, "")
+    findings = check_proposed(path, content)
+    proposal = Proposal(
+        block.id, path, content, summary.strip(), file.content, findings
+    )
+    return proposal, _Pending(path, True, "", findings=findings)
+
+
+#: At most this many findings are shown and told to the model.
+MAX_FINDINGS = 8
+
+
+def check_proposed(path: str, content: str) -> tuple[str, ...]:
+    """What c4studio's checks find in a proposed JSON file (PP-325).
+
+    A file that is not JSON says so; a FINOS CALM architecture gets the
+    reader's structural checks, errors and warnings. Any other file, DSL
+    included, is checked when it is saved, as a hand edit is.
+    """
+    if not path.lower().endswith(".json"):
+        return ()
+    try:
+        data = json.loads(content)
+    except ValueError as exc:
+        return (f"not valid JSON: {exc}",)
+    if json_format(data) is not SourceFormat.CALM:
+        return ()
+    found = []
+    for diagnostic in read_calm(content).diagnostics:
+        where = f"line {diagnostic.line}: " if diagnostic.line else ""
+        found.append(f"{where}{diagnostic.message}")
+    if len(found) > MAX_FINDINGS:
+        found = found[:MAX_FINDINGS] + [f"and {len(found) - MAX_FINDINGS} more"]
+    return tuple(found)
 
 
 def _create(client: Any, messages: list[dict[str, Any]]) -> Any:

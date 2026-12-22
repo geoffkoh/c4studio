@@ -498,6 +498,9 @@ export interface AssistantProposal {
   content: string;
   summary: string;
   original: string;
+  /** What c4studio's checks found in the proposed file, such as a CALM
+      relationship naming a missing node (PP-325). Absent from older servers. */
+  findings?: string[];
 }
 
 /** Response body from POST /api/assistant/chat.

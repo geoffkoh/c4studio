@@ -1414,8 +1414,8 @@ def create_app(
             assistant_module.AssistantFile(
                 path,
                 content,
-                # CALM is read-only in the Studio (PP-290), so never offered.
-                editable=not _is_calm(state.root / path, content),
+                # CALM is editable unless it locks itself (PP-325).
+                editable=not _calm_locked(state.root / path, content),
             )
             for path, content in texts.items()
         ]
@@ -1485,6 +1485,7 @@ def create_app(
                 "content": proposal.content,
                 "summary": proposal.summary,
                 "original": proposal.original,
+                "findings": list(proposal.findings),
             },
             "note": reply.note,
             "refused": reply.refused,

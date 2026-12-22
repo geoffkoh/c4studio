@@ -11,6 +11,7 @@ fake that records each request and answers from a queue.
 
 from __future__ import annotations
 
+import json
 import shutil
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -311,6 +312,8 @@ def test_a_proposal_is_returned_with_what_it_was_proposed_against(
         "content": "workspace {}\n",
         "summary": "Adds an auditor",
         "original": "BEFORE\n",
+        # DSL is checked when saved, as a hand edit is.
+        "findings": [],
     }
     # Shown, never written.
     assert "workspace {}" not in (root / "split" / "workspace.dsl").read_text()
@@ -359,12 +362,57 @@ def test_an_unknown_proposal_cannot_be_decided(root: Path, fake: FakeClient) -> 
     assert response.status_code == 404
 
 
-def test_an_edit_to_a_read_only_calm_file_is_not_offered(
+def test_a_calm_edit_is_offered_with_what_the_checks_found(
     tmp_path: Path, fake: FakeClient
 ) -> None:
-    shutil.copy(
-        SAMPLES / "calm/finos/calm-architecture/calm-3.json", tmp_path / "calm-3.json"
+    """CALM is editable (PP-325): a proposal comes with the reader's findings."""
+    sample = SAMPLES / "calm/finos/calm-architecture/calm-3.json"
+    shutil.copy(sample, tmp_path / "calm-3.json")
+    broken = sample.read_text().replace('"actor": "calm-user"', '"actor": "nobody"', 1)
+    fake.replies += [
+        _response(
+            _text("Here it is."), _edit("calm-3.json", broken), stop_reason="tool_use"
+        ),
+        _response(_text("I will fix that.")),
+    ]
+    client = _client(tmp_path, "calm-3.json", assistant=True)
+    body = _chat(client, "change the actor").json()
+    assert "Files you may propose edits to: calm-3.json" in _last_user_text(fake)
+    proposal = body["proposal"]
+    assert proposal["path"] == "calm-3.json"
+    assert any("nobody" in finding for finding in proposal["findings"])
+
+    # The model hears the findings with the decision, to put them right.
+    client.post(
+        f"/api/assistant/chat/{body['conversationId']}/proposals/tu_1",
+        json={"decision": "rejected"},
     )
+    _chat(client, "fix it", conversation_id=body["conversationId"])
+    result = fake.requests[1]["messages"][-1]["content"][0]
+    assert "problems in the proposed file" in result["content"]
+    assert "nobody" in result["content"]
+    assert "is_error" not in result
+
+
+def test_a_clean_calm_edit_has_no_findings(tmp_path: Path, fake: FakeClient) -> None:
+    sample = SAMPLES / "calm/finos/calm-architecture/calm-3.json"
+    shutil.copy(sample, tmp_path / "calm-3.json")
+    renamed = sample.read_text().replace('"CALM CLI"', '"The CALM CLI"')
+    fake.replies.append(
+        _response(_edit("calm-3.json", renamed), stop_reason="tool_use"),
+    )
+    client = _client(tmp_path, "calm-3.json", assistant=True)
+    assert _chat(client, "rename").json()["proposal"]["findings"] == []
+
+
+def test_an_edit_to_a_locked_calm_file_is_not_offered(
+    tmp_path: Path, fake: FakeClient
+) -> None:
+    data = json.loads(
+        (SAMPLES / "calm/finos/calm-architecture/calm-3.json").read_text()
+    )
+    data["metadata"] = {"c4studio.calm.readOnly": True}
+    (tmp_path / "calm-3.json").write_text(json.dumps(data, indent=2))
     fake.replies += [
         _response(
             _text("Here it is."), _edit("calm-3.json", "{}"), stop_reason="tool_use"
