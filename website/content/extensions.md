@@ -285,7 +285,6 @@ The first three are described, with examples, in [C4 mapping and views](calm-map
 | `!script`, `!plugin`, `!components` | Executed | **Never executed.** Skipped whole and reported as `unsupported-directive`. |
 | Unknown blocks and directives | A parse error | Skipped, brace-balanced, and reported, so the rest of the file still loads. |
 | `workspace extends` | Local file or URL; an argument left out resets the value | **Local DSL file only.** An argument left out keeps the base's value. |
-| `!identifiers hierarchical` | Hierarchical identifiers | Accepted, but identifiers always resolve flat. |
 | `archetypes { … }` | Supported | Skipped with `unsupported-block`. |
 | `!decisions` | An alias for `!adrs` | Not supported; use `!adrs`. |
 | `branding`, `terminology` | Applied to diagrams | Parsed and exported, but not drawn. |

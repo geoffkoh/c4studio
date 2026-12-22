@@ -64,6 +64,7 @@ class ExpressionResult:
 
 def parse_terms(tokens: list[tuple[str, str]]) -> list[Term]:
     """Parse one include/exclude line's tokens into expression terms."""
+    tokens = _split_subjects(tokens)
     terms: list[Term] = []
     i = 0
     n = len(tokens)
@@ -149,6 +150,29 @@ def parse_terms(tokens: list[tuple[str, str]]) -> list[Term]:
         else:
             i += 1
     return terms
+
+
+def _split_subjects(tokens: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Undo the tokenizer's dotted join for ``element.tag==…`` subjects.
+
+    The tokenizer reads ``shop.api`` as one identifier (PP-329), which
+    reads ``element.tag`` as one too; a comparison wants subject and
+    property apart.
+    """
+    out: list[tuple[str, str]] = []
+    for index, (kind, value) in enumerate(tokens):
+        following = tokens[index + 1][0] if index + 1 < len(tokens) else ""
+        subject, dot, prop = value.partition(".")
+        if (
+            kind == "IDENT"
+            and dot
+            and following in ("EQEQ", "NEQ")
+            and subject.lower() in ("element", "relationship")
+        ):
+            out.extend([("IDENT", subject), ("DOT", "."), ("IDENT", prop)])
+        else:
+            out.append((kind, value))
+    return out
 
 
 def _parse_string_term(text: str) -> Term | None:

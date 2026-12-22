@@ -9,6 +9,9 @@ matching the same definition patterns ``_Parser`` uses:
 - ``keyword "Name" ...`` → id is the slugified name
 - ``[alias =] containerInstance ref`` → alias or a generated
   ``<ref>_instance[_n]`` id
+- under ``!identifiers hierarchical`` (PP-329), an alias is prefixed by
+  the enclosing element's id, or a top-level deployment node's by its
+  environment's, as the parser registers it
 
 The scan is best-effort and read-only: it reproduces the parser's id
 rules without running the parser, so it never fails on files the parser
@@ -23,6 +26,7 @@ from pathlib import Path
 
 from c4studio.parser.dsl import (
     ARROW,
+    BANG,
     EQUALS,
     IDENT,
     LBRACE,
@@ -53,6 +57,13 @@ def _slug(name: str) -> str:
     return name.replace(" ", "_").lower()
 
 
+def _qualify(alias: str, keyword: str, scopes: list[tuple[int, str, str]]) -> str:
+    """The id a hierarchical alias gets, as `dsl._Parser._qualify` makes it."""
+    if scopes and (scopes[-1][1] == "element" or keyword == "deploymentnode"):
+        return f"{scopes[-1][2]}.{alias}"
+    return alias
+
+
 def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
     """Return ``{element_id: (source_file, line)}`` for a workspace source.
 
@@ -80,6 +91,10 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
         taken.add(eid)
         locations.setdefault(eid, (path, line))
 
+    # `!identifiers hierarchical` holds from where it is written, across
+    # the root and the fragments it includes, in the order they are read.
+    hierarchical = False
+
     for path in collect_source_files(root):
         if path.suffix.lower() not in _DSL_SUFFIXES:
             continue
@@ -93,17 +108,39 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
         # Depth of the current `styles { ... }` block, if inside one; its
         # `element "Tag"` rules must not be indexed as element definitions.
         styles_depth: int | None = None
+        # The elements and environments whose blocks enclose the scan, as
+        # (depth inside the block, "element" or "environment", id); and the
+        # one just declared, whose `{` on the same line opens such a block.
+        scopes: list[tuple[int, str, str]] = []
+        pending: tuple[int, str, str] | None = None
+
         while i < len(tokens):
             tok = tokens[i]
+            if pending is not None and tok.line != pending[0]:
+                pending = None
             if tok.type == LBRACE:
                 depth += 1
+                if pending is not None:
+                    scopes.append((depth, pending[1], pending[2]))
+                    pending = None
                 i += 1
                 continue
             if tok.type == RBRACE:
+                if scopes and scopes[-1][0] == depth:
+                    scopes.pop()
                 depth -= 1
                 if styles_depth is not None and depth < styles_depth:
                     styles_depth = None
                 i += 1
+                continue
+            if (
+                tok.type == BANG
+                and i + 2 < len(tokens)
+                and tokens[i + 1].value.lower() == "identifiers"
+                and tokens[i + 2].type == IDENT
+            ):
+                hierarchical = tokens[i + 2].value.lower() == "hierarchical"
+                i += 3
                 continue
             if tok.type != IDENT:
                 i += 1
@@ -126,8 +163,31 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
                 and tokens[i + 2].value.lower()
                 in _ELEMENT_KEYWORDS | _INSTANCE_KEYWORDS
             ):
-                record(tok.value, path, tok.line)
+                eid = (
+                    _qualify(tok.value, tokens[i + 2].value.lower(), scopes)
+                    if hierarchical
+                    else tok.value
+                )
+                record(eid, path, tok.line)
+                pending = (tok.line, "element", eid)
                 i += 3
+                continue
+
+            # [alias =] deploymentEnvironment "Name" { ... }
+            if tok.value.lower() == "deploymentenvironment":
+                named = tokens[i + 1] if i + 1 < len(tokens) else None
+                aliased = (
+                    i >= 2
+                    and tokens[i - 1].type == EQUALS
+                    and tokens[i - 2].type == IDENT
+                    and tokens[i - 2].line == tok.line
+                )
+                if aliased:
+                    pending = (tok.line, "environment", tokens[i - 2].value)
+                elif named is not None and named.type in (STRING, IDENT):
+                    key = named.value.strip('"').replace(" ", "_")
+                    pending = (tok.line, "environment", key)
+                i += 1
                 continue
 
             # Relationship source: skip `a -> ...` so aliases that shadow
@@ -142,7 +202,9 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
                 # keyword "Name" ... (view headers like `container s Key`
                 # have an IDENT after the keyword, so they never match).
                 if nxt is not None and nxt.type == STRING:
-                    record(_slug(nxt.value.strip('"')), path, tok.line)
+                    eid = _slug(nxt.value.strip('"'))
+                    record(eid, path, tok.line)
+                    pending = (tok.line, "element", eid)
                     i += 2
                     continue
             elif keyword in _INSTANCE_KEYWORDS:
@@ -153,7 +215,9 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
                 elif nxt is not None and nxt.type == STRING:
                     ref = nxt.value.strip('"')
                 if ref is not None:
-                    record(unique(f"{ref}_instance"), path, tok.line)
+                    eid = unique(f"{ref}_instance")
+                    record(eid, path, tok.line)
+                    pending = (tok.line, "element", eid)
                     i += 2
                     continue
             i += 1

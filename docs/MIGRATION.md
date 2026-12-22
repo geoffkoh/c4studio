@@ -14,6 +14,32 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
+## Unreleased
+
+### `!identifiers hierarchical` is honoured
+
+The directive used to be accepted and ignored, so every alias stayed
+global. It now works as in Structurizr: an alias is registered under its
+parent's (`shop.api`), and a reference outside an element's block uses the
+full name. **Only files that already say `!identifiers hierarchical` are
+affected**:
+
+- A reference written as a bare name (`user -> api` where `api` is inside
+  `shop`) no longer resolves. `c4 check` reports it as
+  `unknown-identifier` and names the full one: `did you mean shop.api?`.
+- Element ids change to the full names, so saved positions in a layout
+  file keyed by the old ids are not found; the view lays itself out again.
+
+### A relationship to nothing is reported
+
+A relationship naming an element that does not exist, a typo for example,
+used to vanish without a word. It is still kept and drawn nowhere, but
+`c4 check` and the Studio now warn about it (`unknown-identifier`). `c4
+lint` prints the warning but does not count it as a finding, so its exit
+code is unchanged.
+
+---
+
 ## 0.8.1: editing CALM in the Studio
 
 ### CALM architectures are editable in the Studio
