@@ -10063,6 +10063,19 @@ function boundaryMeta(data) {
 	return data.technology ? `${type}: ${data.technology}` : type;
 }
 /**
+* The narrowest a boundary can be and still hold its label on one line:
+* the bold name, then ` [Kind: technology]` in the regular weight, inset
+* on both sides. The label never wraps (`white-space: nowrap` on the
+* canvas), so a boundary narrower than this lets it run into whatever
+* sits beside it (PP-273).
+*/
+function boundaryLabelWidth(data) {
+	const meta = boundaryMeta(data);
+	const name = measureText(data.label ?? "", 12, true);
+	const type = meta ? measureText(` [${meta}]`, 12) : 0;
+	return Math.ceil(name + type + 24);
+}
+/**
 * Split `text` into at most `maxLines` lines that fit `maxWidth`, marking
 * a clipped final line with an ellipsis as the CSS line clamp does.
 */
@@ -10325,6 +10338,8 @@ async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
 			return leaf;
 		}
 		const own = separate.has(node.id) ? hintOf(node.id) ?? around : around;
+		const labelWidth = boundaryLabelWidth(node.data ?? {});
+		const swapped = !separate.has(node.id) && (own === "TB" || own === "BT");
 		const group = {
 			id: node.id,
 			layoutOptions: {
@@ -10333,7 +10348,10 @@ async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
 					"elk.hierarchyHandling": "SEPARATE_CHILDREN",
 					"elk.direction": ELK_DIRECTIONS[own]
 				} : spacingOptions,
-				"elk.padding": `[top=${padding.top},left=${padding.side},bottom=${padding.bottom},right=${padding.side}]`
+				"elk.padding": `[top=${padding.top},left=${padding.side},bottom=${padding.bottom},right=${padding.side}]`,
+				"elk.nodeSize.constraints": "MINIMUM_SIZE",
+				"elk.nodeSize.minimum": swapped ? `(0,${labelWidth})` : `(${labelWidth},0)`,
+				"elk.contentAlignment": "H_CENTER V_TOP"
 			},
 			children: children.map((child) => build(child, own))
 		};
@@ -10635,6 +10653,10 @@ async function layoutWithDagre(nodes, edges, direction, spacing) {
 	const groupSizes = /* @__PURE__ */ new Map();
 	const byId = new Map(nodes.map((node) => [node.id, node]));
 	const sizeOf = (node) => groupSizes.get(node.id) ?? nodeSize(node);
+	const labelWidthOf = (id) => {
+		const boundary = id === void 0 ? void 0 : byId.get(id);
+		return boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0;
+	};
 	function levelDirection(parentId) {
 		if (parentId === void 0) return direction;
 		const hint = (byId.get(parentId)?.data)?.rankDirection;
@@ -10678,7 +10700,9 @@ async function layoutWithDagre(nodes, edges, direction, spacing) {
 			maxY = Math.max(maxY, pos.y + size.height);
 		}
 		if (children.length === 0) minX = minY = maxX = maxY = 0;
-		const offsetX = parentId === void 0 ? 0 : BOUNDARY_PAD_X - minX;
+		const content = maxX - minX + 56;
+		const width = Math.max(content, labelWidthOf(parentId));
+		const offsetX = parentId === void 0 ? 0 : BOUNDARY_PAD_X - minX + (width - content) / 2;
 		const offsetY = parentId === void 0 ? 0 : BOUNDARY_PAD_TOP - minY;
 		for (const child of children) {
 			const pos = laidOut.get(child.id);
@@ -10688,7 +10712,7 @@ async function layoutWithDagre(nodes, edges, direction, spacing) {
 			});
 		}
 		return {
-			width: maxX - minX + 56,
+			width,
 			height: maxY - minY + BOUNDARY_PAD_TOP + BOUNDARY_PAD_BOTTOM
 		};
 	}
@@ -10828,13 +10852,15 @@ async function normalizeStoredPositions(nodes, edges) {
 			maxY = Math.max(maxY, position.y + size.height);
 		}
 		if (!Number.isFinite(minX)) continue;
+		const content = maxX - minX + 56;
+		const width = Math.max(content, boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0);
 		boxes.set(parentId, {
 			position: {
-				x: minX - BOUNDARY_PAD_X,
+				x: minX - BOUNDARY_PAD_X - (width - content) / 2,
 				y: minY - BOUNDARY_PAD_TOP
 			},
 			size: {
-				width: maxX - minX + 56,
+				width,
 				height: maxY - minY + BOUNDARY_PAD_TOP + BOUNDARY_PAD_BOTTOM
 			}
 		});
