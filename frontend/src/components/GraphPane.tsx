@@ -746,37 +746,28 @@ export function GraphPane({
       DSL now says; an edit left unsaved in the editor keeps it until then.
       A box's preview is held apart from the nodes, one per property, and
       laid over them as they are drawn: written into the nodes, the next
-      frame of an expand tween or any rebuild of them wiped it. */
+      frame of an expand tween or any rebuild of them wiped it. A line's
+      preview is held the same way (PP-253): written into the edges, a
+      reload that landed while the picker was open replaced it. */
   const [boxPreviews, setBoxPreviews] = useState<ReadonlyMap<string, StylePreview>>(new Map());
-  useEffect(() => setBoxPreviews(new Map()), [payload]);
-  const handleStylePreview = useCallback(
-    (preview: StylePreview) => {
-      const ids = new Set(preview.ids);
-      if (preview.kind === "element") {
-        // `null` ends a preview: each box gets back what the payload drew.
-        setBoxPreviews((was) => {
-          const next = new Map(was);
-          if (preview.value === null) next.delete(preview.property);
-          else next.set(preview.property, preview);
-          return next;
-        });
-        return;
-      }
-      const drawn = new Map((payload?.edges ?? []).map((e) => [e.id, e]));
-      const field =
-        preview.value === null
-          ? {}
-          : preview.property === "color"
-            ? { color: preview.value }
-            : { lineStyle: preview.value };
-      setEdges((current) =>
-        current.map((e) =>
-          ids.has(e.id) ? { ...e, ...edgePaint({ ...drawn.get(e.id), ...field }) } : e,
-        ),
-      );
-    },
-    [payload, setEdges],
+  const [linePreviews, setLinePreviews] = useState<ReadonlyMap<string, StylePreview>>(
+    new Map(),
   );
+  useEffect(() => {
+    setBoxPreviews(new Map());
+    setLinePreviews(new Map());
+  }, [payload]);
+  const handleStylePreview = useCallback((preview: StylePreview) => {
+    // `null` ends a preview: each box or line gets back what the payload drew.
+    const update = (was: ReadonlyMap<string, StylePreview>) => {
+      const next = new Map(was);
+      if (preview.value === null) next.delete(preview.property);
+      else next.set(preview.property, preview);
+      return next;
+    };
+    if (preview.kind === "element") setBoxPreviews(update);
+    else setLinePreviews(update);
+  }, []);
   /** A logo being picked (PP-238), painted on the title before it is
       written; `null` puts back what the payload drew. Held apart from the
       nodes and laid over the title as they are drawn, so a rebuild of the
@@ -1664,9 +1655,32 @@ export function GraphPane({
 
   // The impact perspective added where it applies; the nodes and edges
   // themselves while there is no impact to show.
+  // The card's previews on lines, laid over what the payload drew: the
+  // previewed property over the line's own paint (PP-253).
+  const previewedEdges = useMemo(() => {
+    if (linePreviews.size === 0) return edges;
+    const drawn = new Map((payload?.edges ?? []).map((e) => [e.id, e]));
+    return edges.map((edge) => {
+      let fields: { color?: string; lineStyle?: string } | null = null;
+      for (const preview of linePreviews.values()) {
+        if (!preview.ids.includes(edge.id) || preview.value === null) continue;
+        fields = {
+          ...(fields ?? {}),
+          ...(preview.property === "color"
+            ? { color: preview.value }
+            : { lineStyle: preview.value }),
+        };
+      }
+      return fields ? { ...edge, ...edgePaint({ ...drawn.get(edge.id), ...fields }) } : edge;
+    });
+  }, [edges, linePreviews, payload]);
+
   const overlaid = useMemo(
-    () => (impactMap ? withImpact(nodes, edges, impactMap) : { nodes, edges }),
-    [impactMap, nodes, edges],
+    () =>
+      impactMap
+        ? withImpact(nodes, previewedEdges, impactMap)
+        : { nodes, edges: previewedEdges },
+    [impactMap, nodes, previewedEdges],
   );
 
   // Routing is presentation-only, so it is applied on the way into React
