@@ -1,0 +1,83 @@
+# Changelog
+
+The headlines of each c4studio release. For what a change means for
+your files and what to do about it, read the
+[upgrade guide](docs/MIGRATION.md). What is promised to keep working is
+in [Compatibility](docs/compatibility.md).
+
+Versions follow [semantic versioning](https://semver.org/). The VS Code
+extension is versioned and released separately.
+
+## Unreleased
+
+- `!identifiers hierarchical` is honoured: an alias is registered under its
+  parent (`shop.api`), and a bare name that no longer resolves is
+  reported, with the full name suggested.
+- `!decisions` is read, and decision records can be MADR or log4brains as
+  well as adr-tools, with an `exclude` block.
+- When several styles match, they apply in tag order, as in Structurizr;
+  deployment instances take their element's styles first.
+- A relationship to an element that does not exist is reported.
+- Published decision pages show their title once and colour status
+  badges by meaning.
+- `c4 render --perspective` puts a relationship's value on its label.
+- A boundary is always wide enough for its label.
+- Theme, icon and logo URLs are followed only over `http` and `https`.
+- Line style previews in the Studio's details card survive a reload.
+
+## 0.8.1 (2026-12-22)
+
+- FINOS CALM architectures are editable in the Studio: completion, go to
+  definition and rename for ids, recolouring through a theme file, and a
+  read-only switch.
+
+## 0.8.0 (2026-12-21)
+
+- ELK is the default layout engine.
+- `c4 publish` takes templates: records, capability maps, data flow and
+  lineage, and a dashboard front page. Bundled: `default`,
+  `architecture-view` and `architecture-portal`.
+- Theme packs restyle a published site (`corporate`, `slate`,
+  `midnight`); a template can make the site interactive.
+- Published diagrams are clickable, and each element has a page.
+- The assistant is a chat window.
+- `c4 webapp` reads a configuration file.
+- A CALM architecture can be styled with a theme file.
+
+## 0.7.0 (2026-12-15)
+
+- FINOS CALM architectures open in the Studio and the command line:
+  check, lint, render, publish, diff, and `c4 export --format calm`.
+- A `.json` file is recognised by its content.
+- A relationship can end at a group.
+
+## 0.6.0 (2026-12-10)
+
+- ELK, a second layout engine, alongside dagre.
+- Model rules: a schema of house rules checked by `c4 lint` and shown in
+  the Studio.
+- Deployment views follow Structurizr more closely.
+
+## 0.5.0 (2026-11-29)
+
+- Icons: a picker, icon packs, and a bundled outline set.
+- Workspace logos and recolouring from the details card.
+- `c4 render` matches the Studio: shapes, wrapping, line style, legend.
+- Resizable boxes, and layouts read from workspace JSON.
+
+## 0.4.0 (2026-11-09)
+
+- `c4 lint`, `c4 diff`, `c4 impact` and `c4 publish`.
+- The editor is a panel beside the diagram.
+- `workspace extends` with a local file.
+
+## 0.3.0 (2026-09-13)
+
+- The Studio edits the DSL beside the diagram, with completion and live
+  diagnostics; `--viewer` keeps it read-only.
+- The optional assistant, off by default.
+
+## 0.2.0 (2026-08-29)
+
+- First release as `c4studio` (formerly `pystructurizr-studio`), with the
+  `c4` command.

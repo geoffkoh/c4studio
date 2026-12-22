@@ -256,6 +256,14 @@ PAGES: tuple[Page, ...] = (
         "Reference",
         "What changes between c4studio releases, and what to do about it.",
     ),
+    Page(
+        "compatibility",
+        "Compatibility",
+        ROOT / "docs" / "compatibility.md",
+        "Reference",
+        "What each c4studio release promises to keep working, and how "
+        "something is deprecated and removed.",
+    ),
 )
 
 #: Sidebar groups, in order.
