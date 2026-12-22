@@ -19,6 +19,7 @@ from c4studio.publish.sections import (
     Summary,
     nouns,
     status_headline,
+    status_pill,
     tallies,
 )
 from c4studio.publish.site import Page, Site, href, slugify
@@ -150,7 +151,7 @@ class RecordsSection(Section):
         body = [f"<h1>{html.escape(record.title)}</h1>", '<p class="subtitle">']
         body.append(html.escape(record.id))
         if record.status:
-            body.append(f' <span class="status">{html.escape(record.status)}</span>')
+            body.append(f" {status_pill(record.status)}")
         body.append("</p>")
         facts = [
             (html.escape(key), html.escape(value)) for key, value in record.properties

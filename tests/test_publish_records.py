@@ -292,7 +292,7 @@ def test_publish_writes_index_and_a_page_per_record(
 
     page = (out / "records/requirements/req-1.html").read_text()
     assert "<title>REQ-1 Fast &lt;checks&gt;</title>" in page
-    assert '<span class="status">Accepted</span>' in page
+    assert '<span class="status tone-good">Accepted</span>' in page
     assert '<th scope="row">owner</th><td>Risk</td>' in page
     assert "<strong>5 ms</strong>" in page
     # The tab lists the index first, then each record with its id and status.

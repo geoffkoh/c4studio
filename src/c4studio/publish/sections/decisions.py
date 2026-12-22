@@ -13,6 +13,7 @@ from c4studio.publish.sections import (
     Section,
     Summary,
     status_headline,
+    status_pill,
     status_text,
     tallies,
 )
@@ -76,18 +77,51 @@ class DecisionsSection(Section):
                 '<p class="subtitle">',
             ]
             if decision.status:
-                intro.append(
-                    '<span class="status">'
-                    f"{html.escape(status_text(decision.status))}</span>"
-                )
+                intro.append(status_pill(decision.status))
             if decision.date:
                 intro.append(f" {html.escape(decision.date)}")
             intro.append("</p>")
             emit(
                 page,
                 "".join(intro)
-                + _link_decisions(render_markdown(decision.content), page, targets),
+                + _link_decisions(
+                    render_markdown(_without_heading(decision, page.title)),
+                    page,
+                    targets,
+                ),
             )
+
+
+#: The record's own title line, ``# 3. Use events`` or ``# Use events``.
+_TITLE_LINE = re.compile(r"^#[ \t]+(?:\d+[.:][ \t]*)?(?P<title>.+?)[ \t]*$")
+#: adr-tools' ``Date: 2026-01-02`` line under the title.
+_DATE_LINE = re.compile(r"^date:[ \t]*\S.*$", re.IGNORECASE)
+
+
+def _without_heading(decision: Decision, title: str) -> str:
+    """The record's text without what the page heading already says.
+
+    Every ADR format opens with its title as a ``#`` heading, and adr-tools
+    follows it with a ``Date:`` line; the page shows both above the text,
+    so the page said them twice (PP-332). Only a heading that *is* the
+    page's title goes, and a date line only straight after it, so a record
+    that opens differently is left as written.
+    """
+    lines = decision.content.split("\n")
+    start = 0
+    while start < len(lines) and not lines[start].strip():
+        start += 1
+    if start == len(lines):
+        return decision.content
+    heading = _TITLE_LINE.match(lines[start])
+    if heading is None or heading.group("title") != title:
+        return decision.content
+    rest = start + 1
+    while rest < len(lines) and not lines[rest].strip():
+        rest += 1
+    if decision.date and rest < len(lines) and _DATE_LINE.match(lines[rest].strip()):
+        rest += 1
+    return "\n".join(lines[rest:]).lstrip("\n")
 
 
 def _link_decisions(body: str, page: Page, targets: dict[str, str]) -> str:

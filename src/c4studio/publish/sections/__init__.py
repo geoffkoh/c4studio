@@ -7,6 +7,7 @@ layout puts each body in the site's frame. A template lists its sections
 
 from __future__ import annotations
 
+import html
 import re
 from abc import ABC, abstractmethod
 from collections.abc import Callable
@@ -118,6 +119,16 @@ def status_tone(status: str) -> str:
         if word in folded:
             return tone
     return ""
+
+
+def status_pill(status: str) -> str:
+    """``status`` as the pill a page shows, coloured as the dashboard
+    colours it (PP-332): ``tone-good``, ``tone-warn``, ``tone-bad``, or no
+    tone when no word in it is known."""
+    text = status_text(status)
+    tone = status_tone(status_word(status))
+    classes = f"status tone-{tone}" if tone else "status"
+    return f'<span class="{classes}">{html.escape(text)}</span>'
 
 
 def nouns(title: str, fallback: tuple[str, str]) -> tuple[str, str]:
