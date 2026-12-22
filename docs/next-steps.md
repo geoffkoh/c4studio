@@ -296,6 +296,11 @@ time, and the sample landed last.
 
 ## Open now
 
+- **Editing CALM in the Studio** (PP-321): planned in
+  `docs/calm-editing-plan.md`, five tickets. **Waiting on the user to agree
+  decisions E1–E8** (editable by default with a `c4studio.calm.readOnly`
+  lock, byte-for-byte saves, recolour through a theme file) before the
+  implementation tickets are cut.
 - **Studio vs `c4 render`, compared on the PP-255 samples**
   (`shapes_gallery`, `line_styles`, `icons_and_groups`,
   `deployment_flow`). Positions match exactly; icons, the logo, tints,

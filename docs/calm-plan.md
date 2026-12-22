@@ -14,7 +14,7 @@ implemented yet. Revised after two reviews:
 | --- | --- | --- |
 | 1 | Native format or converter? | **Native**: a CALM architecture is a third input format beside DSL and Structurizr JSON. |
 | 2 | Pattern validation | **Delegate to the CALM CLI** (`calm validate`) when installed. No new Python dependency. |
-| 3 | Editing CALM in the Studio | **Read-only** to start: view, arrange, lint. |
+| 3 | Editing CALM in the Studio | **Read-only** to start: view, arrange, lint. Editing is planned in `docs/calm-editing-plan.md` (PP-321). |
 | 4 | Test fixtures | **Official FINOS samples** (Apache-2.0), vendored with their licence and NOTICE. |
 | 5 | Export to CALM | **In this run of work.** |
 | 6 | Samples | Split into `samples/structurizr/` and `samples/calm/`. |
