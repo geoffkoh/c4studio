@@ -287,6 +287,8 @@ interface GraphPaneProps {
     onShowStyle?: (kind: StyleLocation["kind"], tag: string) => void;
     /** Recolour from the card (PP-231); absent in Viewer mode. */
     onEditStyle?: (edit: StyleEditRequest) => Promise<string>;
+    /** Whether "only this element" is offered (PP-324); false for CALM. */
+    elementStyleEditable?: boolean;
   };
   /** Where each style rule is written, from the source listing (PP-230).
       Its own prop: `details` is kept stable, and this changes on a save. */
@@ -803,9 +805,13 @@ export function GraphPane({
   }, []);
 
   const onEditStyle = details?.onEditStyle;
+  const elementScope = details?.elementStyleEditable ?? true;
   const styleEditing = useMemo(
-    () => (onEditStyle ? { onEdit: onEditStyle, onPreview: handleStylePreview } : undefined),
-    [onEditStyle, handleStylePreview],
+    () =>
+      onEditStyle
+        ? { onEdit: onEditStyle, onPreview: handleStylePreview, elementScope }
+        : undefined,
+    [onEditStyle, handleStylePreview, elementScope],
   );
 
   const titleText = nodes.find((n) => n.id === TITLE_NODE_ID)?.data.title ?? "";

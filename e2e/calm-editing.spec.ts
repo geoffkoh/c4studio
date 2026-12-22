@@ -4,7 +4,8 @@ import { CALM_URL } from "../playwright.config";
 
 /**
  * A FINOS CALM architecture in the Studio (PP-322): drawn, arrangeable and
- * editable as JSON, with live checks. The card's recolouring stays DSL-only.
+ * editable as JSON, with live checks, completion, F12 and F2 (PP-323), and
+ * recoloured from the card through a theme file (PP-324).
  * A file that locks itself (`c4studio.calm.readOnly`) is badged and its
  * source cannot be typed into; the server's side of that is
  * `test_calm_editing.py`, so here the lock is answered in the responses.
@@ -17,9 +18,11 @@ type Saved = { positions: Record<string, number[]> };
 async function open(page: Page, opts: { locked?: boolean } = {}): Promise<{
   saves: Saved[];
   sources: string[];
+  paths: string[];
 }> {
   const saves: Saved[] = [];
   const sources: string[] = [];
+  const paths: string[] = [];
   await page.route(/\/api\/views\/[^/]+\/(expansion|layout|line-style)$/, async (route) => {
     if (route.request().method() === "GET") return route.fallback();
     if (route.request().url().endsWith("/layout")) {
@@ -31,6 +34,7 @@ async function open(page: Page, opts: { locked?: boolean } = {}): Promise<{
     if (route.request().method() !== "PUT") return route.fallback();
     const body = route.request().postDataJSON() as { path: string; content: string };
     sources.push(body.content);
+    paths.push(body.path);
     return route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -76,7 +80,7 @@ async function open(page: Page, opts: { locked?: boolean } = {}): Promise<{
     timeout: 20_000,
   });
   await page.waitForTimeout(800);
-  return { saves, sources };
+  return { saves, sources, paths };
 }
 
 test("a CALM architecture can be edited, checked as you type and saved", async ({ page }) => {
@@ -180,12 +184,28 @@ test("F2 renames a node and every reference to it", async ({ page }) => {
   expect(sources[0]).not.toContain('"mongodb"');
 });
 
-test("the details card offers no style editing", async ({ page }) => {
-  await open(page);
+test("the card recolours a node type through a theme file it creates", async ({ page }) => {
+  const { sources, paths } = await open(page);
   await page.getByRole("button", { name: "Details" }).click();
-  await page.locator(".react-flow__node-element").first().locator(".node__label").click();
-  await expect(page.locator(".diagram-details")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Edit style" })).toHaveCount(0);
+  await page.locator(".react-flow__node-element", { hasText: "CALM Server" }).click();
+  await page.getByRole("button", { name: "Edit style" }).click();
+  const editor = page.getByLabel("Edit style", { exact: true });
+  // CALM has no tags to give one element, so the change is by node type.
+  await expect(editor.getByRole("radio", { name: "Only this" })).toHaveCount(0);
+  await expect(editor.getByText(/^All “CALM:service”/)).toBeVisible();
+  await expect(
+    editor.getByText("Adds a “CALM:service” style to the architecture's theme file"),
+  ).toBeVisible();
+
+  await editor.getByLabel("Background", { exact: true }).fill("#ff0000");
+  await expect(editor.getByRole("status")).toContainText("Saved to finos/calm-architecture/calm-3.theme.json");
+  // The theme first, so it exists when the architecture that names it reloads.
+  expect(paths).toEqual([
+    "finos/calm-architecture/calm-3.theme.json",
+    "finos/calm-architecture/calm-3.json",
+  ]);
+  expect(JSON.parse(sources[0]).elements).toEqual([{ tag: "CALM:service", background: "#ff0000" }]);
+  expect(JSON.parse(sources[1]).metadata["c4studio.calm.theme"]).toBe("calm-3.theme.json");
 });
 
 test("a locked architecture is badged and its source cannot be edited", async ({ page }) => {

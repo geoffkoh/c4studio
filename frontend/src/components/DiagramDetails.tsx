@@ -30,6 +30,8 @@ interface DiagramDetailsProps {
   styleEditing?: {
     onEdit: (edit: StyleEditRequest) => Promise<string>;
     onPreview: (preview: StylePreview) => void;
+    /** Offer "only this element"; false for CALM, which has no tags. */
+    elementScope?: boolean;
   };
   /** The workspace's logo (PP-238), shown with nothing selected. */
   workspace?: {
@@ -92,6 +94,7 @@ export function DiagramDetails({
         locations={styleLocations ?? []}
         onEdit={styleEditing.onEdit}
         onPreview={styleEditing.onPreview}
+        elementScope={styleEditing.elementScope ?? true}
         onPickIcon={setPicking}
       />
     ) : undefined;

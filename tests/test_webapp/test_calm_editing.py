@@ -4,8 +4,8 @@ As text, like DSL: the editor's buffer is written byte for byte, never
 re-serialised, and invalid JSON still saves while the last good drawing
 stays. An architecture another tool generates locks itself with
 ``c4studio.calm.readOnly: true``; the server then refuses the write,
-whatever the client offers. The details card's recolouring still edits DSL
-only.
+whatever the client offers. The card's recolouring is in
+``test_calm_style.py``.
 """
 
 from __future__ import annotations
@@ -76,14 +76,18 @@ def test_load_and_status_say_the_model_is_editable(root: Path) -> None:
     loaded = client.post("/api/load", json={"path": "calm-3.json"}).json()
     assert loaded["format"] == "calm"
     assert loaded["modelEditable"] is True
-    assert loaded["styleEditable"] is False
+    # Recoloured through a theme file (PP-324), but never one element alone.
+    assert loaded["styleEditable"] is True
+    assert loaded["elementStyleEditable"] is False
     status = client.get("/api/status").json()
     assert status["modelEditable"] is True
-    assert status["styleEditable"] is False
+    assert status["styleEditable"] is True
+    assert status["elementStyleEditable"] is False
 
     dsl = client.post("/api/load", json={"path": "example.dsl"}).json()
     assert dsl["modelEditable"] is True
     assert dsl["styleEditable"] is True
+    assert dsl["elementStyleEditable"] is True
     assert client.get("/api/status").json()["styleEditable"] is True
 
 
@@ -143,6 +147,7 @@ def test_a_locked_architecture_is_not_editable(root: Path) -> None:
     client = TestClient(create_app(root=root))
     loaded = client.post("/api/load", json={"path": "locked.json"}).json()
     assert loaded["modelEditable"] is False
+    assert loaded["styleEditable"] is False
     assert client.get("/api/status").json()["modelEditable"] is False
     (file,) = client.get("/api/source").json()["files"]
     assert file["editable"] is False
@@ -181,20 +186,6 @@ def test_a_lock_that_is_not_a_boolean_warns_and_does_not_lock(root: Path) -> Non
     assert loaded["modelEditable"] is True
     codes = [d.get("code") for d in client.get("/api/status").json()["diagnostics"]]
     assert "calm:read-only" in codes
-
-
-def test_style_edits_are_refused(client: TestClient) -> None:
-    response = client.post(
-        "/api/style",
-        json={
-            "kind": "element",
-            "property": "background",
-            "value": "#ff0000",
-            "tag": "x",
-        },
-    )
-    assert response.status_code == 403
-    assert "theme" in response.json()["detail"]
 
 
 def test_the_layout_still_saves(client: TestClient, root: Path) -> None:

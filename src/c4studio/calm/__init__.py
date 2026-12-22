@@ -49,6 +49,7 @@ __all__ = [
     "project_calm",
     "read_calm",
     "read_calm_file",
+    "theme_references",
 ]
 
 
@@ -161,6 +162,26 @@ def calm_locked(text: str) -> bool:
     if not isinstance(data, dict):
         return False
     return _top_metadata(data.get("metadata")).get(READ_ONLY_KEY) is True
+
+
+def theme_references(text: str) -> list[str]:
+    """The theme files ``c4studio.calm.theme`` names, as written (PP-324).
+
+    A path or a list of paths, relative to the architecture. Anything else,
+    or text that is not JSON, names none; loading reports a bad value.
+    """
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return []
+    if not isinstance(data, dict):
+        return []
+    value = _top_metadata(data.get("metadata")).get(THEME_KEY)
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        return list(value)
+    return []
 
 
 def _top_metadata(metadata: Any) -> dict[str, Any]:

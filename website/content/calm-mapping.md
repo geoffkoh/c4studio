@@ -119,3 +119,9 @@ The theme is the same JSON file a Structurizr workspace names with `theme <file>
 - The theme is a file. A theme named by URL is not downloaded, like everything else a CALM file names by URL; save it beside your architectures instead.
 - A theme file that is missing or is not a valid theme is a warning from `c4 check`, at its line, and the diagrams draw without it.
 - The Studio reloads when the theme file changes, and `c4 diff` reads the theme as it was at the older revision.
+
+### Recolouring from the Studio
+
+The details card's **Edit style** writes to the theme, never to the architecture: CALM tools reject fields they do not know. Pick an element and change its background, text, border or icon, and the change applies to every element of its node type (`CALM:service`) or to the rule that already paints it. The rule goes in the last theme file that has one for that tag, or else the last theme file named. With no theme named, the Studio creates `<name>.theme.json` beside the architecture and adds `c4studio.calm.theme` to its `metadata`.
+
+A theme file can be shared with other workspaces, DSL or CALM, so the card names the file it edits and says that the change shows wherever that theme is used. One element cannot be recoloured on its own, because CALM has no tags to give it; a theme file outside the folder the Studio serves is edited where it lives.

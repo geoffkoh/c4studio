@@ -1,7 +1,7 @@
 # Plan: editing FINOS CALM in the Studio
 
 Status: **decisions agreed** as recommended, 22 December 2026 (PP-321).
-Tickets: 1 PP-322 (**done**), 2 PP-323 (**done**; going back from a node to the boxes that draw it was left out), 3 PP-324, 4 PP-325, 5 PP-326.
+Tickets: 1 PP-322 (**done**), 2 PP-323 (**done**; going back from a node to the boxes that draw it was left out), 3 PP-324 (**done**; by tag only: one element alone needs a tag CALM cannot carry), 4 PP-325, 5 PP-326.
 Follows `docs/calm-plan.md`, whose decision 3 made CALM **read-only to
 start**. This plan lifts that, in five tickets.
 

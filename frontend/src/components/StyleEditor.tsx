@@ -29,6 +29,10 @@ interface StyleEditorProps {
   onPreview: (preview: StylePreview) => void;
   /** Opens the icon picker in place of the card's body (PP-233). */
   onPickIcon?: (request: IconPickRequest) => void;
+  /** Offer "only this element", which tags the element. False for a CALM
+      architecture: CALM has no tags, so its elements change by type or
+      control, through the theme file (PP-324). */
+  elementScope?: boolean;
 }
 
 interface Row {
@@ -100,6 +104,7 @@ export function StyleEditor({
   onEdit,
   onPreview,
   onPickIcon,
+  elementScope = true,
 }: StyleEditorProps) {
   const [scope, setScope] = useState<"tag" | "element">("tag");
   const [busy, setBusy] = useState(false);
@@ -112,8 +117,22 @@ export function StyleEditor({
   const matched = (kind === "element" ? target.node.data.matchedStyles : target.edge.matchedStyles) ?? [];
   // "All": the most specific rule that matched, else every one of its kind.
   const specific = [...matched].reverse().find((tag) => tag !== generic);
+  // A CALM element's own kind is its node type (PP-324): `CALM:service`
+  // reaches what the user means by "all of these", where `Container` would
+  // reach every container of every type.
+  const calmType =
+    kind === "element"
+      ? target.node.data.tags.find(
+          (tag) =>
+            tag.startsWith("CALM:") &&
+            !tag.startsWith("CALM:control:") &&
+            tag !== "CALM:implicit-system",
+        )
+      : undefined;
   const allTag =
-    specific ?? (kind === "element" ? (target.node.data.kindTag ?? generic) : generic);
+    specific ??
+    calmType ??
+    (kind === "element" ? (target.node.data.kindTag ?? generic) : generic);
 
   const name = kind === "element" ? target.node.data.label : "";
   const ownTag =
@@ -226,13 +245,20 @@ export function StyleEditor({
     note = ownTag
       ? `Edits “${ownTag}”, this element's own style`
       : `Adds the tag “${name}” to this element, and a style for it`;
+  } else if (!elementScope) {
+    // CALM: the rule lives in a theme file, which other workspaces may
+    // name too, so the card says where it goes (PP-324).
+    const rule = [...locations].reverse().find((r) => r.kind === kind && r.tag === allTag);
+    note = rule
+      ? `Edits the “${allTag}” style in ${rule.path}, which changes it wherever that theme is used`
+      : `Adds a “${allTag}” style to the architecture's theme file`;
   } else {
     note = written.has(allTag) ? `Edits the “${allTag}” style` : `Adds a “${allTag}” style`;
   }
 
   return (
     <div className="style-editor" aria-label="Edit style">
-      {kind === "element" ? (
+      {kind === "element" && elementScope ? (
         <div className="style-editor__scope" role="radiogroup" aria-label="Which elements change">
           <button
             role="radio"
