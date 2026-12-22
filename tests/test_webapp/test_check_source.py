@@ -126,7 +126,7 @@ def test_an_unsaved_fragment_is_checked_in_its_root_context(
 ) -> None:
     """Alone, a fragment has no `workspace` block and reports nonsense."""
     body = _check(
-        split, "split/model/people.dsl", 'u = person "User"\np = person "Second"\n'
+        split, "split/model/people.dsl", 'user = person "User"\np = person "Second"\n'
     )
     assert body["ok"] is True, body["diagnostics"]
     assert body["diagnostics"] == []

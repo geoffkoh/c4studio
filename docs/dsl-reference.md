@@ -77,7 +77,7 @@ workspace "Name" "Description" {
 | Colours | `#rrggbb` or `#rgb`. |
 | Statements | One per line. A newline ends a statement; there are no semicolons. A `\` ending a line joins the next one on, without that line's indentation. |
 | Keywords | Case-insensitive (`softwareSystem` = `softwaresystem`), and conventionally camelCase. |
-| Identifiers | `alias = element …`, then referenced by that alias. Case-sensitive. Optional: an element with no alias simply cannot be referenced. |
+| Identifiers | `alias = element …`, then referenced by that alias. Case-sensitive. Optional: an element with no alias simply cannot be referenced. Flat by default: every alias is one name for the whole file; `!identifiers hierarchical` scopes them under their parent — see below. |
 
 ### Multi-line values
 
@@ -114,6 +114,60 @@ api = softwareSystem "Orders" {
 - `!const` and `!var` accept a text block as their value too. A
   multi-line constant substituted into the middle of a file shifts the
   line numbers of diagnostics after that point by its extra lines.
+
+### Hierarchical identifiers
+
+By default every alias is global, so two systems cannot both have a
+container called `api`. `!identifiers hierarchical`, in the workspace or
+model block, registers each alias under its parent's, as Structurizr does:
+
+```dsl
+workspace "Shops" {
+    !identifiers hierarchical
+
+    model {
+        user = person "User"
+        shop = softwareSystem "Shop" {
+            api = container "API" {
+                repo = component "Repository"
+            }
+            db = container "Database"
+            api -> db "Reads"
+        }
+        billing = softwareSystem "Billing" {
+            api = container "API"
+        }
+        user -> shop.api "Uses"
+        shop.api -> billing.api "Charges"
+
+        live = deploymentEnvironment "Live" {
+            web = deploymentNode "Web" {
+                containerInstance shop.api
+            }
+        }
+    }
+
+    views {
+        container shop {
+            include *
+        }
+        component shop.api {
+            include *
+        }
+    }
+}
+```
+
+- Outside any element, refer to an element by its full name: `shop.api`,
+  `shop.api.repo`. A top-level deployment node is named under its
+  environment: `live.web`.
+- Inside an element's block a short name is tried against that element and
+  each one enclosing it first, so `api -> db` inside `shop` means
+  `shop.api -> shop.db`; then against the top level.
+- Relationship aliases (`rel = a -> b`) stay global.
+- A relationship naming something that does not exist is reported as
+  `unknown-identifier`; in hierarchical mode the warning suggests the
+  full name when a bare one was meant (`did you mean shop.api?`).
 
 ### A minimal, complete file
 
@@ -1073,7 +1127,6 @@ Nothing below stops a parse. Each is skipped whole, recorded in
 | `!script`, `!plugin`, `!components` | Skipped with `unsupported-directive` — never executed. |
 | `!decisions`, any unknown `!directive` | Skipped with `unsupported-directive`. |
 | `archetypes { … }` | Skipped with `unsupported-block`. |
-| `!identifiers hierarchical` | Accepted, but identifiers are always resolved flat. |
 | `paperSize <size>` | Stored and exported; nothing here draws to a page size. An unrecognised value warns with `unknown-paper-size`. |
 | `branding`, `terminology` | Parsed and exported, but nothing reads them (§7). |
 | Any unrecognised block | Skipped brace-balanced with `unsupported-block`, so its contents cannot leak into the enclosing scope. |
@@ -1090,6 +1143,7 @@ file, line and column.
 | `unexpected-token` / `unexpected-keyword` | A keyword in a place it is not valid. |
 | `unexpected-element` | A child element type its parent cannot hold. |
 | `missing-name` / `missing-destination` | A required argument was absent. |
+| `unknown-identifier` | A relationship end that names no element; kept, but drawn nowhere. |
 | `unclosed-block` | A `{` with no matching `}`. |
 | `unknown-style-property` / `ignored-style-property` | Unknown, or known but not drawn. |
 | `unknown-relationship-property` | Something other than tags/url/properties/perspectives in a relationship body. |

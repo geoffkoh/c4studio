@@ -35,7 +35,7 @@ the file still loads.
 | --- | --- | --- |
 | `workspace [name] [description]` | ✅ | |
 | `workspace extends <file\|url>` | ◐ | A local DSL file is extended as Structurizr does: the base's identifiers, constants, model and views are in scope, and declaring a person, software system, container or component the base already has, by name, means that element. Unlike Structurizr, an argument left out keeps the base's value instead of resetting it. The base's `!docs`, `!adrs` and theme paths resolve from its own directory, and editing it live-reloads. A URL is not fetched and a JSON base is not read: both are reported (`unsupported-extends`) and the file is parsed on its own |
-| `!identifiers hierarchical\|flat` | ◐ | Accepted, but identifier resolution is always flat; the requested mode is ignored |
+| `!identifiers hierarchical\|flat` | ✅ | As Structurizr: in the workspace or model block, from that line on, an alias is registered under its parent's (`shop.api`; a top-level deployment node under its environment's), and a reference inside an element's block is tried against it and its ancestors before the top level. An instance's reference skips a scoped match of the wrong kind. Relationship aliases stay flat |
 | `!impliedRelationships <true\|false>` | ✅ | |
 | `properties { … }` (workspace level) | ✅ | Exported at the top level of the workspace JSON, as Structurizr does |
 | `configuration { … }` | ✅ | `scope`, `visibility`, `users` all parse |

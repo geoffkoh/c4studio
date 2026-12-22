@@ -154,3 +154,64 @@ workspace "W" {
     locations = element_locations(source)
     assert "s" in locations
     assert "styled_tag" not in locations
+
+
+def test_hierarchical_identifiers_match_the_parser(tmp_path: Path) -> None:
+    """Every element id the parser makes is located, dotted ones included."""
+    from c4studio.parser.dsl import parse_dsl
+
+    source = tmp_path / "w.dsl"
+    source.write_text(
+        """workspace "W" {
+    !identifiers hierarchical
+    model {
+        shop = softwareSystem "Shop" {
+            api = container "API" {
+                repo = component "Repo"
+            }
+            group "Data" {
+                db = container "DB"
+            }
+        }
+        billing = softwareSystem "Billing" {
+            api = container "API"
+        }
+        container "Not here"
+        live = deploymentEnvironment "Live" {
+            web = deploymentNode "Web" {
+                box = deploymentNode "Box" {
+                    inst = containerInstance shop.api
+                }
+            }
+        }
+        deploymentEnvironment "Test Site" {
+            t = deploymentNode "T"
+        }
+    }
+}
+""",
+        encoding="utf-8",
+    )
+    locations = element_locations(source)
+    for eid, line in {
+        "shop": 4,
+        "shop.api": 5,
+        "shop.api.repo": 6,
+        "shop.db": 9,
+        "billing": 12,
+        "billing.api": 13,
+        "live.web": 17,
+        "live.web.box": 18,
+        "live.web.box.inst": 19,
+        "Test_Site.t": 24,
+    }.items():
+        assert locations[eid] == (source, line), eid
+
+    ws = parse_dsl(source.read_text(encoding="utf-8"))
+    ids: set[str] = set()
+    for system in ws.software_systems:
+        ids.add(system.id)
+        for container in system.containers:
+            ids.add(container.id)
+            ids.update(component.id for component in container.components)
+    assert ids <= set(locations)

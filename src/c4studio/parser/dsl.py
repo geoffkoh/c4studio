@@ -212,12 +212,66 @@ def _tokenize(text: str) -> list[Token]:
                 logical = line
     column = len(text) - line_start + 1
     tokens.append(Token(EOF, "", logical, column, column))
-    return tokens
+    return _join_dotted(tokens)
+
+
+def _join_dotted(tokens: list[Token]) -> list[Token]:
+    """Join ``a.b.c``, written without spaces, into one identifier token.
+
+    A hierarchical identifier (``shop.api``, PP-329) is one name to the
+    parser, as it is to structurizr-java. Only identifiers touching a dot
+    on both sides are joined, so ``1.0`` and ``a . b`` stay as they were.
+    """
+    out: list[Token] = []
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok.type == IDENT:
+            value, end, j = tok.value, tok.end_column, i + 1
+            while (
+                j + 1 < len(tokens)
+                and tokens[j].type == DOT
+                and tokens[j + 1].type == IDENT
+                and tokens[j].line == tok.line
+                and tokens[j + 1].line == tok.line
+                and tokens[j].column == end
+                and tokens[j + 1].column == tokens[j].end_column
+            ):
+                value += "." + tokens[j + 1].value
+                end = tokens[j + 1].end_column
+                j += 2
+            if j > i + 1:
+                out.append(Token(IDENT, value, tok.line, tok.column, end))
+                i = j
+                continue
+        out.append(tok)
+        i += 1
+    return out
 
 
 # ---------------------------------------------------------------------------
 # Parser
 # ---------------------------------------------------------------------------
+
+
+def _element_ids(ws: Workspace) -> set[str]:
+    """Every element id in ``ws``: model elements, deployment nodes and instances."""
+    ids: set[str] = {p.id for p in ws.people}
+    ids.update(e.id for e in ws.model.custom_elements)
+    for system in ws.software_systems:
+        ids.add(system.id)
+        for container in system.containers:
+            ids.add(container.id)
+            ids.update(component.id for component in container.components)
+    stack = list(ws.deployment_nodes)
+    while stack:
+        node = stack.pop()
+        ids.add(node.id)
+        ids.update(n.id for n in node.infrastructure_nodes)
+        ids.update(i.id for i in node.software_system_instances)
+        ids.update(i.id for i in node.container_instances)
+        stack.extend(node.children)
+    return ids
 
 
 _SHAPE_MAP = {shape.value.lower(): shape for shape in Shape}
@@ -404,6 +458,24 @@ class _Parser:
         self._pos = 0
         # maps DSL identifier → element id used in Workspace
         self._id_map: dict[str, str] = {}
+        #: `!identifiers hierarchical` (PP-329): an element's identifier is
+        #: registered under its parent's (`shop.api`), and a reference made
+        #: inside an element's block is tried against it and its ancestors
+        #: first, as structurizr-java's `DslContext.getElement` does.
+        self._hierarchical = False
+        #: Ids of the elements whose bodies enclose the current statement,
+        #: outermost first. In hierarchical mode an element's id is its
+        #: registered identifier, so these are the prefixes to try.
+        self._scope_keys: list[str] = []
+        #: The identifier of the deployment environment being parsed, the
+        #: prefix of its top-level deployment nodes in hierarchical mode.
+        self._env_key = ""
+        #: Where each buffered relationship was written, for resolving its
+        #: ends once the model is complete: (enclosing ids, environment).
+        self._rel_context: dict[int, tuple[tuple[str, ...], str]] = {}
+        #: The tokens naming each buffered relationship's ends (None for an
+        #: implicit source), so an end that names nothing can be reported.
+        self._rel_tokens: dict[int, tuple[Token | None, Token]] = {}
         # relationships whose source/destination hold raw DSL identifiers
         # until the whole model has been parsed
         self._rel_buffer: list[Relationship] = []
@@ -498,11 +570,11 @@ class _Parser:
         ws = self._parse_workspace()
         # resolve buffered relationships
         for rel in self._rel_buffer:
-            rel.source_id = self._id_map.get(rel.source_id, rel.source_id)
-            rel.destination_id = self._id_map.get(
-                rel.destination_id, rel.destination_id
-            )
+            scopes, env = self._rel_context.get(id(rel), ((), ""))
+            rel.source_id = self._lookup(rel.source_id, scopes, env)
+            rel.destination_id = self._lookup(rel.destination_id, scopes, env)
             ws.relationships.append(rel)
+        self._report_unknown_ends(ws)
         if self._implied_relationships:
             apply_implied_relationships(ws)
         self._resolve_pending_expressions(ws)
@@ -628,6 +700,83 @@ class _Parser:
 
     def _resolve_id(self, ref: str) -> str:
         return self._id_map.get(ref, ref)
+
+    def _report_unknown_ends(self, ws: Workspace) -> None:
+        """Warn about a relationship end that names no element (PP-329).
+
+        Upstream stops with an error; here the relationship is kept, as it
+        always was, and drawn nowhere, but no longer silently. Under
+        ``!identifiers hierarchical`` a bare name that is the last part of
+        a dotted identifier is what a file written for flat mode says, so
+        the warning names the dotted one.
+        """
+        known = _element_ids(ws)
+        for rel in self._rel_buffer:
+            tokens = self._rel_tokens.get(id(rel))
+            if tokens is None:
+                continue
+            for end, tok in (
+                (rel.source_id, tokens[0]),
+                (rel.destination_id, tokens[1]),
+            ):
+                if tok is None or not end or end in known:
+                    continue
+                message = f"relationship end {end!r} names no element"
+                if self._hierarchical:
+                    near = sorted(k for k in self._id_map if k.endswith(f".{end}"))
+                    if near:
+                        message += f"; did you mean {' or '.join(near[:3])}?"
+                self._warn(
+                    message,
+                    line=tok.line,
+                    column=tok.column,
+                    end_column=tok.end_column,
+                    code="unknown-identifier",
+                )
+
+    def _lookup(
+        self,
+        ref: str,
+        scopes: tuple[str, ...] | None = None,
+        env: str | None = None,
+        accept: Callable[[str], bool] | None = None,
+    ) -> str:
+        """Resolve identifier ``ref`` to an element id, as upstream does.
+
+        In hierarchical mode a reference inside an element's block is tried
+        as a child of each enclosing element, innermost first; outside any
+        element but inside a deployment environment, as a child of the
+        environment. Either way it falls back to the identifier as written,
+        which is all that flat mode does. ``scopes`` and ``env`` default to
+        where the parser is now; ``accept``, when given, passes over a
+        scoped match of the wrong kind, as upstream's type check does (an
+        instance of `ss` inside a deployment node also called `ss`).
+        """
+        if self._hierarchical and ref:
+            chain = tuple(self._scope_keys) if scopes is None else scopes
+            environment = self._env_key if env is None else env
+            prefixes = [*reversed(chain)] or ([environment] if environment else [])
+            for key in prefixes:
+                hit = self._id_map.get(f"{key}.{ref}")
+                if hit is not None and (accept is None or accept(hit)):
+                    return hit
+        return self._id_map.get(ref, ref)
+
+    def _qualify(self, alias: str | None, deployment_node: bool = False) -> str | None:
+        """The identifier ``alias`` is registered under.
+
+        Flat mode registers it as written. Hierarchical mode prefixes it
+        with the enclosing element's identifier, or, for a top-level
+        deployment node, its environment's (structurizr-java's
+        `IdentifiersRegister.calculateHierarchicalIdentifier`).
+        """
+        if not alias or not self._hierarchical:
+            return alias
+        if self._scope_keys:
+            return f"{self._scope_keys[-1]}.{alias}"
+        if deployment_node and self._env_key:
+            return f"{self._env_key}.{alias}"
+        return alias
 
     def _ensure_rel_id(self, ws: Workspace, rel: Relationship) -> str:
         """Return the relationship's id, assigning the next free one if unset."""
@@ -831,10 +980,14 @@ class _Parser:
             holder.documentation.decisions.extend(load_decisions(directory))
 
     def _directive_identifiers(self, scope: str, line: int) -> None:
-        # hierarchical|flat — identifier scoping is not yet implemented;
-        # flat resolution applies regardless of the requested mode.
+        """``!identifiers hierarchical|flat``, from this line on (PP-329).
+
+        Upstream honours it in the workspace and model scopes only.
+        """
         if self._match(IDENT) and self._peek().line == line:
-            self._advance()
+            mode = self._advance().value.lower()
+            if scope in ("workspace", "model") and mode in ("hierarchical", "flat"):
+                self._hierarchical = mode == "hierarchical"
 
     def _directive_impliedrelationships(self, scope: str, line: int) -> None:
         value = ""
@@ -847,7 +1000,7 @@ class _Parser:
         ref = self._optional_ident() or self._optional_string()
         element = None
         if self._ws is not None and ref:
-            element = self._ws.find_element(self._id_map.get(ref, ref))
+            element = self._ws.find_element(self._lookup(ref))
         if element is None or self._ws is None:
             if self._match(LBRACE):
                 self._skip_block()
@@ -1078,7 +1231,7 @@ class _Parser:
                 self._peek().type == IDENT
                 and self._peek().value.lower() == "deploymentenvironment"
             ):
-                env_name = self._parse_deployment_environment(ws)
+                env_name = self._parse_deployment_environment(ws, alias)
                 if env_name:
                     self._env_aliases[alias] = env_name
                 return
@@ -1190,6 +1343,7 @@ class _Parser:
     ) -> None:
         kw_tok = self._advance()
         kw = kw_tok.value.lower()
+        alias = self._qualify(alias, deployment_node=kw == "deploymentnode")
         if kw in ("softwaresysteminstance", "containerinstance"):
             self._parse_instance(ws, kw, alias, parent_id, kw_tok.line)
             return
@@ -1392,7 +1546,10 @@ class _Parser:
             else:
                 tags.extend(items)
 
-        target_id = self._id_map.get(ref, ref)
+        wanted = SoftwareSystem if kw == "softwaresysteminstance" else Container
+        target_id = self._lookup(
+            ref, accept=lambda eid: isinstance(ws.find_element(eid), wanted)
+        )
         inst_id = alias or self._unique_id(f"{target_id}_instance")
         parent_node = self._find_deployment_node(ws, parent_id)
         if kw == "softwaresysteminstance":
@@ -1435,16 +1592,20 @@ class _Parser:
         # grouped system is not itself in the group (structurizr-java).
         saved_groups = self._group_stack
         self._group_stack = []
-        while not self._match(RBRACE, EOF):
-            before = self._pos
-            self._guard(
-                lambda: self._parse_element_body_item(ws, element, kind, children)
-            )
-            # A guard that recovered without consuming anything would spin.
-            if self._pos == before:
-                self._advance()
-        self._expect(RBRACE)
-        self._group_stack = saved_groups
+        self._scope_keys.append(element.id)
+        try:
+            while not self._match(RBRACE, EOF):
+                before = self._pos
+                self._guard(
+                    lambda: self._parse_element_body_item(ws, element, kind, children)
+                )
+                # A guard that recovered without consuming anything would spin.
+                if self._pos == before:
+                    self._advance()
+            self._expect(RBRACE)
+        finally:
+            self._scope_keys.pop()
+            self._group_stack = saved_groups
 
     def _parse_element_body_item(
         self, ws: Workspace, element: Any, kind: str, children: tuple[str, ...]
@@ -1465,6 +1626,14 @@ class _Parser:
         if tok.type == IDENT and self._lookahead_is_equals():
             alias = self._advance().value
             self._expect(EQUALS)
+            # `rel = user -> this` inside an element (upstream's
+            # identifiers.dsl): an aliased relationship, not a child.
+            if self._match(ARROW) or (
+                self._match(IDENT) and self._lookahead_is_arrow()
+            ):
+                self._parse_relationship(this_id=element.id)
+                self._rel_aliases[alias] = self._rel_buffer[-1]
+                return
             if self._peek().value.lower() in children:
                 self._parse_element(ws, alias=alias, parent_id=element.id)
             else:
@@ -1741,7 +1910,9 @@ class _Parser:
             self._expect(RBRACE)
         self._group_stack.pop()
 
-    def _parse_deployment_environment(self, ws: Workspace) -> str:
+    def _parse_deployment_environment(
+        self, ws: Workspace, alias: str | None = None
+    ) -> str:
         """Parse ``deploymentEnvironment "Name" { ... }``.
 
         Deployment nodes and instances created inside the block are stamped
@@ -1764,13 +1935,18 @@ class _Parser:
         if env_name and env_name not in ws.model.deployment_environments:
             ws.model.deployment_environments.append(env_name)
         previous = self._current_environment
+        previous_key = self._env_key
         self._current_environment = env_name
+        # Upstream gives an unaliased environment a generated identifier,
+        # reachable only from inside it; its name serves here.
+        self._env_key = alias or env_name.replace(" ", "_")
         if self._match(LBRACE):
             self._expect(LBRACE)
             while not self._match(RBRACE, EOF):
                 self._parse_model_item(ws, parent_id=None)
             self._expect(RBRACE)
         self._current_environment = previous
+        self._env_key = previous_key
         return env_name
 
     def _unique_id(self, base: str) -> str:
@@ -1784,12 +1960,14 @@ class _Parser:
         return f"{base}_{n}"
 
     def _parse_relationship(self, this_id: str | None = None) -> None:
+        src_tok: Token | None = None
         if self._match(ARROW):
             # implicit source: `-> dst ...` inside an element body
             self._advance()
             src = this_id or ""
         else:
-            src = self._advance().value
+            src_tok = self._advance()
+            src = src_tok.value
             self._expect(ARROW)
         if not self._match(IDENT):
             tok = self._peek()
@@ -1802,7 +1980,8 @@ class _Parser:
                 end_column=tok.end_column,
                 code="missing-destination",
             )
-        dst = self._advance().value
+        dst_tok = self._advance()
+        dst = dst_tok.value
         if this_id is not None:
             if src.lower() == "this":
                 src = this_id
@@ -1823,6 +2002,15 @@ class _Parser:
             rel.tags.extend(t.strip() for t in tags_str.split(",") if t.strip())
         if self._match(LBRACE):
             self._parse_relationship_body(rel)
+        if self._hierarchical:
+            self._rel_context[id(rel)] = (tuple(self._scope_keys), self._env_key)
+        # `this` was replaced by the element's own id, which always exists.
+        self._rel_tokens[id(rel)] = (
+            src_tok
+            if src_tok is not None and src_tok.value.lower() != "this"
+            else None,
+            dst_tok,
+        )
         self._rel_buffer.append(rel)
 
     def _parse_relationship_body(self, rel: Relationship) -> None:
