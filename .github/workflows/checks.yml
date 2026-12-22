@@ -78,6 +78,33 @@ jobs:
             uv run c4 lint "$f"
           done
 
+  platforms:
+    # The tests where users run c4studio, beyond the Linux gate above
+    # (PP-334): macOS and Windows on the supported Python, and the newest
+    # Python on Linux. Tests only: formatting, types and the bundle check
+    # are the same everywhere, so the gate runs them once.
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+          - { os: ubuntu-latest, python: "3.14" }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: auto
+          python-version: ${{ matrix.python }}
+
+      - name: Install
+        run: uv sync --extra dev --python ${{ matrix.python }}
+
+      - run: uv run pytest -q
+
   frontend:
     name: Bundle and layout
     runs-on: ubuntu-latest
