@@ -72,6 +72,14 @@ code is unchanged.
 - Published decision pages show the title once, and the status badge is
   coloured by what it means (accepted, proposed, superseded).
 
+### Windows: text is UTF-8 throughout
+
+On Windows, `c4 render`, `c4 diff` and `c4 lint --calm-pattern` read their
+helper programs' output in the system's codepage, so any name with a dash,
+an arrow or an accent came out garbled. They read UTF-8 now. A CALM
+mapping file named by a `file:` URI is also found on Windows. Nothing to
+do; diagrams that were garbled are now right.
+
 ### Theme and icon URLs must be `http` or `https`
 
 A theme, icon or logo named by a URL used to be fetched with whatever

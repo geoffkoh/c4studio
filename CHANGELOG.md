@@ -24,6 +24,11 @@ extension is versioned and released separately.
 - A boundary is always wide enough for its label.
 - Theme, icon and logo URLs are followed only over `http` and `https`.
 - Line style previews in the Studio's details card survive a reload.
+- On Windows, names with dashes, arrows or accents are no longer garbled in
+  `c4 render`, `c4 diff` and CALM pattern checks, and a CALM mapping named
+  by a `file:` URI is found.
+- Tested on macOS, Windows and Python 3.14 as well as Linux.
+- A compatibility policy, this changelog, and a security policy.
 
 ## 0.8.1 (2026-12-22)
 
