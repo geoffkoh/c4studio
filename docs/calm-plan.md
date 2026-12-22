@@ -14,7 +14,7 @@ implemented yet. Revised after two reviews:
 | --- | --- | --- |
 | 1 | Native format or converter? | **Native**: a CALM architecture is a third input format beside DSL and Structurizr JSON. |
 | 2 | Pattern validation | **Delegate to the CALM CLI** (`calm validate`) when installed. No new Python dependency. |
-| 3 | Editing CALM in the Studio | **Read-only** to start: view, arrange, lint. Editing is planned in `docs/calm-editing-plan.md` (PP-321); source editing landed in PP-322. |
+| 3 | Editing CALM in the Studio | **Read-only** to start: view, arrange, lint. Superseded: editing shipped by `docs/calm-editing-plan.md` (PP-321 to PP-326). |
 | 4 | Test fixtures | **Official FINOS samples** (Apache-2.0), vendored with their licence and NOTICE. |
 | 5 | Export to CALM | **In this run of work.** |
 | 6 | Samples | Split into `samples/structurizr/` and `samples/calm/`. |
@@ -195,6 +195,8 @@ Document- and flow-level controls go on the workspace and the view. Ids containi
 - **Visibility** is left to `view_graph` (`include_all`).
 
 ### Studio, read-only
+
+*Historical: the Studio has edited CALM since PP-322; see `docs/calm-editing-plan.md`. What follows is the read-only design it started from.*
 
 - **Capability belongs to the source, not the server.** `GET /api/capabilities` is unchanged. `/api/load` and `/api/workspace` report `format` and `modelEditable`.
 - **Server guards:**

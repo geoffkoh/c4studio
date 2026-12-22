@@ -8,7 +8,7 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **22 December 2026**, after fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.0 release (PP-319);
+Last updated: **22 December 2026**, after CALM editing in the Studio (PP-321 … PP-326, `docs/calm-editing-plan.md`), fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.0 release (PP-319);
 earlier the same day, after the interactive, themeable
 portal for `c4 publish` (PP-313 … PP-317); earlier the same day, after
 publish templates and the Architecture View template (PP-306 …
@@ -302,9 +302,11 @@ time, and the sample landed last.
   (DSL only) gates the card's recolouring. PP-323 done:
   completion, F12, F2 rename, snippets (`calmEdit.ts`). PP-324 done: the card
   recolours through the theme file (`calm/theme_edit.py`). PP-325 done: the
-  assistant proposes CALM edits, checked first (`check_proposed`). Next:
-  PP-326, the docs pass. The
-  MIGRATION entry is under "Unreleased".
+  assistant proposes CALM edits, checked first (`check_proposed`). PP-326 done:
+  the docs pass. **The plan is complete**; the MIGRATION entry is under
+  "Unreleased", waiting for the next release. Left out on purpose:
+  recolouring one CALM element alone, and jumping from a node in the JSON
+  to the boxes that draw it.
 - **Studio vs `c4 render`, compared on the PP-255 samples**
   (`shapes_gallery`, `line_styles`, `icons_and_groups`,
   `deployment_flow`). Positions match exactly; icons, the logo, tints,

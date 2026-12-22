@@ -44,8 +44,9 @@ Studio and CI work the same on either:
 **See it.**
 
 - ✅ **The Studio**: a local web app with the diagram beside the text.
-  Highlighting, autocomplete and live diagnostics for the DSL; CALM files
-  open read-only, ready to arrange and explore
+  Highlighting, autocomplete and live diagnostics for the DSL and for CALM
+  JSON, where completion knows CALM's keys and your ids, F12 goes to a
+  definition and F2 renames an id everywhere
 - ✅ **Diagrams you can arrange**: drag, align, re-route lines and keep
   named layouts, saved beside the model and never in it
 - ✅ **Two layout engines**: dagre, or ELK for right-angled lines routed
@@ -73,7 +74,7 @@ c4studio reads a [FINOS CALM](https://calm.finos.org/) architecture the way
 it reads a DSL model, recognising it by its content:
 
 ```bash
-c4 webapp architectures/                       # draw and arrange CALM files
+c4 webapp architectures/                       # draw, arrange and edit CALM files
 c4 check payments.architecture.json            # each problem at its line
 c4 lint payments.architecture.json --calm-pattern payments.pattern.json
 c4 publish payments.architecture.json -o site/
@@ -82,7 +83,10 @@ c4 export shop.dsl --format calm -o shop.architecture.json
 
 Node types map to C4 by FINOS's default mapping, the one `calm docify` uses,
 or by a mapping file of your own named in the architecture's metadata
-(`c4studio.calm.mappingFile`). Pattern validation runs the FINOS CALM CLI
+(`c4studio.calm.mappingFile`). The Studio edits CALM as JSON, saving exactly
+what you typed, and recolours it through a theme file
+(`c4studio.calm.theme`); a file another tool generates can lock itself with
+`c4studio.calm.readOnly`. Pattern validation runs the FINOS CALM CLI
 when you ask for it; c4studio itself never downloads anything. See the
 [FINOS CALM guide](https://geoffkoh.github.io/c4studio/calm.html).
 
