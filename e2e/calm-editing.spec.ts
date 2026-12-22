@@ -143,7 +143,9 @@ test("completion offers CALM's values and the document's ids", async ({ page }) 
   for (let i = 0; i < "calm-user".length; i++) await page.keyboard.press("Delete");
   await page.keyboard.type("mon");
   await expect(list).toContainText("mongodb");
-  await page.keyboard.press("Enter");
+  // Clicked: CodeMirror ignores Enter for a moment after the list changes
+  // (`interactionDelay`), which a fast run lands inside.
+  await list.getByText("mongodb", { exact: true }).click();
   await expect(page.locator(".cm-activeLine")).toContainText('"actor": "mongodb"');
 });
 
