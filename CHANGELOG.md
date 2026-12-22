@@ -8,7 +8,7 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
-## Unreleased
+## 0.9.0 (2026-12-22)
 
 - `!identifiers hierarchical` is honoured: an alias is registered under its
   parent (`shop.api`), and a bare name that no longer resolves is

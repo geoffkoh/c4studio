@@ -38,12 +38,12 @@ folded into Diagrams as an editor panel (PP-214).
 
 | | |
 |---|---|
-| PyPI | **0.8.1** — published 22 Dec 2026, tagged `v0.8.1` (PP-327): CALM editing in the Studio. 0.8.0 was 21 Dec 2026 (ELK by default, publish templates, themes, the interactive portal) |
+| PyPI | **0.9.0** — published 22 Dec 2026, tagged `v0.9.0` (PP-337): the 0.9 plan (`0.9-plan.md`). 0.8.1 the same day (CALM editing in the Studio); 0.8.0 was 21 Dec 2026 (ELK by default, publish templates, themes, the interactive portal) |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on macOS, Windows and Python 3.14 |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | **0.9.0 (PP-337), ready and waiting for the owner's go-ahead.** `MIGRATION.md` and `CHANGELOG.md` have full Unreleased sections |
-| Open `PP` tickets | PP-337 (release 0.9.0), PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
+| Next release | Nothing waiting since 0.9.0. Next: the owner's 1.0 review |
+| Open `PP` tickets | PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Two live examples: `example/` (this codebase's model) and `example-bank/` (`meridian_bank` with `architecture-portal`, PP-317) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
 
@@ -328,9 +328,8 @@ time, and the sample landed last.
 
 ## Open now
 
-- **The 0.9 plan** (`0.9-plan.md`): everything merged except PP-337, the
-  release (waiting for the owner), and PP-335, the extension (needs the
-  owner's publisher account). After it, the owner reviews and makes the
+- **The 0.9 plan** (`0.9-plan.md`): released as 0.9.0 (PP-337). Only
+  PP-335, the extension, is open: it needs the owner's publisher account. After it, the owner reviews and makes the
   first cut for 1.0, and goes through the folder structure for redundant
   files. Archetypes were left out on purpose.
 - **Editing CALM in the Studio** (PP-321, `docs/calm-editing-plan.md`,

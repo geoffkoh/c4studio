@@ -17,7 +17,7 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
-## Unreleased
+## 0.9.0: hierarchical identifiers, decisions, tag-order styles, and Windows
 
 ### `!identifiers hierarchical` is honoured
 
