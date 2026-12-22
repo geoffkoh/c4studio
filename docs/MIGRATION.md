@@ -37,6 +37,19 @@ Either can name the format of its records: `adrtools` (the default, and
 what was read before), `madr` or `log4brains`, and take an `exclude`
 block, as `!docs` can. Existing files read as before.
 
+### Which style wins follows the tags, as in Structurizr
+
+When several styles matched an element, the rule declared last used to
+win. They now apply in the order of the element's tags, as Structurizr
+does: `Element`, its type, then its own tags. A model that declares the
+general rules first (the usual way, and every sample) looks the same. One
+that declares `element "Database"` *above* `element "Container"` now gets
+the database's colour on database containers, where it used to get the
+container's. Relationships work the same way, `Relationship` first.
+
+Instances in deployment views now take their element's styles first, so a
+container tagged `Database` draws as a database when deployed.
+
 ### A relationship to nothing is reported
 
 A relationship naming an element that does not exist, a typo for example,

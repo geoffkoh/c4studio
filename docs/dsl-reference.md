@@ -627,8 +627,23 @@ image s "Sequence" {
 Styles match on **tags**. Every element implicitly carries `Element` plus a
 tag for its C4 type (`Person`, `Software System`, `Container`, `Component`,
 `Infrastructure Node`, `Container Instance`, `Software System Instance`);
-every relationship implicitly carries `Relationship`. Rules apply in
-declaration order, and later matches win.
+every relationship implicitly carries `Relationship`.
+
+Which rule wins goes by the element's **tags, in order**, as Structurizr
+resolves it: `Element`, then its type, then its own tags as written; for
+each tag, every rule for it applies, and a property set later overrides
+one set earlier. So a `Database` style beats `Container` wherever the two
+rules sit in the file, and of two tags the author wrote, the later one
+wins. A relationship goes `Relationship`, then its own tags. Two rules for
+the same tag apply in the order they are declared, a theme's before the
+workspace's.
+
+An instance in a deployment view is styled by its element's tags first,
+then its own: a container tagged `Database` draws as a database wherever
+it is deployed, and a tag on the instance can still override it.
+`Container Instance` and `Software System Instance` (c4studio's own;
+Structurizr has neither) apply after the type and before any written
+tag.
 
 ```dsl
 // in: views
