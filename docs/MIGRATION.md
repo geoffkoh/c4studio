@@ -14,6 +14,28 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
+## Unreleased
+
+### CALM architectures are editable in the Studio
+
+A FINOS CALM architecture used to be read-only in the Studio. It now opens
+as editable JSON, like a `.dsl` file: problems are marked as you type, and
+saving writes exactly what the editor holds. Viewer mode (`--viewer`) is
+still read-only for everything.
+
+If another tool generates the file, keep it read-only by adding this to its
+top-level `metadata`:
+
+```json
+"c4studio.calm.readOnly": true
+```
+
+The top bar then reads **CALM · locked** and the Studio refuses to save the
+file. Recolouring from the details card is still for DSL workspaces only;
+style a CALM architecture with a theme file (`c4studio.calm.theme`).
+
+---
+
 ## 0.8.0: ELK by default, and published sites with templates, themes and an interactive portal
 
 Diagrams you have not arranged will look different: ELK is now the

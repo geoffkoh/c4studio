@@ -25,6 +25,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.calm.mappingFile` | CALM architecture metadata | Draws a FINOS CALM architecture with your own C4 mapping file instead of FINOS's default. |
 | `c4studio.calm.viewFamilies` | CALM architecture metadata | Which of the created views a CALM architecture gets. |
 | `c4studio.calm.theme` | CALM architecture metadata | Styles a CALM architecture with Structurizr theme files, such as a house theme shared with your DSL workspaces. |
+| `c4studio.calm.readOnly` | CALM architecture metadata | `true` keeps a generated CALM architecture from being edited in the Studio. |
 
 ## Layout direction per boundary: `c4studio.autolayout`
 
@@ -266,15 +267,16 @@ This is **off by default**. Start the Studio with `c4 webapp <path> --dynamic-pe
 
 ## FINOS CALM architectures: `c4studio.calm.mappingFile` and `c4studio.calm.viewFamilies`
 
-Three keys in a CALM architecture's top-level `metadata` change how it is drawn. CALM tools ignore metadata they do not know, so the file stays valid CALM.
+Four keys in a CALM architecture's top-level `metadata` change how it is drawn or edited. CALM tools ignore metadata they do not know, so the file stays valid CALM.
 
 | Key | What it does |
 | --- | --- |
 | `c4studio.calm.mappingFile` | Names a C4 mapping file, in FINOS's own format, that maps node types your own way. |
 | `c4studio.calm.viewFamilies` | Lists the views to create, from `landscape`, `context`, `containers`, `components`, `deployment` and `flows`. |
 | `c4studio.calm.theme` | Names a Structurizr theme file, or a list of them, whose styles match the `CALM:<node-type>` and `CALM:control:<id>` tags. |
+| `c4studio.calm.readOnly` | `true` locks the architecture in the Studio, for a file another tool generates. |
 
-All three are described, with examples, in [C4 mapping and views](calm-mapping.html).
+The first three are described, with examples, in [C4 mapping and views](calm-mapping.html); the lock in [FINOS CALM](calm.html#keeping-a-generated-file-read-only).
 
 ## Where c4studio differs from Structurizr
 

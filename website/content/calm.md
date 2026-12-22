@@ -78,13 +78,29 @@ c4studio creates the standard C4 views for you, because CALM has none of its own
 
 ## In the Studio
 
-Open a folder of CALM files with `c4 webapp`, and pick one in the file tree, where it carries a **CALM** tag. A CALM architecture is **read-only** in the Studio. The top bar says so, and the source opens as highlighted JSON that cannot be typed into: CALM's structural keys, each `unique-id` and the ids that refer to it, and each `node-type` stand out. Edit the file in your own editor and the Studio reloads it. Everything else works as it does for DSL:
+Open a folder of CALM files with `c4 webapp`, and pick one in the file tree, where it carries a **CALM** tag. The source opens beside the diagram as highlighted JSON: CALM's structural keys, each `unique-id` and the ids that refer to it, and each `node-type` stand out. Everything works as it does for DSL:
+
+- **Editing.** Type into the source and problems are marked as you go: JSON that does not parse, a relationship naming a node that does not exist, a duplicated `unique-id`. Saving writes exactly what is in the editor, so your formatting and key order are kept, and the diagram redraws. A file that does not parse still saves; the last good diagram stays on screen until it does. An edit made in your own editor reloads the Studio as before.
 
 - **Arranging.** Move boxes, re-route lines and save named layouts. The arrangement goes in the layout file beside the architecture, never in it.
 - **Exploring.** The details card shows an element's metadata, interfaces and controls, double-clicking an element jumps to its line in the JSON, and impact shows what depends on it.
 - **Controls as perspectives.** Each control is a perspective you can show over any view, so you can see at a glance what a control covers.
 - **Detailed architectures.** A node whose `details` name a `detailed-architecture` file has an **Open** button in its card. The detailed architecture opens in place of the current one, and a back button in the top bar returns to it. A detailed architecture named by URL is shown as a link and is not downloaded.
 - **Problems.** What `c4 check` and `c4 lint` would report is listed in the sidebar and marked on the diagram.
+
+Recolouring from the details card is for DSL workspaces; style a CALM architecture with a theme file, named by `c4studio.calm.theme` (see [C4 mapping and views](calm-mapping.html#styling-with-a-theme-c4studiocalmtheme)).
+
+### Keeping a generated file read-only
+
+If another tool writes the architecture, edits made in the Studio would be overwritten the next time it runs. Lock the file with `c4studio.calm.readOnly` in its top-level `metadata`:
+
+```json
+"metadata": {
+  "c4studio.calm.readOnly": true
+}
+```
+
+The top bar then says **CALM · locked**, the source cannot be typed into and the Studio refuses to save it, while the diagram can still be arranged. Only `true` locks; a quoted `"true"` is reported as a warning. The lock is removed where it was added, in the tool or editor that writes the file, not from the Studio.
 
 ## Rendering and publishing
 

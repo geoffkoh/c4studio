@@ -147,7 +147,7 @@ c4 check architectures/payments.architecture.json
 c4 publish architectures/payments.architecture.json -o site/
 ```
 
-The Studio shows a CALM file read-only; you edit it in your own editor and the diagram follows. [FINOS CALM](calm.html) covers how architectures are drawn and checked.
+You can edit a CALM file in the Studio as JSON, or in your own editor, and the diagram follows. [FINOS CALM](calm.html) covers how architectures are drawn and checked.
 
 ## Share it
 

@@ -17,8 +17,8 @@ interface TopBarProps {
   /** Server mode. Viewer is badged; Studio is the default and unlabelled. */
   readOnly: boolean;
   /** The loaded workspace is drawn but not edited here (a FINOS CALM
-      architecture, PP-290). Badged separately from Viewer: it is the
-      file, not the server, that is read-only. */
+      architecture that locks itself, PP-322). Badged separately from
+      Viewer: it is the file, not the server, that is read-only. */
   modelReadOnly?: boolean;
   /** Back up from a CALM detailed architecture (PP-293) to the one that
       opened it; absent when nothing was drilled into. */
@@ -103,9 +103,9 @@ export function TopBar({
       {!readOnly && modelReadOnly ? (
         <span
           className="topbar__mode"
-          title="A FINOS CALM architecture: read-only here. Diagrams can be arranged; edit the JSON in another editor and the Studio reloads it."
+          title="This CALM architecture locks itself with c4studio.calm.readOnly: true, for a file another tool generates. Diagrams can be arranged; edit the JSON elsewhere and the Studio reloads it."
         >
-          CALM · read-only
+          CALM · locked
         </span>
       ) : null}
       {tabs.length > 1 ? (

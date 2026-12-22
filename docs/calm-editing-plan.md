@@ -1,6 +1,7 @@
 # Plan: editing FINOS CALM in the Studio
 
-Status: **draft for review**, 22 December 2026 (PP-321). Nothing implemented.
+Status: **decisions agreed** as recommended, 22 December 2026 (PP-321).
+Tickets: 1 PP-322 (**done**), 2 PP-323, 3 PP-324, 4 PP-325, 5 PP-326.
 Follows `docs/calm-plan.md`, whose decision 3 made CALM **read-only to
 start**. This plan lifts that, in five tickets.
 
