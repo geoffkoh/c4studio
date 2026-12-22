@@ -1,0 +1,788 @@
+{
+  "generatedBy": "scripts/calm_vocabulary.py",
+  "releases": {
+    "1.0": {
+      "enums": {
+        "direction": [
+          "source-to-destination",
+          "destination-to-source"
+        ],
+        "node-type": [
+          "actor",
+          "ecosystem",
+          "system",
+          "service",
+          "database",
+          "network",
+          "ldap",
+          "webclient",
+          "data-asset"
+        ],
+        "protocol": [
+          "HTTP",
+          "HTTPS",
+          "FTP",
+          "SFTP",
+          "JDBC",
+          "WebSocket",
+          "SocketIO",
+          "LDAP",
+          "AMQP",
+          "TLS",
+          "mTLS",
+          "TCP"
+        ]
+      },
+      "objects": {
+        "architecture": [
+          "$schema",
+          "adrs",
+          "controls",
+          "flows",
+          "metadata",
+          "nodes",
+          "relationships"
+        ],
+        "composed-of": [
+          "container",
+          "nodes"
+        ],
+        "connects": [
+          "destination",
+          "source"
+        ],
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "control-detail": [
+          "config",
+          "config-url",
+          "requirement-url"
+        ],
+        "decision": [
+          "controls",
+          "description",
+          "nodes",
+          "relationships"
+        ],
+        "deployed-in": [
+          "container",
+          "nodes"
+        ],
+        "details": [
+          "detailed-architecture",
+          "required-pattern"
+        ],
+        "flow": [
+          "controls",
+          "description",
+          "metadata",
+          "name",
+          "requirement-url",
+          "transitions",
+          "unique-id"
+        ],
+        "interacts": [
+          "actor",
+          "nodes"
+        ],
+        "interface": [
+          "config",
+          "definition-url",
+          "unique-id"
+        ],
+        "node": [
+          "controls",
+          "description",
+          "details",
+          "interfaces",
+          "metadata",
+          "name",
+          "node-type",
+          "unique-id"
+        ],
+        "node-interface": [
+          "interfaces",
+          "node"
+        ],
+        "relationship": [
+          "controls",
+          "description",
+          "metadata",
+          "protocol",
+          "relationship-type",
+          "unique-id"
+        ],
+        "relationship-type": [
+          "composed-of",
+          "connects",
+          "deployed-in",
+          "interacts",
+          "options"
+        ],
+        "transition": [
+          "description",
+          "direction",
+          "relationship-unique-id",
+          "required",
+          "sequence-number"
+        ]
+      },
+      "required": {
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "flow": [
+          "unique-id",
+          "name",
+          "description",
+          "transitions"
+        ],
+        "interface": [
+          "unique-id",
+          "definition-url",
+          "config"
+        ],
+        "node": [
+          "unique-id",
+          "node-type",
+          "name",
+          "description"
+        ],
+        "relationship": [
+          "unique-id",
+          "relationship-type"
+        ],
+        "transition": []
+      }
+    },
+    "1.1": {
+      "enums": {
+        "direction": [
+          "source-to-destination",
+          "destination-to-source"
+        ],
+        "node-type": [
+          "actor",
+          "ecosystem",
+          "system",
+          "service",
+          "database",
+          "network",
+          "ldap",
+          "webclient",
+          "data-asset"
+        ],
+        "protocol": [
+          "HTTP",
+          "HTTPS",
+          "FTP",
+          "SFTP",
+          "JDBC",
+          "WebSocket",
+          "SocketIO",
+          "LDAP",
+          "AMQP",
+          "TLS",
+          "mTLS",
+          "TCP"
+        ]
+      },
+      "objects": {
+        "architecture": [
+          "$schema",
+          "adrs",
+          "controls",
+          "flows",
+          "metadata",
+          "nodes",
+          "relationships"
+        ],
+        "composed-of": [
+          "container",
+          "nodes"
+        ],
+        "connects": [
+          "destination",
+          "source"
+        ],
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "control-detail": [
+          "config",
+          "config-url",
+          "requirement-url"
+        ],
+        "decision": [
+          "controls",
+          "description",
+          "nodes",
+          "relationships"
+        ],
+        "deployed-in": [
+          "container",
+          "nodes"
+        ],
+        "details": [
+          "detailed-architecture",
+          "required-pattern"
+        ],
+        "flow": [
+          "controls",
+          "description",
+          "metadata",
+          "name",
+          "requirement-url",
+          "transitions",
+          "unique-id"
+        ],
+        "interacts": [
+          "actor",
+          "nodes"
+        ],
+        "interface": [
+          "config",
+          "definition-url",
+          "unique-id"
+        ],
+        "node": [
+          "controls",
+          "description",
+          "details",
+          "interfaces",
+          "metadata",
+          "name",
+          "node-type",
+          "unique-id"
+        ],
+        "node-interface": [
+          "interfaces",
+          "node"
+        ],
+        "relationship": [
+          "controls",
+          "description",
+          "metadata",
+          "protocol",
+          "relationship-type",
+          "unique-id"
+        ],
+        "relationship-type": [
+          "composed-of",
+          "connects",
+          "deployed-in",
+          "interacts",
+          "options"
+        ],
+        "transition": [
+          "description",
+          "direction",
+          "relationship-unique-id",
+          "sequence-number"
+        ]
+      },
+      "required": {
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "flow": [
+          "unique-id",
+          "name",
+          "description",
+          "transitions"
+        ],
+        "interface": [
+          "unique-id",
+          "definition-url",
+          "config"
+        ],
+        "node": [
+          "unique-id",
+          "node-type",
+          "name",
+          "description"
+        ],
+        "relationship": [
+          "unique-id",
+          "relationship-type"
+        ],
+        "transition": [
+          "relationship-unique-id",
+          "sequence-number",
+          "description"
+        ]
+      }
+    },
+    "1.2": {
+      "enums": {
+        "direction": [
+          "source-to-destination",
+          "destination-to-source"
+        ],
+        "node-type": [
+          "actor",
+          "ecosystem",
+          "system",
+          "service",
+          "database",
+          "network",
+          "ldap",
+          "webclient",
+          "data-asset"
+        ],
+        "protocol": [
+          "HTTP",
+          "HTTPS",
+          "FTP",
+          "SFTP",
+          "JDBC",
+          "WebSocket",
+          "SocketIO",
+          "LDAP",
+          "AMQP",
+          "TLS",
+          "mTLS",
+          "TCP"
+        ]
+      },
+      "objects": {
+        "architecture": [
+          "$schema",
+          "adrs",
+          "controls",
+          "flows",
+          "metadata",
+          "nodes",
+          "relationships"
+        ],
+        "composed-of": [
+          "container",
+          "nodes"
+        ],
+        "connects": [
+          "destination",
+          "source"
+        ],
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "control-detail": [
+          "config",
+          "config-url",
+          "requirement-url"
+        ],
+        "decision": [
+          "controls",
+          "description",
+          "nodes",
+          "relationships"
+        ],
+        "deployed-in": [
+          "container",
+          "nodes"
+        ],
+        "details": [
+          "detailed-architecture",
+          "required-pattern"
+        ],
+        "flow": [
+          "controls",
+          "description",
+          "metadata",
+          "name",
+          "requirement-url",
+          "transitions",
+          "unique-id"
+        ],
+        "interacts": [
+          "actor",
+          "nodes"
+        ],
+        "interface": [
+          "config",
+          "definition-url",
+          "unique-id"
+        ],
+        "node": [
+          "controls",
+          "description",
+          "details",
+          "interfaces",
+          "metadata",
+          "name",
+          "node-type",
+          "unique-id"
+        ],
+        "node-interface": [
+          "interfaces",
+          "node"
+        ],
+        "relationship": [
+          "controls",
+          "description",
+          "metadata",
+          "protocol",
+          "relationship-type",
+          "unique-id"
+        ],
+        "relationship-type": [
+          "composed-of",
+          "connects",
+          "deployed-in",
+          "interacts",
+          "options"
+        ],
+        "transition": [
+          "description",
+          "direction",
+          "relationship-unique-id",
+          "sequence-number"
+        ]
+      },
+      "required": {
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "flow": [
+          "unique-id",
+          "name",
+          "description",
+          "transitions"
+        ],
+        "interface": [
+          "unique-id",
+          "definition-url",
+          "config"
+        ],
+        "node": [
+          "unique-id",
+          "node-type",
+          "name",
+          "description"
+        ],
+        "relationship": [
+          "unique-id",
+          "relationship-type"
+        ],
+        "transition": [
+          "relationship-unique-id",
+          "sequence-number",
+          "description"
+        ]
+      }
+    },
+    "1.3": {
+      "enums": {
+        "direction": [
+          "source-to-destination",
+          "destination-to-source"
+        ],
+        "node-type": [
+          "actor",
+          "ecosystem",
+          "system",
+          "service",
+          "database",
+          "network",
+          "ldap",
+          "webclient",
+          "data-asset"
+        ],
+        "protocol": [
+          "HTTP",
+          "HTTPS",
+          "FTP",
+          "SFTP",
+          "JDBC",
+          "WebSocket",
+          "SocketIO",
+          "LDAP",
+          "AMQP",
+          "TLS",
+          "mTLS",
+          "TCP"
+        ]
+      },
+      "objects": {
+        "architecture": [
+          "$schema",
+          "adrs",
+          "controls",
+          "flows",
+          "metadata",
+          "nodes",
+          "relationships"
+        ],
+        "composed-of": [
+          "container",
+          "nodes"
+        ],
+        "connects": [
+          "destination",
+          "source"
+        ],
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "control-detail": [
+          "config",
+          "config-url",
+          "requirement-url"
+        ],
+        "decision": [
+          "controls",
+          "description",
+          "nodes",
+          "relationships"
+        ],
+        "deployed-in": [
+          "container",
+          "nodes"
+        ],
+        "details": [
+          "detailed-architecture",
+          "required-pattern"
+        ],
+        "flow": [
+          "controls",
+          "description",
+          "metadata",
+          "name",
+          "requirement-url",
+          "transitions",
+          "unique-id"
+        ],
+        "interacts": [
+          "actor",
+          "nodes"
+        ],
+        "interface": [
+          "config",
+          "definition-url",
+          "unique-id"
+        ],
+        "node": [
+          "controls",
+          "description",
+          "details",
+          "interfaces",
+          "metadata",
+          "name",
+          "node-type",
+          "unique-id"
+        ],
+        "node-interface": [
+          "interfaces",
+          "node"
+        ],
+        "relationship": [
+          "controls",
+          "description",
+          "metadata",
+          "protocol",
+          "relationship-type",
+          "unique-id"
+        ],
+        "relationship-type": [
+          "composed-of",
+          "connects",
+          "deployed-in",
+          "interacts",
+          "options"
+        ],
+        "transition": [
+          "description",
+          "direction",
+          "relationship-unique-id",
+          "sequence-number"
+        ]
+      },
+      "required": {
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "flow": [
+          "unique-id",
+          "name",
+          "description",
+          "transitions"
+        ],
+        "interface": [
+          "unique-id",
+          "definition-url",
+          "config"
+        ],
+        "node": [
+          "unique-id",
+          "node-type",
+          "name",
+          "description"
+        ],
+        "relationship": [
+          "unique-id",
+          "relationship-type"
+        ],
+        "transition": [
+          "relationship-unique-id",
+          "sequence-number",
+          "description"
+        ]
+      }
+    },
+    "1.4": {
+      "enums": {
+        "direction": [
+          "source-to-destination",
+          "destination-to-source"
+        ],
+        "node-type": [
+          "actor",
+          "ecosystem",
+          "system",
+          "service",
+          "database",
+          "network",
+          "ldap",
+          "webclient",
+          "data-asset"
+        ]
+      },
+      "objects": {
+        "architecture": [
+          "$schema",
+          "adrs",
+          "controls",
+          "flows",
+          "metadata",
+          "nodes",
+          "relationships"
+        ],
+        "composed-of": [
+          "container",
+          "nodes"
+        ],
+        "connects": [
+          "destination",
+          "source"
+        ],
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "control-detail": [
+          "config",
+          "config-url",
+          "requirement-url"
+        ],
+        "decision": [
+          "controls",
+          "description",
+          "nodes",
+          "relationships"
+        ],
+        "deployed-in": [
+          "container",
+          "nodes"
+        ],
+        "details": [
+          "detailed-architecture",
+          "required-pattern"
+        ],
+        "flow": [
+          "controls",
+          "description",
+          "metadata",
+          "name",
+          "requirement-url",
+          "transitions",
+          "unique-id"
+        ],
+        "interacts": [
+          "actor",
+          "nodes"
+        ],
+        "interface": [
+          "config",
+          "definition-url",
+          "unique-id"
+        ],
+        "node": [
+          "controls",
+          "description",
+          "details",
+          "interfaces",
+          "metadata",
+          "name",
+          "node-type",
+          "unique-id"
+        ],
+        "node-interface": [
+          "interfaces",
+          "node"
+        ],
+        "relationship": [
+          "controls",
+          "description",
+          "metadata",
+          "relationship-type",
+          "unique-id"
+        ],
+        "relationship-type": [
+          "composed-of",
+          "connects",
+          "deployed-in",
+          "interacts",
+          "options"
+        ],
+        "transition": [
+          "description",
+          "direction",
+          "relationship-unique-id",
+          "sequence-number"
+        ]
+      },
+      "required": {
+        "control": [
+          "description",
+          "requirements"
+        ],
+        "flow": [
+          "unique-id",
+          "name",
+          "description",
+          "transitions"
+        ],
+        "interface": [
+          "unique-id",
+          "definition-url",
+          "config"
+        ],
+        "node": [
+          "unique-id",
+          "node-type",
+          "name",
+          "description"
+        ],
+        "relationship": [
+          "unique-id",
+          "relationship-type"
+        ],
+        "transition": [
+          "relationship-unique-id",
+          "sequence-number",
+          "description"
+        ]
+      }
+    }
+  },
+  "source": "@finos/calm-cli 1.75.0, dist/calm/release/*/meta"
+}
