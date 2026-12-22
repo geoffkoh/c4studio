@@ -36,7 +36,7 @@ What stops editing is a set of explicit guards:
 | E2 | **What is written to disk?** | **The editor's text, byte for byte.** The Studio never re-serialises a CALM document: `calm_export.py` is for DSL → CALM and would reorder keys, drop formatting and lose anything c4studio does not model. Every edit the Studio makes itself (rename, recolour) is a **surgical text edit** at a span the locator gives, as `style_edit.py` does for DSL. |
 | E3 | **Invalid input** | **Saves anyway**, as DSL does. The diagnostics come back with the save and the last good drawing stays on screen. |
 | E4 | **Schema validation while editing** | **Structural checks only** (the reader). The Studio never runs the CALM CLI: it may fetch remote meta-schemas, and the Studio's status polling must not reach the network. `c4 lint --calm-pattern` stays the full check, for CI. |
-| E5 | **Recolouring and icons from the details card** | **Through a theme file**, the one `c4studio.calm.theme` names (Structurizr theme JSON, already loaded by `themes.load_theme_file`). With none named, the first recolour creates `<stem>.theme.json` beside the architecture and adds the metadata key: two text edits, both shown in the editor before saving. CALM itself has no styling, and FINOS's tools reject fields they do not know, so styles never go into the architecture. Rules match the tags the projection gives (`CALM:<node-type>`, `CALM:control:<id>`), or an element's own tag. |
+| E5 | **Recolouring and icons from the details card** | **Through a theme file**, the one `c4studio.calm.theme` names (Structurizr theme JSON, already loaded by `themes.load_theme_file`). With none named, the first recolour creates `<stem>.theme.json` beside the architecture and adds the metadata key: two text edits, both shown in the editor before saving. CALM itself has no styling, and FINOS's tools reject fields they do not know, so styles never go into the architecture. Rules match the tags the projection gives (`CALM:<node-type>`, `CALM:control:<id>`), or an element's own tag. **The file can be shared with DSL workspaces**: the DSL's `theme <file>` and `c4studio.calm.theme` read it with the same loader (`themes.load_theme_file`), and both formats' boxes carry the kind tags (`Element`, `Person`, `Software System`, `Container`, `External`), so a house theme styles both. The Studio cannot know which other workspaces use a theme, so the card always names the file it is about to change and warns that the change applies wherever that file is used. |
 | E6 | **Renaming a `unique-id`** | **One edit that renames every reference** (relationship `source`/`destination`, `parties`, `nodes`, `container`, `connects`, flow transitions, `detailed-architecture` stays as is). A rename by hand that misses a reference is a dangling reference, which the reader already reports. The layout keeps positions only for unchanged ids, as with a DSL alias rename; this is documented. |
 | E7 | **The assistant** | **May propose CALM edits** once the file is editable. Its prompt gains a short CALM section (the release from `$schema`, `unique-id` rules, the shape of each `relationship-type`), and a proposal is checked by the reader before it is offered, so the diff window shows its findings. |
 | E8 | **VS Code extension** | **Unchanged.** It previews an SVG and edits nothing; editing a CALM file in VS Code already works with VS Code's own JSON editor. |
@@ -133,6 +133,8 @@ order after it.
 - **Completion offering keys the document's release does not have.**
   Completion tests run per release, 1.0 and 1.4 at least (ticket 2).
 - **A theme rule written for a tag the projection never gives**, which
-  recolours nothing. `c4 lint`'s "style matches nothing" rule already
-  catches it; ticket 3's test loads the edited files and checks the
-  element's colour in the graph payload.
+  recolours nothing. `c4 lint`'s `unused-style` rule does **not** catch
+  it: it checks only the workspace's own styles, never a theme file's,
+  which is right for a theme shared between workspaces. Ticket 3's test
+  loads the edited files and checks the element's colour in the graph
+  payload.
