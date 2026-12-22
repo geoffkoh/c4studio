@@ -105,6 +105,81 @@ test("a CALM architecture can be edited, checked as you type and saved", async (
   expect(sources[0].startsWith(" {")).toBe(true);
 });
 
+/** Open the source, find `text`, and leave the cursor `offset` characters
+    into it, through the editor's own find bar (PP-323). */
+async function cursorIn(page: Page, text: string, offset: number) {
+  const content = page.locator(".editor__surface .cm-content");
+  if (!(await content.isVisible())) await page.locator(".topbar__source").click();
+  await expect(content).toContainText('"unique-id"');
+  await content.click();
+  await page.keyboard.press("ControlOrMeta+f");
+  const find = page.locator(".cm-search [main-field]");
+  // Typed, not filled: the find bar commits its query on key events.
+  await find.fill("");
+  await find.pressSequentially(text);
+  await find.press("Enter");
+  await find.press("Escape");
+  await page.keyboard.press("ArrowLeft");
+  for (let i = 0; i < offset; i++) await page.keyboard.press("ArrowRight");
+}
+
+test("completion offers CALM's values and the document's ids", async ({ page }) => {
+  await open(page);
+  // Retype mongodb's node type: the release's node types are offered.
+  await cursorIn(page, '"node-type": "database"', '"node-type": "'.length);
+  for (let i = 0; i < "database".length; i++) await page.keyboard.press("Delete");
+  // Ctrl+Space asks with nothing typed; typing narrows the list.
+  await page.keyboard.press("Control+Space");
+  const list = page.locator(".cm-tooltip-autocomplete");
+  await expect(list).toContainText("database");
+  await page.keyboard.type("w");
+  await expect(list).not.toContainText("database");
+  await expect(list).toContainText("webclient");
+  await list.getByText("webclient", { exact: true }).click();
+  await expect(page.locator(".cm-activeLine")).toContainText('"node-type": "webclient"');
+
+  // Where a node is expected, the nodes are offered, as you type.
+  await cursorIn(page, '"actor": "calm-user"', '"actor": "'.length);
+  for (let i = 0; i < "calm-user".length; i++) await page.keyboard.press("Delete");
+  await page.keyboard.type("mon");
+  await expect(list).toContainText("mongodb");
+  // Clicked: CodeMirror ignores Enter for a moment after the list changes
+  // (`interactionDelay`), which a fast run lands inside.
+  await list.getByText("mongodb", { exact: true }).click();
+  await expect(page.locator(".cm-activeLine")).toContainText('"actor": "mongodb"');
+});
+
+test("F12 goes from a reference to the node it names", async ({ page }) => {
+  await open(page);
+  await cursorIn(page, '"actor": "calm-user"', '"actor": "'.length + 3);
+  await page.keyboard.press("F12");
+  await expect(page.locator(".cm-activeLine")).toContainText('"unique-id": "calm-user"');
+});
+
+test("F2 renames a node and every reference to it", async ({ page }) => {
+  const { sources } = await open(page);
+  await cursorIn(page, '"unique-id": "mongodb"', '"unique-id": "'.length + 2);
+  await page.keyboard.press("F2");
+  const panel = page.locator(".calm-rename");
+  await expect(panel).toContainText("Rename node “mongodb”");
+  // A connection's destination and a composition's member.
+  await expect(panel).toContainText("2 references");
+  const input = panel.getByLabel("New id");
+  await expect(input).toBeFocused();
+  await input.fill("calm-hub");
+  await input.press("Enter");
+  await expect(panel).toContainText('There is already a node called "calm-hub"');
+  await input.fill("document-store");
+  await input.press("Enter");
+  await expect(panel).toHaveCount(0);
+
+  await page.locator(".editor__save").click();
+  await expect.poll(() => sources.length).toBe(1);
+  const saved = JSON.parse(sources[0]);
+  expect(saved.nodes.map((n: { "unique-id": string }) => n["unique-id"])).toContain("document-store");
+  expect(sources[0]).not.toContain('"mongodb"');
+});
+
 test("the details card offers no style editing", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Details" }).click();

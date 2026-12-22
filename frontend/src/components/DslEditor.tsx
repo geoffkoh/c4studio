@@ -27,6 +27,7 @@ import {
   rectangularSelection,
 } from "@codemirror/view";
 
+import { calmCompletionSource, calmRename, goToDefinition, startRename } from "../calmCodemirror";
 import { dslCompletionSource, type DslCompletionModel } from "../dslComplete";
 import { dslEditorTheme, dslHighlighting, dslLanguage } from "../dslLanguage";
 import type { FontSizeChange } from "../editorFontSize";
@@ -151,18 +152,17 @@ export function DslEditor({
   valueRef.current = value;
   completionsRef.current = completions;
 
-  // JSON (a FINOS CALM architecture, a lint config, a schema) gets its own
-  // highlighting (PP-296) and no completion: the DSL's would mislead there.
+  // JSON gets its own highlighting (PP-296). A FINOS CALM architecture
+  // gets CALM's completion (PP-323), which offers nothing in other JSON (a
+  // lint config, a schema): the DSL's would mislead there.
   const isDsl = (key: string) => !key.toLowerCase().endsWith(".json");
   const completionFor = (key: string, entries: typeof completions) =>
-    isDsl(key)
-      ? autocompletion({
-          override: [dslCompletionSource(entries)],
-          // The DSL is short lines of identifiers; an icon column for
-          // every entry is more chrome than the list is worth.
-          icons: false,
-        })
-      : [];
+    autocompletion({
+      override: [isDsl(key) ? dslCompletionSource(entries) : calmCompletionSource],
+      // Short lines of identifiers; an icon column for every entry is
+      // more chrome than the list is worth.
+      icons: false,
+    });
 
   const buildState = useCallback(
     (doc: string) =>
@@ -185,6 +185,7 @@ export function DslEditor({
           search({ top: true }),
           highlightSelectionMatches(),
           flashField,
+          calmRename,
           completionCompartment.current.of(
             completionFor(docKeyRef.current, completionsRef.current),
           ),
@@ -217,6 +218,18 @@ export function DslEditor({
                 return true;
               },
             })),
+            // CALM ids (PP-323): F12 goes to where an id is defined, or on
+            // the definition to its next use; F2 renames it everywhere.
+            {
+              key: "F12",
+              preventDefault: true,
+              run: (view) => !isDsl(docKeyRef.current) && goToDefinition(view),
+            },
+            {
+              key: "F2",
+              preventDefault: true,
+              run: (view) => !isDsl(docKeyRef.current) && startRename(view),
+            },
             // Before defaultKeymap, so Enter and Escape reach the open
             // completion list rather than inserting a newline.
             ...completionKeymap,

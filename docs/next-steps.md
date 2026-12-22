@@ -299,8 +299,8 @@ time, and the sample landed last.
 - **Editing CALM in the Studio** (PP-321, `docs/calm-editing-plan.md`,
   decisions agreed as recommended). Ticket 1, **PP-322, done**: CALM source
   is editable, locked by `c4studio.calm.readOnly: true`; `styleEditable`
-  (DSL only) gates the card's recolouring. Next, in any order: PP-323
-  editor help (completion, go-to-definition, rename), PP-324 recolour
+  (DSL only) gates the card's recolouring. PP-323 done:
+  completion, F12, F2 rename, snippets (`calmEdit.ts`). Next: PP-324 recolour
   through a theme file, PP-325 the assistant; then PP-326 docs. The
   MIGRATION entry is under "Unreleased".
 - **Studio vs `c4 render`, compared on the PP-255 samples**

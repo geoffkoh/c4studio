@@ -47,6 +47,12 @@ export const SHORTCUTS: readonly { keys: string; action: string }[] = [
   },
   { keys: "Ctrl ⌥ [ / ]", action: "Fold / unfold every block in the source editor" },
   { keys: "⌘ / Ctrl + + − 0", action: "Larger / smaller / default text in the source editor" },
+  {
+    keys: "F12",
+    action: "CALM: go to where the id at the cursor is defined, or to its next use",
+  },
+  { keys: "F2", action: "CALM: rename the id at the cursor and every reference to it" },
+  { keys: "Ctrl + Space", action: "Show completions in the source editor" },
   { keys: "f", action: "Fit diagram to window" },
   { keys: "↑ ↓ ← →", action: "Nudge the selection by 1px" },
   { keys: "Shift + arrows", action: "Nudge the selection by 10px" },
