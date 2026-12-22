@@ -6,6 +6,9 @@ opt-in, and existing `.dsl` files and layout files keep working. Where a
 diagram will look different, or a command will behave differently, it is
 listed here.
 
+What is promised to keep working, and how something is retired, is in
+[Compatibility](compatibility.md).
+
 To upgrade:
 
 ```bash
@@ -57,6 +60,17 @@ used to vanish without a word. It is still kept and drawn nowhere, but
 `c4 check` and the Studio now warn about it (`unknown-identifier`). `c4
 lint` prints the warning but does not count it as a finding, so its exit
 code is unchanged.
+
+### Diagrams: wider boundaries, and perspective values on lines
+
+- A boundary is now at least as wide as its label. A deployment node with
+  a long technology used to let its label run past the box into the one
+  beside it; the box widens instead, so such a view lays out a little
+  wider than before.
+- `c4 render --perspective` shows a relationship's value as a small badge
+  after its label, as the Studio does. Lines without a label get none.
+- Published decision pages show the title once, and the status badge is
+  coloured by what it means (accepted, proposed, superseded).
 
 ### Theme and icon URLs must be `http` or `https`
 

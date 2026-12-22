@@ -652,5 +652,8 @@ In this repository:
 - **[Getting Started](./docs/README.md)** - Workflow and common patterns
 - **[Studio Editor Plan](./docs/studio-editor-plan.md)** - How the editor was designed and built, and the decisions behind it
 - **[Upgrade Guide](./docs/MIGRATION.md)** - What changes between releases, and whether you need to do anything
+- **[Compatibility](./docs/compatibility.md)** - What each release promises to keep working, and how something is retired
+- **[Changelog](./CHANGELOG.md)** - The headlines of each release
+- **[Security](./SECURITY.md)** - How to report a vulnerability, and what c4studio is designed to protect against
 - **[Enterprise Roadmap](./docs/roadmap.md)** - The staged forward plan
 

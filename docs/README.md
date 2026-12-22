@@ -9,6 +9,7 @@ Welcome to the c4studio documentation. This directory contains guides and refere
 - **[Feature Parity](./structurizr-parity.md)** - Where c4studio stands against the Java Structurizr UI, feature by feature. The closest thing to a status page; kept current as work lands.
 - **[Roadmap](./roadmap.md)** - The staged forward plan (query layer, headless rendering, differentiators) and the delivery conventions.
 - **[Studio editor plan](./studio-editor-plan.md)** - How in-app DSL editing was designed and built: Studio/Viewer modes, the CodeMirror editor, file navigation at scale, and the assistant. **Complete** as of 0.3.0 (PP-119 … PP-142); kept as the record of the decisions and the measurements behind them.
+- **[Compatibility](./compatibility.md)** - What semantic versioning covers here, and how something is deprecated and removed.
 - **[Migration Guide](./MIGRATION.md)** - Breaking changes and how to adapt. Start here when upgrading: **0.3.0 makes `c4 webapp` writable by default**.
 
 Field-level detail on the domain model is not documented here: read
