@@ -52,6 +52,7 @@ import {
   edgeLabelBox,
   DESC_MAX_LINES,
   ICON_ALLOWANCE,
+  EDGE_LABEL_INSET_X,
   ICON_MARGIN_BOTTOM,
   ICON_MARGIN_TOP,
   ICON_SIZE,
@@ -146,6 +147,10 @@ export interface GraphPayloadEdge {
   /** Faded for want of the shown perspective: the label fades too, as
       `.edge-label--future` fades it on the canvas. */
   dimmed?: boolean;
+  /** Set by `applyPerspective`: the value to badge this line's label with,
+      drawn after the text as the canvas's `.edge-label__perspective` is
+      (PP-272). A line with no label gets none, as on the canvas. */
+  perspectiveBadge?: string;
   /** A dynamic view's step number. */
   order?: number;
 }
@@ -272,6 +277,12 @@ const ARROW = 10;
 const EDGE_LABEL_COLOUR = "#6b7684"; // --muted
 const EDGE_LABEL_BG = "rgba(255,255,255,0.92)";
 const EDGE_LABEL_BORDER = "#e2e5ea"; // --border
+/** The edge label's perspective pill: `--accent` on `--accent-soft`. */
+const EDGE_BADGE_COLOUR = "#1976d2";
+const EDGE_BADGE_BG = "#e8f1fb";
+/** `.edge-label__perspective`: margin-left 6px, padding 0 5px. */
+const EDGE_BADGE_GAP = 6;
+const EDGE_BADGE_PAD = 5;
 /** `.edge-label--future`: a dimmed edge's label, faded less than its line. */
 const DIMMED_LABEL_OPACITY = 0.15;
 
@@ -742,7 +753,6 @@ function paintNode(node: Placed): string {
   // node's own text a line.
   const badge = node.data.perspectiveBadge;
   if (badge) {
-    const text = escapeXml(badge);
     const badgeWidth = measureText(badge, BADGE_SIZE) + 10;
     const badgeX = node.x + 8;
     const badgeY = node.y - BADGE_HEIGHT / 2;
@@ -751,7 +761,7 @@ function paintNode(node: Placed): string {
         `height="${BADGE_HEIGHT}" rx="7" ry="7" fill="${EDGE_LABEL_BG}" ` +
         `stroke="${EDGE_LABEL_BORDER}"/>` +
         textLine(
-          text,
+          badge,
           badgeX + badgeWidth / 2,
           badgeY + BADGE_HEIGHT - 4,
           BADGE_SIZE,
@@ -917,22 +927,60 @@ function paintEdge(
   const cx = geometry.labelX + (edge.labelOffset?.[0] ?? 0);
   const cy = geometry.labelY + (edge.labelOffset?.[1] ?? 0);
   // Wrapped as the canvas wraps it, never cut (PP-222).
-  const { lines, width, height } = edgeLabelBox(edge.label);
+  const box = edgeLabelBox(edge.label);
+  const { lines, height } = box;
+  // The perspective badge follows the last line, as the canvas's inline
+  // pill does, widening the box when that row is the widest (PP-272).
+  const badge = edge.perspectiveBadge;
+  const badgeWidth = badge
+    ? measureText(badge, EDGE_LABEL_SIZE, true) + 2 * EDGE_BADGE_PAD
+    : 0;
+  const last = lines.length - 1;
+  const lastWidth = measureText(lines[last], EDGE_LABEL_SIZE);
+  const rowWidth = lastWidth + (badge ? EDGE_BADGE_GAP + badgeWidth : 0);
+  const width = Math.max(box.width, rowWidth + 2 * EDGE_LABEL_INSET_X);
   const top = cy - height / 2;
+  const baseline = (i: number): number =>
+    top + 2 + EDGE_LABEL_LEADING * i + EDGE_LABEL_LEADING / 2 + 3.5;
+  const pill = badge
+    ? (() => {
+        const x = cx - rowWidth / 2 + lastWidth + EDGE_BADGE_GAP;
+        const y = top + 2 + EDGE_LABEL_LEADING * last;
+        return (
+          `<rect x="${round(x)}" y="${round(y)}" width="${round(badgeWidth)}" ` +
+          `height="${EDGE_LABEL_LEADING}" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` +
+          textLine(
+            badge,
+            x + badgeWidth / 2,
+            baseline(last),
+            EDGE_LABEL_SIZE,
+            EDGE_BADGE_COLOUR,
+            1,
+            600,
+          )
+        );
+      })()
+    : "";
   const label =
     `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" ` +
     `height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` +
     lines
       .map((line, i) =>
-        textLine(
-          line,
-          cx,
-          top + 2 + EDGE_LABEL_LEADING * i + EDGE_LABEL_LEADING / 2 + 3.5,
-          EDGE_LABEL_SIZE,
-          EDGE_LABEL_COLOUR,
-        ),
+        badge && i === last
+          ? textLine(
+              line,
+              cx - rowWidth / 2,
+              baseline(i),
+              EDGE_LABEL_SIZE,
+              EDGE_LABEL_COLOUR,
+              1,
+              400,
+              "start",
+            )
+          : textLine(line, cx, baseline(i), EDGE_LABEL_SIZE, EDGE_LABEL_COLOUR),
       )
-      .join("");
+      .join("") +
+    pill;
   // A style's opacity fades the line and leaves its label readable, as on
   // the canvas (PP-262). A dimmed edge's label fades with it: crisp over a
   // faded line, it would read as belonging to something the perspective

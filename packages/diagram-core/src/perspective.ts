@@ -236,7 +236,11 @@ export function applyPerspective(
       anyFaded = true;
       return { ...edge, opacity: FADED_OPACITY, dimmed: true };
     }
-    return { ...edge, ...(shown.color ? { color: shown.color } : {}) };
+    return {
+      ...edge,
+      ...(shown.color ? { color: shown.color } : {}),
+      perspectiveBadge: shown.value || name,
+    };
   });
 
   return {

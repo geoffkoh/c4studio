@@ -108,6 +108,30 @@ class TestPerspectiveFlag:
         assert 'opacity="0.1"' not in plain
 
     @needs_node
+    def test_a_relationship_label_carries_its_perspective_value(self) -> None:
+        """As the canvas's `.edge-label__perspective` pill does (PP-272).
+
+        Every `Firewall` value in this sample is on a relationship, so the
+        badges can only have come from the lines.
+        """
+        workspace = parse_dsl_file(SAMPLES / "network_security.dsl")
+        view = _view(workspace, "ProductionNetwork")
+        plain = render_view(workspace, view)
+        shown = render_view(workspace, view, perspective="Firewall")
+
+        assert ">allow</text>" in shown
+        assert ">deny</text>" in shown
+        assert ">allow</text>" not in plain
+        # Drawn inside the label it belongs to, in the canvas's accent.
+        label = next(
+            part.split("</g>")[0]
+            for part in shown.split('class="c4-edge-label"')[1:]
+            if ">allow</text>" in part.split("</g>")[0]
+        )
+        assert 'fill="#e8f1fb"' in label
+        assert 'fill="#1976d2"' in label
+
+    @needs_node
     def test_the_legend_lists_the_perspective_not_the_styles(self) -> None:
         workspace = parse_dsl_file(self.LOGISTICS)
         view = _view(workspace, "PlatformContainers")
