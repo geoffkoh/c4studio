@@ -8,7 +8,7 @@ c4 webapp architecture/     # browse every DSL, workspace JSON and CALM file in 
 c4 webapp shop.dsl --port 9000 --no-browser
 ```
 
-![The c4studio Studio with the source editor open beside a container diagram](assets/editor.jpg)
+![The Studio with the source editor open beside the container diagram of a fictional bank's card platform. The editor shows that system's DSL, with its perspective and properties, and reports no problems](assets/editor.jpg)
 
 ## Configuration file
 
