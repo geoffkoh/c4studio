@@ -104,6 +104,12 @@ jobs:
         run: uv sync --extra dev --python ${{ matrix.python }}
 
       - run: uv run pytest -q
+        env:
+          # The tests read and write files without naming an encoding, which
+          # on Windows means cp1252. The package itself always names UTF-8,
+          # and tests/test_encoding.py holds it to that, so UTF-8 mode here
+          # changes what the tests do, not what c4studio does.
+          PYTHONUTF8: "1"
 
   frontend:
     name: Bundle and layout

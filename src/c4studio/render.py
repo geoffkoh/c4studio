@@ -234,6 +234,10 @@ def render_view(
             input=json.dumps(payload),
             capture_output=True,
             text=True,
+            # UTF-8, not the locale's codepage: on Windows that is
+            # cp1252, which garbles every non-ASCII name (PP-334).
+            encoding="utf-8",
+            errors="replace",
             timeout=RENDER_TIMEOUT_SECONDS,
             # Explicitly not `check=True`. The return code is checked below,
             # which turns a failure into a RenderError carrying the
