@@ -295,14 +295,21 @@ class TestCaptions:
         labels = self._labels('element "Datastore" { shape Cylinder }')
         assert "Datastore" in labels
 
-    def test_the_last_matching_style_wins_as_its_paint_does(self) -> None:
-        labels = self._labels(
+    def test_the_last_applied_style_wins_as_its_paint_does(self) -> None:
+        """Tags apply in order, `Element` first (PP-331), not as declared."""
+        styles = (
             'element "Datastore" { properties { "c4studio.legend" "First" } }\n'
             '                element "Element" '
             '{ properties { "c4studio.legend" "Second" } }'
         )
-        assert "Second" in labels
-        assert "First" not in labels
+        workspace = parse_dsl(self.CAPTIONS.format(styles=styles))
+        nodes = {
+            n["id"]: n["data"]
+            for n in build_view_graph(workspace, _view(workspace, "cont"))["nodes"]
+        }
+        # A's `Datastore` applies after `Element`; B has only `Element`.
+        assert nodes["a"]["styleLabel"] == "First"
+        assert nodes["b"]["styleLabel"] == "Second"
 
     def test_an_unrelated_property_names_nothing(self) -> None:
         labels = self._labels('element "Datastore" { properties { "owner" "team-a" } }')

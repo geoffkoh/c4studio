@@ -124,7 +124,8 @@ class TestGraphData:
             "label": "",
             "technology": "",
             "styleTag": "Sensitive",
-            "matchedStyles": ["Sensitive", "Relationship"],
+            # In the order they applied: tag order, `Relationship` first.
+            "matchedStyles": ["Relationship", "Sensitive"],
         }
         assert _edge(workspace, "api", "db") == {
             "label": "Reads/writes",

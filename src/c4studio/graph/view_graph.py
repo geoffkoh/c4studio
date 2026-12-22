@@ -501,11 +501,17 @@ def implicit_tag(kind: str) -> str | None:
 def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
     """Overlay tag-based element styles onto node data, in place.
 
-    Mirrors Structurizr style resolution: every element implicitly carries
-    the ``Element`` tag plus a tag for its kind, then its own tags; element
-    style rules are applied in declaration order, later matches overriding
-    earlier ones. Remote theme styles come first, so the workspace's own
-    styles win. Applied properties land in node data as ``background``,
+    Mirrors Structurizr style resolution (``Styles.findElementStyle`` in
+    structurizr-core, ``structurizr-ui.js`` in the web UI): an element's
+    tags are taken **in order** — ``Element``, its kind, then its own tags
+    as written — and for each tag every rule for it is applied, theme rules
+    before the workspace's, later ones overriding earlier ones. So a
+    ``Database`` style beats ``Container`` wherever the two rules are
+    declared (PP-331; this used to follow declaration order). An instance
+    takes its element's tags before its own, as upstream's
+    ``getAllTagsForElement`` does; c4studio's ``Container Instance`` and
+    ``Software System Instance`` tags, which upstream lacks, follow the
+    kind and precede every written tag. Applied properties land in node data as ``background``,
     ``textColor``, ``shape`` and ``icon``.
 
     ``metadata`` and ``description`` are visibility switches rather than
@@ -518,17 +524,25 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
     styles = [*themed, *workspace.views.configuration.styles.element_styles]
     if not styles:
         return
+    # Each tag's rules in declaration order, themes first. One scheme is
+    # painted, as for lines: a `dark` variant must not win over the colour
+    # the rule itself sets.
+    by_tag: dict[str, list[tuple[int, ElementStyle]]] = {}
+    for index, style in enumerate(styles):
+        if style.color_scheme != ColorScheme.DARK:
+            by_tag.setdefault(style.tag, []).append((index, style))
     for node in nodes:
         data = node["data"]
         implicit = _IMPLICIT_TAGS.get(data.get("kind", ""))
         if implicit is None:
             continue
-        tags = {
+        base = _INSTANCE_BASE_TAGS.get(data.get("kind", ""), ())
+        ordered = [
             "Element",
-            implicit,
-            *_INSTANCE_BASE_TAGS.get(data.get("kind", ""), ()),
+            *(base or (implicit,)),
+            *((implicit,) if base else ()),
             *data.get("tags", []),
-        }
+        ]
         show_metadata = True
         show_description = True
         # Every rule that matched, in resolution order, for the details
@@ -541,11 +555,8 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
         # once every rule has applied, since `true` means the final text
         # colour (PP-234).
         icon_tint = ""
-        for index, style in enumerate(styles):
-            # One scheme is painted, as for lines: a `dark` variant must not
-            # win over the colour the rule itself sets.
-            if style.tag not in tags or style.color_scheme == ColorScheme.DARK:
-                continue
+        applied = [pair for tag in ordered for pair in by_tag.get(tag, ())]
+        for index, style in applied:
             if style.tag not in matched:
                 matched.append(style.tag)
             origin = {"tag": style.tag, "theme": index < len(themed)}
@@ -758,13 +769,28 @@ def _relationship_styles(workspace: Workspace) -> list[RelationshipStyle]:
     ]
 
 
+def _in_tag_order(
+    styles: list[RelationshipStyle], tags: list[str]
+) -> list[RelationshipStyle]:
+    """The rules for ``tags``, tag by tag, each tag's in declaration order.
+
+    Upstream's ``Styles.findRelationshipStyle`` walks a relationship's tags
+    in order (``Relationship`` first) rather than the rules (PP-331).
+    """
+    by_tag: dict[str, list[RelationshipStyle]] = {}
+    for style in styles:
+        by_tag.setdefault(style.tag, []).append(style)
+    return [style for tag in dict.fromkeys(tags) for style in by_tag.get(tag, ())]
+
+
 def _edge_paint(styles: list[RelationshipStyle], rel: Relationship) -> dict[str, Any]:
     """Resolved paint for a relationship's edge: only what a style set.
 
     Mirrors ``_edge_text`` and upstream resolution: every relationship
-    implicitly carries the ``Relationship`` tag, rules apply in declaration
-    order (theme first, so workspace styles win) and each property is
-    copied only when specified. The newer ``style`` line-style property
+    implicitly carries the ``Relationship`` tag, first, then its own tags in
+    order; each tag's rules apply (theme first, so workspace styles win) and
+    each property is copied only when specified, so the last tag with a
+    rule wins wherever the rules are declared (PP-331). The newer ``style`` line-style property
     beats the legacy ``dashed`` boolean when a rule sets both. Dark-scheme
     variants are skipped — the viewer paints one scheme. Defaults live in
     the renderers, so an unstyled edge contributes nothing here.
@@ -772,7 +798,6 @@ def _edge_paint(styles: list[RelationshipStyle], rel: Relationship) -> dict[str,
     paint: dict[str, Any] = {}
     if not styles:
         return paint
-    tags = {"Relationship", *rel.tags}
     matched: list[str] = []
     # Every rule that matched, `Relationship` included, for the details
     # card (PP-230); `matched` names the legend row and leaves it out.
@@ -782,8 +807,8 @@ def _edge_paint(styles: list[RelationshipStyle], rel: Relationship) -> dict[str,
     # arrive already merged.
     origins: dict[str, str] = {}
     routing: Routing | None = None
-    for style in styles:
-        if style.tag not in tags or style.color_scheme == ColorScheme.DARK:
+    for style in _in_tag_order(styles, ["Relationship", *rel.tags]):
+        if style.color_scheme == ColorScheme.DARK:
             continue
         if style.tag not in applied:
             applied.append(style.tag)
@@ -1062,12 +1087,9 @@ def _edge_text(styles: list[RelationshipStyle], rel: Relationship) -> tuple[str,
     """
     if not styles:
         return rel.description, rel.technology
-    tags = {"Relationship", *rel.tags}
     show_description = True
     show_metadata = True
-    for style in styles:
-        if style.tag not in tags:
-            continue
+    for style in _in_tag_order(styles, ["Relationship", *rel.tags]):
         if style.description is not None:
             show_description = style.description
         if style.metadata is not None:
@@ -1227,7 +1249,8 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
                     "system-instance",
                     "",
                     s.description if s else "",
-                    list(ssi.tags) + (list(s.tags) if s else []),
+                    # The system's tags first, as upstream orders them.
+                    (list(s.tags) if s else []) + list(ssi.tags),
                     dn.id,
                 )
                 instance_ids.add(ssi.id)
@@ -1240,7 +1263,7 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
                     "container-instance",
                     c.technology if c else "",
                     c.description if c else "",
-                    list(ci.tags) + (list(c.tags) if c else []),
+                    (list(c.tags) if c else []) + list(ci.tags),
                     dn.id,
                 )
                 instance_ids.add(ci.id)

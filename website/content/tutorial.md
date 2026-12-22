@@ -202,7 +202,7 @@ styles {
 }
 ```
 
-When several styles match an element, the later one wins for any property both set, so the `Database` container above is blue (from `Container`) and a cylinder (from `Database`). Shapes include `Box`, `RoundedBox`, `Cylinder`, `Person`, `Hexagon`, `Folder`, `WebBrowser` and `MobileDevicePortrait`; the [DSL reference](dsl-reference.html#6-styles) lists them all.
+When several styles match an element, they apply in the order of its tags: `Element`, then its type, then the tags you gave it. For any property two of them set, the later tag wins, so the `Database` container above is blue (from `Container`) and a cylinder (from `Database`), and a background set on `Database` would beat the blue. Shapes include `Box`, `RoundedBox`, `Cylinder`, `Person`, `Hexagon`, `Folder`, `WebBrowser` and `MobileDevicePortrait`; the [DSL reference](dsl-reference.html#6-styles) lists them all.
 
 A one-line shortcut gives you the standard C4 colours instead: `theme default` inside `views`.
 
