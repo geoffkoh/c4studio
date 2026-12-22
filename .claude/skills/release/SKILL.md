@@ -12,7 +12,7 @@ Two artifacts ship independently and carry **separate version numbers**:
 | Artifact | Version lives in | Published to |
 | --- | --- | --- |
 | Python package `c4studio` | `pyproject.toml` → `project.version` | PyPI |
-| VS Code extension | `editors/vscode/package.json` → `version` | local `.vsix` (not the Marketplace) |
+| VS Code extension | `editors/vscode/package.json` → `version` | VS Code Marketplace, by the `extension-publish.yml` workflow on a `vscode-v<version>` tag (PP-335); a local `.vsix` until the publisher account exists |
 
 Confirm with the user which of the two they mean before bumping anything.
 They move independently and are **not** in lockstep: 0.3.0 of the Python
@@ -111,6 +111,23 @@ verify:
 The extension resolves its Python backend automatically, bootstrapping via `uv`
 when c4studio isn't already importable (PP-68) — check that path works from
 a clean shell, not just from this repo's `.venv`.
+
+### Publishing to the Marketplace (PP-335)
+
+The extension is published by CI, not from a laptop:
+`.github/workflows/extension-publish.yml` runs on a tag
+`vscode-v<version>` that must match `editors/vscode/package.json`, packages
+the `.vsix` and runs `vsce publish` with the `VSCE_PAT` repository secret.
+One-time setup is the owner's, not an agent's: create the `geoffkoh`
+publisher at marketplace.visualstudio.com/manage, create an Azure DevOps
+personal access token with the Marketplace (Manage) scope, and save it as
+the `VSCE_PAT` secret in the repository settings. Never paste the token
+into a command, a file or the transcript. Open VSX (for VSCodium and
+Cursor) needs the `ovsx` CLI, which is not a dependency yet; ask before
+adding it.
+
+To release: bump `version`, PR and merge, then tag the merge commit
+`vscode-v<version>` and push the tag.
 
 ## 6. Record it
 

@@ -2,6 +2,11 @@
   "name": "c4studio-vscode",
   "displayName": "c4studio",
   "description": "Structurizr DSL syntax highlighting and interactive C4 diagram preview, powered by c4studio.",
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#1e3a8a",
+    "theme": "dark"
+  },
   "version": "0.3.1",
   "publisher": "geoffkoh",
   "private": true,
@@ -9,12 +14,25 @@
     "type": "git",
     "url": "https://github.com/geoffkoh/c4studio"
   },
+  "homepage": "https://geoffkoh.github.io/c4studio/vscode.html",
+  "bugs": {
+    "url": "https://github.com/geoffkoh/c4studio/issues"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
     "Programming Languages",
     "Visualization"
+  ],
+  "keywords": [
+    "structurizr",
+    "c4",
+    "c4 model",
+    "architecture",
+    "diagram",
+    "dsl",
+    "architecture as code"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -51,12 +69,12 @@
       },
       {
         "command": "c4studio.showView",
-        "title": "Show View\u2026",
+        "title": "Show View…",
         "category": "C4Studio"
       },
       {
         "command": "c4studio.showPerspective",
-        "title": "Show Perspective\u2026",
+        "title": "Show Perspective…",
         "category": "C4Studio"
       },
       {
@@ -115,7 +133,7 @@
             "type": "string"
           },
           "default": [],
-          "markdownDescription": "Command used to launch the preview server (the `webapp` subcommand and port are appended). Leave empty for automatic resolution: `c4` on PATH \u2192 the workspace project via `uv run` \u2192 `uv tool run` from PyPI \u2192 a one-time download of uv. Set explicitly to pin an environment, e.g. `[\"c4\"]` or a venv script path."
+          "markdownDescription": "Command used to launch the preview server (the `webapp` subcommand and port are appended). Leave empty for automatic resolution: `c4` on PATH → the workspace project via `uv run` → `uv tool run` from PyPI → a one-time download of uv. Set explicitly to pin an environment, e.g. `[\"c4\"]` or a venv script path."
         },
         "c4studio.backendSpec": {
           "type": "string",
