@@ -29,9 +29,13 @@ export interface LoadResult {
       architecture that locks itself with `c4studio.calm.readOnly` (PP-322).
       Absent from older servers: editable. */
   modelEditable?: boolean;
-  /** Whether the details card can recolour (POST /api/style), which edits
-      DSL only (PP-322). Absent from older servers: as modelEditable. */
+  /** Whether the details card can recolour (POST /api/style): DSL, and
+      CALM through its theme file (PP-324). Absent from older servers: as
+      modelEditable. */
   styleEditable?: boolean;
+  /** Whether "only this element" is offered, which gives the element a tag
+      of its own: DSL only, since CALM has no tags (PP-324). */
+  elementStyleEditable?: boolean;
 }
 
 /** Node kinds emitted by the graph builder (data.kind). */
@@ -341,6 +345,8 @@ export interface StatusResult {
   modelEditable?: boolean;
   /** As LoadResult.styleEditable, for the workspace now loaded. */
   styleEditable?: boolean;
+  /** As LoadResult.elementStyleEditable, for the workspace now loaded. */
+  elementStyleEditable?: boolean;
 }
 
 /** One problem the parser found, positioned so an editor can place it.

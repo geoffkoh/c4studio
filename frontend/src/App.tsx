@@ -171,6 +171,8 @@ export default function App() {
   // The card's recolouring edits DSL only; a CALM source is editable as
   // text but not restyled from the card (PP-322).
   const [styleEditable, setStyleEditable] = useState(true);
+  // "Only this element" tags the element, which CALM cannot (PP-324).
+  const [elementStyleEditable, setElementStyleEditable] = useState(true);
   const modelReadOnly = readOnly || !modelEditable;
   // Passed only when the server says it will answer: the capability is
   // the server's to grant, so the pane cannot poll a route that refuses
@@ -295,6 +297,7 @@ export default function App() {
         setDiagnostics(status.diagnostics ?? []);
         setModelEditable(status.modelEditable ?? true);
         setStyleEditable(status.styleEditable ?? status.modelEditable ?? true);
+        setElementStyleEditable(status.elementStyleEditable ?? true);
         generationRef.current = status.generation;
       })
       .catch(() => {
@@ -349,6 +352,7 @@ export default function App() {
           setDiagnostics(status.diagnostics ?? []);
           setModelEditable(status.modelEditable ?? true);
           setStyleEditable(status.styleEditable ?? status.modelEditable ?? true);
+          setElementStyleEditable(status.elementStyleEditable ?? true);
           if (status.checks !== undefined && status.checks !== checksTokenRef.current) {
             refreshChecks();
           }
@@ -596,6 +600,7 @@ export default function App() {
       setCurrentPath(result.path);
       setModelEditable(result.modelEditable ?? true);
       setStyleEditable(result.styleEditable ?? result.modelEditable ?? true);
+      setElementStyleEditable(result.elementStyleEditable ?? true);
       setViews(result.views);
       setSelectedView(null);
       // Land on Diagrams only when there was nothing loaded before — that
@@ -654,6 +659,7 @@ export default function App() {
       onOpenDetail: handleOpenDetail,
       onShowStyle: handleShowStyle,
       onEditStyle: modelReadOnly || !styleEditable ? undefined : handleEditStyle,
+      elementStyleEditable,
       loadImpact: getImpact,
     }),
     [
@@ -663,6 +669,7 @@ export default function App() {
       handleEditStyle,
       modelReadOnly,
       styleEditable,
+      elementStyleEditable,
     ],
   );
 

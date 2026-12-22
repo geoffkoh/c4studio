@@ -91,7 +91,7 @@ Open a folder of CALM files with `c4 webapp`, and pick one in the file tree, whe
 - **Detailed architectures.** A node whose `details` name a `detailed-architecture` file has an **Open** button in its card. The detailed architecture opens in place of the current one, and a back button in the top bar returns to it. A detailed architecture named by URL is shown as a link and is not downloaded.
 - **Problems.** What `c4 check` and `c4 lint` would report is listed in the sidebar and marked on the diagram.
 
-Recolouring from the details card is for DSL workspaces; style a CALM architecture with a theme file, named by `c4studio.calm.theme` (see [C4 mapping and views](calm-mapping.html#styling-with-a-theme-c4studiocalmtheme)).
+Recolouring from the details card writes to the architecture's theme file, creating one when there is none; see [Recolouring from the Studio](calm-mapping.html#recolouring-from-the-studio).
 
 ### Keeping a generated file read-only
 

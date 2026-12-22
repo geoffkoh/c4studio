@@ -32,8 +32,10 @@ top-level `metadata`:
 ```
 
 The top bar then reads **CALM · locked** and the Studio refuses to save the
-file. Recolouring from the details card is still for DSL workspaces only;
-style a CALM architecture with a theme file (`c4studio.calm.theme`).
+file. Recolouring from the details card writes to the theme file the
+architecture names with `c4studio.calm.theme`, creating
+`<name>.theme.json` and naming it when there is none; CALM itself is never
+given styles.
 
 ---
 

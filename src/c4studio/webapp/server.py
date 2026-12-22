@@ -28,7 +28,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from c4studio import bundled_icons, templates
-from c4studio.calm import READ_ONLY_KEY, calm_locked, read_calm
+from c4studio.calm import (
+    READ_ONLY_KEY,
+    THEME_KEY,
+    calm_locked,
+    read_calm,
+    theme_edit,
+    theme_references,
+)
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.graph.view_graph import (
     WORKSPACE_ICON_TAG,
@@ -950,8 +957,11 @@ def _editability(path: Path) -> dict[str, bool]:
     locked = fmt is SourceFormat.CALM and text is not None and calm_locked(text)
     return {
         "modelEditable": not locked,
-        # The card's recolouring edits DSL only.
-        "styleEditable": fmt is SourceFormat.DSL,
+        # The card recolours DSL, and CALM through its theme file (PP-324).
+        "styleEditable": fmt is SourceFormat.DSL
+        or (fmt is SourceFormat.CALM and not locked),
+        # "Only this element" gives the element a tag, which CALM has not.
+        "elementStyleEditable": fmt is SourceFormat.DSL,
     }
 
 
@@ -961,11 +971,119 @@ CALM_LOCKED = (
     "JSON elsewhere, or remove the key to edit it here"
 )
 
-CALM_NO_STYLE_EDIT = (
-    "Recolouring from the details card is not available for a CALM "
-    "architecture yet: name a theme file with c4studio.calm.theme and edit "
-    "that"
+CALM_ELEMENT_STYLE = (
+    "A CALM element cannot be recoloured on its own: CALM has no tags to "
+    "give it. Recolour every element of its node type or control instead"
 )
+
+
+def _plan_calm_style_edit(state: AppState, body: StyleEditRequest) -> dict[str, Any]:
+    """``POST /api/style`` for a CALM architecture (PP-324): edit its theme.
+
+    The rule goes in a theme file the architecture names with
+    ``c4studio.calm.theme``: the last one with a rule for the tag, else the
+    last one named. With none named, ``<stem>.theme.json`` beside the
+    architecture is created and named, which is two files' edits, the
+    theme's first so it exists when the architecture's save reloads.
+    Nothing is written; the client saves each file.
+    """
+    path = state.current_path
+    assert path is not None
+    if body.element is not None:
+        raise HTTPException(status_code=409, detail=CALM_ELEMENT_STYLE)
+    tag = body.tag
+    if tag is None:
+        raise HTTPException(status_code=422, detail="Give the tag to recolour")
+    root = state.root
+
+    def relative(target: Path) -> str:
+        return target.relative_to(root).as_posix()
+
+    texts: dict[str, str] = {}
+    originals: dict[str, str | None] = {}
+
+    def text_of(rel: str) -> str | None:
+        if rel not in originals:
+            if rel in body.buffers:
+                originals[rel] = body.buffers[rel]
+            else:
+                target = _safe_resolve(root, rel)
+                originals[rel] = _read_source(target)[0] if target.is_file() else None
+        return texts.get(rel, originals[rel])
+
+    architecture = relative(path)
+    arch_text = text_of(architecture)
+    if arch_text is None:
+        raise HTTPException(status_code=409, detail="The architecture was not found")
+    if calm_locked(arch_text):
+        raise HTTPException(status_code=403, detail=CALM_LOCKED)
+
+    named: list[str] = []
+    outside = False
+    for reference in theme_references(arch_text):
+        if reference.startswith(("http://", "https://")):
+            continue
+        resolved = (path.parent / reference).resolve()
+        if not resolved.is_relative_to(root):
+            outside = True
+            continue
+        named.append(relative(resolved))
+
+    target = next(
+        (
+            rel
+            for rel in reversed(named)
+            if (text := text_of(rel)) is not None
+            and theme_edit.has_rule(text, body.kind, tag)
+        ),
+        None,
+    )
+    created = False
+    if target is None:
+        if named:
+            target = named[-1]
+        elif outside:
+            raise HTTPException(
+                status_code=409,
+                detail="The architecture's theme file is outside the folder the "
+                "Studio serves: edit it there",
+            )
+        else:
+            stem = path.name.split(".")[0]
+            target = relative(path.parent / f"{stem}.theme.json")
+            created = True
+
+    value = body.value
+    if body.property == "icon" and value is not None:
+        value = _icon_for_rule(root, value, target)
+    try:
+        before = text_of(target)
+        if before is None:
+            texts[target] = theme_edit.new_theme(
+                f"{path.name.split('.')[0]} theme", body.kind, tag, body.property, value
+            )
+        elif theme_edit.has_rule(before, body.kind, tag):
+            texts[target] = theme_edit.set_property(
+                before, body.kind, tag, body.property, value
+            )
+        else:
+            texts[target] = theme_edit.add_rule(
+                before, body.kind, tag, body.property, value
+            )
+        if created:
+            texts[architecture] = theme_edit.add_theme_reference(
+                arch_text, THEME_KEY, Path(target).name
+            )
+    except StyleEditError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    order = [target, architecture]
+    files = [
+        {"path": rel, "content": texts[rel]}
+        for rel in order
+        if rel in texts and texts[rel] != originals.get(rel)
+    ]
+    return {"files": files, "tag": tag, "newTag": False, "theme": target}
 
 
 def _atomic_write(path: Path, content: str) -> None:
@@ -1788,11 +1906,20 @@ def create_app(
         files: list[dict[str, Any]] = []
         seen: set[Path] = set()
         candidates = [state.current_path] + list(state.watch_files)
+        # A CALM architecture's theme and mapping files are part of what
+        # it is drawn from, and the card's recolouring edits the theme
+        # (PP-324), so they are offered beside it with their fingerprints.
+        calm = _is_calm(state.current_path)
         for file in candidates:
             if file in seen:
                 continue
             seen.add(file)
-            if file.suffix.lower() not in dsl_suffixes and file != state.current_path:
+            offered = file.suffix.lower() in dsl_suffixes or (
+                calm
+                and file.suffix.lower() == ".json"
+                and file.is_relative_to(state.root)
+            )
+            if not offered and file != state.current_path:
                 continue
             try:
                 content, editable = _read_source(file)
@@ -1838,6 +1965,23 @@ def create_app(
                 except ValueError:
                     rel = path.name
                 styles.append({"kind": kind, "tag": tag, "path": rel, "line": line})
+        elif calm:
+            # The theme files' rules, in the order they are named (PP-324).
+            try:
+                arch_text = state.current_path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                arch_text = ""
+            for reference in theme_references(arch_text):
+                theme = (state.current_path.parent / reference).resolve()
+                if not theme.is_relative_to(state.root) or not theme.is_file():
+                    continue
+                try:
+                    theme_text = theme.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError):
+                    continue
+                rel = theme.relative_to(state.root).as_posix()
+                for kind, tag, line in theme_edit.rule_locations(theme_text):
+                    styles.append({"kind": kind, "tag": tag, "path": rel, "line": line})
 
         state.source_cache = {"files": files, "locations": locations, "styles": styles}
         return state.source_cache
@@ -1858,8 +2002,9 @@ def create_app(
         rule for it exists; otherwise it gives the element a new tag (its
         own name) and adds a rule for it.
         """
+        _require_workspace(state)
         if _is_calm(state.current_path):
-            raise HTTPException(status_code=403, detail=CALM_NO_STYLE_EDIT)
+            return _plan_calm_style_edit(state, body)
         workspace = _require_workspace(state)
         root_path = state.current_path
         if root_path is None or root_path.suffix.lower() not in (
