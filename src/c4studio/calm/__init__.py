@@ -8,6 +8,7 @@ workspace its views. Nothing here depends on the web app.
 
 from __future__ import annotations
 
+import json
 from contextlib import suppress
 from pathlib import Path
 from typing import Any
@@ -32,11 +33,17 @@ from c4studio.themes import ThemeLoadError, load_theme_file
 #: list of paths, relative to the architecture.
 THEME_KEY = "c4studio.calm.theme"
 
+#: The metadata key that keeps an architecture read-only in the Studio
+#: (PP-322), for a file another tool generates: ``true`` locks it.
+READ_ONLY_KEY = "c4studio.calm.readOnly"
+
 __all__ = [
+    "READ_ONLY_KEY",
     "THEME_KEY",
     "CalmDocument",
     "CalmLoadError",
     "CalmReadResult",
+    "calm_locked",
     "calm_watched_files",
     "load_calm",
     "project_calm",
@@ -70,6 +77,7 @@ def project_calm(text: str, *, path: Path | None = None, name: str = "") -> Proj
     if result.document is None or not result.ok:
         raise CalmLoadError(result.diagnostics)
     settings = _Settings(result.document, result.locator, path)
+    settings.read_only()
     mapping = settings.mapping()
     if mapping is None:
         raise CalmLoadError(result.diagnostics + settings.diagnostics)
@@ -134,6 +142,27 @@ def calm_watched_files(path: Path) -> list[Path]:
     return files
 
 
+def calm_locked(text: str) -> bool:
+    """Whether a CALM document locks itself with ``c4studio.calm.readOnly``.
+
+    Only the JSON ``true`` locks. Text that is not JSON, or has no such
+    key, is not locked: there is nothing to say it was generated.
+
+    Args:
+        text: The document's text.
+
+    Returns:
+        ``True`` when the Studio must not write it.
+    """
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return False
+    if not isinstance(data, dict):
+        return False
+    return _top_metadata(data.get("metadata")).get(READ_ONLY_KEY) is True
+
+
 def _top_metadata(metadata: Any) -> dict[str, Any]:
     """Top-level metadata, an object or an array of objects, as one object."""
     if isinstance(metadata, dict):
@@ -178,6 +207,23 @@ class _Settings:
                 code=f"calm:{code}",
             )
         )
+
+    def read_only(self) -> bool:
+        """Whether the architecture locks itself (``c4studio.calm.readOnly``).
+
+        Anything but a JSON boolean is a warning and does not lock, so a
+        quoted ``"true"`` is pointed out rather than silently ignored.
+        """
+        value = self.metadata.get(READ_ONLY_KEY)
+        if value is None or isinstance(value, bool):
+            return value is True
+        self._report(
+            READ_ONLY_KEY,
+            "must be true or false, not a string or a number",
+            "read-only",
+            Severity.WARNING,
+        )
+        return False
 
     def mapping(self) -> C4Mapping | None:
         """The mapping the architecture names, or FINOS's default.

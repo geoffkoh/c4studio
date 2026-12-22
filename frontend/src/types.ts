@@ -25,9 +25,13 @@ export interface LoadResult {
   views: ViewInfo[];
   /** What the workspace was read from (PP-286). */
   format?: SourceEntry["format"] | null;
-  /** False for a source the Studio draws but does not edit, such as a
-      FINOS CALM architecture (PP-290). Absent from older servers: editable. */
+  /** False for a source the Studio draws but does not edit: a FINOS CALM
+      architecture that locks itself with `c4studio.calm.readOnly` (PP-322).
+      Absent from older servers: editable. */
   modelEditable?: boolean;
+  /** Whether the details card can recolour (POST /api/style), which edits
+      DSL only (PP-322). Absent from older servers: as modelEditable. */
+  styleEditable?: boolean;
 }
 
 /** Node kinds emitted by the graph builder (data.kind). */
@@ -335,6 +339,8 @@ export interface StatusResult {
   checks?: string;
   /** As LoadResult.modelEditable, for the workspace now loaded. */
   modelEditable?: boolean;
+  /** As LoadResult.styleEditable, for the workspace now loaded. */
+  styleEditable?: boolean;
 }
 
 /** One problem the parser found, positioned so an editor can place it.

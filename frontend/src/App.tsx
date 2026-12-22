@@ -164,10 +164,13 @@ export default function App() {
   // accept it.
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const readOnly = capabilities?.readOnly ?? true;
-  // False for a workspace the Studio draws but does not edit, such as a
-  // FINOS CALM architecture (PP-290): its layout can still be arranged,
-  // so only the model's editors are switched off.
+  // False for a workspace the Studio draws but does not edit, a FINOS
+  // CALM architecture that locks itself (PP-322): its layout can still be
+  // arranged, so only the model's editors are switched off.
   const [modelEditable, setModelEditable] = useState(true);
+  // The card's recolouring edits DSL only; a CALM source is editable as
+  // text but not restyled from the card (PP-322).
+  const [styleEditable, setStyleEditable] = useState(true);
   const modelReadOnly = readOnly || !modelEditable;
   // Passed only when the server says it will answer: the capability is
   // the server's to grant, so the pane cannot poll a route that refuses
@@ -291,6 +294,7 @@ export default function App() {
         setCurrentPath(status.path);
         setDiagnostics(status.diagnostics ?? []);
         setModelEditable(status.modelEditable ?? true);
+        setStyleEditable(status.styleEditable ?? status.modelEditable ?? true);
         generationRef.current = status.generation;
       })
       .catch(() => {
@@ -344,6 +348,7 @@ export default function App() {
           setReloadError(status.error);
           setDiagnostics(status.diagnostics ?? []);
           setModelEditable(status.modelEditable ?? true);
+          setStyleEditable(status.styleEditable ?? status.modelEditable ?? true);
           if (status.checks !== undefined && status.checks !== checksTokenRef.current) {
             refreshChecks();
           }
@@ -590,6 +595,7 @@ export default function App() {
       const result = await loadFile(path);
       setCurrentPath(result.path);
       setModelEditable(result.modelEditable ?? true);
+      setStyleEditable(result.styleEditable ?? result.modelEditable ?? true);
       setViews(result.views);
       setSelectedView(null);
       // Land on Diagrams only when there was nothing loaded before — that
@@ -647,10 +653,17 @@ export default function App() {
       onShowDefinition: handleShowDefinition,
       onOpenDetail: handleOpenDetail,
       onShowStyle: handleShowStyle,
-      onEditStyle: modelReadOnly ? undefined : handleEditStyle,
+      onEditStyle: modelReadOnly || !styleEditable ? undefined : handleEditStyle,
       loadImpact: getImpact,
     }),
-    [handleShowDefinition, handleOpenDetail, handleShowStyle, handleEditStyle, modelReadOnly],
+    [
+      handleShowDefinition,
+      handleOpenDetail,
+      handleShowStyle,
+      handleEditStyle,
+      modelReadOnly,
+      styleEditable,
+    ],
   );
 
   /** Create a workspace from a starter template, then open it.

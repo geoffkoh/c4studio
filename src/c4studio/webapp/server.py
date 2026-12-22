@@ -28,7 +28,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from c4studio import bundled_icons, templates
-from c4studio.calm import read_calm
+from c4studio.calm import READ_ONLY_KEY, calm_locked, read_calm
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.graph.view_graph import (
     WORKSPACE_ICON_TAG,
@@ -912,15 +912,59 @@ def _read_source(path: Path) -> tuple[str, bool]:
 def _is_calm(path: Path | None, text: str | None = None) -> bool:
     """Whether ``path`` (or ``text`` destined for it) is a CALM architecture.
 
-    The Studio draws CALM but does not edit it yet (PP-290): its source is
-    read-only and the routes that rewrite model source refuse it.
+    The Studio edits CALM source as text (PP-322) unless it locks itself
+    (:func:`_calm_locked`); the card's recolouring still refuses it.
     """
     return path is not None and detect_format(path, text) is SourceFormat.CALM
 
 
-CALM_READ_ONLY = (
-    "FINOS CALM architectures are read-only in the Studio: c4studio draws "
-    "them and you can arrange their diagrams, but edit the JSON elsewhere"
+def _calm_locked(path: Path | None, text: str | None = None) -> bool:
+    """Whether ``path`` is a CALM architecture that locks itself (PP-322).
+
+    CALM is editable in the Studio like DSL, unless its metadata says
+    ``c4studio.calm.readOnly: true``, for a file another tool generates.
+    ``text`` is the content to judge; without it the file on disk is read.
+    """
+    if path is None or not _is_calm(path, text):
+        return False
+    if text is None:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return False
+    return calm_locked(text)
+
+
+def _editability(path: Path) -> dict[str, bool]:
+    """``modelEditable`` and ``styleEditable`` for the loaded source (PP-322).
+
+    Reads the file at most once, since ``/api/status`` asks on every poll.
+    """
+    text: str | None = None
+    if path.suffix.lower() == ".json":
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            text = None
+    fmt = detect_format(path, text)
+    locked = fmt is SourceFormat.CALM and text is not None and calm_locked(text)
+    return {
+        "modelEditable": not locked,
+        # The card's recolouring edits DSL only.
+        "styleEditable": fmt is SourceFormat.DSL,
+    }
+
+
+CALM_LOCKED = (
+    "This CALM architecture is read-only in the Studio: its metadata says "
+    f"{READ_ONLY_KEY!r}: true, for a file another tool generates. Edit the "
+    "JSON elsewhere, or remove the key to edit it here"
+)
+
+CALM_NO_STYLE_EDIT = (
+    "Recolouring from the details card is not available for a CALM "
+    "architecture yet: name a theme file with c4studio.calm.theme and edit "
+    "that"
 )
 
 
@@ -1574,8 +1618,10 @@ def create_app(
         served — the same fail-soft contract the watcher already honours.
         """
         target = _safe_resolve(state.root, body.path)
-        if (target.exists() and _is_calm(target)) or _is_calm(target, body.content):
-            raise HTTPException(status_code=403, detail=CALM_READ_ONLY)
+        # A locked file stays locked: removing the key is done elsewhere,
+        # by whoever owns the tool that generates it.
+        if target.exists() and _calm_locked(target):
+            raise HTTPException(status_code=403, detail=CALM_LOCKED)
         if is_layout_file(target):
             # Per-user UI state, written only by the layout routes. The
             # editor never lists one, so a request to save one is not
@@ -1675,8 +1721,8 @@ def create_app(
             # What the workspace was read from (PP-286); additive.
             "format": fmt.value if fmt is not None else None,
             # The source's own capability (PP-290), apart from Viewer mode:
-            # a CALM workspace can be arranged but not edited.
-            "modelEditable": fmt is not SourceFormat.CALM,
+            # a CALM workspace that locks itself is arranged, not edited.
+            **_editability(path),
             "views": graph.views_index(workspace),
         }
 
@@ -1701,7 +1747,7 @@ def create_app(
             # watched as sources. The client refetches /api/checks then.
             "checks": _checks_token(state),
             "error": state.load_error or None,
-            "modelEditable": not _is_calm(state.current_path),
+            **_editability(state.current_path),
             # Constructs the parser understood but skipped. Always been in
             # the model and never surfaced here, so even Viewer showed a
             # clean diagram for a workspace it had quietly dropped parts of.
@@ -1752,7 +1798,7 @@ def create_app(
                 content, editable = _read_source(file)
             except OSError:
                 continue
-            if _is_calm(file, content):
+            if _calm_locked(file, content):
                 editable = False
             try:
                 rel = file.relative_to(state.root).as_posix()
@@ -1813,7 +1859,7 @@ def create_app(
         own name) and adds a rule for it.
         """
         if _is_calm(state.current_path):
-            raise HTTPException(status_code=403, detail=CALM_READ_ONLY)
+            raise HTTPException(status_code=403, detail=CALM_NO_STYLE_EDIT)
         workspace = _require_workspace(state)
         root_path = state.current_path
         if root_path is None or root_path.suffix.lower() not in (

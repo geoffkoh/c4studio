@@ -170,10 +170,12 @@ actually set, so an undeclared terminology exports as `null`.
 **Status (PP-286 … PP-295):** CALM 1.0–1.4 architectures load everywhere a
 workspace does — `c4 check` (structure and projection), `c4 lint` (with
 `--calm-pattern` through the CALM CLI), `c4 render`/`publish`/`generate`,
-`c4 diff`, and the Studio (read-only, layout saves, detailed-architecture
+`c4 diff`, and the Studio (editable as JSON since PP-322 unless
+`c4studio.calm.readOnly` locks the file; layout saves, detailed-architecture
 drill-down). `c4 export --format calm` writes CALM. Custom C4 mapping files
-and view families are architecture metadata. **Not done:** editing CALM in
-the Studio (by decision, read-only first), the VS Code extension (deferred,
+and view families are architecture metadata. **Not done:** the rest of
+`docs/calm-editing-plan.md` (completion, rename, recolouring through a theme,
+the assistant), the VS Code extension (deferred,
 D4 in `calm-plan.md`), and fetching anything by URL outside the CALM CLI.
 
 c4studio draws a CALM architecture with FINOS's default C4 mapping and the
