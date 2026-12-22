@@ -11041,7 +11041,8 @@ function applyPerspective(payload, name) {
 		}
 		return {
 			...edge,
-			...shown.color ? { color: shown.color } : {}
+			...shown.color ? { color: shown.color } : {},
+			perspectiveBadge: shown.value || name
 		};
 	});
 	return {
@@ -11099,6 +11100,11 @@ var ARROW = 10;
 var EDGE_LABEL_COLOUR = "#6b7684";
 var EDGE_LABEL_BG = "rgba(255,255,255,0.92)";
 var EDGE_LABEL_BORDER = "#e2e5ea";
+/** The edge label's perspective pill: `--accent` on `--accent-soft`. */
+var EDGE_BADGE_COLOUR = "#1976d2";
+var EDGE_BADGE_BG = "#e8f1fb";
+/** `.edge-label__perspective`: margin-left 6px, padding 0 5px. */
+var EDGE_BADGE_GAP = 6;
 /** `.edge-label--future`: a dimmed edge's label, faded less than its line. */
 var DIMMED_LABEL_OPACITY = .15;
 /**
@@ -11372,11 +11378,10 @@ function paintNode(node) {
 	}
 	const badge = node.data.perspectiveBadge;
 	if (badge) {
-		const text = escapeXml(badge);
 		const badgeWidth = measureText(badge, BADGE_SIZE) + 10;
 		const badgeX = node.x + 8;
 		const badgeY = node.y - BADGE_HEIGHT / 2;
-		parts.push(`<rect x="${round(badgeX)}" y="${round(badgeY)}" width="${round(badgeWidth)}" height="${BADGE_HEIGHT}" rx="7" ry="7" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + textLine(text, badgeX + badgeWidth / 2, badgeY + BADGE_HEIGHT - 4, BADGE_SIZE, EDGE_LABEL_COLOUR, 1, 600));
+		parts.push(`<rect x="${round(badgeX)}" y="${round(badgeY)}" width="${round(badgeWidth)}" height="${BADGE_HEIGHT}" rx="7" ry="7" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + textLine(badge, badgeX + badgeWidth / 2, badgeY + BADGE_HEIGHT - 4, BADGE_SIZE, EDGE_LABEL_COLOUR, 1, 600));
 	}
 	const opacity = node.data.opacity;
 	const markup = opacity !== void 0 && opacity < 100 ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>` : parts.join("");
@@ -11458,9 +11463,22 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	};
 	const cx = geometry.labelX + (edge.labelOffset?.[0] ?? 0);
 	const cy = geometry.labelY + (edge.labelOffset?.[1] ?? 0);
-	const { lines, width, height } = edgeLabelBox(edge.label);
+	const box = edgeLabelBox(edge.label);
+	const { lines, height } = box;
+	const badge = edge.perspectiveBadge;
+	const badgeWidth = badge ? measureText(badge, 10, true) + 10 : 0;
+	const last = lines.length - 1;
+	const lastWidth = measureText(lines[last], 10);
+	const rowWidth = lastWidth + (badge ? EDGE_BADGE_GAP + badgeWidth : 0);
+	const width = Math.max(box.width, rowWidth + 12);
 	const top = cy - height / 2;
-	const label = `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + lines.map((line, i) => textLine(line, cx, top + 2 + 12 * i + 6 + 3.5, 10, EDGE_LABEL_COLOUR)).join("");
+	const baseline = (i) => top + 2 + 12 * i + 6 + 3.5;
+	const pill = badge ? (() => {
+		const x = cx - rowWidth / 2 + lastWidth + EDGE_BADGE_GAP;
+		const y = top + 2 + 12 * last;
+		return `<rect x="${round(x)}" y="${round(y)}" width="${round(badgeWidth)}" height="12" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` + textLine(badge, x + badgeWidth / 2, baseline(last), 10, EDGE_BADGE_COLOUR, 1, 600);
+	})() : "";
+	const label = `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + lines.map((line, i) => badge && i === last ? textLine(line, cx - rowWidth / 2, baseline(i), 10, EDGE_LABEL_COLOUR, 1, 400, "start") : textLine(line, cx, baseline(i), 10, EDGE_LABEL_COLOUR)).join("") + pill;
 	extent.push({
 		x: cx - width / 2,
 		y: top,
