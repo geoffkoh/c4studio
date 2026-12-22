@@ -40,9 +40,9 @@ the file still loads.
 | `properties { … }` (workspace level) | ✅ | Exported at the top level of the workspace JSON, as Structurizr does |
 | `configuration { … }` | ✅ | `scope`, `visibility`, `users` all parse |
 | `!include <file\|directory>` | ✅ | Paths are relative to the including file |
-| `!docs <path>` | ✅ | Scoped to where it is written: at workspace level it documents the workspace, in an element body that element |
-| `!adrs <path>` | ✅ | Same |
-| `!decisions <path>` | ⛔ | Structurizr's alias for `!adrs`; not supported, use `!adrs` |
+| `!docs <path> [fqn] [{ exclude … }]` | ✅ | Scoped to where it is written: at workspace level it documents the workspace, in an element body that element. An `exclude` block leaves files out by name or whole-name regex. A custom importer class is not run (`unsupported-importer`) |
+| `!adrs <path> [importer] [{ exclude … }]` | ✅ | Same scoping and `exclude`. Importers `adrtools` (default), `madr` and `log4brains`, by short name or upstream's class name; any other class is not run (`unsupported-importer`). A MADR record without a `date:` has no date, where upstream uses the file's modification time |
+| `!decisions <path> [importer] [{ exclude … }]` | ✅ | Structurizr's newer name for `!adrs`; the same in every respect |
 | `!script` | 🚫 | **Never executed.** Skipped whole, with a diagnostic. Executing arbitrary Groovy/Kotlin/Ruby from a parsed file is not something this tool will do |
 | `!plugin` | 🚫 | Same reasoning — arbitrary JVM classes |
 | `!components` | ⛔ | Component discovery by classpath scanning; a JVM feature with no equivalent here |

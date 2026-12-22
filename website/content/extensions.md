@@ -286,7 +286,7 @@ The first three are described, with examples, in [C4 mapping and views](calm-map
 | Unknown blocks and directives | A parse error | Skipped, brace-balanced, and reported, so the rest of the file still loads. |
 | `workspace extends` | Local file or URL; an argument left out resets the value | **Local DSL file only.** An argument left out keeps the base's value. |
 | `archetypes { … }` | Supported | Skipped with `unsupported-block`. |
-| `!decisions` | An alias for `!adrs` | Not supported; use `!adrs`. |
+| `!docs`, `!adrs`, `!decisions` with a Java importer class | The class is run | **Never run.** The built-in `adrtools`, `madr` and `log4brains` importers are read; any other class reads nothing and is reported as `unsupported-importer`. |
 | `branding`, `terminology` | Applied to diagrams | Parsed and exported, but not drawn. |
 | `routing Orthogonal` | Orthogonal lines | Drawn with c4studio's own step router. `Direct` and `Curved` are not painted. |
 | Layout | Stored in workspace JSON | Stored in a per-user `.layout.json` file beside the workspace. A layout inside workspace JSON is drawn too. |
