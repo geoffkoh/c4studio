@@ -1,0 +1,53 @@
+name: Publish the VS Code extension
+
+# The extension ships on its own, not in the wheel (0.9 plan, D5). A tag
+# `vscode-v<version>` matching editors/vscode/package.json publishes that
+# version to the VS Code Marketplace. The token is the `VSCE_PAT` secret,
+# read only by the publish step; it is never written to a file.
+
+on:
+  push:
+    tags: ["vscode-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to the Marketplace
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # vsce 4 needs Node 22 or later, as in the Checks workflow.
+          node-version: 24
+
+      - run: npm ci
+
+      - name: The tag names the version being published
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "vscode-v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
+            exit 1
+          fi
+
+      - name: Package
+        run: npm run package
+
+      - name: Publish
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "${VSCE_PAT}" ]; then
+            echo "::error::The VSCE_PAT secret is not set; see the release skill"
+            exit 1
+          fi
+          npx vsce publish --packagePath c4studio-vscode-*.vsix

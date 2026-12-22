@@ -16,7 +16,7 @@ languages as peers (the site has a sidebar section for each). It ships a local-f
 serving a React SPA that renders views as interactive React Flow graphs *and*
 edits the DSL that produces them (CodeMirror 6, autocomplete, live diagnostics,
 save-to-disk with conflict detection). A VS Code extension in `editors/vscode/`
-embeds it as a diagram preview.
+embeds it as a diagram preview, published to the VS Code Marketplace on its own by `.github/workflows/extension-publish.yml` on a `vscode-v<version>` tag (PP-335; needs the `VSCE_PAT` secret).
 
 Published on PyPI as **`c4studio`**; the import package is `c4studio` and
 the CLI is `c4`. It was `pystructurizr-studio` / `pystructurizr` through 0.1.0
@@ -267,7 +267,12 @@ project; leave it alone.
 CI runs the standing gate on every PR (`.github/workflows/checks.yml`):
 ruff, mypy, pytest, a rebuild of the frontend that **fails if the committed
 bundle is stale**, the Playwright layout assertions, and `vsce package` for
-the extension. Screenshot comparison is deliberately local-only — the
+the extension. A `platforms` job (PP-334) runs pytest on macOS and Windows (Python
+3.13) and on Linux with Python 3.14. Windows runs the tests in UTF-8 mode,
+because they read files without naming an encoding; `tests/test_encoding.py`
+holds the package itself to naming UTF-8 on every `read_text`,
+`write_text`, `open` and text-mode `subprocess.run`, the bug Windows found
+in `c4 render`. `.gitattributes` keeps LF on checkout everywhere. Screenshot comparison is deliberately local-only — the
 baselines are `-darwin` and a Linux set would be churn for no extra signal.
 
 The extension job exists because `editors/vscode` is a separate install
