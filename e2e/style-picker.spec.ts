@@ -105,3 +105,27 @@ test("a line's dash pattern edits its relationship style", async ({ page }) => {
   await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
   expect(saved[0]).toMatch(/relationship "Async" \{[^}]*style Solid/);
 });
+
+test("a line's colour previews before it is written (PP-253)", async ({ page }) => {
+  const saved = await open(page);
+  await page.getByText("Streams scan events to").click();
+  await page.getByRole("button", { name: "Edit style" }).click();
+  const editor = page.getByLabel("Edit style", { exact: true });
+  // A move of the picker: `input` only, which previews; the DOM's own
+  // `change`, when the picker closes, would be the edit.
+  await editor.getByLabel("Colour", { exact: true }).evaluate((input: HTMLInputElement) => {
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    set.call(input, "#ff0000");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  // Held apart from the edges and laid over them as drawn, so it paints
+  // the line without anything being written.
+  const red = () =>
+    page
+      .locator("path.react-flow__edge-path")
+      .evaluateAll(
+        (paths) => paths.filter((p) => getComputedStyle(p).stroke === "rgb(255, 0, 0)").length,
+      );
+  await expect.poll(red).toBeGreaterThan(0);
+  expect(saved).toHaveLength(0);
+});
