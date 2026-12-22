@@ -10,6 +10,7 @@
 import type { Edge, Node } from "reactflow";
 
 import {
+  boundaryLabelWidth,
   edgeLabelBox,
   NODE_WIDTH,
   nodeDrawnBox,
@@ -213,6 +214,12 @@ export async function elkPlacement(
       return leaf;
     }
     const own = separate.has(node.id) ? (hintOf(node.id) ?? around) : around;
+    // At least as wide as its label, which never wraps (PP-273). Inside an
+    // INCLUDE_CHILDREN run laid out vertically, ELK applies a compound
+    // node's minimum size with its axes swapped (probed against elkjs
+    // 0.12.2: `(500,0)` gave a box 500 tall), so the width goes second there.
+    const labelWidth = boundaryLabelWidth(node.data ?? {});
+    const swapped = !separate.has(node.id) && (own === "TB" || own === "BT");
     const group: ElkGraphNode = {
       id: node.id,
       layoutOptions: {
@@ -226,6 +233,9 @@ export async function elkPlacement(
         "elk.padding":
           `[top=${padding.top},left=${padding.side},` +
           `bottom=${padding.bottom},right=${padding.side}]`,
+        "elk.nodeSize.constraints": "MINIMUM_SIZE",
+        "elk.nodeSize.minimum": swapped ? `(0,${labelWidth})` : `(${labelWidth},0)`,
+        "elk.contentAlignment": "H_CENTER V_TOP",
       },
       children: children.map((child) => build(child, own)),
     };

@@ -248,6 +248,29 @@ export function boundaryMeta(data: {
   return data.technology ? `${type}: ${data.technology}` : type;
 }
 
+/** A boundary's label: 12px, bold name, 12px in from the left edge. */
+export const BOUNDARY_LABEL_SIZE = 12;
+const BOUNDARY_LABEL_INSET = 12;
+
+/**
+ * The narrowest a boundary can be and still hold its label on one line:
+ * the bold name, then ` [Kind: technology]` in the regular weight, inset
+ * on both sides. The label never wraps (`white-space: nowrap` on the
+ * canvas), so a boundary narrower than this lets it run into whatever
+ * sits beside it (PP-273).
+ */
+export function boundaryLabelWidth(data: {
+  label?: string;
+  boundaryLabel?: string;
+  boundaryType?: string;
+  technology?: string;
+}): number {
+  const meta = boundaryMeta(data);
+  const name = measureText(data.label ?? "", BOUNDARY_LABEL_SIZE, true);
+  const type = meta ? measureText(` [${meta}]`, BOUNDARY_LABEL_SIZE) : 0;
+  return Math.ceil(name + type + 2 * BOUNDARY_LABEL_INSET);
+}
+
 /**
  * Split `text` into at most `maxLines` lines that fit `maxWidth`, marking
  * a clipped final line with an ellipsis as the CSS line clamp does.

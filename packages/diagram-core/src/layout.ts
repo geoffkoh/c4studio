@@ -14,6 +14,7 @@ import type { Edge, Node } from "reactflow";
 import { edgeGeometry, type EdgeRouting } from "./edgePath";
 import { elkPlacement, type ElkLoader, type ElkPlacement } from "./layoutElk";
 import {
+  boundaryLabelWidth,
   edgeLabelBox,
   ICON_ALLOWANCE,
   NODE_MIN_HEIGHT,
@@ -373,6 +374,10 @@ async function layoutWithDagre(
   const byId = new Map(nodes.map((node) => [node.id, node]));
 
   const sizeOf = (node: Node): Size => groupSizes.get(node.id) ?? nodeSize(node);
+  const labelWidthOf = (id: string | undefined): number => {
+    const boundary = id === undefined ? undefined : byId.get(id);
+    return boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0;
+  };
 
   // A boundary can override the view's rank direction for its own children
   // via a `rankDirection` hint on its node data (authored in the DSL as the
@@ -439,9 +444,15 @@ async function layoutWithDagre(
       minX = minY = maxX = maxY = 0;
     }
 
+    // A boundary is at least as wide as its label (PP-273); the children
+    // sit centred in the extra width.
+    const content = maxX - minX + 2 * BOUNDARY_PAD_X;
+    const width = Math.max(content, labelWidthOf(parentId));
+
     // Top level keeps dagre's coordinates; nested levels shift into the
     // parent's padded interior.
-    const offsetX = parentId === undefined ? 0 : BOUNDARY_PAD_X - minX;
+    const offsetX =
+      parentId === undefined ? 0 : BOUNDARY_PAD_X - minX + (width - content) / 2;
     const offsetY = parentId === undefined ? 0 : BOUNDARY_PAD_TOP - minY;
     for (const child of children) {
       const pos = laidOut.get(child.id)!;
@@ -449,7 +460,7 @@ async function layoutWithDagre(
     }
 
     return {
-      width: maxX - minX + 2 * BOUNDARY_PAD_X,
+      width,
       height: maxY - minY + BOUNDARY_PAD_TOP + BOUNDARY_PAD_BOTTOM,
     };
   }
@@ -589,10 +600,16 @@ export async function normalizeStoredPositions(
       maxY = Math.max(maxY, position.y + size.height);
     }
     if (!Number.isFinite(minX)) continue;
+    // At least as wide as its label (PP-273), the children centred.
+    const content = maxX - minX + 2 * BOUNDARY_PAD_X;
+    const width = Math.max(content, boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0);
     boxes.set(parentId, {
-      position: { x: minX - BOUNDARY_PAD_X, y: minY - BOUNDARY_PAD_TOP },
+      position: {
+        x: minX - BOUNDARY_PAD_X - (width - content) / 2,
+        y: minY - BOUNDARY_PAD_TOP,
+      },
       size: {
-        width: maxX - minX + 2 * BOUNDARY_PAD_X,
+        width,
         height: maxY - minY + BOUNDARY_PAD_TOP + BOUNDARY_PAD_BOTTOM,
       },
     });
