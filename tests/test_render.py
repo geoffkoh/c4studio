@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -280,7 +281,9 @@ class TestRendering:
         assert "[Container: PostgreSQL]" not in svg
         assert "DB" in svg
 
-    def test_theme_icons_are_embedded(self, tmp_path: Path) -> None:
+    def test_theme_icons_are_embedded(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
         """A themed element's logo travels inside the file (PP-94)."""
         icon = tmp_path / "lambda.png"
         icon.write_bytes(
@@ -314,7 +317,7 @@ class TestRendering:
                 }}
                 views {{
                     container s "cont" {{ include * }}
-                    theme "{theme.as_uri()}"
+                    theme "{serve(theme)}"
                 }}
             }}
             """,

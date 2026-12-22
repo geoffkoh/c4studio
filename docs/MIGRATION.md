@@ -58,6 +58,16 @@ used to vanish without a word. It is still kept and drawn nowhere, but
 lint` prints the warning but does not count it as a finding, so its exit
 code is unchanged.
 
+### Theme and icon URLs must be `http` or `https`
+
+A theme, icon or logo named by a URL used to be fetched with whatever
+scheme the URL had, `file://` included, so a workspace from someone else
+could have a file on your machine read into a render or a published site.
+Only `http` and `https` are followed now; anything else is skipped with a
+warning, as an unreachable URL always was. To use a theme or icon on
+disk, name it by its path (`theme "themes/brand.json"`), which works as
+before.
+
 ---
 
 ## 0.8.1: editing CALM in the Studio

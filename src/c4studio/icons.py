@@ -21,12 +21,24 @@ import struct
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 from urllib.request import urlopen
 
 logger = logging.getLogger(__name__)
 
 _FETCH_TIMEOUT_SECONDS = 5.0
+
+#: The only schemes a workspace's theme or icon URL is fetched with. urllib
+#: also opens ``file://`` and ``ftp://``, and a workspace is a file like
+#: any other: opening, rendering or publishing someone else's must not read
+#: this machine's files into the result (PP-336). Dynamic perspectives
+#: follow the same rule.
+WEB_SCHEMES = frozenset({"http", "https"})
+
+
+def is_web_url(url: str) -> bool:
+    """Whether ``url`` is ``http`` or ``https``, the only ones fetched."""
+    return urlparse(url).scheme.lower() in WEB_SCHEMES
 
 #: Icons larger than this are skipped rather than embedded. A service logo
 #: is a few KB; anything approaching this is a mistake in the theme, and
@@ -62,6 +74,9 @@ def data_uri(url: str) -> str | None:
     """
     if url.startswith("data:"):
         return url
+    if not is_web_url(url):
+        logger.warning("Skipping icon %s: only http and https are fetched", url)
+        return None
     try:
         with urlopen(url, timeout=_FETCH_TIMEOUT_SECONDS) as response:
             media_type = _content_type(response.headers.get("Content-Type"), url)

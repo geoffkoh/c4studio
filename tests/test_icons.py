@@ -1,12 +1,13 @@
 """Theme icons embedded as data: URIs for headless rendering (PP-94).
 
-Everything here works over ``file://`` URLs, so the suite stays offline
-and deterministic; the fetch path is the same one real theme icons take.
+Everything here fetches from a local HTTP server (the `serve` fixture),
+so the suite stays offline; the fetch path is the one real icons take.
 """
 
 from __future__ import annotations
 
 import base64
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from urllib.request import urlopen
@@ -28,10 +29,12 @@ def _clear_cache() -> None:
     data_uri.cache_clear()
 
 
-def _icon_file(tmp_path: Path, name: str = "logo.png") -> str:
+def _icon_file(
+    serve: Callable[[Path], str], tmp_path: Path, name: str = "logo.png"
+) -> str:
     path = tmp_path / name
     path.write_bytes(PNG_BYTES)
-    return path.as_uri()
+    return serve(path)
 
 
 def _payload(*urls: str) -> dict[str, Any]:
@@ -45,8 +48,10 @@ def _payload(*urls: str) -> dict[str, Any]:
 
 
 class TestDataUri:
-    def test_embeds_an_image(self, tmp_path: Path) -> None:
-        uri = data_uri(_icon_file(tmp_path))
+    def test_embeds_an_image(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
+        uri = data_uri(_icon_file(serve, tmp_path))
         assert uri is not None
         assert uri.startswith("data:image/png;base64,")
         assert base64.b64decode(uri.split(",", 1)[1]) == PNG_BYTES
@@ -55,25 +60,34 @@ class TestDataUri:
         original = "data:image/svg+xml;base64,PHN2Zy8+"
         assert data_uri(original) == original
 
-    def test_unreachable_icon_is_skipped(self, tmp_path: Path) -> None:
-        assert data_uri((tmp_path / "missing.png").as_uri()) is None
+    def test_unreachable_icon_is_skipped(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
+        assert data_uri(serve(tmp_path / "missing.png")) is None
 
-    def test_non_image_is_skipped(self, tmp_path: Path) -> None:
+    def test_non_image_is_skipped(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
         """An error page served as HTML must not be base64'd into a node."""
         path = tmp_path / "oops.html"
         path.write_text("<html>404</html>", encoding="utf-8")
-        assert data_uri(path.as_uri()) is None
+        assert data_uri(serve(path)) is None
 
-    def test_oversized_icon_is_skipped(self, tmp_path: Path) -> None:
+    def test_oversized_icon_is_skipped(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
         path = tmp_path / "huge.png"
         path.write_bytes(b"\x89PNG" + b"\0" * (MAX_ICON_BYTES + 10))
-        assert data_uri(path.as_uri()) is None
+        assert data_uri(serve(path)) is None
 
     def test_fetched_once_per_url(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+        self,
+        tmp_path: Path,
+        serve: Callable[[Path], str],
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Twenty instances of one service must not mean twenty fetches."""
-        url = _icon_file(tmp_path)
+        url = _icon_file(serve, tmp_path)
         calls: list[str] = []
         real = urlopen
 
@@ -88,14 +102,18 @@ class TestDataUri:
 
 
 class TestInlineIcons:
-    def test_replaces_urls_in_place(self, tmp_path: Path) -> None:
-        payload = _payload(_icon_file(tmp_path))
+    def test_replaces_urls_in_place(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
+        payload = _payload(_icon_file(serve, tmp_path))
         assert inline_icons(payload) == 1
         assert payload["nodes"][0]["data"]["icon"].startswith("data:image/png")
 
-    def test_drops_icons_that_cannot_be_fetched(self, tmp_path: Path) -> None:
+    def test_drops_icons_that_cannot_be_fetched(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
         """The diagram still renders; it just has no logo on that node."""
-        payload = _payload((tmp_path / "gone.png").as_uri())
+        payload = _payload(serve(tmp_path / "gone.png"))
         assert inline_icons(payload) == 0
         assert "icon" not in payload["nodes"][0]["data"]
 
@@ -107,10 +125,12 @@ class TestInlineIcons:
         assert inline_icons(payload) == 0
         assert payload["nodes"][0]["data"] == {"label": "A", "kind": "system"}
 
-    def test_a_failing_icon_does_not_stop_the_others(self, tmp_path: Path) -> None:
+    def test_a_failing_icon_does_not_stop_the_others(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
         payload = _payload(
-            (tmp_path / "gone.png").as_uri(),
-            _icon_file(tmp_path, "good.png"),
+            serve(tmp_path / "gone.png"),
+            _icon_file(serve, tmp_path, "good.png"),
         )
         assert inline_icons(payload) == 1
         assert "icon" not in payload["nodes"][0]["data"]
@@ -163,3 +183,28 @@ def test_only_a_wholly_current_color_svg_is_tinted(
     file = tmp_path / "icon.svg"
     file.write_text(svg, encoding="utf-8")
     assert icons.file_paints_in_current_color(file) is tinted
+
+
+class TestOnlyWebUrls:
+    """Only ``http`` and ``https`` are followed (PP-336).
+
+    urllib opens ``file://`` too, and a workspace is a file like any other:
+    rendering or publishing someone else's must not embed this machine's
+    files in the result.
+    """
+
+    def test_a_file_url_is_not_read(self, tmp_path: Path) -> None:
+        path = tmp_path / "private.png"
+        path.write_bytes(PNG_BYTES)
+        assert data_uri(path.as_uri()) is None
+
+    def test_other_schemes_are_not_followed(self) -> None:
+        assert data_uri("ftp://example.com/logo.png") is None
+
+    def test_a_file_url_never_reaches_urlopen(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[str] = []
+        monkeypatch.setattr(icons, "urlopen", lambda url, **_: calls.append(url))
+        data_uri((tmp_path / "x.png").as_uri())
+        assert calls == []
