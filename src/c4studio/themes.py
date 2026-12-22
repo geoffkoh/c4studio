@@ -24,7 +24,7 @@ from typing import Any
 from urllib.parse import urljoin
 from urllib.request import urlopen
 
-from c4studio.icons import file_data_uri
+from c4studio.icons import file_data_uri, is_web_url
 from c4studio.models import (
     ElementStyle,
     RelationshipStyle,
@@ -149,6 +149,9 @@ def load_theme_file(path: Path) -> Styles:
 @lru_cache(maxsize=32)
 def _fetch(url: str) -> Styles:
     """Fetch and parse one theme, caching the outcome (success or failure)."""
+    if not is_web_url(url):
+        logger.warning("Skipping theme %s: only http and https are fetched", url)
+        return Styles()
     try:
         with urlopen(url, timeout=_FETCH_TIMEOUT_SECONDS) as response:
             text = response.read().decode("utf-8", errors="replace")

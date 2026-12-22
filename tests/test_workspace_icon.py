@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import struct
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -181,22 +182,26 @@ class TestRender:
     def _clear_cache(self) -> None:
         data_uri.cache_clear()
 
-    def test_a_url_logo_is_embedded_and_measured(self, tmp_path: Path) -> None:
+    def test_a_url_logo_is_embedded_and_measured(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
         (tmp_path / "logo.svg").write_text(WIDE_SVG, encoding="utf-8")
         payload: dict[str, Any] = {
             "nodes": [],
             "edges": [],
-            "workspaceIcon": {"src": (tmp_path / "logo.svg").as_uri()},
+            "workspaceIcon": {"src": serve(tmp_path / "logo.svg")},
         }
         inline_icons(payload)
         assert payload["workspaceIcon"]["src"].startswith("data:image/svg+xml")
         assert payload["workspaceIcon"]["aspect"] == 3.0
 
-    def test_an_unreachable_logo_is_left_out(self, tmp_path: Path) -> None:
+    def test_an_unreachable_logo_is_left_out(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
         payload: dict[str, Any] = {
             "nodes": [],
             "edges": [],
-            "workspaceIcon": {"src": (tmp_path / "missing.svg").as_uri()},
+            "workspaceIcon": {"src": serve(tmp_path / "missing.svg")},
         }
         inline_icons(payload)
         assert "workspaceIcon" not in payload

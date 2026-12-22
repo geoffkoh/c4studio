@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -34,11 +35,14 @@ AWS_LIKE_THEME = {
 
 
 def _theme_file(
-    tmp_path: Path, payload: dict[str, Any], name: str = "theme.json"
+    serve: Callable[[Path], str],
+    tmp_path: Path,
+    payload: dict[str, Any],
+    name: str = "theme.json",
 ) -> str:
     path = tmp_path / name
     path.write_text(json.dumps(payload), encoding="utf-8")
-    return path.as_uri()
+    return serve(path)
 
 
 class TestParseTheme:
@@ -72,8 +76,10 @@ class TestParseTheme:
 
 
 class TestThemeStyles:
-    def test_fetches_all_referenced_themes(self, tmp_path: Path) -> None:
-        url = _theme_file(tmp_path, AWS_LIKE_THEME, "fetch_all.json")
+    def test_fetches_all_referenced_themes(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
+        url = _theme_file(serve, tmp_path, AWS_LIKE_THEME, "fetch_all.json")
         workspace = parse_dsl(
             f"""
             workspace "W" {{
@@ -88,12 +94,14 @@ class TestThemeStyles:
             "Cloud - RDS",
         }
 
-    def test_unreachable_theme_is_skipped(self, tmp_path: Path) -> None:
+    def test_unreachable_theme_is_skipped(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
         workspace = parse_dsl(
             f"""
             workspace "W" {{
                 model {{ s = softwareSystem "S" }}
-                views {{ theme "{(tmp_path / "missing.json").as_uri()}" }}
+                views {{ theme "{serve(tmp_path / "missing.json")}" }}
             }}
             """
         )
@@ -122,9 +130,13 @@ class TestDslThemeCapture:
 
 class TestThemeInViewGraph:
     def _workspace(
-        self, tmp_path: Path, theme_name: str, extra_styles: str = ""
+        self,
+        serve: Callable[[Path], str],
+        tmp_path: Path,
+        theme_name: str,
+        extra_styles: str = "",
     ) -> Workspace:
-        url = _theme_file(tmp_path, AWS_LIKE_THEME, theme_name)
+        url = _theme_file(serve, tmp_path, AWS_LIKE_THEME, theme_name)
         return parse_dsl(
             f"""
             workspace "W" {{
@@ -140,16 +152,21 @@ class TestThemeInViewGraph:
             """
         )
 
-    def test_theme_icon_and_colour_reach_node_data(self, tmp_path: Path) -> None:
-        workspace = self._workspace(tmp_path, "graph_theme.json")
+    def test_theme_icon_and_colour_reach_node_data(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
+        workspace = self._workspace(serve, tmp_path, "graph_theme.json")
         view = next(v for v in workspace.views if v.type == ViewType.SYSTEM_LANDSCAPE)
         data = build_view_graph(workspace, view)
         node = next(n for n in data["nodes"] if n["id"] == "s")
         assert node["data"]["icon"].endswith("/lambda.png")
         assert node["data"]["textColor"] == "#d86613"
 
-    def test_workspace_styles_override_theme_styles(self, tmp_path: Path) -> None:
+    def test_workspace_styles_override_theme_styles(
+        self, tmp_path: Path, serve: Callable[[Path], str]
+    ) -> None:
         workspace = self._workspace(
+            serve,
             tmp_path,
             "graph_override.json",
             extra_styles="""
@@ -166,3 +183,20 @@ class TestThemeInViewGraph:
         assert node["data"]["textColor"] == "#123456"
         # Theme properties the workspace does not override still apply.
         assert node["data"]["icon"].endswith("/lambda.png")
+
+
+class TestOnlyWebThemes:
+    """A theme is fetched only over ``http`` or ``https`` (PP-336)."""
+
+    def test_a_file_url_theme_is_skipped(self, tmp_path: Path) -> None:
+        path = tmp_path / "theme.json"
+        path.write_text(json.dumps(AWS_LIKE_THEME), encoding="utf-8")
+        workspace = parse_dsl(
+            f"""
+            workspace "W" {{
+                model {{ s = softwareSystem "S" "" "Cloud - Lambda" }}
+                views {{ theme "{path.as_uri()}" }}
+            }}
+            """
+        )
+        assert theme_styles(workspace).element_styles == []
