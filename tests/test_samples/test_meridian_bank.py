@@ -163,7 +163,10 @@ def test_a_level_one_capability_is_drawn_as_systems(
 def test_a_superseded_decision_reads_as_text(site: tuple[Path, list[str]]) -> None:
     out, _ = site
     page = (out / "decisions/2.html").read_text()
-    assert '<span class="status">Superseded by 3. Post to the ledger as events' in page
+    assert (
+        '<span class="status tone-bad">Superseded by 3. Post to the ledger as events'
+        in page
+    )
     # The ADR's link to the decision superseding it reaches its page.
     assert '<a href="../decisions/3.html">3. Post to the ledger as events</a>' in page
     assert "0003-" not in page

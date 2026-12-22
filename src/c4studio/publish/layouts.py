@@ -106,6 +106,10 @@ blockquote {
   background: #e8f1fb;
   color: var(--accent);
 }
+.status.tone-good, .status.tone-warn, .status.tone-bad { color: var(--text); }
+.status.tone-good { background: color-mix(in srgb, var(--c4-good, #16a34a) 20%, transparent); }
+.status.tone-warn { background: color-mix(in srgb, var(--c4-warn, #d97706) 22%, transparent); }
+.status.tone-bad { background: color-mix(in srgb, var(--c4-bad, #dc2626) 18%, transparent); }
 .properties h3 { font-size: 15px; margin: 20px 0 6px; }
 .properties h3 .kind { color: var(--muted); font-size: 12px; font-weight: 400; }
 .properties table { width: 100%; margin: 0 0 8px; table-layout: fixed; }
