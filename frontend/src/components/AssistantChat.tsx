@@ -393,6 +393,16 @@ function ProposalView({
         <span className="assistant__removed">−{stats.removed}</span>
       </div>
       {proposal.summary ? <div className="assistant-chat__summary">{proposal.summary}</div> : null}
+      {proposal.findings && proposal.findings.length > 0 ? (
+        <div className="assistant-chat__findings" role="note">
+          <span className="assistant-chat__findings-head">c4studio found problems in this edit:</span>
+          <ul>
+            {proposal.findings.map((finding, index) => (
+              <li key={index}>{finding}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div className="assistant__diff assistant-chat__diff">
         {rows.map((row, index) =>
           row.kind === "gap" ? (

@@ -301,8 +301,9 @@ time, and the sample landed last.
   is editable, locked by `c4studio.calm.readOnly: true`; `styleEditable`
   (DSL only) gates the card's recolouring. PP-323 done:
   completion, F12, F2 rename, snippets (`calmEdit.ts`). PP-324 done: the card
-  recolours through the theme file (`calm/theme_edit.py`). Next: PP-325 the
-  assistant; then PP-326 docs. The
+  recolours through the theme file (`calm/theme_edit.py`). PP-325 done: the
+  assistant proposes CALM edits, checked first (`check_proposed`). Next:
+  PP-326, the docs pass. The
   MIGRATION entry is under "Unreleased".
 - **Studio vs `c4 render`, compared on the PP-255 samples**
   (`shapes_gallery`, `line_styles`, `icons_and_groups`,

@@ -159,6 +159,43 @@ test("a conversation keeps its id, and an applied proposal is unsaved in the edi
   await expect.poll(() => cleared).toBe(true);
 });
 
+test("a proposal's findings are shown above its diff", async ({ page }) => {
+  await enableAssistant(page);
+  const original = await (await page.request.get(`/api/file?path=${PATH}`)).json();
+  await page.route("**/api/assistant/chat", async (route: Route) => {
+    await route.fulfill({
+      json: {
+        conversationId: "conv-2",
+        text: "Here it is.",
+        proposal: {
+          id: "toolu_2",
+          path: PATH,
+          content: `${original.content}// x\n`,
+          summary: "Change the actor",
+          original: original.content,
+          // What the server's CALM checks report (PP-325).
+          findings: ["line 12: relationships[0]: actor \"nobody\" is not a node"],
+        },
+        note: null,
+        refused: false,
+        refusalReason: null,
+        model: "claude-opus-5-5",
+        usage: { inputTokens: 10, outputTokens: 10, cacheReadTokens: 0 },
+        filesSent: [],
+      },
+    });
+  });
+  await loadWorkspace(page);
+  await page.locator(".topbar__assistant").click();
+  const chat = page.getByRole("dialog", { name: "Assistant" });
+  const input = chat.getByRole("textbox", { name: "Message to the assistant" });
+  await input.fill("Change the actor");
+  await input.press("Enter");
+  const findings = chat.locator(".assistant-chat__findings");
+  await expect(findings).toContainText("c4studio found problems in this edit");
+  await expect(findings.locator("li")).toHaveText(['line 12: relationships[0]: actor "nobody" is not a node']);
+});
+
 test("without the capability there is no assistant", async ({ page }) => {
   await loadWorkspace(page);
   await expect(page.locator(".topbar__assistant")).toHaveCount(0);

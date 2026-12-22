@@ -22,7 +22,8 @@ A FINOS CALM architecture used to be read-only in the Studio. It now opens
 as editable JSON, like a `.dsl` file: problems are marked as you type, and
 saving writes exactly what the editor holds. Completion knows CALM's keys
 and your ids, **F12** goes to an id's definition and **F2** renames an id
-everywhere. Viewer mode (`--viewer`) is still read-only for everything.
+everywhere, and the assistant can propose CALM edits, checked before you
+see them. Viewer mode (`--viewer`) is still read-only for everything.
 
 If another tool generates the file, keep it read-only by adding this to its
 top-level `metadata`:
