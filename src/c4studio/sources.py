@@ -211,8 +211,8 @@ def watched_files(path: Path) -> list[Path]:
     """The files a workspace is read from, for live reload.
 
     DSL is the file and every transitive ``!include``; a CALM architecture
-    is the file and its C4 mapping chain (PP-292); a Structurizr JSON
-    workspace is one file.
+    is the file, its C4 mapping chain (PP-292), its themes and the Markdown
+    it names; a Structurizr JSON workspace is one file.
     """
     if path.suffix.lower() == ".json":
         if detect_format(path) is SourceFormat.CALM:

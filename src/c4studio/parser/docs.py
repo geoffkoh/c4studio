@@ -137,13 +137,33 @@ def load_decisions(
     ``importer`` is a short name from :data:`DECISION_IMPORTERS`; anything
     else reads nothing (the parser reports it before calling).
     """
+    return read_decisions(markdown_files(directory, excludes), importer)
+
+
+def read_decisions(paths: list[Path], importer: str = "adrtools") -> list[Decision]:
+    """Read these decision records, in this order, with ``importer``.
+
+    What :func:`load_decisions` does for a directory, for a caller that
+    names its files. A file whose name is not one the importer reads (see
+    :func:`is_decision_file`) is left out.
+    """
+    named = [path for path in paths if is_decision_file(path.name, importer)]
     if importer == "madr":
-        return _load_madr(directory, excludes)
+        return _load_madr(named)
     if importer == "log4brains":
-        return _load_log4brains(directory, excludes)
+        return _load_log4brains(named)
     if importer != "adrtools":
         return []
-    return _load_adrtools(directory, excludes)
+    return _load_adrtools(named)
+
+
+def is_decision_file(name: str, importer: str = "adrtools") -> bool:
+    """Whether ``importer`` reads a file with this name as a decision."""
+    if importer == "madr":
+        return _MADR_NAME_RE.match(name) is not None
+    if importer == "log4brains":
+        return _LOG4BRAINS_NAME_RE.match(name) is not None
+    return Path(name).suffix.lower() in _MARKDOWN_SUFFIXES
 
 
 def _read(path: Path) -> str | None:
@@ -183,13 +203,11 @@ def _front_matter_value(front: str, key: str) -> str:
     return ""
 
 
-def _load_madr(directory: Path, excludes: tuple[str, ...]) -> list[Decision]:
+def _load_madr(paths: list[Path]) -> list[Decision]:
     """MADR, as upstream's ``MadrDecisionImporter`` reads it."""
     found: list[tuple[Decision, str]] = []
     links: dict[str, list[tuple[str, str]]] = {}
-    for path in markdown_files(directory, excludes):
-        if not _MADR_NAME_RE.match(path.name):
-            continue
+    for path in paths:
         content = _read(path)
         if content is None:
             continue
@@ -215,15 +233,10 @@ def _load_madr(directory: Path, excludes: tuple[str, ...]) -> list[Decision]:
     return _link_files(found, links)
 
 
-def _load_log4brains(directory: Path, excludes: tuple[str, ...]) -> list[Decision]:
+def _load_log4brains(paths: list[Path]) -> list[Decision]:
     """log4brains, as upstream's ``Log4brainsDecisionImporter`` reads it."""
     found: list[tuple[Decision, str]] = []
     links: dict[str, list[tuple[str, str]]] = {}
-    paths = [
-        p
-        for p in markdown_files(directory, excludes)
-        if _LOG4BRAINS_NAME_RE.match(p.name)
-    ]
     for number, path in enumerate(paths, start=1):
         content = _read(path)
         if content is None:
@@ -265,7 +278,7 @@ def _load_log4brains(directory: Path, excludes: tuple[str, ...]) -> list[Decisio
     return _link_files(found, links)
 
 
-def _load_adrtools(directory: Path, excludes: tuple[str, ...]) -> list[Decision]:
+def _load_adrtools(paths: list[Path]) -> list[Decision]:
     """adr-tools, c4studio's reading of it since PP-185.
 
     Follows the adr-tools conventions: the first heading provides the id
@@ -278,7 +291,7 @@ def _load_adrtools(directory: Path, excludes: tuple[str, ...]) -> list[Decision]
     """
     decisions: list[Decision] = []
     names: dict[str, str] = {}
-    for position, path in enumerate(markdown_files(directory, excludes), start=1):
+    for position, path in enumerate(paths, start=1):
         try:
             content = path.read_text(encoding="utf-8")
         except OSError:
