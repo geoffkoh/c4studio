@@ -8,6 +8,12 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
+## Unreleased
+
+- A FINOS CALM architecture can have documentation and decision records:
+  name their folders with `c4studio.calm.docs` and `c4studio.calm.adrs` in
+  its metadata. CALM's own `adrs` list is shown too, web addresses as links.
+
 ## 0.9.0 (2026-12-22)
 
 - `!identifiers hierarchical` is honoured: an alias is registered under its

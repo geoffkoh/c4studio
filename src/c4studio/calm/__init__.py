@@ -2,8 +2,8 @@
 
 ``document`` holds the typed document, ``locator`` maps JSON pointers to
 lines, ``reader`` reads and structurally checks a document, ``mapping``
-and ``project`` turn it into a workspace, and ``views`` gives that
-workspace its views. Nothing here depends on the web app.
+and ``project`` turn it into a workspace, ``views`` gives that workspace
+its views, and ``records`` its documentation and decisions. Nothing here depends on the web app.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from c4studio.calm.mapping import (
 )
 from c4studio.calm.project import Projection, project
 from c4studio.calm.reader import CalmReadResult, read_calm, read_calm_file
+from c4studio.calm.records import DOCS_KEY, Records, read_records
 from c4studio.calm.views import VIEW_FAMILIES, VIEWS_KEY, add_views
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.models import Styles, Workspace
@@ -100,6 +101,10 @@ def project_calm(text: str, *, path: Path | None = None, name: str = "") -> Proj
     styles, _ = settings.themes()
     themed.element_styles.extend(styles.element_styles)
     themed.relationship_styles.extend(styles.relationship_styles)
+    records = settings.records(result.document.adrs)
+    documentation = projection.workspace.documentation
+    documentation.sections.extend(records.sections)
+    documentation.decisions.extend(records.decisions)
     projection.workspace.diagnostics.extend(settings.diagnostics)
     workspace = projection.workspace
     if any(d.severity is Severity.ERROR for d in workspace.diagnostics):
@@ -123,7 +128,8 @@ def load_calm(path: Path, text: str | None = None) -> Workspace:
 
 
 def calm_watched_files(path: Path) -> list[Path]:
-    """The files a CALM architecture is drawn from: itself and its mapping.
+    """The files a CALM architecture is read from: itself, its mapping, its
+    themes, and its documentation and decision records.
 
     A mapping that cannot be read is left out here; loading reports it.
     """
@@ -140,6 +146,7 @@ def calm_watched_files(path: Path) -> list[Path]:
             files.extend(load_mapping(reference, path.parent)[1])
     settings = _Settings(result.document, None, path)
     files.extend(settings.themes()[1])
+    files.extend(settings.records(result.document.adrs).files)
     return files
 
 
@@ -216,11 +223,21 @@ class _Settings:
         return ["metadata", key]
 
     def _report(self, key: str, message: str, code: str, severity: Severity) -> None:
-        found = self.locator.nearest(self._place(key)) if self.locator else None
+        self._report_at(self._place(key), f"metadata.{key}", message, code, severity)
+
+    def _report_at(
+        self,
+        place: list[str | int],
+        where: str,
+        message: str,
+        code: str,
+        severity: Severity,
+    ) -> None:
+        found = self.locator.nearest(place) if self.locator else None
         line, column = found if found is not None else (None, None)
         self.diagnostics.append(
             Diagnostic(
-                message=f"metadata.{key}: {message}",
+                message=f"{where}: {message}",
                 severity=severity,
                 path=self.path,
                 line=line,
@@ -228,6 +245,25 @@ class _Settings:
                 code=f"calm:{code}",
             )
         )
+
+    def records(self, adrs: list[str]) -> Records:
+        """The documentation and decisions the architecture names.
+
+        ``c4studio.calm.docs``, ``c4studio.calm.adrs`` and CALM's own
+        ``adrs`` list. A problem is a warning, as for a theme.
+        """
+
+        def report(place: list[str | int], message: str) -> None:
+            if place[0] == "adrs":
+                where = f"adrs[{place[1]}]"
+                self._report_at(place, where, message, "adrs", Severity.WARNING)
+            else:
+                key = str(place[0])
+                code = "docs" if key == DOCS_KEY else "adrs"
+                self._report(key, message, code, Severity.WARNING)
+
+        base = self.path.parent if self.path is not None else Path.cwd()
+        return read_records(self.metadata, adrs, base, report)
 
     def read_only(self) -> bool:
         """Whether the architecture locks itself (``c4studio.calm.readOnly``).

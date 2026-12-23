@@ -110,6 +110,34 @@ The top bar then says **CALM · locked**, the source cannot be typed into and th
 
 `c4 render`, `c4 publish`, `c4 generate` and `c4 list-views` take a CALM architecture as they take a `.dsl` file. The diagrams match the Studio's, including your saved arrangement. `c4 publish` writes a static site with a page per view and a page per node, where a node's diagram boxes link to the view that zooms into it, ready for GitHub Pages; see [CI and automation](ci.html) for doing that on every merge.
 
+## Documentation and decisions
+
+Structurizr DSL attaches documentation with `!docs` and decision records with `!adrs`. In a CALM architecture, name the folders in the top-level `metadata`, by paths relative to the architecture:
+
+```json
+{
+  "metadata": {
+    "c4studio.calm.docs": "docs",
+    "c4studio.calm.adrs": "decisions"
+  },
+  "adrs": [
+    "decisions/0004-use-kafka.md",
+    "https://github.com/acme/architecture/blob/main/adrs/0007-one-identity-provider.md"
+  ],
+  "nodes": [ ... ]
+}
+```
+
+The Studio shows them on its Documentation and Decisions pages, and `c4 publish` gives each a page. The files are the ones `!docs` and `!adrs` read, so nothing in them has to change.
+
+- **`c4studio.calm.docs`** names a folder of Markdown files, or a list of folders. Each file is a page, in order of file name.
+- **`c4studio.calm.adrs`** names a folder of decision records, or a list of folders. They are read as adr-tools writes them; set `c4studio.calm.adrsFormat` to `madr` or `log4brains` for those formats.
+- **`adrs`** is CALM's own list, and is read without any setting. A path to a Markdown file is read like the records in a folder. A web address becomes an entry that links to the record, and **is not downloaded**. An address whose file name matches a record already read from disk is the same decision, and is not listed twice.
+
+A folder or file that is missing is a warning from `c4 check`, at its line, and the rest is still read. The Studio reloads when one of the files changes; reload the architecture to pick up a file added to a folder.
+
+The file stays valid CALM: `metadata` is open to any key, and `adrs` is a list of text. A pattern you validate against can be stricter.
+
 ## What is not supported yet
 
 - Editing a CALM architecture in the Studio. Use your own editor; the Studio reloads.
