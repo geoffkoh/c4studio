@@ -14,9 +14,7 @@ from typing import Any
 from c4studio.models import (
     Animation,
     AutomaticLayout,
-    Border,
     Branding,
-    ColorScheme,
     Component,
     Configuration,
     Container,
@@ -27,27 +25,21 @@ from c4studio.models import (
     DeploymentNode,
     Dimensions,
     Documentation,
-    ElementStyle,
     Enterprise,
     FilterMode,
     Font,
     Format,
     HttpHealthCheck,
-    IconPosition,
     Image,
     InfrastructureNode,
-    LineStyle,
     Location,
     Model,
     Person,
     Perspective,
     RankDirection,
     Relationship,
-    RelationshipStyle,
     RelationshipView,
-    Routing,
     Section,
-    Shape,
     SoftwareSystem,
     SoftwareSystemInstance,
     Styles,
@@ -61,16 +53,7 @@ from c4studio.models import (
     Workspace,
     WorkspaceConfiguration,
 )
-
-
-def _enum_or_none(enum_cls: Any, value: Any) -> Any:
-    """Return the enum member for ``value`` or None when absent/unknown."""
-    if not value:
-        return None
-    try:
-        return enum_cls(value)
-    except ValueError:
-        return None
+from c4studio.style_json import element_style_from_json, relationship_style_from_json
 
 
 def _tags(raw: str | None) -> list[str]:
@@ -453,66 +436,6 @@ def _parse_view(data: dict[str, Any], view_type: ViewType) -> View:
     )
 
 
-def _shape(raw: str | None) -> Shape | None:
-    if raw is None:
-        return None
-    try:
-        return Shape(raw)
-    except ValueError:
-        return None
-
-
-def _border(raw: str | None) -> Border | None:
-    if raw is None:
-        return None
-    try:
-        return Border(raw)
-    except ValueError:
-        return None
-
-
-def _parse_element_style(data: dict[str, Any]) -> ElementStyle:
-    return ElementStyle(
-        tag=data.get("tag", ""),
-        background=data.get("background", ""),
-        stroke=data.get("stroke", ""),
-        color=data.get("color", ""),
-        shape=_shape(data.get("shape")),
-        border=_border(data.get("border")),
-        icon=data.get("icon", ""),
-        width=data.get("width"),
-        height=data.get("height"),
-        stroke_width=data.get("strokeWidth"),
-        font_size=data.get("fontSize"),
-        opacity=data.get("opacity"),
-        metadata=data.get("metadata"),
-        description=data.get("description"),
-        color_scheme=_enum_or_none(ColorScheme, data.get("colorScheme")),
-        icon_position=_enum_or_none(IconPosition, data.get("iconPosition")),
-        properties=dict(data.get("properties", {})),
-    )
-
-
-def _parse_relationship_style(data: dict[str, Any]) -> RelationshipStyle:
-    return RelationshipStyle(
-        tag=data.get("tag", ""),
-        color=data.get("color", ""),
-        thickness=data.get("thickness"),
-        font_size=data.get("fontSize"),
-        width=data.get("width"),
-        dashed=data.get("dashed"),
-        style=_enum_or_none(LineStyle, data.get("style")),
-        routing=_enum_or_none(Routing, data.get("routing")),
-        jump=data.get("jump"),
-        position=data.get("position"),
-        opacity=data.get("opacity"),
-        metadata=data.get("metadata"),
-        description=data.get("description"),
-        color_scheme=_enum_or_none(ColorScheme, data.get("colorScheme")),
-        properties=dict(data.get("properties", {})),
-    )
-
-
 def _parse_dimensions(data: dict[str, Any] | None) -> Dimensions | None:
     """Parse a view's canvas size, absent in most workspaces."""
     if not data:
@@ -538,9 +461,11 @@ def _parse_configuration(data: dict[str, Any] | None) -> Configuration:
     if not data:
         return Configuration()
     styles_data = data.get("styles", {})
-    element_styles = [_parse_element_style(s) for s in styles_data.get("elements", [])]
+    element_styles = [
+        element_style_from_json(s) for s in styles_data.get("elements", [])
+    ]
     relationship_styles = [
-        _parse_relationship_style(s) for s in styles_data.get("relationships", [])
+        relationship_style_from_json(s) for s in styles_data.get("relationships", [])
     ]
     terminology_data = data.get("terminology", {})
     default_terminology = Terminology()

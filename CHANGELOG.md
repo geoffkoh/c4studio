@@ -13,6 +13,10 @@ extension is versioned and released separately.
 - A FINOS CALM architecture can have documentation and decision records:
   name their folders with `c4studio.calm.docs` and `c4studio.calm.adrs` in
   its metadata. CALM's own `adrs` list is shown too, web addresses as links.
+- Theme files apply every style property. `border`, `iconPosition` and
+  `properties` on elements, and `style`, `routing` and `properties` on
+  relationships, were ignored; and a rule for the dark colour scheme was
+  painted as if it were for the light one.
 
 ## 0.9.0 (2026-12-22)
 
