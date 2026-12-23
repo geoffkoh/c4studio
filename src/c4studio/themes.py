@@ -25,13 +25,8 @@ from urllib.parse import urljoin
 from urllib.request import urlopen
 
 from c4studio.icons import file_data_uri, is_web_url
-from c4studio.models import (
-    ElementStyle,
-    RelationshipStyle,
-    Shape,
-    Styles,
-    Workspace,
-)
+from c4studio.models import ElementStyle, Styles, Workspace
+from c4studio.style_json import element_style_from_json, relationship_style_from_json
 
 logger = logging.getLogger(__name__)
 
@@ -42,46 +37,11 @@ class ThemeLoadError(Exception):
     """A theme document could not be fetched or parsed."""
 
 
-def _shape(raw: str | None) -> Shape | None:
-    if raw is None:
-        return None
-    try:
-        return Shape(raw)
-    except ValueError:
-        return None
-
-
 def _element_style(data: dict[str, Any], base_url: str) -> ElementStyle:
-    icon = data.get("icon", "")
-    if icon and base_url:
-        icon = urljoin(base_url, icon)
-    return ElementStyle(
-        tag=data.get("tag", ""),
-        width=data.get("width"),
-        height=data.get("height"),
-        background=data.get("background", ""),
-        stroke=data.get("stroke", ""),
-        stroke_width=data.get("strokeWidth"),
-        color=data.get("color", ""),
-        font_size=data.get("fontSize"),
-        shape=_shape(data.get("shape")),
-        icon=icon,
-        opacity=data.get("opacity"),
-        metadata=data.get("metadata"),
-        description=data.get("description"),
-    )
-
-
-def _relationship_style(data: dict[str, Any]) -> RelationshipStyle:
-    return RelationshipStyle(
-        tag=data.get("tag", ""),
-        thickness=data.get("thickness"),
-        color=data.get("color", ""),
-        font_size=data.get("fontSize"),
-        width=data.get("width"),
-        dashed=data.get("dashed"),
-        opacity=data.get("opacity"),
-    )
+    style = element_style_from_json(data)
+    if style.icon and base_url:
+        style.icon = urljoin(base_url, style.icon)
+    return style
 
 
 def parse_theme(text: str, base_url: str = "") -> Styles:
@@ -111,7 +71,7 @@ def parse_theme(text: str, base_url: str = "") -> Styles:
             if isinstance(e, dict)
         ],
         relationship_styles=[
-            _relationship_style(r)
+            relationship_style_from_json(r)
             for r in data.get("relationships", [])
             if isinstance(r, dict)
         ],

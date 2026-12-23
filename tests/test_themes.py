@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +68,71 @@ class TestParseTheme:
         )
         # Absolute icon URLs are left alone.
         assert by_tag["Cloud - RDS"].icon == "https://cdn.example.com/rds.png"
+
+    def test_reads_every_property_a_style_has(self) -> None:
+        """A theme is styled with all a workspace is, not with part of it."""
+        element = {
+            "tag": "Database",
+            "width": 300,
+            "height": 200,
+            "background": "#111111",
+            "stroke": "#222222",
+            "strokeWidth": 4,
+            "color": "#333333",
+            "fontSize": 20,
+            "shape": "Cylinder",
+            "icon": "https://e.com/db.png",
+            "border": "Dashed",
+            "opacity": 50,
+            "metadata": False,
+            "description": False,
+            "colorScheme": "Dark",
+            "iconPosition": "Top",
+            "properties": {"c4studio.legend.label": "Data"},
+        }
+        relationship = {
+            "tag": "Async",
+            "thickness": 3,
+            "color": "#444444",
+            "fontSize": 18,
+            "width": 150,
+            "dashed": False,
+            "style": "Dotted",
+            "routing": "Orthogonal",
+            "jump": True,
+            "position": 40,
+            "opacity": 60,
+            "metadata": False,
+            "description": False,
+            "colorScheme": "Dark",
+            "properties": {"c4studio.legend.label": "Events"},
+        }
+        styles = parse_theme(
+            json.dumps({"elements": [element], "relationships": [relationship]})
+        )
+        # `icon_source` is the DSL's own; JSON has no such field. A property
+        # added to the model and not read from JSON is left at its default,
+        # and fails here.
+        for style, skipped in (
+            (styles.element_styles[0], {"icon_source"}),
+            (styles.relationship_styles[0], set[str]()),
+        ):
+            for item in fields(style):
+                if item.name not in skipped:
+                    assert getattr(style, item.name) not in (None, "", {}), item.name
+
+    def test_unknown_values_are_left_unset(self) -> None:
+        styles = parse_theme(
+            json.dumps(
+                {
+                    "elements": [{"tag": "A", "border": "Wavy", "properties": None}],
+                    "relationships": [{"tag": "B", "style": 3}],
+                }
+            )
+        )
+        assert styles.element_styles[0].border is None
+        assert styles.element_styles[0].properties == {}
+        assert styles.relationship_styles[0].style is None
 
     def test_invalid_json_raises_theme_load_error(self) -> None:
         with pytest.raises(ThemeLoadError):

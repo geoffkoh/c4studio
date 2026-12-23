@@ -326,3 +326,31 @@ def test_diff_takes_a_theme_from_outside_the_folder(
     workspace = load_workspace(old)
     assert _codes(workspace) == []
     assert _node(workspace, "db")["data"]["background"] == "#aa0000"
+
+
+def test_borders_and_line_styles_are_drawn(tmp_path: Path) -> None:
+    """Both were read from a DSL workspace's rules and dropped from a theme's."""
+    _write(
+        tmp_path / "theme.json",
+        {
+            "elements": [
+                {"tag": "CALM:control:pci", "border": "Dashed"},
+                {"tag": "CALM:service", "background": "#00aa00"},
+                # One scheme is painted, so this must not win over the rule above.
+                {
+                    "tag": "CALM:service",
+                    "background": "#000000",
+                    "colorScheme": "Dark",
+                },
+            ],
+            "relationships": [{"tag": "CALM:control:pci", "style": "Dotted"}],
+        },
+    )
+    workspace = load_calm(
+        _write(
+            tmp_path / "a.json", _architecture({"c4studio.calm.theme": "theme.json"})
+        )
+    )
+    assert _node(workspace, "db")["data"]["border"] == "Dashed"
+    assert _node(workspace, "api")["data"]["background"] == "#00aa00"
+    assert _edge(workspace, "api-db")["data"]["lineStyle"] == "dotted"
