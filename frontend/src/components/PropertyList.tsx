@@ -1,46 +1,8 @@
 import { useMemo } from "react";
-import { Marked } from "marked";
 
-/** A URL that names its scheme. One without is relative, and safe. */
-const SCHEME = /^([A-Za-z][A-Za-z0-9+.-]*):/;
-const LINK_SCHEMES = new Set(["http", "https", "mailto"]);
-const IMAGE_SCHEMES = new Set(["http", "https"]);
+import { renderMarkdown } from "../safeMarkdown";
+
 const URL_ONLY = /^https?:\/\/\S+$/;
-
-function safeUrl(url: string, image = false): boolean {
-  const scheme = SCHEME.exec(url);
-  if (!scheme) return true;
-  if ((image ? IMAGE_SCHEMES : LINK_SCHEMES).has(scheme[1].toLowerCase())) return true;
-  return image && url.toLowerCase().startsWith("data:image/");
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-/**
- * Markdown for property values. Unlike `!docs` (DocsPane), a value is
- * model data — it may come from a workspace JSON written anywhere — so
- * raw HTML is shown as text and a link or image may only use the schemes
- * the published site allows (`c4studio/markdown.py`, PP-204). A link
- * opens in a new tab: followed in place, it would navigate away from the
- * Studio. Returning `false` hands a safe image to marked's own renderer.
- */
-const markdown = new Marked({
-  renderer: {
-    html: ({ text }) => escapeHtml(text),
-    link(token) {
-      const text = this.parser.parseInline(token.tokens);
-      if (!safeUrl(token.href)) return text;
-      return `<a href="${escapeHtml(token.href)}" target="_blank" rel="noreferrer">${text}</a>`;
-    },
-    image: ({ href, text }) => (safeUrl(href, true) ? false : escapeHtml(text)),
-  },
-});
 
 /**
  * One value. Written over several lines — a text block — it is Markdown;
@@ -50,7 +12,7 @@ const markdown = new Marked({
  */
 function PropertyValue({ value }: { value: string }) {
   const html = useMemo(
-    () => (value.includes("\n") ? markdown.parse(value, { async: false }) : null),
+    () => (value.includes("\n") ? renderMarkdown(value) : null),
     [value],
   );
   if (html !== null) {

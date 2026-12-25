@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { openFile } from "./helpers";
 
 /**
- * The Docs page, which is the only consumer of `marked`.
+ * The Docs page, the main consumer of `marked`.
  *
  * Added while bumping marked 15 → 18 (three majors), on discovering that
  * nothing covered it. The build passing says only that marked resolved;
@@ -41,4 +41,45 @@ test("workspace documentation renders as HTML, not as escaped text", async ({
   expect(text.length).toBeGreaterThan(200);
   expect(text).not.toContain("<h2");
   expect(text).not.toContain("&lt;");
+});
+
+/**
+ * A cloned workspace's `!docs` ran as script here (PP-339): `marked` passes
+ * raw HTML through, and this page can call the API that writes files.
+ */
+test("a hostile document is shown as text and runs nothing", async ({ page }) => {
+  const hostile = [
+    "# Hostile",
+    "",
+    '<img src="x" onerror="window.pwned = true">',
+    "",
+    "[link](javascript:window.pwned=true) and [tab](<java\tscript:window.pwned=true>)",
+    "",
+    "<!-- a note to the editor -->",
+    "",
+    "[safe](https://example.com/) and **bold**",
+  ].join("\n");
+  await page.route("**/api/workspace", async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const body = await response.json();
+    body.documentation.sections = [{ title: "Hostile", content: hostile, order: 1 }];
+    return route.fulfill({ response, json: body });
+  });
+  await page.goto("/");
+  const rail = page.locator(".rail--left");
+  if (await rail.isVisible()) await rail.click();
+  await page
+    .getByRole("searchbox", { name: "Search files" })
+    .fill("hedge_fund/workspace.dsl");
+  await openFile(page, "workspace.dsl");
+  await page.getByRole("button", { name: /^Documentation/ }).click();
+
+  const pane = page.locator(".docs__markdown");
+  await expect(pane.locator("strong")).toHaveText("bold");
+  await expect(pane.locator("a")).toHaveCount(1);
+  await expect(pane.locator("img")).toHaveCount(0);
+  await expect(pane).toContainText("onerror=");
+  await expect(pane).not.toContainText("a note to the editor");
+  expect(await page.evaluate(() => "pwned" in window)).toBe(false);
 });
