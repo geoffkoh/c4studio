@@ -119,7 +119,10 @@ export function listedPaths(
  * Fold a fresh `/api/source` payload into the buffers already open.
  *
  * Detached buffers survive — the reload did not mention them because they
- * were never the workspace's, not because they closed. The selection is
+ * were never the workspace's, not because they closed. So does an attached
+ * buffer with unsaved edits whose file the payload no longer lists: its
+ * `!include` was removed, or another workspace was loaded. The edits exist
+ * nowhere else, so it stays, detached (PP-340). The selection is
  * re-pointed here rather than in a follow-up effect, so there is never a
  * render where `selectedPath` names a buffer that does not exist.
  */
@@ -127,9 +130,12 @@ export function mergeFromSource(
   state: BufferState,
   files: readonly SourceFile[],
 ): BufferState {
-  const next: BufferMap = Object.fromEntries(
-    Object.entries(state.buffers).filter(([, buffer]) => !buffer.attached),
-  );
+  const next: BufferMap = {};
+  for (const [path, buffer] of Object.entries(state.buffers)) {
+    if (!buffer.attached) next[path] = buffer;
+    // Not checkable: its workspace may not be the one loaded any more.
+    else if (isDirty(buffer)) next[path] = { ...buffer, attached: false, checkable: false };
+  }
   for (const file of files) {
     const open = state.buffers[file.path];
     const editable = file.editable ?? true;
@@ -142,6 +148,7 @@ export function mergeFromSource(
         ...open,
         editable,
         attached: true,
+        checkable: true,
         staleOnDisk: open.staleOnDisk || file.content !== open.disk,
       };
       continue;
@@ -158,9 +165,14 @@ export function mergeFromSource(
       checkable: true,
     };
   }
+  // A buffer this merge detached keeps its tab but not the selection: after
+  // loading another workspace, that workspace's file is the one to show.
+  const selected = state.selectedPath;
   const keep =
-    state.selectedPath !== null && next[state.selectedPath] !== undefined;
-  const selectedPath = keep ? state.selectedPath : (files[0]?.path ?? null);
+    selected !== null &&
+    next[selected] !== undefined &&
+    next[selected].attached === state.buffers[selected]?.attached;
+  const selectedPath = keep ? selected : (files[0]?.path ?? selected);
   const openPaths = state.openPaths.filter((path) => next[path]);
   return {
     buffers: next,
