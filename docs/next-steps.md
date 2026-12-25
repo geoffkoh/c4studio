@@ -8,7 +8,7 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **22 December 2026**, after the 0.9 run (`docs/0.9-plan.md`: PP-329 … PP-337); earlier the same day, after CALM editing in the Studio (PP-321 … PP-326, `docs/calm-editing-plan.md`), fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.1 release (PP-327);
+Last updated: **25 December 2026**, after a code review of the whole repo and the 0.9.1 release that fixed what it found (PP-338 … PP-353); before that **22 December 2026**, after the 0.9 run (`docs/0.9-plan.md`: PP-329 … PP-337); earlier the same day, after CALM editing in the Studio (PP-321 … PP-326, `docs/calm-editing-plan.md`), fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.1 release (PP-327);
 earlier the same day, after the interactive, themeable
 portal for `c4 publish` (PP-313 … PP-317); earlier the same day, after
 publish templates and the Architecture View template (PP-306 …
@@ -38,11 +38,11 @@ folded into Diagrams as an editor panel (PP-214).
 
 | | |
 |---|---|
-| PyPI | **0.9.0** — published 22 Dec 2026, tagged `v0.9.0` (PP-337): the 0.9 plan (`0.9-plan.md`). 0.8.1 the same day (CALM editing in the Studio); 0.8.0 was 21 Dec 2026 (ELK by default, publish templates, themes, the interactive portal) |
+| PyPI | **0.9.1** — published 25 Dec 2026, tagged `v0.9.1` (PP-353): fixes from the code review. 0.9.0 was 22 Dec 2026 (the 0.9 plan, `0.9-plan.md`). 0.8.1 the same day (CALM editing in the Studio); 0.8.0 was 21 Dec 2026 (ELK by default, publish templates, themes, the interactive portal) |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on macOS, Windows and Python 3.14 |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | Nothing waiting since 0.9.0. Next: the owner's 1.0 review |
+| Next release | Nothing waiting since 0.9.1. Next: the owner's 1.0 review |
 | Open `PP` tickets | PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Two live examples: `example/` (this codebase's model) and `example-bank/` (`meridian_bank` with `architecture-portal`, PP-317) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
@@ -54,6 +54,32 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### The code review and 0.9.1 (PP-338 … PP-353)
+
+A critical read of the whole repo; each finding was reproduced before it
+got a ticket. One PR per ticket, #410 on. The changelog says what a user
+sees; what to know when working on the code:
+
+- **PP-343/344** ids are unique: `_claim_id` in `parser/dsl.py`, and
+  `locations.claim` must follow the same rule.
+- **PP-345** a route that changes the workspace or its layout file takes
+  `@locked`, and `layout_sidecar.write_document` is the only layout writer.
+- **PP-347** a payload is cached only if `state.epoch` has not moved since
+  its computation began. `hosts.py` refuses other `Host`/`Origin` names on
+  loopback; tests use `TestClient`'s own name, so `create_app` checks
+  nothing unless given `hosts`.
+- **PP-348** `Token.text` is a token's value with quotes and escapes
+  resolved; do not `strip('"')`. A `_guard`ed statement that fails inside
+  its own block is skipped whole.
+- **PP-349** `test_json_round_trip.py` compares every sample's drawn boxes
+  and lines after a JSON export. Not lifted labels: JSON keeps no global
+  order of relationships.
+- **PP-352** `webapp/server.py` (3,100 lines) is now `routes/` plus shared
+  modules, and `graph/react_flow.py` is out of `webapp/`. Module detail moved
+  from `CLAUDE.md` to `module-notes.md`. Still large: `parser/dsl.py`, `view_graph.py` and `GraphPane.tsx`.
+- A view of `include *` alone exports no element list, so Structurizr itself
+  shows it empty; c4studio reads its own `includes`. Known, not new.
 
 ### The 0.9 run (PP-329 … PP-337)
 

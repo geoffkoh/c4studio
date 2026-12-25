@@ -11,7 +11,7 @@ import * as vscode from "vscode";
  * `tests/test_extension_backend.py` holds it to the version in
  * pyproject.toml, so a release cannot leave it behind (PP-341).
  */
-export const DEFAULT_BACKEND_SPEC = "c4studio==0.9.0";
+export const DEFAULT_BACKEND_SPEC = "c4studio==0.9.1";
 
 const PROBE_TIMEOUT_MS = 5_000;
 /** First `uv tool run` downloads CPython + the wheel; allow minutes, not seconds. */

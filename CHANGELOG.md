@@ -8,7 +8,22 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
-## Unreleased
+## 0.9.1 (2026-12-25)
+
+Fixes from a review of the whole codebase, and documentation for CALM.
+
+**Security**
+
+- Raw HTML in a workspace's `!docs` and `!adrs` is shown as
+  text in the Studio. It ran as part of the page, so a workspace from
+  someone else could run script there.
+- The Studio answers only to this machine's own names, so a web page that
+  points its own name at your machine cannot read or change your files.
+  Serving another address with `--host` works as before.
+- `c4 generate` and `c4 render` never write outside the output folder,
+  whatever a view's key is.
+
+**Everything else**
 
 - A FINOS CALM architecture can have documentation and decision records:
   name their folders with `c4studio.calm.docs` and `c4studio.calm.adrs` in
@@ -19,9 +34,6 @@ extension is versioned and released separately.
   painted as if it were for the light one.
 - `c4 publish --clean` refuses a folder that holds the workspace or the
   current folder, and keeps the old site when a publish fails.
-- **Security:** raw HTML in a workspace's `!docs` and `!adrs` is shown as
-  text in the Studio. It ran as part of the page, so a workspace from
-  someone else could run script there.
 - The VS Code extension installs the current c4studio for someone who has
   none; it installed 0.2.0, and its preview then said there were no views.
 - `include *` with named elements shows both, as in Structurizr. The named
@@ -40,14 +52,12 @@ extension is versioned and released separately.
 - Unsaved edits in the Studio's editor stay in their tab when the file
   leaves the workspace, because its `!include` was removed or another
   workspace was opened. They were dropped without a word.
-- The Studio answers only to this machine's own names, so a web page that
-  points its own name at your machine cannot read or change your files.
-  Serving another address with `--host` works as before.
 - The diagram and the source no longer show the previous version of a model
   after an edit that lands while they are being drawn.
 - A damaged layout file, a file that is not UTF-8 and a workspace that is a
   link to another folder no longer stop the Studio from opening it.
 - `c4 webapp --viewer` refuses the assistant.
+- A save that lands while the Studio is reading the file again is picked up.
 - The DSL is read as Structurizr reads it in more places: identifiers with
   hyphens (`web-app`), `\"` and `\n` in strings, unquoted web addresses, and
   constants defined from earlier constants. See the migration guide.
@@ -60,8 +70,6 @@ extension is versioned and released separately.
 - `c4 diff` compares deployment elements, properties, instance counts and
   the parent an element is in, and no longer leaves a copy of the old
   revision in the temporary folder.
-- `c4 generate` and `c4 render` never write outside the output folder,
-  whatever a view's key is.
 - A file with Windows line ends keeps them when edited in the Studio, and no
   longer shows as unsaved after a reload.
 - Recolouring one element whose name has a comma or a quote, collapsing a
