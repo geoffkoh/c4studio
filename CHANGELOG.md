@@ -37,6 +37,9 @@ extension is versioned and released separately.
 - Deleting or renaming a workspace in the Studio no longer takes the layout
   of another workspace with the same name, such as `shop.json` exported
   beside `shop.dsl`.
+- Unsaved edits in the Studio's editor stay in their tab when the file
+  leaves the workspace, because its `!include` was removed or another
+  workspace was opened. They were dropped without a word.
 
 ## 0.9.0 (2026-12-22)
 
