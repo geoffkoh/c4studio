@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from c4studio.graph import react_flow
 from c4studio.models import View, Workspace
+from c4studio.sources import load_workspace
 from c4studio.webapp import reload
 from c4studio.webapp.hosts import allowed_hosts
 from c4studio.webapp.server import create_app
@@ -194,7 +195,7 @@ def test_a_change_within_one_tick_of_the_clock_is_seen(
 def test_a_save_that_lands_during_a_reload_is_read_next(
     client: TestClient, source: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real = reload.load_workspace
+    real = load_workspace
 
     def overtaken(path: Path) -> Workspace:
         workspace = real(path)
