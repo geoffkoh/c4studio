@@ -112,6 +112,46 @@ def test_delete_removes_the_orphaned_sidecar(client: TestClient, root: Path) -> 
     assert not (root / "spare.layout.json").exists()
 
 
+@pytest.fixture()
+def shared_layout(client: TestClient, root: Path) -> Path:
+    """``example.dsl``'s layout, with a JSON export of the same stem beside it."""
+    (root / "example.json").write_text('{"model": {}, "views": {}}', encoding="utf-8")
+    layout = root / "example.layout.json"
+    layout.write_text('{"version": 1, "views": {}}', encoding="utf-8")
+    return layout
+
+
+def test_deleting_an_export_keeps_the_workspace_layout(
+    client: TestClient, root: Path, shared_layout: Path
+) -> None:
+    """``example.dsl`` and ``example.json`` share one layout file (PP-346)."""
+    assert client.delete("/api/file?path=example.json").status_code == 200
+    assert shared_layout.is_file()
+
+
+def test_renaming_an_export_leaves_a_copy_of_the_layout(
+    client: TestClient, root: Path, shared_layout: Path
+) -> None:
+    body = {"path": "example.json", "to": "export.json"}
+    assert client.post("/api/rename", json=body).status_code == 200
+    assert shared_layout.is_file()
+    assert (root / "export.layout.json").read_text(
+        encoding="utf-8"
+    ) == shared_layout.read_text(encoding="utf-8")
+
+
+def test_other_json_beside_a_workspace_does_not_share_its_layout(
+    client: TestClient, root: Path
+) -> None:
+    """Only a workspace is arranged, so data of the same name keeps nothing."""
+    (root / "old.dsl").write_text("workspace {\n}\n", encoding="utf-8")
+    (root / "old.json").write_text('{"rules": []}', encoding="utf-8")
+    layout = root / "old.layout.json"
+    layout.write_text("{}", encoding="utf-8")
+    assert client.delete("/api/file?path=old.dsl").status_code == 200
+    assert not layout.exists()
+
+
 def test_cannot_delete_a_sidecar_directly(client: TestClient, root: Path) -> None:
     """If the listing does not show it, no route may remove it."""
     sidecar = root / "example.layout.json"
