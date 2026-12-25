@@ -115,6 +115,15 @@ api = softwareSystem "Orders" {
   multi-line constant substituted into the middle of a file shifts the
   line numbers of diagnostics after that point by its extra lines.
 
+### Elements without an alias
+
+An element with no alias gets an id made from its name: `container "Web App"`
+is `web_app`. When a name repeats, the first keeps that id and a later one
+is prefixed by the id of what holds it, `billing.database`, or by its
+environment's name for a deployment node, `Live.server`. The id names the
+element's page in a published site and its place in a layout file, so give
+an element an alias when either should outlive a rename.
+
 ### Hierarchical identifiers
 
 By default every alias is global, so two systems cannot both have a
@@ -1196,6 +1205,7 @@ file, line and column.
 | `unexpected-element` | A child element type its parent cannot hold. |
 | `missing-name` / `missing-destination` | A required argument was absent. |
 | `unknown-identifier` | A relationship end that names no element; kept, but drawn nowhere. |
+| `duplicate-identifier` | An alias given to a second element; references then mean the later one. |
 | `unclosed-block` | A `{` with no matching `}`. |
 | `unknown-style-property` / `ignored-style-property` | Unknown, or known but not drawn. |
 | `unknown-relationship-property` | Something other than tags/url/properties/perspectives in a relationship body. |

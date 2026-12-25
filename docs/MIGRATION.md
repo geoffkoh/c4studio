@@ -17,6 +17,33 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
+## 0.9.1: fixes
+
+### Repeated names no longer share an id
+
+Two elements with the same name and no alias (a `container "Database"` in
+each of two systems, or a `deploymentNode "Server"` in each of two
+environments) used to share one id, and what the second held was drawn
+inside the first. The first keeps its id; the second is now
+`billing.database` or `Live.server`. **Only models that repeat an unaliased
+name are affected**, and their diagrams change because they were wrong. A
+layout saved for such an element applies to the first of them.
+
+An alias used for two elements is reported as `duplicate-identifier`.
+
+### `include *` keeps everything when other elements are named
+
+`include *` followed by `include payments` showed only `payments`. It now
+shows both, as in Structurizr. A view that relied on this to narrow itself
+should drop the `include *`.
+
+### `c4 publish --clean` refuses the project's own folder
+
+`--clean` on a folder that holds the workspace, or on the current folder,
+is an error. Publish into a folder of its own, such as `site/`.
+
+---
+
 ## 0.9.0: hierarchical identifiers, decisions, tag-order styles, and Windows
 
 ### `!identifiers hierarchical` is honoured

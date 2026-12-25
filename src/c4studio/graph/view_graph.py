@@ -111,10 +111,14 @@ def _parent_ids(workspace: Workspace) -> dict[str, str]:
 
 
 def _ancestry(eid: str, parents: dict[str, str]) -> list[str]:
-    """Return ``eid`` followed by its ancestors, innermost first."""
+    """Return ``eid`` followed by its ancestors, innermost first.
+
+    Stops at an element already met: imported JSON may give two elements
+    one id, which can make an element its own ancestor (PP-344).
+    """
     chain = [eid]
-    while chain[-1] in parents:
-        chain.append(parents[chain[-1]])
+    while (parent := parents.get(chain[-1])) is not None and parent not in chain:
+        chain.append(parent)
     return chain
 
 

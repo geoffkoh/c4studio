@@ -26,6 +26,10 @@ extension is versioned and released separately.
   none; it installed 0.2.0, and its preview then said there were no views.
 - `include *` with named elements shows both, as in Structurizr. The named
   elements used to replace everything the wildcard brought in.
+- Two elements with the same name and no alias no longer share an id. A
+  container "Database" in each of two systems, or a node "Server" in each
+  of two environments, used to be merged into the first; and a container
+  named as its system hung the view. An alias used twice is reported.
 
 ## 0.9.0 (2026-12-22)
 
