@@ -4,8 +4,14 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 
-/** Backend installed by the uv rungs; overridable via c4studio.backendSpec. */
-export const DEFAULT_BACKEND_SPEC = "c4studio==0.2.0";
+/**
+ * Backend installed by the uv rungs; overridable via c4studio.backendSpec.
+ *
+ * Must be a release that has every command and option this extension runs.
+ * `tests/test_extension_backend.py` holds it to the version in
+ * pyproject.toml, so a release cannot leave it behind (PP-341).
+ */
+export const DEFAULT_BACKEND_SPEC = "c4studio==0.9.0";
 
 const PROBE_TIMEOUT_MS = 5_000;
 /** First `uv tool run` downloads CPython + the wheel; allow minutes, not seconds. */

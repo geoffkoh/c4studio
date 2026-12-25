@@ -69,7 +69,14 @@ export class PreviewManager implements vscode.Disposable {
     // The view list is per file and only needs re-reading when the file
     // changes — a save can add or remove views, so refresh it then too.
     if (this.currentFile !== file || this.views.length === 0) {
-      this.views = await listViews(command, file, cwd, this.output);
+      const listed = await listViews(command, file, cwd, this.output);
+      this.views = listed.views;
+      if (listed.error) {
+        // Remembered, so that saving a fixed file renders it.
+        this.currentFile = file;
+        this.show(file, undefined, errorHtml(listed.error));
+        return;
+      }
     }
 
     const key =
@@ -78,6 +85,7 @@ export class PreviewManager implements vscode.Disposable {
       defaultView(this.views)?.key ??
       this.views[0]?.key;
     if (!key) {
+      this.currentFile = file;
       this.show(file, undefined, errorHtml("This workspace defines no views."));
       return;
     }
@@ -118,7 +126,11 @@ export class PreviewManager implements vscode.Disposable {
     const command = await resolveC4Command(cwd, this.storageDir, this.output);
     if (!command) return;
 
-    const views = await listViews(command, file, cwd, this.output);
+    const { views, error } = await listViews(command, file, cwd, this.output);
+    if (error) {
+      void vscode.window.showErrorMessage(`c4studio: ${error}`);
+      return;
+    }
     const renderable = views.filter((view) => view.supported);
     if (renderable.length === 0) {
       void vscode.window.showInformationMessage(

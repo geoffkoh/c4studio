@@ -14,6 +14,12 @@ export interface ViewEntry {
   default: boolean;
 }
 
+export interface ViewList {
+  views: ViewEntry[];
+  /** Why the list could not be read, in the CLI's own words. */
+  error?: string;
+}
+
 /**
  * List the views in `file`, default first.
  *
@@ -22,16 +28,16 @@ export interface ViewEntry {
  * (`webapp/graph.py: views_index`) so the picker cannot disagree with
  * Studio about which view is the default.
  *
- * Returns an empty list on any failure. The caller has a better error to
- * show than this one — a broken file fails at render with the parse error
- * on stderr, which is the message worth reading.
+ * A failure is reported, not turned into an empty list: "this workspace
+ * defines no views" is a wrong answer to a file that does not parse, or to
+ * a c4studio too old for `--json`.
  */
 export function listViews(
   command: string[],
   file: string,
   cwd: string,
   output: vscode.OutputChannel,
-): Promise<ViewEntry[]> {
+): Promise<ViewList> {
   return new Promise((resolve) => {
     const args = [...command.slice(1), "list-views", file, "--json"];
     execFile(
@@ -40,22 +46,19 @@ export function listViews(
       { cwd, timeout: LIST_TIMEOUT_MS, maxBuffer: MAX_JSON_BYTES },
       (error, stdout, stderr) => {
         if (error) {
-          output.appendLine(`[views] ${stderr.trim() || error.message}`);
-          resolve([]);
+          const detail = stderr.trim() || error.message;
+          output.appendLine(`[views] ${detail}`);
+          resolve({ views: [], error: detail });
           return;
         }
         try {
           const parsed: unknown = JSON.parse(stdout);
-          if (!Array.isArray(parsed)) {
-            resolve([]);
-            return;
-          }
-          resolve(parsed as ViewEntry[]);
+          if (!Array.isArray(parsed)) throw new Error("expected a list of views");
+          resolve({ views: parsed as ViewEntry[] });
         } catch (parseError) {
-          // An older c4studio has no --json and prints the table, which is
-          // not JSON. Same outcome as any other failure: no picker.
-          output.appendLine(`[views] unparseable: ${String(parseError)}`);
-          resolve([]);
+          const detail = `c4 list-views gave an unreadable answer: ${String(parseError)}`;
+          output.appendLine(`[views] ${detail}`);
+          resolve({ views: [], error: detail });
         }
       },
     );
