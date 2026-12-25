@@ -124,7 +124,7 @@ def _ancestors(index: dict[str, Node], start: str) -> set[str]:
     """Every element that contains ``start``."""
     found: set[str] = set()
     parent = index[start].parent if start in index else None
-    while parent:
+    while parent and parent not in found:
         found.add(parent)
         parent = index[parent].parent if parent in index else None
     return found

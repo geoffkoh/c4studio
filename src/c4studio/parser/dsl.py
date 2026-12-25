@@ -464,6 +464,9 @@ class _Parser:
         self._pos = 0
         # maps DSL identifier → element id used in Workspace
         self._id_map: dict[str, str] = {}
+        #: Every element id given out, aliased or not: no two may be equal,
+        #: since parents, edges and layouts all find an element by its id.
+        self._taken_ids: set[str] = set()
         #: `!identifiers hierarchical` (PP-329): an element's identifier is
         #: registered under its parent's (`shop.api`), and a reference made
         #: inside an element's block is tried against it and its ancestors
@@ -1417,7 +1420,7 @@ class _Parser:
         kw = kw_tok.value.lower()
         alias = self._qualify(alias, deployment_node=kw == "deploymentnode")
         if kw in ("softwaresysteminstance", "containerinstance"):
-            self._parse_instance(ws, kw, alias, parent_id, kw_tok.line)
+            self._parse_instance(ws, kw, alias, parent_id, kw_tok)
             return
         name = self._require_name(kw_tok.value, kw_tok)
         # element <name> [metadata] [description] [tags] — custom elements
@@ -1442,8 +1445,6 @@ class _Parser:
             elif self._match(STRING):
                 instances = self._advance().value.strip('"') or "1"
 
-        elem_id = alias or name.replace(" ", "_").lower()
-
         # Extending a workspace, a declaration naming an element the base
         # already has means that element, as upstream's parsers look it up
         # by name before adding one (PP-210). Its alias, if any, now names
@@ -1463,6 +1464,8 @@ class _Parser:
                 if self._match(LBRACE):
                     self._parse_element_body(ws, existing, kw)
                 return
+
+        elem_id = "" if kw == "deploymentgroup" else self._claim_id(alias, name, kw_tok)
 
         if kw == "person":
             location = Location.EXTERNAL if "External" in tags else Location.UNSPECIFIED
@@ -1594,7 +1597,7 @@ class _Parser:
         kw: str,
         alias: str | None,
         parent_id: str | None,
-        line: int,
+        kw_tok: Token,
     ) -> None:
         """Parse ``softwareSystemInstance``/``containerInstance``.
 
@@ -1602,6 +1605,7 @@ class _Parser:
         positional argument whose comma-separated items all name declared
         deployment groups is the group list; anything else is tags.
         """
+        line = kw_tok.line
         ref = ""
         if self._match(IDENT) and self._peek().line == line:
             ref = self._advance().value
@@ -1622,7 +1626,12 @@ class _Parser:
         target_id = self._lookup(
             ref, accept=lambda eid: isinstance(ws.find_element(eid), wanted)
         )
-        inst_id = alias or self._unique_id(f"{target_id}_instance")
+        inst_id = (
+            self._claim_id(alias, alias, kw_tok)
+            if alias
+            else self._unique_id(f"{target_id}_instance")
+        )
+        self._taken_ids.add(inst_id)
         parent_node = self._find_deployment_node(ws, parent_id)
         if kw == "softwaresysteminstance":
             inst = SoftwareSystemInstance(
@@ -2021,9 +2030,39 @@ class _Parser:
         self._env_key = previous_key
         return env_name
 
+    def _claim_id(self, alias: str | None, name: str, at: Token) -> str:
+        """The id of a new element: its alias, or a slug of its name.
+
+        Names repeat (two systems may each have a "Database"), and an id
+        may not (PP-343). The first keeps the plain id, so models without
+        a repeat keep the ids they always had; a later one is prefixed
+        with the id of what encloses it, as a hierarchical identifier is,
+        and numbered if that is taken too.
+
+        ``locations.element_locations`` follows the same rule.
+        """
+        base = alias or name.replace(" ", "_").lower()
+        claimed = base
+        if base in self._taken_ids:
+            if alias and self._id_map.get(alias) == alias:
+                self._warn(
+                    f"identifier '{alias}' is already in use; "
+                    "references to it now mean this element",
+                    line=at.line,
+                    column=at.column,
+                    end_column=at.end_column,
+                    code="duplicate-identifier",
+                )
+            scope = self._scope_keys[-1] if self._scope_keys else self._env_key
+            if scope and not base.startswith(f"{scope}."):
+                claimed = f"{scope}.{base}"
+            claimed = self._unique_id(claimed)
+        self._taken_ids.add(claimed)
+        return claimed
+
     def _unique_id(self, base: str) -> str:
         """Return ``base`` or a numbered variant not yet used as an id."""
-        taken = set(self._id_map.values())
+        taken = self._taken_ids | set(self._id_map.values())
         if base not in taken:
             return base
         n = 2

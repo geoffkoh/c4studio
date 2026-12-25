@@ -12,6 +12,8 @@ matching the same definition patterns ``_Parser`` uses:
 - under ``!identifiers hierarchical`` (PP-329), an alias is prefixed by
   the enclosing element's id, or a top-level deployment node's by its
   environment's, as the parser registers it
+- an id already given out is prefixed by the enclosing element's or
+  environment's (PP-343)
 
 The scan is best-effort and read-only: it reproduces the parser's id
 rules without running the parser, so it never fails on files the parser
@@ -87,9 +89,30 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
             n += 1
         return f"{base}_{n}"
 
+    # What each declaration was given, by scope, kind and name: extending a
+    # workspace, a second one means the same element.
+    declared: dict[tuple[str, str, str], str] = {}
+
+    def claim(base: str, keyword: str, name: str) -> str:
+        """The parser's id for an element (`dsl._Parser._claim_id`)."""
+        scope = scopes[-1][2] if scopes else ""
+        known = declared.get((scope, keyword, name))
+        if known is not None:
+            return known
+        eid = base
+        if base in taken:
+            if scope and not base.startswith(f"{scope}."):
+                eid = f"{scope}.{base}"
+            eid = unique(eid)
+        if name:
+            declared[scope, keyword, name] = eid
+        return eid
+
     def record(eid: str, path: Path, line: int) -> None:
         taken.add(eid)
         locations.setdefault(eid, (path, line))
+
+    scopes: list[tuple[int, str, str]] = []
 
     # `!identifiers hierarchical` holds from where it is written, across
     # the root and the fragments it includes, in the order they are read.
@@ -111,7 +134,7 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
         # The elements and environments whose blocks enclose the scan, as
         # (depth inside the block, "element" or "environment", id); and the
         # one just declared, whose `{` on the same line opens such a block.
-        scopes: list[tuple[int, str, str]] = []
+        scopes = []
         pending: tuple[int, str, str] | None = None
 
         while i < len(tokens):
@@ -168,6 +191,13 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
                     if hierarchical
                     else tok.value
                 )
+                named = tokens[i + 3] if i + 3 < len(tokens) else None
+                name = (
+                    named.value.strip('"')
+                    if named is not None and named.type == STRING
+                    else ""
+                )
+                eid = claim(eid, tokens[i + 2].value.lower(), name)
                 record(eid, path, tok.line)
                 pending = (tok.line, "element", eid)
                 i += 3
@@ -202,7 +232,8 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
                 # keyword "Name" ... (view headers like `container s Key`
                 # have an IDENT after the keyword, so they never match).
                 if nxt is not None and nxt.type == STRING:
-                    eid = _slug(nxt.value.strip('"'))
+                    name = nxt.value.strip('"')
+                    eid = claim(_slug(name), keyword, name)
                     record(eid, path, tok.line)
                     pending = (tok.line, "element", eid)
                     i += 2

@@ -25,8 +25,8 @@ def _parent_ids(workspace: Workspace) -> dict[str, str]:
 def _lineage(element_id: str, parents: dict[str, str]) -> list[str]:
     """The element id followed by its ancestors, innermost first."""
     line = [element_id]
-    while line[-1] in parents:
-        line.append(parents[line[-1]])
+    while (parent := parents.get(line[-1])) is not None and parent not in line:
+        line.append(parent)
     return line
 
 
