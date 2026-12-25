@@ -40,6 +40,14 @@ extension is versioned and released separately.
 - Unsaved edits in the Studio's editor stay in their tab when the file
   leaves the workspace, because its `!include` was removed or another
   workspace was opened. They were dropped without a word.
+- The Studio answers only to this machine's own names, so a web page that
+  points its own name at your machine cannot read or change your files.
+  Serving another address with `--host` works as before.
+- The diagram and the source no longer show the previous version of a model
+  after an edit that lands while they are being drawn.
+- A damaged layout file, a file that is not UTF-8 and a workspace that is a
+  link to another folder no longer stop the Studio from opening it.
+- `c4 webapp --viewer` refuses the assistant.
 
 ## 0.9.0 (2026-12-22)
 

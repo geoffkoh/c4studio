@@ -29,6 +29,8 @@ other than showing you a diagram.
   constructs that run code in Structurizr are skipped and reported, never
   run. Publish templates are declarative and run no code either.
 - **The Studio listens on 127.0.0.1 only**, unless you pass `--host`.
+  It then answers only to this machine's own names, so a web page that
+  points its own name at your machine is refused.
   It serves the folder you name and refuses paths outside it. `--viewer`
   refuses every request that would change a file.
 - **Network access is off unless you ask for it.** The assistant

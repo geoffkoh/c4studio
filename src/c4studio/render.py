@@ -96,15 +96,9 @@ def _payload_with_layout(
         return react_flow_graph(workspace, view)
 
     positions = layout_sidecar.read_positions(layout_source).get(view.key, {})
-    entries = {
-        eid: geometry
-        for eid, geometry in positions.items()
-        if isinstance(geometry, list) and len(geometry) in (2, 4)
-    }
-    apply_positions(view, {eid: (int(g[0]), int(g[1])) for eid, g in entries.items()})
+    apply_positions(view, {eid: (g[0], g[1]) for eid, g in positions.items()})
     apply_sizes(
-        view,
-        {eid: (int(g[2]), int(g[3])) for eid, g in entries.items() if len(g) == 4},
+        view, {eid: (g[2], g[3]) for eid, g in positions.items() if len(g) == 4}
     )
 
     expanded = layout_sidecar.read_ids(layout_source, "expanded").get(view.key)

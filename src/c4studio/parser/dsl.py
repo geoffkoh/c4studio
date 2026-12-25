@@ -3433,7 +3433,8 @@ def parse_dsl_file(path: str | Path) -> Workspace:
 def collect_source_files(path: str | Path) -> list[Path]:
     """Return ``path`` plus every file it (transitively) ``!include``s.
 
-    Best-effort: unreadable targets are skipped and cycles are ignored, so
+    Best-effort: unreadable targets are skipped, a file that is not UTF-8
+    is read as far as it can be, and cycles are ignored, so
     this is safe to call on sources that would fail to parse. Used by the
     web app to know which files to watch for live-reload.
 
@@ -3453,7 +3454,7 @@ def collect_source_files(path: str | Path) -> list[Path]:
         seen.add(current)
         ordered.append(current)
         try:
-            text = current.read_text(encoding="utf-8")
+            text = current.read_text(encoding="utf-8", errors="replace")
         except OSError:
             return
         # A base workspace is a file the model is built from, so editing it
