@@ -18,6 +18,7 @@ import importlib.metadata
 import importlib.resources
 import json
 import os
+import shutil
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -627,6 +628,19 @@ def _refuse_if_loaded(state: AppState, target: Path, verb: str) -> None:
             status_code=409,
             detail=f"Cannot {verb} the loaded workspace; load another file first",
         )
+
+
+def _layout_shared(source: Path) -> bool:
+    """Whether another workspace beside ``source`` uses its layout file.
+
+    A layout file is named by the source's stem, so ``shop.dsl`` and
+    ``shop.json`` have one between them. ``source`` itself need not exist.
+    """
+    return any(
+        _classify(sibling) == "workspace"
+        for suffix in _SOURCE_SUFFIXES
+        if (sibling := source.with_suffix(suffix)) != source and sibling.is_file()
+    )
 
 
 def _find_view(workspace: Workspace, key: str) -> View:
@@ -2393,7 +2407,12 @@ def create_app(
         old_sidecar = _layout_sidecar(source)
         new_sidecar = _layout_sidecar(target)
         if old_sidecar.is_file() and not new_sidecar.exists():
-            old_sidecar.rename(new_sidecar)
+            if _layout_shared(source):
+                # `shop.dsl` and `shop.json` have one layout file between
+                # them (PP-346), so the one that stays keeps it.
+                shutil.copyfile(old_sidecar, new_sidecar)
+            else:
+                old_sidecar.rename(new_sidecar)
         _after_tree_change(state, source)
         return {
             "path": target.relative_to(state.root).as_posix(),
@@ -2425,8 +2444,9 @@ def create_app(
             ) from exc
         # Derived per-user state for a file that no longer exists. Left
         # behind it would silently attach itself to any future file of the
-        # same name.
-        _layout_sidecar(target).unlink(missing_ok=True)
+        # same name. Unless another workspace is arranged by it (PP-346).
+        if not _layout_shared(target):
+            _layout_sidecar(target).unlink(missing_ok=True)
         _after_tree_change(state, target)
         return {"deleted": path}
 

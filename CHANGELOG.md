@@ -34,6 +34,9 @@ extension is versioned and released separately.
   included, and a layout file that cannot be read is kept as
   `<name>.broken.layout.json` rather than overwritten. Saving a file keeps
   its permissions.
+- Deleting or renaming a workspace in the Studio no longer takes the layout
+  of another workspace with the same name, such as `shop.json` exported
+  beside `shop.dsl`.
 
 ## 0.9.0 (2026-12-22)
 
