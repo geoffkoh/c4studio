@@ -47,6 +47,7 @@ from c4studio.models import (
     View,
     Workspace,
     endpoint_group,
+    step_ends,
 )
 from c4studio.models.enums import Shape
 
@@ -402,8 +403,10 @@ class _Exporter:
         """The exported relationship a dynamic step uses, and its direction."""
         if step_id in self.relationship_ids:
             return self.relationship_ids[step_id], "source-to-destination"
-        src, sep, dst = step_id.partition("__")
-        if not sep:
+        ends = step_ends(
+            step_id, lambda eid: self.workspace.find_element(eid) is not None
+        )
+        if ends is None:
             linked = next(
                 (r for r in self.workspace.relationships if r.id == step_id), None
             )
@@ -411,6 +414,7 @@ class _Exporter:
                 return None
             target = self.relationship_ids.get(linked.linked_relationship_id)
             return (target, "source-to-destination") if target else None
+        src, dst = ends
         reverse = self.relationship_ids.get(f"{dst}__{src}")
         if reverse:
             return reverse, "destination-to-source"

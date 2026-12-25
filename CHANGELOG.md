@@ -62,6 +62,13 @@ extension is versioned and released separately.
   revision in the temporary folder.
 - `c4 generate` and `c4 render` never write outside the output folder,
   whatever a view's key is.
+- A file with Windows line ends keeps them when edited in the Studio, and no
+  longer shows as unsaved after a reload.
+- Recolouring one element whose name has a comma or a quote, collapsing a
+  group whose name has a comma, and dynamic views over identifiers that
+  hold `__` all work.
+- Published pages render code fences with titles, `~~~` fences and links
+  with underscores in their address.
 
 ## 0.9.0 (2026-12-22)
 

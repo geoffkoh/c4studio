@@ -20,6 +20,7 @@ import re
 from typing import Any
 
 from c4studio.calm.locator import Locator
+from c4studio.line_ends import keeps_line_ends
 from c4studio.style_edit import StyleEditError, check_value
 
 #: The theme's array for each kind of rule.
@@ -134,6 +135,7 @@ def has_rule(text: str, kind: str, tag: str) -> bool:
     return _rule_index(data, kind, tag) is not None
 
 
+@keeps_line_ends
 def set_property(text: str, kind: str, tag: str, prop: str, value: str | None) -> str:
     """Set (or, with ``None``, remove) a property of ``tag``'s last rule.
 
@@ -162,6 +164,7 @@ def set_property(text: str, kind: str, tag: str, prop: str, value: str | None) -
     return _insert_member(text, rule_start, prop, written)
 
 
+@keeps_line_ends
 def add_rule(text: str, kind: str, tag: str, prop: str, value: str | None) -> str:
     """Add a rule for ``tag`` after every other, so it wins.
 
@@ -199,6 +202,7 @@ def new_theme(name: str, kind: str, tag: str, prop: str, value: str | None) -> s
     return json.dumps({"name": name, ARRAYS[kind]: [rule]}, indent=2) + "\n"
 
 
+@keeps_line_ends
 def add_theme_reference(text: str, key: str, reference: str) -> str:
     """Name a theme file in an architecture's top-level metadata.
 

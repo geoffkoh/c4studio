@@ -68,6 +68,7 @@ from c4studio.models.views import (
     View,
     ViewElement,
     ViewSet,
+    step_ends,
 )
 from c4studio.models.workspace import (
     Model,
@@ -138,4 +139,5 @@ __all__ = [
     "WorkspaceConfiguration",
     "endpoint_group",
     "group_endpoint",
+    "step_ends",
 ]

@@ -64,3 +64,13 @@ test("a file opened from the tree stays selected across a reload", () => {
   const state = openDetached(opened, "loose.dsl", single as never, "fragment");
   expect(mergeFromSource(state, [file("root.dsl")]).selectedPath).toBe("loose.dsl");
 });
+
+test("editing a Windows file keeps its line ends, and undoing it is clean (PP-350)", () => {
+  const state = mergeFromSource(EMPTY, [file("w.dsl", "a\r\nb\r\n")]);
+  const edited = edit(state, "w.dsl", "a\nc\nb\n");
+  expect(edited.buffers["w.dsl"].text).toBe("a\r\nc\r\nb\r\n");
+  const undone = edit(edited, "w.dsl", "a\nb\n");
+  expect(undone.buffers["w.dsl"].text).toBe(undone.buffers["w.dsl"].disk);
+  const unix = mergeFromSource(EMPTY, [file("u.dsl", "a\n")]);
+  expect(edit(unix, "u.dsl", "b\n").buffers["u.dsl"].text).toBe("b\n");
+});

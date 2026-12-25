@@ -19,6 +19,7 @@ from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from c4studio.line_ends import keeps_line_ends
 from c4studio.models.deployment import DeploymentNode
 from c4studio.models.workspace import Workspace
 from c4studio.parser.dsl import IDENT, LBRACE, RBRACE, STRING, Token, _tokenize
@@ -205,10 +206,16 @@ def _opening(doc: _Text, close: int) -> int:
 # -- style rules -------------------------------------------------------------
 
 
+def _quoted(text: str) -> str:
+    escaped = text.replace('"', '\\"')
+    return f'"{escaped}"'
+
+
 def _rule_lines(kind: str, tag: str, prop: str, value: str) -> list[str]:
-    return [f'{kind} "{tag}" {{', f"{_INDENT}{prop} {value}", "}"]
+    return [f"{kind} {_quoted(tag)} {{", f"{_INDENT}{prop} {value}", "}"]
 
 
+@keeps_line_ends
 def set_rule_property(
     text: str, kind: str, tag: str, prop: str, value: str | None
 ) -> str:
@@ -270,6 +277,7 @@ def set_rule_property(
     return _insert_lines(doc, close, [f"{prop} {value}"])
 
 
+@keeps_line_ends
 def add_rule(text: str, kind: str, tag: str, prop: str, value: str | None) -> str:
     """Append a new ``kind "tag" { prop value }`` rule after every other rule.
 
@@ -307,6 +315,7 @@ def add_rule(text: str, kind: str, tag: str, prop: str, value: str | None) -> st
 # -- element tags ------------------------------------------------------------
 
 
+@keeps_line_ends
 def add_element_tag(text: str, line: int, tag: str) -> str:
     """Give the element defined on ``line`` one more tag, in its body.
 
@@ -324,7 +333,7 @@ def add_element_tag(text: str, line: int, tag: str) -> str:
     raw = doc.text[doc.line_start(line) : doc.line_end(line)].rstrip("\r\n")
     if raw.rstrip().endswith("\\") or '"""' in raw:
         raise StyleEditError("the element's definition continues across lines")
-    statement = f'tags "{tag}"'
+    statement = f"tags {_quoted(tag)}"
     last = on_line[-1]
     if last.type == LBRACE:
         close = _matching(doc.tokens, doc.tokens.index(last))
@@ -386,13 +395,20 @@ def relationship_tag_counts(workspace: Workspace) -> Counter[str]:
     return counts
 
 
+def _tag_from(name: str) -> str:
+    """``name`` as one tag: a comma would make it two (PP-350)."""
+    return " ".join(name.replace(",", " ").split())
+
+
 def is_own_tag(tag: str, name: str) -> bool:
     """Whether ``tag`` is one :func:`own_tag_name` would make for ``name``."""
+    name = _tag_from(name)
     return tag == name or re.fullmatch(re.escape(name) + r" \d+", tag) is not None
 
 
 def own_tag_name(name: str, taken: set[str]) -> str:
     """A new tag for one element: its own name, made unique if need be."""
+    name = _tag_from(name)
     tag, n = name, 2
     while tag in taken:
         tag, n = f"{name} {n}", n + 1

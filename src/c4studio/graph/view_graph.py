@@ -42,6 +42,7 @@ from c4studio.models import (
     ViewType,
     Workspace,
     endpoint_group,
+    step_ends,
 )
 from c4studio.models.replication import replicated_relationships
 from c4studio.themes import theme_styles
@@ -1375,10 +1376,11 @@ def _dynamic_data(workspace: Workspace, view: View) -> GraphData:
         if rv.id in rel_by_id:
             rel = rel_by_id[rv.id]
             src, dst = rel.source_id, rel.destination_id
-        elif "__" in rv.id:
-            src, _, dst = rv.id.partition("__")
         else:
-            continue
+            ends = step_ends(rv.id, lambda eid: workspace.find_element(eid) is not None)
+            if ends is None:
+                continue
+            src, dst = ends
         if not add_node(src) or not add_node(dst):
             continue
         order = int(rv.order) if rv.order.isdigit() else index

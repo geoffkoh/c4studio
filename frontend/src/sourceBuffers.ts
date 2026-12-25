@@ -308,16 +308,24 @@ export function closeTab(
   return { buffers, selectedPath, openPaths };
 }
 
+/** `text` with the line ends of the file it is for. The editor and the
+    assistant both write `\n`; a file from Windows keeps `\r\n` (PP-350). */
+function withLineEnds(text: string, disk: string): string {
+  return disk.includes("\r\n") ? text.replace(/\r?\n/g, "\r\n") : text;
+}
+
 export function edit(
   state: BufferState,
   path: string,
   text: string,
 ): BufferState {
   const open = state.buffers[path];
-  if (!open || open.text === text) return state;
+  if (!open) return state;
+  const next = withLineEnds(text, open.disk);
+  if (open.text === next) return state;
   return {
     ...state,
-    buffers: { ...state.buffers, [path]: { ...open, text } },
+    buffers: { ...state.buffers, [path]: { ...open, text: next } },
   };
 }
 
