@@ -27,6 +27,7 @@ from click.testing import CliRunner
 from fastapi.testclient import TestClient
 
 from c4studio.cli.main import cli
+from c4studio.graph.react_flow import react_flow_graph
 from c4studio.graph.view_graph import (
     LAYOUT_ENGINE_PROPERTY,
     declared_layout_engine,
@@ -37,7 +38,6 @@ from c4studio.lint import InvalidLayoutEngine
 from c4studio.models import View, Workspace
 from c4studio.parser.dsl import parse_dsl
 from c4studio.render import RenderError, node_executable, renderer_script
-from c4studio.webapp.graph import react_flow_graph
 from c4studio.webapp.server import create_app
 
 DSL = """

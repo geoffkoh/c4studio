@@ -27,6 +27,7 @@ from typing import Any
 import pytest
 
 from c4studio.generators.json_export import export_json
+from c4studio.graph.react_flow import react_flow_graph
 from c4studio.graph.view_graph import apply_sizes
 from c4studio.models import Workspace
 from c4studio.parser.dsl import parse_dsl
@@ -36,7 +37,6 @@ from c4studio.parser.json_parser import (
     parse_json,
 )
 from c4studio.render import RenderError, _payload_with_layout, node_executable
-from c4studio.webapp.graph import react_flow_graph
 
 
 def _node_available() -> bool:

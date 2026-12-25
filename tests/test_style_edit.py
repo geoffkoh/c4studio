@@ -9,15 +9,14 @@ from __future__ import annotations
 
 import pytest
 
+from c4studio.graph.tag_counts import element_tag_counts, relationship_tag_counts
 from c4studio.parser.dsl import parse_dsl
 from c4studio.style_edit import (
     StyleEditError,
     add_element_tag,
     add_rule,
-    element_tag_counts,
     is_own_tag,
     own_tag_name,
-    relationship_tag_counts,
     set_rule_property,
 )
 

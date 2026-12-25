@@ -54,6 +54,7 @@ jobs:
         run: |
           for f in samples/structurizr/*.dsl samples/structurizr/hedge_fund/workspace.dsl \
                    samples/structurizr/architecture_view/workspace.dsl \
+                   samples/structurizr/c4studio/workspace.dsl \
                    samples/structurizr/meridian_bank/workspace.dsl; do
             case "$f" in
               # Deliberately incomplete: it demonstrates lifecycle tags

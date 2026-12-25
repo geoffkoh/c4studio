@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import pytest
 
-from c4studio.models import AutomaticLayout, RankDirection, View, Workspace
-from c4studio.parser.dsl import parse_dsl
-from c4studio.webapp.graph import (
+from c4studio.graph.react_flow import (
     DEFAULT_NODE_SEPARATION,
     DEFAULT_RANK_SEPARATION,
     react_flow_graph,
 )
+from c4studio.models import AutomaticLayout, RankDirection, View, Workspace
+from c4studio.parser.dsl import parse_dsl
 
 WORKSPACE = """
 workspace "W" {{

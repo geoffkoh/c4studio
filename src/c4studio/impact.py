@@ -226,8 +226,8 @@ def views_containing(workspace: Workspace, element_id: str) -> list[str]:
     the answer names the diagrams a person would actually open rather
     than the ones a simpler rule would guess at.
     """
+    from c4studio.graph.react_flow import is_supported
     from c4studio.graph.view_graph import build_view_graph
-    from c4studio.webapp.graph import is_supported
 
     keys: list[str] = []
     for view in workspace.views:

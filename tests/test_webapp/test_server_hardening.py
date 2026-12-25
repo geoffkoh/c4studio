@@ -11,9 +11,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from c4studio.graph import react_flow
 from c4studio.models import View, Workspace
-from c4studio.webapp import graph
-from c4studio.webapp.server import allowed_hosts, create_app
+from c4studio.webapp.hosts import allowed_hosts
+from c4studio.webapp.server import create_app
 
 WORKSPACE = """workspace {
     model {
@@ -105,7 +106,7 @@ def test_a_locked_calm_file_is_not_offered_for_editing(
 def test_a_graph_computed_during_a_reload_is_not_kept(
     client: TestClient, source: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real = graph.react_flow_graph
+    real = react_flow.react_flow_graph
     computed, release = threading.Event(), threading.Event()
 
     def slow(workspace: Workspace, view: View, *args: Any) -> dict[str, Any]:
@@ -114,11 +115,11 @@ def test_a_graph_computed_during_a_reload_is_not_kept(
         assert release.wait(10)
         return data
 
-    monkeypatch.setattr(graph, "react_flow_graph", slow)
+    monkeypatch.setattr(react_flow, "react_flow_graph", slow)
     request = threading.Thread(target=client.get, args=("/api/views/L/graph",))
     request.start()
     assert computed.wait(10)
-    monkeypatch.setattr(graph, "react_flow_graph", real)
+    monkeypatch.setattr(react_flow, "react_flow_graph", real)
     source.write_text(WORKSPACE.replace('"B"', '"Renamed"'), encoding="utf-8")
     assert client.get("/api/status").json()["generation"] == 1
     release.set()

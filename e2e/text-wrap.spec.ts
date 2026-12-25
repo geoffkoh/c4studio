@@ -70,6 +70,9 @@ async function open(page: Page, file: string, view: RegExp) {
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(file);
   await page.getByRole("button", { name: file, exact: true }).click();
+  // The previous file may have a view the pattern matches too, so wait for
+  // this one before looking for its views.
+  await expect(page.locator("header")).toContainText(file);
   await page.getByRole("button", { name: view }).click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({
     timeout: 20_000,

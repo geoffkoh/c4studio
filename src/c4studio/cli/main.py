@@ -16,12 +16,12 @@ from c4studio import templates
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.generators.flowchart import FlowchartGenerator
 from c4studio.generators.mermaid import MermaidGenerator
+from c4studio.graph.react_flow import is_supported, views_index
 from c4studio.graph.view_graph import LAYOUT_ENGINES, perspective_names
 from c4studio.models import Workspace
 from c4studio.parser.dsl import UnsupportedFeatureWarning
 from c4studio.render import RenderError, render_view
 from c4studio.sources import WorkspaceLoadError, load_workspace
-from c4studio.webapp.graph import is_supported, views_index
 
 
 def _read_stdin_text() -> str:

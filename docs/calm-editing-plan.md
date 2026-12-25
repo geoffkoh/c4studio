@@ -13,7 +13,7 @@ with editing in mind:
 | Already there | Where |
 | --- | --- |
 | CALM source in the editor, highlighted (CALM keys, ids, node types) | `frontend/src/jsonLanguage.ts` |
-| Live checks of an unsaved CALM buffer: JSON syntax, then the reader's structural checks, each with line and column | `_check_json` in `webapp/server.py`, `calm/reader.py`, `calm/locator.py` |
+| Live checks of an unsaved CALM buffer: JSON syntax, then the reader's structural checks, each with line and column | `_check_json` in `webapp/routes/source.py`, `calm/reader.py`, `calm/locator.py` |
 | Go-to-definition from a box to its node in the JSON | `calm/locations.py`, `/api/source` `locations` |
 | Saving: atomic write, conflict detection by fingerprint, reload with the save, fail-soft on invalid input | `PUT /api/source` |
 | Layouts keyed by `unique-id`, so an arrangement survives edits | layout files, `calm/project.py` |

@@ -709,7 +709,7 @@ class TestTagBasedStyles:
     def test_view_graph_prefers_style_background_over_palette(
         self, styled_workspace: Workspace
     ) -> None:
-        from c4studio.webapp.graph import react_flow_graph
+        from c4studio.graph.react_flow import react_flow_graph
 
         data = react_flow_graph(styled_workspace, styled_workspace.views[0])
         by_id = {n["id"]: n for n in data["nodes"]}
@@ -958,13 +958,13 @@ class TestGeneralizedExpansion:
 
 class TestRankDirection:
     def test_defaults_to_top_bottom(self, workspace: Workspace) -> None:
-        from c4studio.webapp.graph import react_flow_graph
+        from c4studio.graph.react_flow import react_flow_graph
 
         data = react_flow_graph(workspace, workspace.views[0])
         assert data["rankDirection"] == "TB"
 
     def test_honours_autolayout_direction(self, tmp_path: Path) -> None:
-        from c4studio.webapp.graph import react_flow_graph
+        from c4studio.graph.react_flow import react_flow_graph
 
         dsl = """
         workspace {
