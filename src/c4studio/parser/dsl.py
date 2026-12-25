@@ -71,6 +71,7 @@ from c4studio.parser.expressions import (
 from c4studio.parser.expressions import (
     is_expression_term,
     parse_terms,
+    unquote,
 )
 from c4studio.parser.implied import apply_implied_relationships
 from c4studio.parser.sourcemap import SourceMap
@@ -118,6 +119,13 @@ class Token:
     line: int
     column: int = 1
     end_column: int = 1
+    #: A string whose closing quote is missing; it ends with its line.
+    unterminated: bool = False
+
+    @property
+    def text(self) -> str:
+        """The value as written, without quotes and with escapes resolved."""
+        return unquote(self.value)
 
 
 _TOKEN_RE = re.compile(
@@ -131,7 +139,13 @@ _TOKEN_RE = re.compile(
     # opens with `"""` ending a line and closes at the next line that ends
     # with `"""`. Before STRING, which would read `""` as an empty string.
     r'(?P<TEXT_BLOCK>"""[ \t]*\r?\n(?:[^\n]*\n)*?[^\n]*"""(?=[ \t]*\r?(?:\n|$)))|'
-    r'(?P<STRING>"(?:[^"\\]|\\.)*")|'
+    r'(?P<STRING>"(?:[^"\\\n]|\\.)*")|'
+    # Without its closing quote a string ends with its line, as upstream's
+    # does, rather than swallowing lines up to the next quote.
+    r'(?P<UNTERMINATED>"[^\n]*)|'
+    # An unquoted address, before IDENT takes its scheme and the comment
+    # rule the rest.
+    r"(?P<URL>[A-Za-z][A-Za-z0-9+.\-]*://[^\s\"]+)|"
     # A backslash ending a line joins the next one onto it.
     r"(?P<CONTINUATION>\\\r?\n[ \t]*)|"
     r"(?P<ARROW>->)|"
@@ -146,7 +160,8 @@ _TOKEN_RE = re.compile(
     r"(?P<WILDCARD>\*)|"
     r"(?P<NEWLINE>\n)|"
     r"(?P<COLOR>#[0-9A-Fa-f]{3,8})|"
-    r"(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)|"
+    # A hyphen joins a name, unless it is the start of an arrow: `a->b`.
+    r"(?P<IDENT>[A-Za-z_](?:[A-Za-z0-9_]|-(?!>))*)|"
     r"(?P<NUMBER>[0-9]+)|"
     r"(?P<SKIP>[ \t\r]+)",
     re.DOTALL,
@@ -195,6 +210,12 @@ def _tokenize(text: str) -> list[Token]:
             value = '"' + _text_block(raw) + '"'
         elif kind == STRING and "\\" in raw:
             value = _CONTINUED_RE.sub("", raw)
+        elif kind == "UNTERMINATED":
+            kind = STRING
+            value = raw.rstrip() + '"'
+        elif kind == "URL":
+            kind = STRING
+            value = f'"{raw}"'
         if kind not in (
             "COMMENT",
             "BLOCK_COMMENT",
@@ -204,7 +225,10 @@ def _tokenize(text: str) -> list[Token]:
             "CONTINUATION",
         ):
             column = m.start() - line_start + 1
-            tokens.append(Token(kind, value, logical, column, column + len(raw)))
+            unterminated = m.lastgroup == "UNTERMINATED"
+            tokens.append(
+                Token(kind, value, logical, column, column + len(raw), unterminated)
+            )
         # Any token may span lines — a block comment, a text block, or a
         # string with an escaped newline — so the position is advanced for
         # all of them, not just the ones that are skipped.
@@ -569,11 +593,11 @@ class _Parser:
 
     def _optional_string(self) -> str:
         if self._match(STRING):
-            return self._advance().value.strip('"')
+            return self._advance().text
         return ""
 
     def _parse_string(self) -> str:
-        return self._expect(STRING).value.strip('"')
+        return self._expect(STRING).text
 
     def parse(self) -> Workspace:
         ws = self._parse_workspace()
@@ -692,7 +716,7 @@ class _Parser:
                 self._expect(LBRACE)
                 while not self._match(RBRACE, EOF):
                     if self._match(IDENT, STRING):
-                        username = self._advance().value.strip('"')
+                        username = self._advance().text
                         role = self._optional_ident() or self._optional_string()
                         config.users.append(User(username=username, role=role))
                     else:
@@ -1194,7 +1218,7 @@ class _Parser:
         if len(self._errors) < self._MAX_ERRORS:
             self._errors.append(diagnostic)
 
-    def _recover(self, failed_line: int) -> None:
+    def _recover(self, start_pos: int) -> None:
         """Skip the rest of a failed statement, no more than that.
 
         The DSL is line-oriented, so the remainder of the statement is what
@@ -1204,9 +1228,19 @@ class _Parser:
         statement, and skipping from there would swallow a statement that
         was never given a chance — hiding the very errors this exists to
         find. Blocks opened while skipping are consumed whole so their
-        contents are not reparsed as statements of the enclosing scope.
+        contents are not reparsed as statements of the enclosing scope, and
+        so is one the statement itself had opened: left half read, its
+        closing brace would end the enclosing block (PP-348).
+
+        Args:
+            start_pos: Where the failed statement began.
         """
-        depth = 0
+        failed_line = self._tokens[min(start_pos, len(self._tokens) - 1)].line
+        opened = sum(
+            (tok.type == LBRACE) - (tok.type == RBRACE)
+            for tok in self._tokens[start_pos : self._pos]
+        )
+        depth = max(opened, 0)
         while not self._match(EOF):
             tok = self._peek()
             if depth == 0:
@@ -1224,13 +1258,12 @@ class _Parser:
 
     def _guard(self, parse: Callable[[], None]) -> None:
         """Run one statement, recovering from a parse error within it."""
-        start_line = self._peek().line
         start_pos = self._pos
         try:
             parse()
         except ParseError as error:
             self._record_error(error)
-            self._recover(start_line)
+            self._recover(start_pos)
             # Guarantee progress, or the enclosing loop spins on the token
             # that failed.
             if self._pos == start_pos:
@@ -1443,7 +1476,7 @@ class _Parser:
             if self._match(NUMBER):
                 instances = self._advance().value
             elif self._match(STRING):
-                instances = self._advance().value.strip('"') or "1"
+                instances = self._advance().text or "1"
 
         # Extending a workspace, a declaration naming an element the base
         # already has means that element, as upstream's parsers look it up
@@ -1610,12 +1643,12 @@ class _Parser:
         if self._match(IDENT) and self._peek().line == line:
             ref = self._advance().value
         elif self._match(STRING) and self._peek().line == line:
-            ref = self._advance().value.strip('"')
+            ref = self._advance().text
 
         deployment_groups: list[str] = []
         tags: list[str] = []
         while self._match(STRING, IDENT) and self._peek().line == line:
-            raw = self._advance().value.strip('"')
+            raw = self._advance().text
             items = [t.strip() for t in raw.split(",") if t.strip()]
             if items and all(item in self._deployment_groups for item in items):
                 deployment_groups.extend(self._deployment_groups[i] for i in items)
@@ -1751,13 +1784,12 @@ class _Parser:
             return True
         if kw == "url" and hasattr(element, "url"):
             self._advance()
-            # URLs must be quoted (the tokenizer has no unquoted-URL token)
             element.url = self._optional_string()
             return True
         if kw in ("tag", "tags") and hasattr(element, "tags"):
             line = self._advance().line
             while self._match(STRING) and self._peek().line == line:
-                raw = self._advance().value.strip('"')
+                raw = self._advance().text
                 element.tags.extend(t.strip() for t in raw.split(",") if t.strip())
             return True
         if kw == "properties" and hasattr(element, "properties"):
@@ -1784,7 +1816,7 @@ class _Parser:
 
     def _dotted_token(self, line: int) -> str:
         """Consume one value token, joining ``a.b.c`` dotted runs on ``line``."""
-        parts = [self._advance().value.strip('"')]
+        parts = [self._advance().text]
         while (
             self._match(DOT)
             and self._peek().line == line
@@ -1880,7 +1912,7 @@ class _Parser:
         first = self._peek()
         values: list[str] = []
         while self._match(STRING, IDENT, NUMBER) and self._peek().line == first.line:
-            values.append(self._advance().value.strip('"'))
+            values.append(self._advance().text)
         if self._match(LBRACE) and self._peek().line == first.line:
             hint = (
                 "use 'perspective <name> { … }'"
@@ -1908,7 +1940,7 @@ class _Parser:
     def _parse_perspective_block(self) -> Perspective:
         """Parse ``perspective <name> { description|value|url <text> }``."""
         self._advance()  # consume 'perspective'
-        perspective = Perspective(name=self._advance().value.strip('"'))
+        perspective = Perspective(name=self._advance().text)
         self._expect(LBRACE)
         while not self._match(RBRACE, EOF):
             tok = self._peek()
@@ -1918,7 +1950,7 @@ class _Parser:
                 continue
             self._advance()
             if self._match(STRING, IDENT, NUMBER) and self._peek().line == tok.line:
-                setattr(perspective, kw, self._advance().value.strip('"'))
+                setattr(perspective, kw, self._advance().text)
             else:
                 self._warn(
                     f"{kw} in perspective {perspective.name!r} expects a value; "
@@ -1969,7 +2001,7 @@ class _Parser:
         if self._match(LBRACE):
             self._expect(LBRACE)
             while not self._match(RBRACE, EOF):
-                self._parse_model_item(ws, parent_id=None)
+                self._guard(lambda: self._parse_model_item(ws, parent_id=None))
             self._expect(RBRACE)
 
     def _parse_group(self, ws: Workspace, parent_id: str | None) -> None:
@@ -1987,7 +2019,7 @@ class _Parser:
         if self._match(LBRACE):
             self._expect(LBRACE)
             while not self._match(RBRACE, EOF):
-                self._parse_model_item(ws, parent_id)
+                self._guard(lambda: self._parse_model_item(ws, parent_id))
             self._expect(RBRACE)
         self._group_stack.pop()
 
@@ -2024,7 +2056,7 @@ class _Parser:
         if self._match(LBRACE):
             self._expect(LBRACE)
             while not self._match(RBRACE, EOF):
-                self._parse_model_item(ws, parent_id=None)
+                self._guard(lambda: self._parse_model_item(ws, parent_id=None))
             self._expect(RBRACE)
         self._current_environment = previous
         self._env_key = previous_key
@@ -2146,7 +2178,7 @@ class _Parser:
             if kw in ("tag", "tags"):
                 line = self._advance().line
                 while self._match(STRING) and self._peek().line == line:
-                    raw = self._advance().value.strip('"')
+                    raw = self._advance().text
                     rel.tags.extend(t.strip() for t in raw.split(",") if t.strip())
             elif kw == "url":
                 self._advance()
@@ -2178,53 +2210,57 @@ class _Parser:
         self._advance()  # consume 'views'
         self._expect(LBRACE)
         while not self._match(RBRACE, EOF):
-            tok = self._peek()
-            if tok.type == BANG:
-                self._parse_directive("views")
-                continue
-            if tok.type != IDENT:
-                self._advance()
-                continue
-            kw = tok.value.lower()
-            if kw == "systemlandscape":
-                ws.views.append(self._parse_view(ViewType.SYSTEM_LANDSCAPE))
-            elif kw == "systemcontext":
-                ws.views.append(self._parse_view(ViewType.SYSTEM_CONTEXT))
-            elif kw == "container":
-                ws.views.append(self._parse_view(ViewType.CONTAINER))
-            elif kw == "component":
-                ws.views.append(self._parse_view(ViewType.COMPONENT))
-            elif kw == "dynamic":
-                ws.views.append(self._parse_view(ViewType.DYNAMIC))
-            elif kw == "deployment":
-                ws.views.append(self._parse_view(ViewType.DEPLOYMENT))
-            elif kw == "custom":
-                ws.views.append(self._parse_view(ViewType.CUSTOM))
-            elif kw == "image":
-                ws.views.append(self._parse_image_view())
-            elif kw == "styles":
-                self._parse_styles(ws)
-            elif kw in ("theme", "themes"):
-                self._parse_themes(ws)
-            elif kw == "filtered":
-                ws.views.append(self._parse_filtered_view())
-            elif kw == "branding":
-                self._advance()
-                self._parse_branding(ws)
-            elif kw == "terminology":
-                self._advance()
-                self._parse_terminology(ws)
-            elif kw == "properties":
-                # This is what upstream routes to the views configuration
-                # (`PropertiesDslContext(workspace.getViews().getConfiguration())`).
-                # It used to be skipped as an unsupported block, while
-                # *workspace*-level properties were written here instead —
-                # the two were the wrong way round.
-                self._advance()
-                ws.views.configuration.properties.update(self._parse_properties_block())
-            else:
-                self._skip_unknown("views")
+            self._guard(lambda: self._parse_views_item(ws))
         self._expect(RBRACE)
+
+    def _parse_views_item(self, ws: Workspace) -> None:
+        """Parse one statement of the ``views`` block."""
+        tok = self._peek()
+        if tok.type == BANG:
+            self._parse_directive("views")
+            return
+        if tok.type != IDENT:
+            self._advance()
+            return
+        kw = tok.value.lower()
+        if kw == "systemlandscape":
+            ws.views.append(self._parse_view(ViewType.SYSTEM_LANDSCAPE))
+        elif kw == "systemcontext":
+            ws.views.append(self._parse_view(ViewType.SYSTEM_CONTEXT))
+        elif kw == "container":
+            ws.views.append(self._parse_view(ViewType.CONTAINER))
+        elif kw == "component":
+            ws.views.append(self._parse_view(ViewType.COMPONENT))
+        elif kw == "dynamic":
+            ws.views.append(self._parse_view(ViewType.DYNAMIC))
+        elif kw == "deployment":
+            ws.views.append(self._parse_view(ViewType.DEPLOYMENT))
+        elif kw == "custom":
+            ws.views.append(self._parse_view(ViewType.CUSTOM))
+        elif kw == "image":
+            ws.views.append(self._parse_image_view())
+        elif kw == "styles":
+            self._parse_styles(ws)
+        elif kw in ("theme", "themes"):
+            self._parse_themes(ws)
+        elif kw == "filtered":
+            ws.views.append(self._parse_filtered_view())
+        elif kw == "branding":
+            self._advance()
+            self._parse_branding(ws)
+        elif kw == "terminology":
+            self._advance()
+            self._parse_terminology(ws)
+        elif kw == "properties":
+            # This is what upstream routes to the views configuration
+            # (`PropertiesDslContext(workspace.getViews().getConfiguration())`).
+            # It used to be skipped as an unsupported block, while
+            # *workspace*-level properties were written here instead —
+            # the two were the wrong way round.
+            self._advance()
+            ws.views.configuration.properties.update(self._parse_properties_block())
+        else:
+            self._skip_unknown("views")
 
     # structurizr-java resolves the name "default" to this URL
     # (ThemeParser.DEFAULT_THEME_URL); it is the only built-in alias, as
@@ -2236,10 +2272,9 @@ class _Parser:
     def _parse_themes(self, ws: Workspace) -> None:
         """Parse ``theme <name|url|file>`` / ``themes <name|url|file> ...``.
 
-        URLs must be quoted — the tokeniser has no token for an unquoted
-        ``://...`` run — but a bare name is a valid alias, and ``default``
-        is the one structurizr-java defines. A quoted value that is not a
-        URL is a theme file, inlined where it is declared (PP-199).
+        A bare name is a valid alias, and ``default`` is the one
+        structurizr-java defines. A quoted value that is not a URL is a
+        theme file, inlined where it is declared (PP-199).
         """
         keyword = self._advance()
         themes = ws.views.configuration.themes
@@ -2247,7 +2282,7 @@ class _Parser:
         # and without this the next statement would be swallowed as a theme.
         while self._match(STRING, IDENT) and self._peek().line == keyword.line:
             token = self._advance()
-            value = token.value.strip('"')
+            value = token.text
             if not value:
                 continue
             if token.type == IDENT:
@@ -2256,7 +2291,7 @@ class _Parser:
                 else:
                     self._warn(
                         f"unknown theme name {value!r}; only 'default' and "
-                        "quoted URLs are supported",
+                        "URLs are supported",
                         line=token.line,
                         column=token.column,
                         end_column=token.end_column,
@@ -2339,15 +2374,6 @@ class _Parser:
             "column": token.column,
             "end_column": token.end_column,
         }
-        if value.lower() in ("http", "https"):
-            # `icon https://…` unquoted: the `//` began a comment, leaving
-            # only the scheme. Upstream reads it whole; here it needs quotes.
-            self._warn(
-                f"icon {value}://… needs quotes here: the // starts a comment",
-                code="icon-not-found",
-                **where,
-            )
-            return ""
         origin, _ = self._source_map.resolve(token.line)
         directory = origin.parent if origin is not None else self._dir_for(token.line)
         if directory is None:
@@ -2446,7 +2472,7 @@ class _Parser:
     def _style_value(self) -> str:
         """Consume and return one style property value token, if present."""
         if self._match(COLOR, STRING):
-            return self._advance().value.strip('"')
+            return self._advance().text
         if self._match(IDENT, NUMBER):
             return self._advance().value
         return ""
@@ -2600,7 +2626,7 @@ class _Parser:
         if view_type == ViewType.DEPLOYMENT:
             # deployment <scope> <environment> [key] [title] [description]
             if self._match(STRING):
-                environment = self._advance().value.strip('"')
+                environment = self._advance().text
             elif self._match(IDENT):
                 environment = self._advance().value
                 # An identifier here may name a deploymentEnvironment
@@ -2611,7 +2637,7 @@ class _Parser:
         if self._match(IDENT):
             key = self._advance().value
         elif self._match(STRING):
-            key = self._advance().value.strip('"')
+            key = self._advance().text
         title = self._optional_string()
         description = self._optional_string()
         view = View(
@@ -2627,16 +2653,16 @@ class _Parser:
             self._step_order = 0
             self._parallel_order = None
             while not self._match(RBRACE, EOF):
-                self._parse_view_item(view)
+                self._guard(lambda: self._parse_view_item(view))
             self._expect(RBRACE)
         return view
 
     def _parse_image_view(self) -> View:
         """Parse ``image <*|element> [key] { <source keywords> }``.
 
-        Body keywords: ``plantuml``/``mermaid``/``image`` with a quoted
-        source, ``kroki <format> <source>``, and ``title``. Sources must be
-        quoted (the tokenizer has no token for unquoted URLs).
+        Body keywords: ``plantuml``/``mermaid``/``image`` with a
+        source, ``kroki <format> <source>``, and ``title``. A source that is
+        a file path must be quoted.
         """
         self._advance()  # consume 'image'
         element_id = ""
@@ -2649,7 +2675,7 @@ class _Parser:
         if self._match(IDENT):
             key = self._advance().value
         elif self._match(STRING):
-            key = self._advance().value.strip('"')
+            key = self._advance().text
         view = View(
             type=ViewType.IMAGE,
             key=key or element_id or "image",
@@ -2684,7 +2710,7 @@ class _Parser:
         if self._match(IDENT):
             base_key = self._advance().value
         elif self._match(STRING):
-            base_key = self._advance().value.strip('"')
+            base_key = self._advance().text
 
         mode = FilterMode.INCLUDE
         if self._match(IDENT):
@@ -2694,7 +2720,7 @@ class _Parser:
 
         tags: list[str] = []
         if self._match(STRING):
-            raw_tags = self._advance().value.strip('"')
+            raw_tags = self._advance().text
             tags = [t.strip() for t in raw_tags.split(",") if t.strip()]
         elif self._match(IDENT):
             tags = [self._advance().value]
@@ -2703,7 +2729,7 @@ class _Parser:
         if self._match(IDENT):
             key = self._advance().value
         elif self._match(STRING):
-            key = self._advance().value.strip('"')
+            key = self._advance().text
         title = self._optional_string()
         description = self._optional_string()
         if self._match(LBRACE):
@@ -3071,6 +3097,7 @@ def _splice_extends(
         ParseError: If there is no file context, the base does not exist,
             or the bases form a cycle.
     """
+    source = _clean(source)
     lines = source.split("\n")
     first = _WORKSPACE_RE.search(source)
     header = _EXTENDS_RE.match(source, first.start()) if first is not None else None
@@ -3132,7 +3159,7 @@ def _splice_extends(
                 line=index + 1,
                 path=origin,
             )
-        text = base.read_text(encoding="utf-8")
+        text = _read_source(base)
 
     ancestry = (*stack, *((origin,) if origin is not None else ()))
     base_flat, inner = _splice_extends(
@@ -3202,7 +3229,7 @@ def _expand_includes(
             or the includes form a cycle.
     """
     out: list[str] = []
-    lines = source.split("\n")
+    lines = _clean(source).split("\n")
     run_open = False
 
     for index, line in enumerate(lines):
@@ -3240,7 +3267,7 @@ def _expand_includes(
                     line=index + 1,
                     path=origin,
                 )
-            text = included.read_text(encoding="utf-8")
+            text = _read_source(included)
         expanded, _ = _expand_includes(
             text,
             included.parent,
@@ -3271,35 +3298,49 @@ _CONST_RE = re.compile(
 _PLACEHOLDER_RE = re.compile(r"\$\{([A-Za-z0-9_.\-]+)\}")
 
 
+#: What may hide a brace in a script: a string on one line, a triple-quoted
+#: one, or a comment. An apostrophe in a comment opens nothing.
+_SCRIPT_PART_RE = re.compile(
+    r"//[^\n]*|/\*.*?\*/|"
+    r'"""(?:[^\\]|\\.)*?"""|\'\'\'(?:[^\\]|\\.)*?\'\'\'|'
+    r'"(?:[^"\\\n]|\\.)*"|'
+    r"'(?:[^'\\\n]|\\.)*'|"
+    r"(?P<open>\{)|(?P<close>\})",
+    re.DOTALL,
+)
+
+#: Upstream ends an inline script at a line holding nothing but a brace.
+_SCRIPT_END_RE = re.compile(r"^[ \t]*\}[ \t]*$", re.MULTILINE)
+
+
+def _script_end(source: str, start: int) -> int:
+    """Where the script whose body begins at ``start`` ends, brace included."""
+    depth = 1
+    for part in _SCRIPT_PART_RE.finditer(source, start):
+        if part.lastgroup == "open":
+            depth += 1
+        elif part.lastgroup == "close":
+            depth -= 1
+            if depth == 0:
+                return part.end()
+    # The braces do not balance, so read it as upstream would.
+    end = _SCRIPT_END_RE.search(source, start)
+    return end.end() if end is not None else len(source)
+
+
 def _strip_scripts(source: str, warnings_out: list[tuple[int, str, str]]) -> str:
     """Remove ``!script <lang> { ... }`` blocks, recording a warning each.
 
     Script bodies are foreign syntax (Groovy/Kotlin/JS) whose strings may
-    contain unbalanced braces, so they are removed textually with a
-    quote-aware brace counter before tokenising.
+    contain unbalanced braces, so they are removed textually, before
+    tokenising, by a brace counter that knows strings and comments.
     """
     result = source
     while True:
         match = _SCRIPT_RE.search(result)
         if match is None:
             return result
-        depth = 1
-        pos = match.end()
-        quote: str | None = None
-        while pos < len(result) and depth > 0:
-            char = result[pos]
-            if quote is not None:
-                if char == "\\":
-                    pos += 1  # skip the escaped character
-                elif char == quote:
-                    quote = None
-            elif char in ('"', "'"):
-                quote = char
-            elif char == "{":
-                depth += 1
-            elif char == "}":
-                depth -= 1
-            pos += 1
+        pos = _script_end(result, match.end())
         line = result.count("\n", 0, match.start()) + 1
         warnings_out.append(
             (
@@ -3318,37 +3359,72 @@ def _strip_scripts(source: str, warnings_out: list[tuple[int, str, str]]) -> str
 def _apply_constants(source: str) -> str:
     """Collect ``!const``/``!var`` definitions and substitute ``${NAME}``.
 
-    Constants cannot be redefined (and variables cannot shadow them);
-    variables may be redefined, last value winning. Unknown ``${...}``
-    placeholders are left intact, matching structurizr-java.
+    In the order written, as structurizr-java does: a definition may use
+    the names before it, and a variable given a second value has the first
+    one up to that line. A constant cannot be redefined, nor share a name
+    with a variable. An unknown ``${...}`` is left as it is, except that a
+    name only defined further down is accepted, which upstream does not do.
+
+    Raises:
+        ParseError: If a constant is redefined; it carries the line.
     """
     values: dict[str, str] = {}
     constants: set[str] = set()
 
-    def collect(match: re.Match[str]) -> str:
+    def substitute(text: str) -> str:
+        return _PLACEHOLDER_RE.sub(lambda m: values.get(m.group(1), m.group(0)), text)
+
+    out: list[str] = []
+    done = 0
+    for match in _CONST_RE.finditer(source):
+        out.append(substitute(source[done : match.start()]))
+        done = match.end()
         kind = match.group("kind")
         name = match.group("name").strip('"')
         raw = match.group("value")
-        block = raw.startswith('"""')
-        value = _text_block(raw) if block else raw.strip('"')
+        if raw.startswith('"""'):
+            value = _text_block(raw)
+        elif raw.startswith('"') and len(raw) > 1:
+            # Escapes stay: the value goes back between quotes.
+            value = raw[1:-1]
+        else:
+            value = raw
+        line = source.count("\n", 0, match.start("kind")) + 1
         is_const = kind in ("const", "constant")
         if name in constants:
-            raise ParseError(f"Cannot redefine constant {name!r} (!{kind})")
+            raise ParseError(f"Cannot redefine constant {name!r} (!{kind})", line=line)
         if is_const and name in values:
             raise ParseError(
-                f"Cannot define constant {name!r}: a variable with that name exists"
+                f"Cannot define constant {name!r}: a variable with that name exists",
+                line=line,
             )
-        values[name] = value
+        values[name] = substitute(value)
         if is_const:
             constants.add(name)
         # A text block spans lines; keep them, or every diagnostic below
         # the definition would point a few lines too high.
-        return "\n" * raw.count("\n")
-
-    stripped = _CONST_RE.sub(collect, source)
+        out.append("\n" * raw.count("\n"))
     if not values:
-        return stripped
-    return _PLACEHOLDER_RE.sub(lambda m: values.get(m.group(1), m.group(0)), stripped)
+        return source
+    out.append(substitute(source[done:]))
+    return substitute("".join(out))
+
+
+def _clean(text: str) -> str:
+    """Text as the parser reads it: no byte order mark, and ``\\n`` line ends."""
+    return text.removeprefix("\ufeff").replace("\r\n", "\n")
+
+
+def _read_source(path: Path) -> str:
+    """Read a DSL file.
+
+    Raises:
+        ParseError: If it is not UTF-8 text.
+    """
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise ParseError(f"not a utf-8 text file: {error}", path=path) from error
 
 
 def parse_dsl(
@@ -3386,10 +3462,15 @@ def parse_dsl(
         source, resolved, root, source_map, preprocess_warnings, overlay
     )
     flattened = _strip_scripts(flattened, preprocess_warnings)
-    flattened = _apply_constants(flattened)
 
-    tokens = _tokenize(flattened)
     try:
+        flattened = _apply_constants(flattened)
+        tokens = _tokenize(flattened)
+        preprocess_warnings.extend(
+            (tok.line, "a quote is missing its closing quote", "unterminated-string")
+            for tok in tokens
+            if tok.unterminated
+        )
         # `!docs` and `!adrs` are handled by the parser, which knows what
         # they were written inside; stripping them here attached every one
         # of them to the workspace (PP-185).
@@ -3427,7 +3508,7 @@ def parse_dsl(
 def parse_dsl_file(path: str | Path) -> Workspace:
     """Read a .dsl file and parse it, resolving any ``!include`` directives."""
     path = Path(path).resolve()
-    return parse_dsl(path.read_text(encoding="utf-8"), base_dir=path.parent, path=path)
+    return parse_dsl(_read_source(path), base_dir=path.parent, path=path)
 
 
 def collect_source_files(path: str | Path) -> list[Path]:

@@ -70,14 +70,14 @@ workspace "Name" "Description" {
 
 | Rule | Detail |
 | --- | --- |
-| Strings | Double quotes. A value containing a space **must** be quoted. |
+| Strings | Double quotes. A value containing a space **must** be quoted. `\"` is a quote inside a string and `\n` a line break. A string whose closing quote is missing ends with its line, and is reported. |
 | Multi-line strings | A `"""` text block — see below. Its line breaks are kept; nothing in it is DSL. |
-| Bare words | Unquoted words work where a value has no spaces: `tags Database`, `shape Cylinder`, `autoLayout lr`. |
+| Bare words | Unquoted words work where a value has no spaces: `tags Database`, `shape Cylinder`, `autoLayout lr`. So do web addresses: `url https://example.com`. |
 | Comments | `//` to end of line, `#` to end of line **only when nothing but whitespace precedes it** (mid-line, `#` starts a colour), and `/* … */` blocks. |
 | Colours | `#rrggbb` or `#rgb`. |
 | Statements | One per line. A newline ends a statement; there are no semicolons. A `\` ending a line joins the next one on, without that line's indentation. |
 | Keywords | Case-insensitive (`softwareSystem` = `softwaresystem`), and conventionally camelCase. |
-| Identifiers | `alias = element …`, then referenced by that alias. Case-sensitive. Optional: an element with no alias simply cannot be referenced. Flat by default: every alias is one name for the whole file; `!identifiers hierarchical` scopes them under their parent — see below. |
+| Identifiers | `alias = element …`, then referenced by that alias. Letters, digits, `_` and `-`, starting with a letter or `_`. Case-sensitive. Optional: an element with no alias simply cannot be referenced. Flat by default: every alias is one name for the whole file; `!identifiers hierarchical` scopes them under their parent — see below. |
 
 ### Multi-line values
 
@@ -111,6 +111,8 @@ api = softwareSystem "Orders" {
 
 - Text before the closing `"""` on its own line is dropped, as
   structurizr-java drops it — put the marker on a line by itself.
+- `!const` and `!var` may use the names defined above them, and a `!var`
+  given a new value further down keeps the old one up to that line.
 - `!const` and `!var` accept a text block as their value too. A
   multi-line constant substituted into the middle of a file shifts the
   line numbers of diagnostics after that point by its extra lines.
@@ -711,8 +713,7 @@ into the repo draws in the Studio, `c4 render`, `c4 publish` and the VS
 Code preview with no network, and a JSON export carries the image rather
 than a path. PNG, JPEG, GIF, SVG and WebP up to 256 KB are read; a file
 that is missing or unusable warns with `icon-not-found`, and the box draws
-without it. Quote a URL: `//` starts a comment anywhere on a line here, so
-an unquoted `icon https://…` keeps only `https` (and warns). An icon pack
+without it. An icon pack
 (AWS Architecture Icons, Font Awesome Free, Simple Icons) is just files,
 so the usual layout is a folder beside the workspace, committed with it:
 

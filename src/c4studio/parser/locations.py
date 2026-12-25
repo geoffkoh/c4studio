@@ -192,11 +192,7 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
                     else tok.value
                 )
                 named = tokens[i + 3] if i + 3 < len(tokens) else None
-                name = (
-                    named.value.strip('"')
-                    if named is not None and named.type == STRING
-                    else ""
-                )
+                name = named.text if named is not None and named.type == STRING else ""
                 eid = claim(eid, tokens[i + 2].value.lower(), name)
                 record(eid, path, tok.line)
                 pending = (tok.line, "element", eid)
@@ -215,7 +211,7 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
                 if aliased:
                     pending = (tok.line, "environment", tokens[i - 2].value)
                 elif named is not None and named.type in (STRING, IDENT):
-                    key = named.value.strip('"').replace(" ", "_")
+                    key = named.text.replace(" ", "_")
                     pending = (tok.line, "environment", key)
                 i += 1
                 continue
@@ -232,7 +228,7 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
                 # keyword "Name" ... (view headers like `container s Key`
                 # have an IDENT after the keyword, so they never match).
                 if nxt is not None and nxt.type == STRING:
-                    name = nxt.value.strip('"')
+                    name = nxt.text
                     eid = claim(_slug(name), keyword, name)
                     record(eid, path, tok.line)
                     pending = (tok.line, "element", eid)
@@ -244,7 +240,7 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
                 if nxt is not None and nxt.type == IDENT:
                     ref = nxt.value
                 elif nxt is not None and nxt.type == STRING:
-                    ref = nxt.value.strip('"')
+                    ref = nxt.text
                 if ref is not None:
                     eid = unique(f"{ref}_instance")
                     record(eid, path, tok.line)
@@ -303,6 +299,6 @@ def style_locations(root: str | Path) -> list[tuple[str, str, Path, int]]:
                 and i + 1 < len(tokens)
                 and tokens[i + 1].type in (STRING, IDENT)
             ):
-                tag = tokens[i + 1].value.strip('"')
+                tag = tokens[i + 1].text
                 found.append((tok.value.lower(), tag, path, tok.line))
     return found

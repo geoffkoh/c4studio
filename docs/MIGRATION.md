@@ -37,6 +37,17 @@ An alias used for two elements is reported as `duplicate-identifier`.
 shows both, as in Structurizr. A view that relied on this to narrow itself
 should drop the `include *`.
 
+### Text is read as Structurizr reads it
+
+- `\"` in a string is a quote and `\n` a line break; the backslash used to
+  show in diagrams.
+- `web-app` is one identifier. It was read as `web` and `app`.
+- A string without its closing quote ends with its line and is reported. It
+  used to run on to the next quote, so a string cannot span lines unless
+  each ends in `\`; use a `"""` text block.
+- A `!var` given a second value has the first one up to that line. It had
+  the last one everywhere.
+
 ### `c4 publish --clean` refuses the project's own folder
 
 `--clean` on a folder that holds the workspace, or on the current folder,

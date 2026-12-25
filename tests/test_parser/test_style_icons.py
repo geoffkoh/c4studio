@@ -145,16 +145,12 @@ def test_urls_and_data_uris_are_left_as_written(tmp_path: Path, icon: str) -> No
     assert not workspace.diagnostics
 
 
-def test_an_unquoted_url_says_to_quote_it(tmp_path: Path) -> None:
-    # The tokeniser reads `//` as a comment anywhere on a line, so only the
-    # scheme survives; it is not a file to look for.
+def test_an_unquoted_url_is_read_whole(tmp_path: Path) -> None:
     path = tmp_path / "workspace.dsl"
     path.write_text(_workspace(_styles("https://example.com/a.png")), encoding="utf-8")
     workspace = parse_dsl_file(path)
-    assert _icon_style(workspace)[0] == ""
-    [diagnostic] = workspace.diagnostics
-    assert diagnostic.code == "icon-not-found"
-    assert "needs quotes" in diagnostic.message
+    assert _icon_style(workspace)[0] == "https://example.com/a.png"
+    assert not workspace.diagnostics
 
 
 def test_a_file_needs_a_file_to_be_relative_to() -> None:

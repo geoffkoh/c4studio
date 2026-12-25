@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import warnings
 from collections import Counter
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from c4studio.generators.flowchart import FlowchartGenerator
 from c4studio.generators.mermaid import MermaidGenerator
 from c4studio.graph.view_graph import LAYOUT_ENGINES, perspective_names
 from c4studio.models import Workspace
+from c4studio.parser.dsl import UnsupportedFeatureWarning
 from c4studio.render import RenderError, render_view
 from c4studio.sources import WorkspaceLoadError, load_workspace
 from c4studio.webapp.graph import is_supported, views_index
@@ -37,7 +39,10 @@ def _read_stdin_text() -> str:
         # re-decode, so take it as it comes.
         return sys.stdin.read()
     raw: bytes = buffer.read()
-    return raw.decode("utf-8")
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise click.ClickException(f"stdin is not utf-8 text: {error}") from error
 
 
 def _load_workspace(path: Path) -> Workspace:
@@ -55,6 +60,9 @@ def _load_workspace(path: Path) -> Workspace:
 @click.version_option()
 def cli() -> None:
     """c4studio – parse Structurizr files and generate C4 diagrams."""
+    # Each command prints what the parser recorded, with file and line, so
+    # Python's own report of the same warning only says it twice.
+    warnings.filterwarnings("ignore", category=UnsupportedFeatureWarning)
 
 
 @cli.command("generate")
