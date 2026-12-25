@@ -62,7 +62,10 @@ git status --short src/c4studio/webapp/static   # commit any change
 
 ## 3. Bump and build the Python package
 
-Edit `project.version` in `pyproject.toml`, then:
+Edit `project.version` in `pyproject.toml`, and `DEFAULT_BACKEND_SPEC` in
+`editors/vscode/src/resolve.ts` to match: it is the backend the extension
+installs for someone without `c4`, and `tests/test_extension_backend.py`
+fails until the two agree. Then:
 
 ```bash
 rm -rf dist/
@@ -125,6 +128,9 @@ the `VSCE_PAT` secret in the repository settings. Never paste the token
 into a command, a file or the transcript. Open VSX (for VSCodium and
 Cursor) needs the `ovsx` CLI, which is not a dependency yet; ask before
 adding it.
+
+Publish the Python package first: the extension installs the backend
+version it pins, so that version must already be on PyPI.
 
 To release: bump `version`, PR and merge, then tag the merge commit
 `vscode-v<version>` and push the tag.
