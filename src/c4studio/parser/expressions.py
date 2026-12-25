@@ -62,6 +62,16 @@ class ExpressionResult:
     relationships: list[Relationship] = field(default_factory=list)
 
 
+def unquote(value: str) -> str:
+    """A token's value without its quotes, its ``\\"`` and ``\\n`` resolved.
+
+    The two escapes structurizr-java resolves, and no others.
+    """
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        value = value[1:-1]
+    return value.replace('\\"', '"').replace("\\n", "\n")
+
+
 def parse_terms(tokens: list[tuple[str, str]]) -> list[Term]:
     """Parse one include/exclude line's tokens into expression terms."""
     tokens = _split_subjects(tokens)
@@ -78,7 +88,7 @@ def parse_terms(tokens: list[tuple[str, str]]) -> list[Term]:
     def consume_values(index: int) -> tuple[list[str], int]:
         values: list[str] = []
         while tt(index) in ("IDENT", "STRING", "NUMBER", "WILDCARD"):
-            values.append(tv(index).strip('"'))
+            values.append(unquote(tv(index)))
             index += 1
             if tt(index) == "COMMA":
                 index += 1
@@ -99,7 +109,7 @@ def parse_terms(tokens: list[tuple[str, str]]) -> list[Term]:
                 terms.append(("wildcard",))
                 i += 1
         elif kind == "STRING":
-            term = _parse_string_term(tv(i).strip('"'))
+            term = _parse_string_term(unquote(tv(i)))
             if term is not None:
                 terms.append(term)
             i += 1
@@ -204,13 +214,13 @@ def is_expression_term(tokens: list[tuple[str, str]]) -> bool:
     for token_type, value in tokens:
         if token_type in ("DOT", "EQEQ", "NEQ", "ARROW", "COMMA"):
             return True
-        if token_type == "STRING" and _STRING_TERM_RE.match(value.strip('"')):
+        if token_type == "STRING" and _STRING_TERM_RE.match(unquote(value)):
             return True
         # A quoted relationship expression has no ARROW *token* — the arrow
         # is inside the string — so it used to fail every test above and be
         # treated as a plain identifier. `exclude "a->b"` then looked for an
         # element named "a->b" and quietly matched nothing.
-        if token_type == "STRING" and "->" in value.strip('"'):
+        if token_type == "STRING" and "->" in unquote(value):
             return True
     return False
 

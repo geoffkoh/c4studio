@@ -48,6 +48,13 @@ extension is versioned and released separately.
 - A damaged layout file, a file that is not UTF-8 and a workspace that is a
   link to another folder no longer stop the Studio from opening it.
 - `c4 webapp --viewer` refuses the assistant.
+- The DSL is read as Structurizr reads it in more places: identifiers with
+  hyphens (`web-app`), `\"` and `\n` in strings, unquoted web addresses, and
+  constants defined from earlier constants. See the migration guide.
+- `c4 check` reports every mistake inside a group, a deployment environment
+  or a view, not only the first, and a missing closing quote on its own
+  line. A file that is not UTF-8 is reported instead of failing.
+- An apostrophe in a `!script` comment no longer hides the rest of the file.
 
 ## 0.9.0 (2026-12-22)
 

@@ -113,7 +113,7 @@ export const DSL_PATTERNS = {
   color: /^#[0-9A-Fa-f]{3,8}/,
   arrow: /^->/,
   directive: /^![A-Za-z]+/,
-  word: /^[A-Za-z_][A-Za-z0-9_]*/,
+  word: /^[A-Za-z_](?:[A-Za-z0-9_]|-(?!>))*/,
   number: /^[0-9]+/,
   /** Lookahead marking `name` in `name = element` as a definition. */
   assignment: /^[ \t]*=/,

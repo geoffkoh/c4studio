@@ -92,7 +92,7 @@
     },
     "definition": {
       "name": "variable.other.assignment.structurizr-dsl",
-      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\b(?=\\s*=)"
+      "match": "\\b([A-Za-z_](?:[A-Za-z0-9_]|-(?!>))*)(?=\\s*=)"
     },
     "number": {
       "name": "constant.numeric.structurizr-dsl",

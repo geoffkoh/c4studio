@@ -149,7 +149,7 @@ def _rules(doc: _Text, kind: str, tag: str) -> list[tuple[int, int]]:
                 and tok.value.lower() == kind
                 and i + 2 < close
                 and tokens[i + 1].type in (STRING, IDENT)
-                and tokens[i + 1].value.strip('"') == tag
+                and tokens[i + 1].text == tag
                 and tokens[i + 2].type == LBRACE
             ):
                 end = _matching(tokens, i + 2)
