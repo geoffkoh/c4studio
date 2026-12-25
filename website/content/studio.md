@@ -133,7 +133,9 @@ When you arrange a view, the Studio writes `<workspace>.layout.json` beside the 
 
 ## The assistant (optional)
 
-c4studio is local-first. Nothing it does reaches the network, with one exception that you have to switch on deliberately:
+c4studio is local-first: your model stays on your machine unless you switch the assistant on. The one thing it does over the network by itself is fetch the theme, icon and logo URLs a workspace names, as Structurizr does. To avoid even that, name files instead: a theme, an icon or a logo can be a path beside the workspace.
+
+The assistant is a deliberate choice:
 
 ```bash
 pip install 'c4studio[assistant]'

@@ -69,6 +69,8 @@ extension is versioned and released separately.
   hold `__` all work.
 - Published pages render code fences with titles, `~~~` fences and links
   with underscores in their address.
+- The README and the site say that theme, icon and logo addresses in a
+  workspace are fetched, and how to avoid it.
 
 ## 0.9.0 (2026-12-22)
 
