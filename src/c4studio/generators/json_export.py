@@ -460,7 +460,7 @@ def _view(view: View) -> JsonDict:
     )
     if view.element_id:
         data[_SCOPE_KEYS.get(view.type, "elementId")] = view.element_id
-    if view.include_all and not elements:
+    if view.include_all:
         data["includes"] = ["*"]
     return data
 

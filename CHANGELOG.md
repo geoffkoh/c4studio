@@ -22,6 +22,10 @@ extension is versioned and released separately.
 - **Security:** raw HTML in a workspace's `!docs` and `!adrs` is shown as
   text in the Studio. It ran as part of the page, so a workspace from
   someone else could run script there.
+- The VS Code extension installs the current c4studio for someone who has
+  none; it installed 0.2.0, and its preview then said there were no views.
+- `include *` with named elements shows both, as in Structurizr. The named
+  elements used to replace everything the wildcard brought in.
 
 ## 0.9.0 (2026-12-22)
 
