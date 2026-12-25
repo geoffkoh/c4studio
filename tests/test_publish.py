@@ -18,7 +18,7 @@ from click.testing import CliRunner
 
 from c4studio.cli.main import cli
 from c4studio.parser.dsl import parse_dsl
-from c4studio.publish import publish
+from c4studio.publish import OutputFolderError, publish
 from c4studio.publish.sections.views import properties_section
 from c4studio.render import RenderError, node_executable
 
@@ -207,6 +207,47 @@ class TestCli:
         CliRunner().invoke(cli, ["publish", str(source), "-o", str(out), "--clean"])
         assert not (out / "stale.html").exists()
         assert (out / "index.html").is_file()
+
+
+class TestCleanIsSafe:
+    """``--clean`` must never cost more than the old site (PP-338)."""
+
+    @pytest.mark.parametrize("output", [".", "..", "../project"])
+    def test_refuses_a_folder_that_holds_the_project(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, output: str
+    ) -> None:
+        project = tmp_path / "project"
+        project.mkdir()
+        source = project / "ws.dsl"
+        source.write_text(WORKSPACE, encoding="utf-8")
+        (project / "notes.txt").write_text("mine", encoding="utf-8")
+        monkeypatch.chdir(project)
+        result = CliRunner().invoke(cli, ["publish", "ws.dsl", "-o", output, "--clean"])
+        assert result.exit_code == 1
+        assert "refusing to clean" in result.output
+        assert source.is_file() and (project / "notes.txt").is_file()
+
+    def test_refuses_the_workspace_folder_from_elsewhere(self, tmp_path: Path) -> None:
+        project = tmp_path / "project"
+        project.mkdir()
+        with pytest.raises(OutputFolderError):
+            publish(parse_dsl(WORKSPACE), project, clean=True, source_dir=project)
+        assert project.is_dir()
+
+    def test_a_failed_render_leaves_the_old_site(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def fail(*_args: object, **_kwargs: object) -> str:
+            raise RenderError("no picture")
+
+        monkeypatch.setattr("c4studio.publish.sections.views.render_view", fail)
+        out = tmp_path / "site"
+        out.mkdir()
+        (out / "index.html").write_text("old", encoding="utf-8")
+        with pytest.raises(RenderError):
+            publish(parse_dsl(WORKSPACE), out, clean=True, source_dir=tmp_path / "ws")
+        assert (out / "index.html").read_text(encoding="utf-8") == "old"
+        assert [path.name for path in tmp_path.iterdir()] == ["site"]
 
 
 @needs_node

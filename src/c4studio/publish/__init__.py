@@ -43,14 +43,48 @@ from c4studio.publish.layouts import (
     render_page,
     theme_bridge,
 )
-from c4studio.publish.sections import Emit, sections_for
+from c4studio.publish.sections import Emit, Section, sections_for
 from c4studio.publish.site import Page, Site
 from c4studio.publish.sitedata import model_script, site_data
 from c4studio.publish.template import Template, resolve_template
 from c4studio.publish.theme import Theme, resolve_theme, theme_files
 from c4studio.publish.yamlfile import TemplateError
 
-__all__ = ["Page", "Site", "Template", "TemplateError", "Theme", "publish"]
+__all__ = [
+    "OutputFolderError",
+    "Page",
+    "Site",
+    "Template",
+    "TemplateError",
+    "Theme",
+    "publish",
+]
+
+
+class OutputFolderError(ValueError):
+    """The output folder cannot be cleaned without losing other files."""
+
+
+def _check_cleanable(out_dir: Path, *keep: Path | None) -> None:
+    """Refuse to clean a folder that is, or holds, the project itself.
+
+    Args:
+        out_dir: The folder ``clean`` would replace.
+        keep: Files and folders that must survive; ``None`` is skipped.
+
+    Raises:
+        OutputFolderError: ``out_dir`` is not a folder, or is or contains
+            one of ``keep``.
+    """
+    target = out_dir.resolve()
+    if target.exists() and not target.is_dir():
+        raise OutputFolderError(f"{out_dir} is a file, not a folder")
+    for path in keep:
+        if path is not None and path.resolve().is_relative_to(target):
+            raise OutputFolderError(
+                f"refusing to clean {out_dir}: it holds {path.resolve()}, "
+                "which would be deleted. Publish into a folder of its own"
+            )
 
 
 def publish(
@@ -74,9 +108,11 @@ def publish(
             so published diagrams match what was arranged. ``None``
             renders a fresh auto-layout.
         perspective: Draw every diagram with this perspective shown.
-        clean: Remove ``out_dir`` first. Off by default: publishing into
-            a directory should not be a way to lose what is already in
-            it.
+        clean: Replace ``out_dir``, removing what was in it. Off by
+            default: publishing into a directory should not be a way to
+            lose what is already in it. The new site is written beside
+            the old one and takes its place only when complete, so a
+            failed run leaves the old site alone.
         template: A loaded template, or a bundled name or folder as
             ``c4 publish --template`` takes. ``None`` uses the workspace's
             ``c4studio.publish.template``, else ``default``.
@@ -99,7 +135,11 @@ def publish(
             a site with a missing diagram is worse than no site.
         TemplateError: The template, its theme, or a file it reads,
             cannot be found or used. Raised before anything is written.
+        OutputFolderError: ``clean`` was asked for on a folder that is,
+            or contains, the workspace's folder or the current one.
     """
+    if clean:
+        _check_cleanable(out_dir, source_dir, layout_source, Path.cwd())
     if not isinstance(template, Template):
         template = resolve_template(template, workspace, source_dir)
     if not isinstance(theme, Theme):
@@ -128,8 +168,30 @@ def publish(
         for message in site.warnings:
             warn(message)
 
-    if clean and out_dir.exists():
-        shutil.rmtree(out_dir)
+    if not (clean and out_dir.exists()):
+        return _write_site(site, template, theme, sections, out_dir)
+
+    target = out_dir.resolve()
+    staging = target.with_name(f".{target.name}.c4studio-new")
+    shutil.rmtree(staging, ignore_errors=True)
+    try:
+        written = _write_site(site, template, theme, sections, staging)
+        shutil.rmtree(target)
+        staging.rename(target)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    return [out_dir / path.relative_to(staging) for path in written]
+
+
+def _write_site(
+    site: Site,
+    template: Template,
+    theme: Theme | None,
+    sections: list[tuple[str, Section]],
+    out_dir: Path,
+) -> list[Path]:
+    """Write every page and asset of a planned ``site`` into ``out_dir``."""
+    workspace = site.workspace
     out_dir.mkdir(parents=True, exist_ok=True)
 
     written: list[Path] = []
