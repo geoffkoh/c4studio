@@ -60,14 +60,17 @@ test("choosing a line style saves it for the view", async ({ page }) => {
 test("a view's saved style outranks this browser's default", async ({ page }) => {
   await open(page, { saved: "straight" });
   await expect(active(page)).toHaveText("Straight");
-  // Lines are drawn just after their boxes, once the boxes are measured.
-  await expect(page.locator(".react-flow__edge-path").first()).toBeAttached();
-  // Straight lines carry no curve and no corner.
-  const paths = await page
-    .locator(".react-flow__edge-path")
-    .evaluateAll((els) => els.map((el) => el.getAttribute("d") ?? ""));
-  expect(paths.length).toBeGreaterThan(0);
-  expect(paths.some((d) => /[CQ]/.test(d))).toBe(false);
+  // Straight lines carry no curve and no corner. Polled: lines are drawn
+  // just after their boxes, and again when the layout settles, so a single
+  // look can land in between and find none.
+  await expect
+    .poll(async () => {
+      const paths = await page
+        .locator(".react-flow__edge-path")
+        .evaluateAll((els) => els.map((el) => el.getAttribute("d") ?? ""));
+      return paths.length > 0 && !paths.some((d) => /[CQ]/.test(d));
+    })
+    .toBe(true);
 });
 
 test("a view with no saved style uses this browser's default", async ({ page }) => {
