@@ -55,6 +55,13 @@ extension is versioned and released separately.
   or a view, not only the first, and a missing closing quote on its own
   line. A file that is not UTF-8 is reported instead of failing.
 - An apostrophe in a `!script` comment no longer hides the rest of the file.
+- Structurizr JSON: relationships in a deployment are read and written where
+  Structurizr keeps them, and what a view leaves out stays left out.
+- `c4 diff` compares deployment elements, properties, instance counts and
+  the parent an element is in, and no longer leaves a copy of the old
+  revision in the temporary folder.
+- `c4 generate` and `c4 render` never write outside the output folder,
+  whatever a view's key is.
 
 ## 0.9.0 (2026-12-22)
 

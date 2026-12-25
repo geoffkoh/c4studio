@@ -367,7 +367,7 @@ def test_diff_takes_a_mapping_from_outside_the_folder(tmp_path: Path) -> None:
         _architecture({"c4studio.calm.mappingFile": "../mappings/m.json"}),
     )
     _commit(tmp_path)
-    old = workspace_at("HEAD", arch)
+    old = workspace_at("HEAD", arch, tmp_path / "old")
     assert (old.parent.parent / "mappings" / "m.json").exists()
     workspace = load_workspace(old)
     assert "q" in {c.id for s in workspace.software_systems for c in s.containers}

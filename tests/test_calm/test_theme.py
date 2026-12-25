@@ -321,7 +321,7 @@ def test_diff_takes_a_theme_from_outside_the_folder(
         _architecture({"c4studio.calm.theme": "../house/theme.json"}),
     )
     _commit(tmp_path)
-    old = workspace_at("HEAD", arch)
+    old = workspace_at("HEAD", arch, tmp_path / "old")
     assert (old.parent.parent / "house" / "theme.json").exists()
     workspace = load_workspace(old)
     assert _codes(workspace) == []

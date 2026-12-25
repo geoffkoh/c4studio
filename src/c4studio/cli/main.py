@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import re
 import sys
+import tempfile
 import warnings
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 
 import click
@@ -54,6 +57,23 @@ def _load_workspace(path: Path) -> Workspace:
     for warning in workspace.parse_warnings:
         click.echo(f"warning: {warning}", err=True)
     return workspace
+
+
+def _file_names(keys: Iterable[str]) -> dict[str, str]:
+    """A file name, without its suffix, for each view key.
+
+    The key itself wherever it can be one. A workspace JSON file may hold
+    any text as a key, and ``../../notes`` must not write outside the
+    output folder.
+    """
+    names: dict[str, str] = {}
+    for key in keys:
+        base = re.sub(r'[\x00-\x1f/\\:*?"<>|]+', "-", key).strip(". ") or "view"
+        name, n = base, 2
+        while name in names.values():
+            name, n = f"{base}-{n}", n + 1
+        names[key] = name
+    return names
 
 
 @click.group()
@@ -122,8 +142,9 @@ def generate(
     else:
         output.mkdir(parents=True, exist_ok=True)
         ext = ".mmd"
+        names = _file_names(diagrams)
         for key, content in diagrams.items():
-            out_path = output / f"{key}{ext}"
+            out_path = output / f"{names[key]}{ext}"
             out_path.write_text(content, encoding="utf-8")
             click.echo(f"Written: {out_path}")
 
@@ -217,11 +238,11 @@ def render(
         # Fail on a name nothing carries rather than writing a uniformly
         # faded diagram: at the command line there is no picker to show
         # what the model actually offers.
-        names = perspective_names(workspace)
-        if perspective not in names:
+        offered = perspective_names(workspace)
+        if perspective not in offered:
             raise click.ClickException(
                 f"No perspective named '{perspective}' in this workspace. "
-                f"Available: {', '.join(names) or '(none)'}"
+                f"Available: {', '.join(offered) or '(none)'}"
             )
     views = [v for v in workspace.views if is_supported(v)]
     if view_key:
@@ -237,6 +258,7 @@ def render(
 
     if output is not None:
         output.mkdir(parents=True, exist_ok=True)
+    names = _file_names(view.key for view in views)
     try:
         for view in views:
             svg = render_view(
@@ -254,7 +276,7 @@ def render(
             if output is None:
                 click.echo(svg, nl=False)
             else:
-                out_path = output / f"{view.key}.svg"
+                out_path = output / f"{names[view.key]}.svg"
                 out_path.write_text(svg, encoding="utf-8")
                 click.echo(f"Written: {out_path}")
     except RenderError as exc:
@@ -684,7 +706,9 @@ def diff_command(
     def load(revision: str | None) -> Workspace:
         if revision is None:
             return _load_workspace(input_file)
-        return _load_workspace(workspace_at(revision, input_file))
+        # Loading reads everything it needs, so the copy goes at once.
+        with tempfile.TemporaryDirectory(prefix="c4studio-diff-") as folder:
+            return _load_workspace(workspace_at(revision, input_file, Path(folder)))
 
     try:
         before = load(from_revision)
@@ -938,11 +962,11 @@ def publish_command(
     except TemplateError as exc:
         raise click.ClickException(str(exc)) from exc
     if perspective is not None:
-        names = perspective_names(workspace)
-        if perspective not in names:
+        offered = perspective_names(workspace)
+        if perspective not in offered:
             raise click.ClickException(
                 f"No perspective named '{perspective}' in this workspace. "
-                f"Available: {', '.join(names) or '(none)'}"
+                f"Available: {', '.join(offered) or '(none)'}"
             )
     try:
         written = publish(

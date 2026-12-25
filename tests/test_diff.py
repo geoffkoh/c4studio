@@ -215,20 +215,20 @@ class TestGit:
             "    }\n    views {\n        systemLandscape L {\n            include *\n"
             "        }\n    }\n}\n",
         )
-        at_head = workspace_at("HEAD", source)
+        at_head = workspace_at("HEAD", source, tmp_path / "old")
         assert at_head.is_file()
         assert (at_head.parent / "model" / "people.dsl").is_file()
 
     def test_an_unknown_revision_says_so(self, tmp_path: Path) -> None:
         source = self._repo(tmp_path, BASE)
         with pytest.raises(DiffError, match="Could not read revision"):
-            workspace_at("no-such-branch", source)
+            workspace_at("no-such-branch", source, tmp_path / "old")
 
     def test_outside_a_repository_says_so(self, tmp_path: Path) -> None:
         source = tmp_path / "loose.dsl"
         source.write_text(BASE, encoding="utf-8")
         with pytest.raises(DiffError, match="not inside a git repository"):
-            workspace_at("HEAD", source)
+            workspace_at("HEAD", source, tmp_path / "old")
 
     def test_the_cli_compares_the_working_tree_against_head(
         self, tmp_path: Path
@@ -252,3 +252,73 @@ class TestGit:
         payload = json.loads(result.output)
         assert payload["elements"]["changed"][0]["id"] == "web"
         assert payload["affectedViews"] == ["Containers"]
+
+
+DEPLOYED = BASE.replace(
+    '        u -> web "Uses"',
+    """        u -> web "Uses"
+        deploymentEnvironment "Live" {
+            node = deploymentNode "Server" "" "Linux" {
+                fw = infrastructureNode "Firewall"
+                box = containerInstance web
+            }
+        }""",
+)
+
+
+class TestWholeModel:
+    """What the diff used to be blind to (PP-349)."""
+
+    def test_deployment_is_compared(self) -> None:
+        added = {e.id: e.kind for e in _diff(BASE, DEPLOYED).added_elements}
+        assert added == {
+            "node": "deploymentNode",
+            "fw": "infrastructureNode",
+            "box": "containerInstance",
+        }
+        after = DEPLOYED.replace('"Linux" {', '"Linux" "" 3 {')
+        [changed] = _diff(DEPLOYED, after).changed_elements
+        [change] = changed.changes
+        assert (change.field, change.before, change.after) == ("instances", "1", "3")
+
+    def test_a_property_is_named(self) -> None:
+        def owned(by: str) -> str:
+            return BASE.replace(
+                '"UI" "React"', f'"UI" "React" {{ \n properties {{\nowner {by}\n}}\n}}'
+            )
+
+        [changed] = _diff(owned("ann"), owned("bob")).changed_elements
+        [change] = changed.changes
+        assert (change.field, change.before, change.after) == (
+            "properties.owner",
+            "ann",
+            "bob",
+        )
+
+    def test_a_moved_container_is_a_change(self) -> None:
+        api = '            api = container "API" "Logic" "Python"\n'
+        other = '        t = softwareSystem "Other" {\n' + api + "        }\n"
+        after = BASE.replace(api, "").replace(
+            '            web -> api "Calls"\n        }\n',
+            "        }\n" + other + '        web -> api "Calls"\n',
+        )
+        moved = {c.id: c for c in _diff(BASE, after).changed_elements}["api"]
+        assert [(c.field, c.before, c.after) for c in moved.changes] == [
+            ("parent", "s", "t")
+        ]
+
+    def test_renaming_an_element_is_not_repeated_for_its_instances(self) -> None:
+        after = DEPLOYED.replace('"Web" "UI"', '"Site" "Shop front"')
+        assert [c.id for c in _diff(DEPLOYED, after).changed_elements] == ["web"]
+
+
+def test_the_cli_leaves_nothing_in_the_temporary_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = TestGit()._repo(tmp_path, BASE)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    monkeypatch.setattr("tempfile.tempdir", str(scratch))
+    result = CliRunner().invoke(cli, ["diff", str(source)])
+    assert result.exit_code == 0
+    assert list(scratch.iterdir()) == []

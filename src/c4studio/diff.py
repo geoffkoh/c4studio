@@ -25,7 +25,8 @@ from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
 
-from c4studio.models import Workspace
+from c4studio.lint_model import ModelIndex
+from c4studio.models import DeploymentNode, Workspace
 
 
 class DiffError(Exception):
@@ -34,7 +35,11 @@ class DiffError(Exception):
 
 @dataclass(frozen=True)
 class ElementFacts:
-    """The fields of an element a diff compares."""
+    """The fields of an element a diff compares.
+
+    ``parent`` is the id of what it is declared inside, and ``instances``
+    how many copies of a deployment node there are.
+    """
 
     id: str
     name: str
@@ -42,6 +47,9 @@ class ElementFacts:
     description: str
     technology: str
     tags: tuple[str, ...]
+    properties: tuple[tuple[str, str], ...] = ()
+    parent: str = ""
+    instances: str = ""
 
 
 @dataclass(frozen=True)
@@ -53,6 +61,7 @@ class RelationshipFacts:
     description: str
     technology: str
     tags: tuple[str, ...]
+    properties: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,7 +69,7 @@ class Change:
     """One field that differs between the two versions.
 
     Attributes:
-        field: Which field changed.
+        field: Which field changed; ``properties.<name>`` for a property.
         before: Its value in the older version.
         after: Its value in the newer one.
     """
@@ -118,38 +127,32 @@ class Diff:
         )
 
 
+def _instance_counts(nodes: list[DeploymentNode]) -> Iterator[tuple[str, str]]:
+    for node in nodes:
+        yield node.id, node.instances
+        yield from _instance_counts(node.children)
+
+
 def _elements(workspace: Workspace) -> Iterator[ElementFacts]:
-    for person in workspace.model.people:
+    """Every element of the model, deployment included.
+
+    An instance's description and technology are its element's, whose own
+    change is reported once, there; so they are left empty here.
+    """
+    counts = dict(_instance_counts(workspace.deployment_nodes))
+    for element in ModelIndex(workspace).elements:
+        instance = element.instance_of is not None
         yield ElementFacts(
-            person.id, person.name, "person", person.description, "", tuple(person.tags)
+            element.id,
+            element.name,
+            element.kind,
+            "" if instance else element.description,
+            "" if instance else element.technology,
+            element.tags,
+            tuple(sorted(element.properties.items())),
+            element.parent_id or "",
+            counts.get(element.id, ""),
         )
-    for system in workspace.model.software_systems:
-        yield ElementFacts(
-            system.id,
-            system.name,
-            "softwareSystem",
-            system.description,
-            "",
-            tuple(system.tags),
-        )
-        for container in system.containers:
-            yield ElementFacts(
-                container.id,
-                container.name,
-                "container",
-                container.description,
-                container.technology,
-                tuple(container.tags),
-            )
-            for component in container.components:
-                yield ElementFacts(
-                    component.id,
-                    component.name,
-                    "component",
-                    component.description,
-                    component.technology,
-                    tuple(component.tags),
-                )
 
 
 def _relationships(workspace: Workspace) -> Iterator[RelationshipFacts]:
@@ -162,7 +165,20 @@ def _relationships(workspace: Workspace) -> Iterator[RelationshipFacts]:
             relationship.description,
             relationship.technology,
             tuple(relationship.tags),
+            tuple(sorted(relationship.properties.items())),
         )
+
+
+def _compare_properties(
+    before: tuple[tuple[str, str], ...], after: tuple[tuple[str, str], ...]
+) -> list[Change]:
+    """One change per property added, removed or given another value."""
+    old, new = dict(before), dict(after)
+    return [
+        Change(f"properties.{name}", old.get(name, ""), new.get(name, ""))
+        for name in sorted(old.keys() | new.keys())
+        if old.get(name) != new.get(name)
+    ]
 
 
 def _compare(before: object, after: object, fields: tuple[str, ...]) -> list[Change]:
@@ -201,11 +217,12 @@ def diff_workspaces(before: Workspace, after: Workspace) -> Diff:
         if element_id not in old_elements:
             result.added_elements.append(element)
             continue
-        changes = _compare(
-            old_elements[element_id],
-            element,
-            ("name", "description", "technology", "tags"),
-        )
+        previous_facts = old_elements[element_id]
+        fields: tuple[str, ...] = ("description", "technology", "tags", "parent")
+        if not element.kind.endswith("Instance"):  # whose name is its element's
+            fields = ("name", *fields, "instances")
+        changes = _compare(previous_facts, element, fields)
+        changes += _compare_properties(previous_facts.properties, element.properties)
         if changes:
             result.changed_elements.append(
                 ChangedElement(element_id, element.name, element.kind, tuple(changes))
@@ -247,7 +264,7 @@ def diff_workspaces(before: Workspace, after: Workspace) -> Diff:
         if len(old_list) == 1 and len(new_list) == 1:
             changes = _compare(
                 old_list[0], new_list[0], ("description", "technology", "tags")
-            )
+            ) + _compare_properties(old_list[0].properties, new_list[0].properties)
             if changes:
                 result.changed_relationships.append(
                     ChangedRelationship(pair[0], pair[1], tuple(changes))
@@ -306,8 +323,8 @@ def _affected_views(before: Workspace, after: Workspace, result: Diff) -> list[s
     return keys
 
 
-def workspace_at(revision: str, source: Path) -> Path:
-    """Materialise ``source``'s directory at ``revision`` in a temp tree.
+def workspace_at(revision: str, source: Path, destination: Path) -> Path:
+    """Write ``source``'s directory at ``revision`` under ``destination``.
 
     A whole directory rather than the one file, because a workspace can
     be split across ``!include``-ed fragments and carry ``!docs`` beside
@@ -317,18 +334,15 @@ def workspace_at(revision: str, source: Path) -> Path:
     Args:
         revision: Anything ``git`` resolves — a branch, a tag, a SHA.
         source: The workspace file in the working tree.
+        destination: An empty folder, the caller's to delete.
 
     Returns:
-        Path to the copy of ``source`` inside the extracted tree. The
-        caller is responsible for the temp directory, which is the
-        parent of the returned path's repository root.
+        Path to the copy of ``source`` inside ``destination``.
 
     Raises:
         DiffError: If git is unavailable, the file is not in a
             repository, or the revision does not exist.
     """
-    import tempfile
-
     source = source.resolve()
     try:
         root = Path(
@@ -365,7 +379,6 @@ def workspace_at(revision: str, source: Path) -> Path:
             f"Could not read revision {revision!r}: {detail or error}"
         ) from error
 
-    destination = Path(tempfile.mkdtemp(prefix="c4studio-diff-"))
     with tarfile.open(fileobj=BytesIO(archive)) as tar:
         tar.extractall(destination, filter="data")
     # A CALM architecture's C4 mapping may sit outside its folder (PP-292).

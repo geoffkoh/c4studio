@@ -8,6 +8,7 @@ it into the c4studio model.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +54,7 @@ from c4studio.models import (
     Workspace,
     WorkspaceConfiguration,
 )
+from c4studio.models.replication import replicated_relationships
 from c4studio.style_json import element_style_from_json, relationship_style_from_json
 
 
@@ -402,6 +404,15 @@ def _parse_view(data: dict[str, Any], view_type: ViewType) -> View:
         # Listed elements are the whole view; only a wildcard adds the rest.
         include_all=include_all,
         included_ids=included_ids,
+        excluded_ids=[str(e) for e in data.get("excludes", [])],
+        excluded_relationship_ids=[
+            str(r) for r in data.get("excludedRelationships", [])
+        ],
+        excluded_instance_pairs=[
+            (str(pair[0]), str(pair[1]))
+            for pair in data.get("excludedInstanceRelationships", [])
+            if isinstance(pair, list) and len(pair) == 2
+        ],
         auto_layout=_parse_auto_layout(data.get("automaticLayout")),
         order=int(data.get("order", 0)),
         properties=_properties(data.get("properties")),
@@ -599,26 +610,16 @@ def _parse_json_dict(data: dict[str, Any]) -> Workspace:
     relationships: list[Relationship] = [
         _parse_relationship(r) for r in model_data.get("relationships", [])
     ]
-    for person in model_data.get("people", []):
-        for r in person.get("relationships", []):
-            r["sourceId"] = person["id"]
-            relationships.append(_parse_relationship(r))
-    for custom in model_data.get("customElements", []):
-        for r in custom.get("relationships", []):
-            r["sourceId"] = custom["id"]
-            relationships.append(_parse_relationship(r))
-    for system in model_data.get("softwareSystems", []):
-        for r in system.get("relationships", []):
-            r["sourceId"] = system["id"]
-            relationships.append(_parse_relationship(r))
-        for container in system.get("containers", []):
-            for r in container.get("relationships", []):
-                r["sourceId"] = container["id"]
-                relationships.append(_parse_relationship(r))
-            for component in container.get("components", []):
-                for r in component.get("relationships", []):
-                    r["sourceId"] = component["id"]
-                    relationships.append(_parse_relationship(r))
+    replicas: list[Relationship] = []
+    for source, from_instance in _relationship_sources(model_data):
+        for raw in source.get("relationships", []):
+            relationship = _parse_relationship({**raw, "sourceId": source["id"]})
+            if from_instance and relationship.linked_relationship_id:
+                # A copy of the model's own relationship, which c4studio
+                # derives (see models/replication.py) rather than stores.
+                replicas.append(relationship)
+            else:
+                relationships.append(relationship)
 
     view_set = ViewSet(
         system_landscape_views=[
@@ -695,8 +696,87 @@ def _parse_json_dict(data: dict[str, Any]) -> Workspace:
         ),
         properties=_properties(ws_data.get("properties")),
     )
+    _exclude_unlisted_relationships(workspace, replicas)
     _size_positioned_elements(workspace)
     return workspace
+
+
+def _relationship_sources(
+    model_data: dict[str, Any],
+) -> Iterator[tuple[dict[str, Any], bool]]:
+    """Every element that may hold relationships, and if it is an instance."""
+    for key in ("people", "customElements"):
+        for element in model_data.get(key, []):
+            yield element, False
+    for system in model_data.get("softwareSystems", []):
+        yield system, False
+        for container in system.get("containers", []):
+            yield container, False
+            for component in container.get("components", []):
+                yield component, False
+    nodes = list(model_data.get("deploymentNodes", []))
+    while nodes:
+        node = nodes.pop(0)
+        yield node, False
+        for infrastructure in node.get("infrastructureNodes", []):
+            yield infrastructure, False
+        for key in ("softwareSystemInstances", "containerInstances"):
+            for instance in node.get(key, []):
+                yield instance, True
+        nodes[:0] = node.get("children", [])
+
+
+def _exclude_unlisted_relationships(
+    workspace: Workspace, replicas: list[Relationship]
+) -> None:
+    """Leave out of each view what its own list of relationships leaves out.
+
+    Structurizr writes the relationships a view shows; c4studio draws every
+    one between the view's elements except those excluded. So one between
+    two listed elements that the view does not list was excluded there, and
+    came back when such a workspace was opened here (PP-349). A view that
+    lists none says nothing: they are left out of the file when empty.
+
+    Args:
+        workspace: The workspace, whose views are updated.
+        replicas: The relationships between instances in the file, which
+            the workspace does not hold.
+    """
+    known = {r.id: r for r in (*workspace.relationships, *replicas) if r.id}
+    for view in workspace.views:
+        listed = [
+            known[r.id] for r in view.relationship_views if r.id and r.id in known
+        ]
+        if not listed or view.include_all or view.type == ViewType.DYNAMIC:
+            continue
+        ids = {r.id for r in listed}
+        pairs = {(r.source_id, r.destination_id) for r in listed}
+        members = set(view.included_ids)
+        for relationship in workspace.relationships:
+            pair = (relationship.source_id, relationship.destination_id)
+            if relationship.id in ids or not members.issuperset(pair):
+                continue
+            # An implied one is drawn by lifting the one it came from, and
+            # stands for every relationship between its two elements.
+            linked = relationship.linked_relationship_id
+            excluded = linked or relationship.id
+            if (
+                excluded
+                and not (linked and pair in pairs)
+                and excluded not in view.excluded_relationship_ids
+            ):
+                view.excluded_relationship_ids.append(excluded)
+        if view.type == ViewType.DEPLOYMENT and replicas:
+            view.excluded_instance_pairs.extend(
+                pair
+                for pair in dict.fromkeys(
+                    r.pair
+                    for r in replicated_relationships(
+                        workspace, view.environment, members
+                    )
+                )
+                if pair not in pairs and pair not in view.excluded_instance_pairs
+            )
 
 
 #: structurizr-ui.js's default element style: what every box measures
