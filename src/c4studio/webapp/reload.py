@@ -18,11 +18,16 @@ from c4studio.webapp.state import AppState, drop_model_caches, forget_sources
 
 
 def watch_token_of(files: list[Path]) -> str:
-    """Fingerprint of the given files' mtimes, for change detection."""
+    """Fingerprint of the given files' mtimes and sizes, for change detection.
+
+    The size as well, because two writes can share an mtime where the clock
+    is coarse, as on Windows.
+    """
     parts: list[str] = []
     for file in files:
         try:
-            parts.append(f"{file}:{file.stat().st_mtime_ns}")
+            stat = file.stat()
+            parts.append(f"{file}:{stat.st_mtime_ns}:{stat.st_size}")
         except OSError:
             parts.append(f"{file}:missing")
     return "|".join(parts)
@@ -54,7 +59,8 @@ def reload_now(state: AppState) -> None:
     """
     if state.workspace is None or state.current_path is None:
         return
-    state.watch_token = watch_token_of(state.watch_files)
+    watched = state.watch_files
+    claimed = state.watch_token = watch_token_of(watched)
     try:
         workspace = load_workspace(state.current_path)
     except WorkspaceLoadError as exc:
@@ -65,6 +71,10 @@ def reload_now(state: AppState) -> None:
     state.workspace = workspace
     drop_model_caches(state)
     begin_watching(state, state.current_path)
+    if watch_token_of(watched) != claimed:
+        # Written again while it was being read, so what was read may be the
+        # older text. Matching no token makes the next poll read it again.
+        state.watch_token = ""
     apply_saved_layout(state)
     state.generation += 1
 

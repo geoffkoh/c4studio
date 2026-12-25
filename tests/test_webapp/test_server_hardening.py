@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 from pathlib import Path
@@ -13,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from c4studio.graph import react_flow
 from c4studio.models import View, Workspace
+from c4studio.webapp import reload
 from c4studio.webapp.hosts import allowed_hosts
 from c4studio.webapp.server import create_app
 
@@ -177,6 +179,34 @@ def test_a_save_that_is_not_utf8_is_reported_not_raised(
     first = client.get("/api/status")
     assert first.status_code == 200
     assert "utf-8" in first.json()["error"]
+
+
+def test_a_change_within_one_tick_of_the_clock_is_seen(
+    client: TestClient, source: Path
+) -> None:
+    before = source.stat().st_mtime_ns
+    source.write_text(WORKSPACE.replace('"A"', '"Renamed"'), encoding="utf-8")
+    os.utime(source, ns=(before, before))
+    client.get("/api/status")
+    assert "Renamed" in client.get("/api/workspace").text
+
+
+def test_a_save_that_lands_during_a_reload_is_read_next(
+    client: TestClient, source: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = reload.load_workspace
+
+    def overtaken(path: Path) -> Workspace:
+        workspace = real(path)
+        source.write_text(WORKSPACE.replace('"A"', '"Second"'), encoding="utf-8")
+        return workspace
+
+    monkeypatch.setattr(reload, "load_workspace", overtaken)
+    source.write_text(WORKSPACE.replace('"A"', '"First one"'), encoding="utf-8")
+    client.get("/api/status")
+    monkeypatch.setattr(reload, "load_workspace", real)
+    client.get("/api/status")
+    assert "Second" in client.get("/api/workspace").text
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="links need a privilege")
