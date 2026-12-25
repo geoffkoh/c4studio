@@ -37,7 +37,7 @@ c4 diff architecture.dsl --from main --to HEAD    # two revisions
 c4 diff architecture.dsl --from v1.0 --json       # for a script or PR comment
 ```
 
-It reports elements and relationships added, removed and changed, and **the views a reviewer has to look at again**. A comment-only edit produces nothing. An element's identity comes from its DSL identifier, so renaming an element that has one is a change. Renaming an element *without* one reads as a removal plus an addition, and when the two share a name the pair is flagged as a **possible** rename rather than assumed: a diff that invents a rename can hide a deletion.
+It reports elements and relationships added, removed and changed, deployment included, down to a single property or an element that moved to another parent, and **the views a reviewer has to look at again**. A comment-only edit produces nothing. An element's identity comes from its DSL identifier, so renaming an element that has one is a change. Renaming an element *without* one reads as a removal plus an addition, and when the two share a name the pair is flagged as a **possible** rename rather than assumed: a diff that invents a rename can hide a deletion.
 
 ## Exporting to FINOS CALM
 

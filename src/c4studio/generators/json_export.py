@@ -7,8 +7,8 @@ Lite, and this package's own :mod:`~c4studio.parser.json_parser`.
 
 Conventions mirror the official exports:
 
-- Relationships are nested under their source element; only relationships
-  whose source is not a static-structure element fall back to a top-level
+- Relationships are nested under their source element, deployment elements
+  included; one whose source is not in the model falls back to a top-level
   ``model.relationships`` array (an extension the JSON parser reads).
 - ``tags`` are comma-joined strings, and an element's ``location`` is
   carried as an ``Internal``/``External`` tag, which is how the parser
@@ -275,7 +275,9 @@ def _health_checks(checks: list[HttpHealthCheck]) -> list[JsonDict]:
     ]
 
 
-def _software_system_instance(instance: SoftwareSystemInstance) -> JsonDict:
+def _software_system_instance(
+    instance: SoftwareSystemInstance, index: _RelationshipIndex
+) -> JsonDict:
     return _clean(
         {
             "id": instance.id,
@@ -288,11 +290,14 @@ def _software_system_instance(instance: SoftwareSystemInstance) -> JsonDict:
             "url": instance.url,
             "properties": dict(instance.properties),
             "perspectives": _perspectives(instance.perspectives),
+            "relationships": index.take(instance.id),
         }
     )
 
 
-def _container_instance(instance: ContainerInstance) -> JsonDict:
+def _container_instance(
+    instance: ContainerInstance, index: _RelationshipIndex
+) -> JsonDict:
     return _clean(
         {
             "id": instance.id,
@@ -305,11 +310,14 @@ def _container_instance(instance: ContainerInstance) -> JsonDict:
             "url": instance.url,
             "properties": dict(instance.properties),
             "perspectives": _perspectives(instance.perspectives),
+            "relationships": index.take(instance.id),
         }
     )
 
 
-def _infrastructure_node(node: InfrastructureNode) -> JsonDict:
+def _infrastructure_node(
+    node: InfrastructureNode, index: _RelationshipIndex
+) -> JsonDict:
     return _clean(
         {
             "id": node.id,
@@ -322,11 +330,12 @@ def _infrastructure_node(node: InfrastructureNode) -> JsonDict:
             "perspectives": _perspectives(node.perspectives),
             "group": node.group,
             "icon": node.icon,
+            "relationships": index.take(node.id),
         }
     )
 
 
-def _deployment_node(node: DeploymentNode) -> JsonDict:
+def _deployment_node(node: DeploymentNode, index: _RelationshipIndex) -> JsonDict:
     return _clean(
         {
             "id": node.id,
@@ -341,15 +350,17 @@ def _deployment_node(node: DeploymentNode) -> JsonDict:
             "perspectives": _perspectives(node.perspectives),
             "group": node.group,
             "icon": node.icon,
-            "children": [_deployment_node(c) for c in node.children],
+            "relationships": index.take(node.id),
+            "children": [_deployment_node(c, index) for c in node.children],
             "infrastructureNodes": [
-                _infrastructure_node(n) for n in node.infrastructure_nodes
+                _infrastructure_node(n, index) for n in node.infrastructure_nodes
             ],
             "softwareSystemInstances": [
-                _software_system_instance(i) for i in node.software_system_instances
+                _software_system_instance(i, index)
+                for i in node.software_system_instances
             ],
             "containerInstances": [
-                _container_instance(i) for i in node.container_instances
+                _container_instance(i, index) for i in node.container_instances
             ],
             "deploymentGroups": list(node.deployment_groups),
         }
@@ -462,6 +473,14 @@ def _view(view: View) -> JsonDict:
         data[_SCOPE_KEYS.get(view.type, "elementId")] = view.element_id
     if view.include_all:
         data["includes"] = ["*"]
+    if view.excluded_ids:
+        data["excludes"] = list(view.excluded_ids)
+    if view.excluded_relationship_ids:
+        data["excludedRelationships"] = list(view.excluded_relationship_ids)
+    if view.excluded_instance_pairs:
+        data["excludedInstanceRelationships"] = [
+            list(pair) for pair in view.excluded_instance_pairs
+        ]
     return data
 
 
@@ -641,15 +660,15 @@ def workspace_to_json(workspace: Workspace) -> JsonDict:
                 _custom_element(c, index) for c in workspace.custom_elements
             ],
             "deploymentNodes": [
-                _deployment_node(n) for n in workspace.deployment_nodes
+                _deployment_node(n, index) for n in workspace.deployment_nodes
             ],
             "deploymentEnvironments": list(workspace.deployment_environments),
             "enterprise": (
                 {"name": workspace.enterprise.name} if workspace.enterprise else None
             ),
             "properties": dict(workspace.model.properties),
-            # Sources that are not static-structure elements (e.g. deployment
-            # elements) cannot nest; the parser reads this array back.
+            # What nothing above claimed, such as one whose source does not
+            # exist; the parser reads this array back.
             "relationships": index.remaining(),
         }
     )
