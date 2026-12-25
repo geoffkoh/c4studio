@@ -30,6 +30,10 @@ extension is versioned and released separately.
   container "Database" in each of two systems, or a node "Server" in each
   of two environments, used to be merged into the first; and a container
   named as its system hung the view. An alias used twice is reported.
+- Layout saves that overlap no longer lose each other's work, named layouts
+  included, and a layout file that cannot be read is kept as
+  `<name>.broken.layout.json` rather than overwritten. Saving a file keeps
+  its permissions.
 
 ## 0.9.0 (2026-12-22)
 

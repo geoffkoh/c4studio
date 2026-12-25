@@ -12,11 +12,14 @@ from __future__ import annotations
 import base64
 import binascii
 import dataclasses
+import functools
 import hashlib
 import importlib.metadata
 import importlib.resources
 import json
 import os
+import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -28,6 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from c4studio import bundled_icons, templates
+from c4studio.atomic import atomic_write
 from c4studio.calm import (
     READ_ONLY_KEY,
     THEME_KEY,
@@ -110,6 +114,9 @@ from c4studio.layout_sidecar import (
 )
 from c4studio.layout_sidecar import (
     sidecar_path as _layout_sidecar,
+)
+from c4studio.layout_sidecar import (
+    write_document as _write_layout_sidecar,
 )
 from c4studio.lint import LintConfig
 from c4studio.lint import lint as run_lint
@@ -261,6 +268,27 @@ class AppState:
     # response, so the heartbeat can say when it changed and `/api/checks`
     # runs lint once per change rather than once per request.
     checks_cache: tuple[str, dict[str, Any]] | None = None
+    # Held while the loaded workspace or its layout file is read, changed
+    # and written back. Routes run in a thread pool, and two of them doing
+    # that at once would each lose what the other wrote (PP-345).
+    lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
+
+
+def _locked[**P, R](route: Callable[P, R]) -> Callable[P, R]:
+    """Run a route while holding its :class:`AppState`'s lock.
+
+    For every route that changes the loaded workspace or its layout file.
+    ``wraps`` keeps the signature, which is what FastAPI reads.
+    """
+
+    @functools.wraps(route)
+    def held(*args: P.args, **kwargs: P.kwargs) -> R:
+        state = kwargs["state"]
+        assert isinstance(state, AppState)
+        with state.lock:
+            return route(*args, **kwargs)
+
+    return held
 
 
 class LoadRequest(BaseModel):
@@ -1086,31 +1114,6 @@ def _plan_calm_style_edit(state: AppState, body: StyleEditRequest) -> dict[str, 
     return {"files": files, "tag": tag, "newTag": False, "theme": target}
 
 
-def _atomic_write(path: Path, content: str) -> None:
-    """Write text by renaming a sibling temp file over the target.
-
-    A sibling rather than the system temp directory, so the rename stays
-    within one filesystem — which is what makes ``os.replace`` atomic. A
-    reader either sees the old file or the new one, never a half-written
-    file, which matters here because the live-reload watcher may be reading
-    at any moment.
-
-    ``newline=""`` writes the buffer's line endings verbatim instead of
-    translating them, so saving on Windows does not rewrite every line of a
-    file it was only meant to touch one line of.
-    """
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    try:
-        tmp.write_text(content, encoding="utf-8", newline="")
-        # noqa'd rather than rewritten as `Path.replace`. The two are the
-        # same syscall, but this line *is* the atomicity guarantee — the
-        # docstring above names it, and so does the test that pins it —
-        # and rewriting it for a style rule buys nothing.
-        os.replace(tmp, path)  # noqa: PTH105
-    finally:
-        tmp.unlink(missing_ok=True)
-
-
 def _check_json(state: AppState, target: Path, text: str) -> dict[str, Any]:
     """``POST /api/check`` for a JSON buffer (PP-286).
 
@@ -1218,72 +1221,6 @@ def _after_tree_change(state: AppState, target: Path) -> None:
     state.source_cache = None
     if state.current_path is not None and target in state.watch_files:
         _reload_now(state)
-
-
-def _write_layout_sidecar(
-    source: Path,
-    views: dict[str, dict[str, list[int]]],
-    waypoints: dict[str, dict[str, list[list[int]]]],
-    labels: dict[str, dict[str, list[int]]] | None = None,
-    expanded: dict[str, list[str]] | None = None,
-    collapsed: dict[str, list[str]] | None = None,
-    chrome: dict[str, dict[str, list[int]]] | None = None,
-    routing: dict[str, dict[str, str]] | None = None,
-    snapshots: dict[str, dict[str, dict[str, Any]]] | None = None,
-    sides: dict[str, dict[str, dict[str, str]]] | None = None,
-    line_styles: dict[str, str] | None = None,
-) -> Path:
-    """Write every sidecar section, removing the file when nothing is left.
-
-    ``snapshots`` (named layouts, PP-197), ``sides`` and ``line_styles``
-    are kept as they are on disk unless given: only their own routes change
-    them, and threading a section through every other writer is how it gets
-    dropped by the one that forgot.
-    """
-    sidecar = _layout_sidecar(source)
-    if snapshots is None:
-        snapshots = _read_layout_snapshots(source)
-    if sides is None:
-        sides = _read_layout_sides(source)
-    if line_styles is None:
-        line_styles = _read_layout_line_styles(source)
-    document: dict[str, Any] = {"version": 1, "views": views}
-    if waypoints:
-        document["edges"] = waypoints
-    if labels:
-        document["labels"] = labels
-    if expanded:
-        document["expanded"] = expanded
-    if collapsed:
-        document["collapsed"] = collapsed
-    if chrome:
-        document["chrome"] = chrome
-    if routing:
-        document["routing"] = routing
-    if snapshots:
-        document["snapshots"] = snapshots
-    if sides:
-        document["sides"] = sides
-    if line_styles:
-        document["lineStyle"] = line_styles
-    if not any(
-        (
-            views,
-            waypoints,
-            labels,
-            expanded,
-            collapsed,
-            chrome,
-            routing,
-            snapshots,
-            sides,
-            line_styles,
-        )
-    ):
-        sidecar.unlink(missing_ok=True)
-        return sidecar
-    sidecar.write_text(json.dumps(document, indent=2, sort_keys=True), encoding="utf-8")
-    return sidecar
 
 
 #: Longest name a saved layout may have; it is shown in a menu.
@@ -1719,6 +1656,7 @@ def create_app(
         }
 
     @app.put("/api/source")
+    @_locked
     def save_source(
         body: SaveSourceRequest, state: AppState = Depends(_require_writable)
     ) -> dict[str, Any]:
@@ -1776,7 +1714,7 @@ def create_app(
             )
 
         target.parent.mkdir(parents=True, exist_ok=True)
-        _atomic_write(target, body.content)
+        atomic_write(target, body.content)
 
         # Unconditional, and before the reload: `_begin_watching` clears
         # this too, but only on a *successful* load. Leaving it to that
@@ -1819,6 +1757,7 @@ def create_app(
         return _iter_source_files(state.root, state)
 
     @app.post("/api/load")
+    @_locked
     def load(
         body: LoadRequest, state: AppState = Depends(_get_state)
     ) -> dict[str, Any]:
@@ -1846,6 +1785,7 @@ def create_app(
         }
 
     @app.get("/api/status")
+    @_locked
     def status(state: AppState = Depends(_get_state)) -> dict[str, Any]:
         """Live-reload heartbeat: reload the workspace if its files changed.
 
@@ -2419,6 +2359,7 @@ def create_app(
         return {"path": target.relative_to(state.root).as_posix()}
 
     @app.post("/api/rename")
+    @_locked
     def rename_source(
         body: RenameRequest, state: AppState = Depends(_require_writable)
     ) -> dict[str, str]:
@@ -2460,6 +2401,7 @@ def create_app(
         }
 
     @app.delete("/api/file")
+    @_locked
     def delete_source(
         path: str, state: AppState = Depends(_require_writable)
     ) -> dict[str, str]:
@@ -2621,6 +2563,7 @@ def create_app(
         state.workspace_cache = None
 
     @app.post("/api/views/{key}/layout")
+    @_locked
     def save_layout(
         key: str, body: LayoutRequest, state: AppState = Depends(_get_state)
     ) -> dict[str, str]:
@@ -2730,6 +2673,7 @@ def create_app(
         return {"saved": str(sidecar)}
 
     @app.delete("/api/views/{key}/layout")
+    @_locked
     def delete_layout(
         key: str, state: AppState = Depends(_get_state)
     ) -> dict[str, str]:
@@ -2787,6 +2731,7 @@ def create_app(
         return {"reset": key}
 
     @app.put("/api/views/{key}/line-style")
+    @_locked
     def save_line_style(
         key: str, body: LineStyleRequest, state: AppState = Depends(_get_state)
     ) -> dict[str, str]:
@@ -2823,6 +2768,7 @@ def create_app(
         return {"saved": str(sidecar)}
 
     @app.post("/api/views/{key}/expansion")
+    @_locked
     def save_expansion(
         key: str, body: ExpansionRequest, state: AppState = Depends(_get_state)
     ) -> dict[str, str]:
@@ -2890,6 +2836,7 @@ def create_app(
         return _snapshot_list(_layout_source(state, key), key)
 
     @app.post("/api/views/{key}/layouts")
+    @_locked
     def save_snapshot(
         key: str, body: SnapshotRequest, state: AppState = Depends(_get_state)
     ) -> dict[str, list[dict[str, str]]]:
@@ -2920,6 +2867,7 @@ def create_app(
         return _snapshot_list(source, key)
 
     @app.post("/api/views/{key}/layouts/apply")
+    @_locked
     def apply_snapshot(
         key: str, body: SnapshotNameRequest, state: AppState = Depends(_get_state)
     ) -> dict[str, str]:
@@ -2971,6 +2919,7 @@ def create_app(
         return {"applied": name}
 
     @app.post("/api/views/{key}/layouts/delete")
+    @_locked
     def delete_snapshot(
         key: str, body: SnapshotNameRequest, state: AppState = Depends(_get_state)
     ) -> dict[str, list[dict[str, str]]]:

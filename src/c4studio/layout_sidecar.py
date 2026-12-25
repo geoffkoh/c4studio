@@ -1,4 +1,4 @@
-"""Reading the layout sidecar (PP-180).
+"""Reading and writing the layout sidecar (PP-180).
 
 ``<workspace>.layout.json`` holds the arrangement a person made of their
 diagrams: dragged positions, resized boundaries, edge waypoints, dragged
@@ -25,6 +25,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+
+from c4studio.atomic import atomic_write
 
 #: Sections holding ``{view_key: [element_id, ...]}`` lists.
 ID_SECTIONS = ("expanded", "collapsed")
@@ -59,6 +61,14 @@ def read_document(source: Path) -> dict[str, Any]:
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def _is_document(sidecar: Path) -> bool:
+    """Whether the file holds a JSON object, whatever is in it."""
+    try:
+        return isinstance(json.loads(sidecar.read_text(encoding="utf-8")), dict)
+    except (OSError, ValueError):
+        return False
 
 
 def read_positions(source: Path) -> dict[str, dict[str, list[int]]]:
@@ -368,3 +378,77 @@ def read_snapshots(source: Path) -> dict[str, dict[str, dict[str, Any]]]:
         if named:
             cleaned[key] = named
     return cleaned
+
+
+def write_document(
+    source: Path,
+    views: dict[str, dict[str, list[int]]],
+    waypoints: dict[str, dict[str, list[list[int]]]],
+    labels: dict[str, dict[str, list[int]]] | None = None,
+    expanded: dict[str, list[str]] | None = None,
+    collapsed: dict[str, list[str]] | None = None,
+    chrome: dict[str, dict[str, list[int]]] | None = None,
+    routing: dict[str, dict[str, str]] | None = None,
+    snapshots: dict[str, dict[str, dict[str, Any]]] | None = None,
+    sides: dict[str, dict[str, dict[str, str]]] | None = None,
+    line_styles: dict[str, str] | None = None,
+) -> Path:
+    """Write every sidecar section, removing the file when nothing is left.
+
+    ``snapshots`` (named layouts, PP-197), ``sides`` and ``line_styles``
+    are kept as they are on disk unless given: only their own routes change
+    them, and threading a section through every other writer is how it gets
+    dropped by the one that forgot.
+
+    The write is atomic, but reading, changing and writing back is not:
+    a caller that may run beside another holds a lock around all three. A
+    file that cannot be read as a layout is kept as
+    ``<stem>.broken.layout.json`` rather than replaced, since it may be
+    somebody's arrangement with one bad character in it.
+    """
+    sidecar = sidecar_path(source)
+    if sidecar.is_file() and not _is_document(sidecar):
+        sidecar.replace(sidecar.with_name(f"{source.stem}.broken.layout.json"))
+    if snapshots is None:
+        snapshots = read_snapshots(source)
+    if sides is None:
+        sides = read_sides(source)
+    if line_styles is None:
+        line_styles = read_line_styles(source)
+    document: dict[str, Any] = {"version": 1, "views": views}
+    if waypoints:
+        document["edges"] = waypoints
+    if labels:
+        document["labels"] = labels
+    if expanded:
+        document["expanded"] = expanded
+    if collapsed:
+        document["collapsed"] = collapsed
+    if chrome:
+        document["chrome"] = chrome
+    if routing:
+        document["routing"] = routing
+    if snapshots:
+        document["snapshots"] = snapshots
+    if sides:
+        document["sides"] = sides
+    if line_styles:
+        document["lineStyle"] = line_styles
+    if not any(
+        (
+            views,
+            waypoints,
+            labels,
+            expanded,
+            collapsed,
+            chrome,
+            routing,
+            snapshots,
+            sides,
+            line_styles,
+        )
+    ):
+        sidecar.unlink(missing_ok=True)
+        return sidecar
+    atomic_write(sidecar, json.dumps(document, indent=2, sort_keys=True))
+    return sidecar
