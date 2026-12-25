@@ -2721,11 +2721,15 @@ class _Parser:
                 line = self._advance().line
                 if self._capture_expression_line(view, "include", line):
                     return
-                if self._match(WILDCARD):
-                    self._advance()
-                    view.include_all = True
-                else:
-                    view.included_ids.extend(self._idents_on_line(line))
+                # Any mix on one line, as upstream: `include * extra`.
+                while self._peek().line == line:
+                    if self._match(WILDCARD):
+                        self._advance()
+                        view.include_all = True
+                    elif self._match(IDENT):
+                        view.included_ids.extend(self._idents_on_line(line))
+                    else:
+                        break
                 return
             if kw == "exclude":
                 line = self._advance().line

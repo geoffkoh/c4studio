@@ -235,15 +235,14 @@ def _default_ids(workspace: Workspace, view: View, parents: dict[str, str]) -> s
 def _visible_ids(workspace: Workspace, view: View) -> set[str]:
     """Return the ids of elements visible in ``view``.
 
-    Explicitly included ids are honoured as-is; otherwise the view falls back
-    to its type-scoped defaults (which is also what ``include *`` means).
-    Exclusions always apply last.
+    ``include *`` means the view type's defaults, and naming elements beside
+    it adds them, as upstream's ``StaticViewContentParser`` does. Elements
+    named on their own are the whole view; a view that includes nothing
+    falls back to the defaults. Exclusions always apply last.
     """
-    parents = _parent_ids(workspace)
-    if view.included_ids:
-        visible = set(view.included_ids)
-    else:
-        visible = _default_ids(workspace, view, parents)
+    visible = set(view.included_ids)
+    if view.include_all or not visible:
+        visible |= _default_ids(workspace, view, _parent_ids(workspace))
     return visible - set(view.excluded_ids)
 
 

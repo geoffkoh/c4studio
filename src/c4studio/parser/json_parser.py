@@ -399,7 +399,8 @@ def _parse_view(data: dict[str, Any], view_type: ViewType) -> View:
         ),
         title=data.get("title", ""),
         description=data.get("description", ""),
-        include_all=include_all or bool(included_ids),
+        # Listed elements are the whole view; only a wildcard adds the rest.
+        include_all=include_all,
         included_ids=included_ids,
         auto_layout=_parse_auto_layout(data.get("automaticLayout")),
         order=int(data.get("order", 0)),
