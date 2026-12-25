@@ -18,10 +18,10 @@ import pytest
 
 from c4studio.generators.flowchart import FlowchartGenerator
 from c4studio.generators.mermaid import MermaidGenerator
+from c4studio.graph.react_flow import react_flow_graph
 from c4studio.graph.view_graph import build_view_graph
 from c4studio.models import Styles, View, Workspace
 from c4studio.parser.dsl import parse_dsl, parse_dsl_file
-from c4studio.webapp.graph import react_flow_graph
 
 SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 

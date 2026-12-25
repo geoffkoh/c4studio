@@ -32,10 +32,10 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from string import Template as StringTemplate
 
+from c4studio.graph.react_flow import is_supported
 from c4studio.models import View, Workspace
 from c4studio.models.enums import ViewType
 from c4studio.publish.yamlfile import Fields, TemplateError, load_yaml
-from c4studio.webapp.graph import is_supported
 
 #: The workspace property naming a template, as ``--template`` does.
 TEMPLATE_PROPERTY = "c4studio.publish.template"

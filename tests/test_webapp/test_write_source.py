@@ -19,7 +19,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from c4studio.webapp.server import _fingerprint, _read_source, create_app
+from c4studio.webapp.paths import fingerprint_of, read_source
+from c4studio.webapp.server import create_app
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 
@@ -250,7 +251,7 @@ def test_a_file_that_is_not_utf8_is_flagged_and_refused(
     binary.write_bytes(b'workspace "B" {\n\xff\xfe\n}\n')
 
     # Still readable — a viewer should show something — but flagged.
-    content, editable = _read_source(binary)
+    content, editable = read_source(binary)
     assert editable is False
     assert "�" in content
 
@@ -258,7 +259,7 @@ def test_a_file_that_is_not_utf8_is_flagged_and_refused(
         client,
         path="binary.dsl",
         content="workspace {}\n",
-        fingerprint=_fingerprint(binary),
+        fingerprint=fingerprint_of(binary),
     )
     assert response.status_code == 422
     assert binary.read_bytes() == b'workspace "B" {\n\xff\xfe\n}\n'

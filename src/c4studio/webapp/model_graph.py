@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from c4studio.graph import react_flow
 from c4studio.graph.view_graph import (
     KIND_COLOURS,
     GraphNode,
@@ -29,7 +30,6 @@ from c4studio.graph.view_graph import (
     shown_properties,
 )
 from c4studio.models import Workspace
-from c4studio.webapp import graph
 
 # Custom elements never appear in curated view graphs, so the shared kind
 # palette has no entry for them; the explorer gives them their own colour.
@@ -115,7 +115,7 @@ def _views_by_element(workspace: Workspace) -> dict[str, list[str]]:
     element_ids = {entry["id"] for entry in _element_index(workspace)}
     membership: dict[str, list[str]] = {}
     for view in workspace.views:
-        if not graph.is_supported(view):
+        if not react_flow.is_supported(view):
             continue
         data = build_view_graph(workspace, view)
         for node in data["nodes"]:

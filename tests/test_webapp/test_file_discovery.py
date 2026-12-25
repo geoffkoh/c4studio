@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from c4studio.webapp import server
+from c4studio.webapp import discovery
 from c4studio.webapp.server import create_app
 
 
@@ -75,7 +75,7 @@ def test_unchanged_tree_is_not_read_again(
     def explode(path: Path) -> str | None:
         raise AssertionError(f"re-read {path} when nothing changed")
 
-    monkeypatch.setattr(server, "_classify", explode)
+    monkeypatch.setattr(discovery, "kind_of", explode)
     assert _paths(client) == ["alpha.dsl"]
 
 

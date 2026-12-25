@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from c4studio.graph.tag_counts import element_tag_counts, relationship_tag_counts
 from c4studio.graph.view_graph import (
     KIND_COLOURS,
     PREVIOUS_IDS,
@@ -30,7 +31,6 @@ from c4studio.models import (
     ViewType,
     Workspace,
 )
-from c4studio.style_edit import element_tag_counts, relationship_tag_counts
 
 #: What the frontend laid out with before spacing was plumbed through, and
 #: still the look of any view that declares no autoLayout.

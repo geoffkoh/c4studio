@@ -21,8 +21,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from c4studio.webapp import server
 from c4studio.webapp.server import create_app
+from c4studio.webapp.state import MAX_CACHED_GRAPHS, AppState
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 
@@ -42,21 +42,21 @@ def client(root: Path) -> TestClient:
     return test_client
 
 
-def _state(client: TestClient) -> server.AppState:
-    state: server.AppState = client.app.state.app_state  # type: ignore[attr-defined]
+def _state(client: TestClient) -> AppState:
+    state: AppState = client.app.state.app_state  # type: ignore[attr-defined]
     return state
 
 
 def test_graph_cache_is_bounded(client: TestClient) -> None:
     """Distinct expand sets must not accumulate without limit."""
-    for index in range(server._MAX_CACHED_GRAPHS + 20):
+    for index in range(MAX_CACHED_GRAPHS + 20):
         # Each distinct expand list is its own cache key, which is exactly
         # how the key space explodes in normal use.
         response = client.get(
             "/api/views/SystemContext/graph", params={"expand": f"ghost{index}"}
         )
         assert response.status_code == 200
-    assert len(_state(client).diagrams) <= server._MAX_CACHED_GRAPHS
+    assert len(_state(client).diagrams) <= MAX_CACHED_GRAPHS
 
 
 def test_eviction_is_least_recently_used(client: TestClient) -> None:
@@ -73,9 +73,9 @@ def test_eviction_is_least_recently_used(client: TestClient) -> None:
     client.get(graph_url, params=keeper)
 
     # Fill to exactly the cap, leaving the keeper as the oldest entry.
-    for index in range(server._MAX_CACHED_GRAPHS - 1):
+    for index in range(MAX_CACHED_GRAPHS - 1):
         client.get(graph_url, params={"expand": f"n{index}"})
-    assert len(_state(client).diagrams) == server._MAX_CACHED_GRAPHS
+    assert len(_state(client).diagrams) == MAX_CACHED_GRAPHS
 
     # Touch it: under LRU this moves it to the back, under FIFO it does not.
     client.get(graph_url, params=keeper)

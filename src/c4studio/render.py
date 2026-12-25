@@ -23,10 +23,10 @@ from pathlib import Path
 from typing import Any
 
 from c4studio import layout_sidecar
+from c4studio.graph.react_flow import react_flow_graph
 from c4studio.graph.view_graph import apply_positions, apply_sizes
 from c4studio.icons import inline_icons
 from c4studio.models import View, Workspace
-from c4studio.webapp.graph import react_flow_graph
 
 #: Environment variable pointing at a specific ``node`` binary, for
 #: installations where it is not on ``PATH`` (nvm, conda, CI images).

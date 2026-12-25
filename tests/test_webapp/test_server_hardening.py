@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 from pathlib import Path
@@ -11,9 +12,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from c4studio.graph import react_flow
 from c4studio.models import View, Workspace
-from c4studio.webapp import graph
-from c4studio.webapp.server import allowed_hosts, create_app
+from c4studio.sources import load_workspace
+from c4studio.webapp import reload
+from c4studio.webapp.hosts import allowed_hosts
+from c4studio.webapp.server import create_app
 
 WORKSPACE = """workspace {
     model {
@@ -105,7 +109,7 @@ def test_a_locked_calm_file_is_not_offered_for_editing(
 def test_a_graph_computed_during_a_reload_is_not_kept(
     client: TestClient, source: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real = graph.react_flow_graph
+    real = react_flow.react_flow_graph
     computed, release = threading.Event(), threading.Event()
 
     def slow(workspace: Workspace, view: View, *args: Any) -> dict[str, Any]:
@@ -114,11 +118,11 @@ def test_a_graph_computed_during_a_reload_is_not_kept(
         assert release.wait(10)
         return data
 
-    monkeypatch.setattr(graph, "react_flow_graph", slow)
+    monkeypatch.setattr(react_flow, "react_flow_graph", slow)
     request = threading.Thread(target=client.get, args=("/api/views/L/graph",))
     request.start()
     assert computed.wait(10)
-    monkeypatch.setattr(graph, "react_flow_graph", real)
+    monkeypatch.setattr(react_flow, "react_flow_graph", real)
     source.write_text(WORKSPACE.replace('"B"', '"Renamed"'), encoding="utf-8")
     assert client.get("/api/status").json()["generation"] == 1
     release.set()
@@ -176,6 +180,34 @@ def test_a_save_that_is_not_utf8_is_reported_not_raised(
     first = client.get("/api/status")
     assert first.status_code == 200
     assert "utf-8" in first.json()["error"]
+
+
+def test_a_change_within_one_tick_of_the_clock_is_seen(
+    client: TestClient, source: Path
+) -> None:
+    before = source.stat().st_mtime_ns
+    source.write_text(WORKSPACE.replace('"A"', '"Renamed"'), encoding="utf-8")
+    os.utime(source, ns=(before, before))
+    client.get("/api/status")
+    assert "Renamed" in client.get("/api/workspace").text
+
+
+def test_a_save_that_lands_during_a_reload_is_read_next(
+    client: TestClient, source: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = load_workspace
+
+    def overtaken(path: Path) -> Workspace:
+        workspace = real(path)
+        source.write_text(WORKSPACE.replace('"A"', '"Second"'), encoding="utf-8")
+        return workspace
+
+    monkeypatch.setattr(reload, "load_workspace", overtaken)
+    source.write_text(WORKSPACE.replace('"A"', '"First one"'), encoding="utf-8")
+    client.get("/api/status")
+    monkeypatch.setattr(reload, "load_workspace", real)
+    client.get("/api/status")
+    assert "Second" in client.get("/api/workspace").text
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="links need a privilege")

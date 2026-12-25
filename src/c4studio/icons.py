@@ -134,7 +134,7 @@ def inline_icons(payload: dict[str, Any]) -> int:
     """Replace icon URLs in a graph payload with ``data:`` URIs, in place.
 
     Args:
-        payload: Graph data as ``webapp.graph.react_flow_graph`` returns it.
+        payload: Graph data as ``graph.react_flow.react_flow_graph`` returns it.
 
     Returns:
         How many nodes ended up with an embedded icon.

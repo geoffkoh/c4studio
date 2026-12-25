@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from c4studio.graph.react_flow import react_flow_graph
 from c4studio.graph.view_graph import build_view_graph
 from c4studio.parser.dsl import parse_dsl
-from c4studio.webapp.graph import react_flow_graph
 
 JsonDict = dict[str, Any]
 
