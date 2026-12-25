@@ -831,7 +831,10 @@ def _copy_theme(ctx: click.Context, value: tuple[str, Path] | None) -> None:
     "--clean",
     is_flag=True,
     default=False,
-    help="Delete the output directory first.",
+    help=(
+        "Replace the output directory, removing what was in it. Refused "
+        "for one that holds the workspace or the current folder."
+    ),
 )
 @click.option(
     "--template",
@@ -913,7 +916,7 @@ def publish_command(
     path, on an air-gapped machine, or on any static host.
     """
     from c4studio.graph.view_graph import perspective_names
-    from c4studio.publish import TemplateError, publish
+    from c4studio.publish import OutputFolderError, TemplateError, publish
     from c4studio.publish.template import resolve_template
     from c4studio.publish.theme import resolve_theme
     from c4studio.render import RenderError
@@ -945,7 +948,7 @@ def publish_command(
             warn=lambda message: click.echo(f"warning: {message}", err=True),
             theme=theme,
         )
-    except (RenderError, TemplateError) as exc:
+    except (OutputFolderError, RenderError, TemplateError) as exc:
         raise click.ClickException(str(exc)) from exc
 
     click.echo(f"Written: {len(written)} files to {output}")

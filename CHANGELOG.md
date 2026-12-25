@@ -17,6 +17,8 @@ extension is versioned and released separately.
   `properties` on elements, and `style`, `routing` and `properties` on
   relationships, were ignored; and a rule for the dark colour scheme was
   painted as if it were for the light one.
+- `c4 publish --clean` refuses a folder that holds the workspace or the
+  current folder, and keeps the old site when a publish fails.
 
 ## 0.9.0 (2026-12-22)
 
