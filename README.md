@@ -66,7 +66,7 @@ Studio and CI work the same on either:
   a reviewer should look at again
 - ✅ **A GitHub Action** to render, diff and publish on every pull request
 - ⚙️ Optional AI assistant — off by default, and the only feature that
-  uses the network
+  sends your model anywhere
 
 ## FINOS CALM
 
@@ -210,8 +210,10 @@ uv run c4 new --list                      # what is available
 Existing files are never overwritten without `--force`.
 
 ## Assistant (optional, off by default)
-c4studio is local-first: nothing it does reaches the network, with one
-exception you have to switch on deliberately.
+c4studio is local-first: your model stays on your machine unless you
+switch the assistant on. The one thing it does over the network by itself
+is fetch the theme, icon and logo URLs a workspace names, as Structurizr
+does.
 
 ```bash
 pip install 'c4studio[assistant]'
