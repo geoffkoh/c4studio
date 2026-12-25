@@ -23,6 +23,7 @@ state — a corrupt one must cost you your arrangement, never your render.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -71,10 +72,19 @@ def _is_document(sidecar: Path) -> bool:
         return False
 
 
+def _numbers(value: Any, *lengths: int) -> list[int] | None:
+    """``value`` as whole numbers, or ``None`` unless it is a list of
+    ``lengths`` finite numbers: a file may hold anything."""
+    if not isinstance(value, list) or len(value) not in lengths:
+        return None
+    if not all(isinstance(n, int | float) and math.isfinite(n) for n in value):
+        return None
+    return [int(n) for n in value]
+
+
 def read_positions(source: Path) -> dict[str, dict[str, list[int]]]:
     """Read ``{view_key: {element_id: [x, y] | [x, y, w, h]}}``."""
-    views = read_document(source).get("views")
-    return views if isinstance(views, dict) else {}
+    return _read_points(source, "views", 2, 4, keep_empty=True)
 
 
 def read_waypoints(source: Path) -> dict[str, dict[str, list[list[int]]]]:
@@ -86,12 +96,13 @@ def read_waypoints(source: Path) -> dict[str, dict[str, list[list[int]]]]:
     for key, by_edge in edges.items():
         if not isinstance(by_edge, dict):
             continue
-        points = {
-            edge_id: [[int(p[0]), int(p[1])] for p in pts]
-            for edge_id, pts in by_edge.items()
-            if isinstance(pts, list)
-            and all(isinstance(p, list) and len(p) == 2 for p in pts)
-        }
+        points: dict[str, list[list[int]]] = {}
+        for edge_id, pts in by_edge.items():
+            if not isinstance(pts, list):
+                continue
+            bends = [point for p in pts if (point := _numbers(p, 2)) is not None]
+            if len(bends) == len(pts):
+                points[edge_id] = bends
         if points:
             cleaned[key] = points
     return cleaned
@@ -124,7 +135,7 @@ def read_line_styles(source: Path) -> dict[str, str]:
     return {
         key: style
         for key, style in raw.items()
-        if isinstance(key, str) and style in LINE_STYLES
+        if isinstance(style, str) and style in LINE_STYLES
     }
 
 
@@ -147,7 +158,7 @@ def read_routing(source: Path) -> dict[str, dict[str, str]]:
         modes = {
             edge_id: mode
             for edge_id, mode in by_edge.items()
-            if isinstance(edge_id, str) and mode in ROUTING_MODES
+            if isinstance(mode, str) and mode in ROUTING_MODES
         }
         if modes:
             cleaned[key] = modes
@@ -176,7 +187,7 @@ def clean_sides(raw: Any) -> dict[str, dict[str, str]]:
         pinned = {
             end: side
             for end, side in ends.items()
-            if end in EDGE_ENDS and side in SIDES
+            if end in EDGE_ENDS and isinstance(side, str) and side in SIDES
         }
         if pinned:
             cleaned[edge_id] = pinned
@@ -210,8 +221,15 @@ def read_chrome(source: Path) -> dict[str, dict[str, list[int]]]:
     return _read_points(source, "chrome")
 
 
-def _read_points(source: Path, section: str) -> dict[str, dict[str, list[int]]]:
-    """Read a section of ``{view_key: {name: [x, y]}}`` pairs."""
+def _read_points(
+    source: Path, section: str, *lengths: int, keep_empty: bool = False
+) -> dict[str, dict[str, list[int]]]:
+    """Read a section of ``{view_key: {name: [x, y]}}`` numbers.
+
+    ``lengths`` are the list lengths accepted, a pair unless given. A view
+    left with nothing is dropped unless ``keep_empty``: for positions, an
+    empty entry says the view was arranged.
+    """
     raw = read_document(source).get(section)
     if not isinstance(raw, dict):
         return {}
@@ -220,11 +238,11 @@ def _read_points(source: Path, section: str) -> dict[str, dict[str, list[int]]]:
         if not isinstance(by_name, dict):
             continue
         points = {
-            name: [int(point[0]), int(point[1])]
+            name: numbers
             for name, point in by_name.items()
-            if isinstance(point, list) and len(point) == 2
+            if (numbers := _numbers(point, *(lengths or (2,)))) is not None
         }
-        if points:
+        if points or keep_empty:
             cleaned[key] = points
     return cleaned
 

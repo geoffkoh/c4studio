@@ -84,7 +84,7 @@ def test_eviction_is_least_recently_used(client: TestClient) -> None:
     for index in range(10):
         client.get(graph_url, params={"expand": f"m{index}"})
 
-    cached = [key for key in _state(client).diagrams if "keeper" in key]
+    cached = [key for key in _state(client).diagrams if "keeper" in key[1]]
     assert cached, "the recently used entry was evicted ahead of older ones"
 
 

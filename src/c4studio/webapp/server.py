@@ -25,11 +25,14 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from c4studio import bundled_icons, templates
 from c4studio.atomic import atomic_write
@@ -194,6 +197,10 @@ class AppConfig:
     dynamic_perspectives: bool = False
 
 
+#: A cached graph: the view's key, then the ids expanded and collapsed.
+GraphKey = tuple[str, tuple[str, ...], tuple[str, ...]]
+
+
 @dataclass
 class AppState:
     """Mutable server state, stored on ``app.state``.
@@ -232,7 +239,7 @@ class AppState:
     config: AppConfig = field(default_factory=AppConfig)
     current_path: Path | None = None
     workspace: Workspace | None = None
-    diagrams: dict[str, dict[str, Any]] = field(default_factory=dict)
+    diagrams: dict[GraphKey, dict[str, Any]] = field(default_factory=dict)
     watch_files: list[Path] = field(default_factory=list)
     watch_token: str = ""
     generation: int = 0
@@ -269,6 +276,11 @@ class AppState:
     # response, so the heartbeat can say when it changed and `/api/checks`
     # runs lint once per change rather than once per request.
     checks_cache: tuple[str, dict[str, Any]] | None = None
+    # Moves on whenever something derived from the workspace is forgotten, so
+    # an answer computed from the old one is returned but not kept (PP-347).
+    epoch: int = 0
+    # Guards ``diagrams``, whose order is its recency.
+    cache_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     # Held while the loaded workspace or its layout file is read, changed
     # and written back. Routes run in a thread pool, and two of them doing
     # that at once would each lose what the other wrote (PP-345).
@@ -509,7 +521,8 @@ def _require_assistant(state: AppState = Depends(_get_state)) -> AppState:
                 "to an external API."
             ),
         )
-    return state
+    # What `/api/capabilities` and the CLI both say of Viewer mode.
+    return _require_writable(state)
 
 
 def _require_writable(state: AppState = Depends(_get_state)) -> AppState:
@@ -796,9 +809,18 @@ def _drop_model_caches(state: AppState) -> None:
     One function so a future cache cannot be added to the state and
     forgotten at one of the several places a reload happens.
     """
-    state.diagrams.clear()
+    with state.cache_lock:
+        state.epoch += 1
+        state.diagrams.clear()
     state.workspace_cache = None
     state.checks_cache = None
+
+
+def _forget_sources(state: AppState) -> None:
+    """Forget the ``/api/source`` payload, and one still being computed."""
+    with state.cache_lock:
+        state.epoch += 1
+    state.source_cache = None
 
 
 #: The lint configuration `c4 lint` reads beside a workspace.
@@ -882,27 +904,34 @@ def _display_path(root: Path, path: Path | None) -> str | None:
         return str(path)
 
 
-def _cache_graph(state: AppState, key: str, data: dict[str, Any]) -> dict[str, Any]:
+def _cache_graph(
+    state: AppState, key: GraphKey, data: dict[str, Any], epoch: int
+) -> dict[str, Any]:
     """Store a graph payload, evicting the least recently used beyond the cap.
 
     Plain-dict LRU: insertion order is the recency order, so re-inserting on
     a hit moves an entry to the back and eviction pops from the front.
+
+    ``epoch`` is the state's when the computation began. If it has moved on
+    since, the workspace or the view's layout changed underneath, and
+    keeping the answer would serve the old model until the next change.
     """
-    state.diagrams.pop(key, None)
-    state.diagrams[key] = data
-    while len(state.diagrams) > _MAX_CACHED_GRAPHS:
-        state.diagrams.pop(next(iter(state.diagrams)))
+    with state.cache_lock:
+        if epoch == state.epoch:
+            state.diagrams.pop(key, None)
+            state.diagrams[key] = data
+            while len(state.diagrams) > _MAX_CACHED_GRAPHS:
+                state.diagrams.pop(next(iter(state.diagrams)))
     return data
 
 
-def _cached_graph(state: AppState, key: str) -> dict[str, Any] | None:
+def _cached_graph(state: AppState, key: GraphKey) -> dict[str, Any] | None:
     """Return a cached payload, marking it most recently used."""
-    data = state.diagrams.get(key)
-    if data is None:
-        return None
-    state.diagrams.pop(key)
-    state.diagrams[key] = data
-    return data
+    with state.cache_lock:
+        data = state.diagrams.pop(key, None)
+        if data is not None:
+            state.diagrams[key] = data
+        return data
 
 
 def _watch_token(files: list[Path]) -> str:
@@ -921,7 +950,7 @@ def _begin_watching(state: AppState, path: Path) -> None:
     state.watch_files = watched_files(path)
     state.watch_token = _watch_token(state.watch_files)
     state.load_error = ""
-    state.source_cache = None
+    _forget_sources(state)
 
 
 def _fingerprint(path: Path) -> str | None:
@@ -1232,7 +1261,7 @@ def _after_tree_change(state: AppState, target: Path) -> None:
     reload happens now so the parse error surfaces immediately rather than
     up to two seconds later, the same reasoning ``PUT /api/source`` uses.
     """
-    state.source_cache = None
+    _forget_sources(state)
     if state.current_path is not None and target in state.watch_files:
         _reload_now(state)
 
@@ -1278,21 +1307,74 @@ def _apply_saved_layout(state: AppState) -> None:
     views_by_key = {view.key: view for view in state.workspace.views}
     for key, positions in saved.items():
         view = views_by_key.get(key)
-        if view is None or not isinstance(positions, dict):
+        if view is None:
             continue
-        entries = {
-            eid: geometry
-            for eid, geometry in positions.items()
-            if isinstance(geometry, list) and len(geometry) in (2, 4)
-        }
         apply_positions(
             view,
-            {eid: (int(g[0]), int(g[1])) for eid, g in entries.items()},
+            {eid: (g[0], g[1]) for eid, g in positions.items()},
         )
         apply_sizes(
             view,
-            {eid: (int(g[2]), int(g[3])) for eid, g in entries.items() if len(g) == 4},
+            {eid: (g[2], g[3]) for eid, g in positions.items() if len(g) == 4},
         )
+
+
+#: How a browser on this machine names a server on its loopback interface.
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _host_name(value: str) -> str:
+    """The name in a ``Host`` header or an ``Origin``, without its port."""
+    try:
+        return urlsplit(value if "://" in value else f"//{value}").hostname or ""
+    except ValueError:
+        return ""
+
+
+class _HostGuard:
+    """Refuse requests that were not addressed to this machine by name.
+
+    The Studio has no login: listening only on the loopback interface is
+    what keeps others out. A web page can get past that by pointing its own
+    host name at 127.0.0.1 (DNS rebinding), after which the browser lets it
+    read and write files here as if it were the Studio. The browser still
+    sends the page's own name, so checking it is enough (PP-347).
+    """
+
+    def __init__(self, app: ASGIApp, allowed: frozenset[str]) -> None:
+        self._app = app
+        self._allowed = allowed
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and not self._accepts(Headers(scope=scope)):
+            response = JSONResponse(
+                {
+                    "detail": "This server answers only at "
+                    f"{', '.join(sorted(self._allowed))}. Start it with --host "
+                    "to serve another name."
+                },
+                status_code=403,
+            )
+            await response(scope, receive, send)
+            return
+        await self._app(scope, receive, send)
+
+    def _accepts(self, headers: Headers) -> bool:
+        origin = headers.get("origin")
+        return _host_name(headers.get("host", "")) in self._allowed and (
+            origin is None or _host_name(origin) in self._allowed
+        )
+
+
+def allowed_hosts(host: str) -> frozenset[str] | None:
+    """The names a server bound to ``host`` answers to; ``None`` for any.
+
+    Bound to the loopback interface, only this machine's own names. Bound
+    to anything else it was exposed on purpose, under names it cannot know.
+    """
+    if host in LOOPBACK_HOSTS or host.startswith("127."):
+        return LOOPBACK_HOSTS | {host}
+    return None
 
 
 def create_app(
@@ -1303,6 +1385,7 @@ def create_app(
     read_only: bool = False,
     assistant: bool = False,
     dynamic_perspectives: bool = False,
+    hosts: frozenset[str] | None = None,
 ) -> FastAPI:
     """Build the FastAPI app serving the web backend.
 
@@ -1319,12 +1402,16 @@ def create_app(
         dynamic_perspectives: Enable
             ``GET /api/perspectives/{name}/values``, which reads the URLs
             a workspace's perspectives declare. Off by default.
+        hosts: The host names to answer to; any other is refused with 403.
+            ``None`` answers to every name (see :func:`allowed_hosts`).
 
     Returns:
         A configured :class:`fastapi.FastAPI` instance.
     """
     root = root.resolve()
     app = FastAPI(title="c4studio webapp")
+    if hosts is not None:
+        app.add_middleware(_HostGuard, allowed=hosts)
     state = AppState(
         root=root,
         config=AppConfig(
@@ -1727,14 +1814,19 @@ def create_app(
                 detail=f"{body.path} is not valid UTF-8 and cannot be edited here",
             )
 
-        target.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(target, body.content)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(target, body.content)
+        except OSError as exc:
+            raise HTTPException(
+                status_code=400, detail=f"Cannot write {body.path}: {exc}"
+            ) from exc
 
         # Unconditional, and before the reload: `_begin_watching` clears
         # this too, but only on a *successful* load. Leaving it to that
         # would serve pre-save text after a save that does not parse, and
         # the editor's fingerprints would silently diverge from disk.
-        state.source_cache = None
+        _forget_sources(state)
 
         reloaded = state.current_path is not None and (
             target == state.current_path or target in state.watch_files
@@ -1788,7 +1880,7 @@ def create_app(
         _apply_saved_layout(state)
         fmt = detect_format(path)
         return {
-            "path": path.relative_to(state.root).as_posix(),
+            "path": _relative_or_name(path, state.root),
             "name": workspace.name,
             # What the workspace was read from (PP-286); additive.
             "format": fmt.value if fmt is not None else None,
@@ -1813,7 +1905,8 @@ def create_app(
         if _watch_token(state.watch_files) != state.watch_token:
             _reload_now(state)
         return {
-            "path": state.current_path.relative_to(state.root).as_posix(),
+            # A name alone when the workspace is a link to a file elsewhere.
+            "path": _relative_or_name(state.current_path, state.root),
             "generation": state.generation,
             # Changes when the model check would (PP-282): a reload, or an
             # edit to the schema or lint configuration, which are not
@@ -1854,8 +1947,10 @@ def create_app(
         _require_workspace(state)
         if state.current_path is None:
             raise HTTPException(status_code=409, detail="No source file loaded")
-        if state.source_cache is not None:
-            return state.source_cache
+        epoch = state.epoch
+        cached = state.source_cache
+        if cached is not None:
+            return cached
 
         dsl_suffixes = {".dsl", ".structurizr"}
         files: list[dict[str, Any]] = []
@@ -1938,8 +2033,10 @@ def create_app(
                 for kind, tag, line in theme_edit.rule_locations(theme_text):
                     styles.append({"kind": kind, "tag": tag, "path": rel, "line": line})
 
-        state.source_cache = {"files": files, "locations": locations, "styles": styles}
-        return state.source_cache
+        data = {"files": files, "locations": locations, "styles": styles}
+        if epoch == state.epoch:
+            state.source_cache = data
+        return data
 
     @app.post("/api/style")
     def plan_style_edit(
@@ -2347,7 +2444,9 @@ def create_app(
             "path": target.relative_to(state.root).as_posix(),
             "content": content,
             "fingerprint": _fingerprint(target),
-            "editable": editable,
+            # As `/api/source` says it, so the editor offers no save that
+            # would be refused.
+            "editable": editable and not _calm_locked(target, content),
         }
 
     @app.post("/api/folder")
@@ -2392,10 +2491,14 @@ def create_app(
         source = _require_listable(state, body.path)
         _refuse_if_loaded(state, source, "rename")
         target = _safe_resolve(state.root, body.to)
+        if is_layout_file(target):
+            raise HTTPException(
+                status_code=400, detail=f"{body.to} is the name of a layout file"
+            )
         if target.exists():
             raise HTTPException(status_code=409, detail=f"{body.to} already exists")
-        target.parent.mkdir(parents=True, exist_ok=True)
         try:
+            target.parent.mkdir(parents=True, exist_ok=True)
             source.rename(target)
         except OSError as exc:
             raise HTTPException(
@@ -2480,13 +2583,18 @@ def create_app(
         file costs 340 ms — but it grows with the model, and the cache
         costs ten lines and is dropped wherever the graph cache is.
         """
+        epoch = state.epoch
         workspace = _require_workspace(state)
-        if state.workspace_cache is None:
-            state.workspace_cache = dataclasses.asdict(workspace)
-            # The logo the top bar shows (PP-237), resolved here so the
-            # client need not repeat the theme-then-workspace style order.
-            state.workspace_cache["icon"] = workspace_icon(workspace) or None
-        return state.workspace_cache
+        cached = state.workspace_cache
+        if cached is not None:
+            return cached
+        data = dataclasses.asdict(workspace)
+        # The logo the top bar shows (PP-237), resolved here so the
+        # client need not repeat the theme-then-workspace style order.
+        data["icon"] = workspace_icon(workspace) or None
+        if epoch == state.epoch:
+            state.workspace_cache = data
+        return data
 
     @app.get("/api/views")
     def get_views(state: AppState = Depends(_get_state)) -> list[dict[str, Any]]:
@@ -2505,17 +2613,20 @@ def create_app(
         payload also carries a flat element search index, the declared
         relationships and an element-to-view-keys membership map.
         """
+        epoch = state.epoch
         workspace = _require_workspace(state)
         if level not in model_graph.LEVELS:
             raise HTTPException(
                 status_code=400,
                 detail=f"level must be one of {', '.join(model_graph.LEVELS)}",
             )
-        cache_key = f"__model__::{level}"
+        cache_key: GraphKey = ("", (level,), ())
         cached = _cached_graph(state, cache_key)
         if cached is not None:
             return cached
-        return _cache_graph(state, cache_key, model_graph.model_graph(workspace, level))
+        return _cache_graph(
+            state, cache_key, model_graph.model_graph(workspace, level), epoch
+        )
 
     @app.get("/api/views/{key}/graph")
     def get_view_graph(
@@ -2532,6 +2643,7 @@ def create_app(
         in the layout sidecar, and the payload echoes what was applied as
         ``expandedIds``/``collapsedIds`` so clients can seed their toggles.
         """
+        epoch = state.epoch
         workspace = _require_workspace(state)
         expand_ids = (
             set(state.expanded.get(key, []))
@@ -2543,9 +2655,7 @@ def create_app(
             if collapse is None
             else {part for part in collapse.split(",") if part}
         )
-        cache_key = (
-            f"{key}::{','.join(sorted(expand_ids))}::{','.join(sorted(collapse_ids))}"
-        )
+        cache_key = (key, tuple(sorted(expand_ids)), tuple(sorted(collapse_ids)))
         cached = _cached_graph(state, cache_key)
         if cached is not None:
             return cached
@@ -2567,7 +2677,7 @@ def create_app(
             data["lineStyle"] = state.line_styles[key]
         data["expandedIds"] = sorted(expand_ids)
         data["collapsedIds"] = sorted(collapse_ids)
-        return _cache_graph(state, cache_key, data)
+        return _cache_graph(state, cache_key, data, epoch)
 
     def _invalidate_view_cache(state: AppState, key: str) -> None:
         """Drop what a change to one view's layout invalidates.
@@ -2578,8 +2688,10 @@ def create_app(
         ``asdict`` was taken from is therefore no longer the model, so
         keeping it would serve coordinates that have been overwritten.
         """
-        for cached in [k for k in state.diagrams if k.split("::")[0] == key]:
-            state.diagrams.pop(cached)
+        with state.cache_lock:
+            state.epoch += 1
+            for cached in [k for k in state.diagrams if k[0] == key]:
+                state.diagrams.pop(cached)
         state.workspace_cache = None
 
     @app.post("/api/views/{key}/layout")
@@ -3015,6 +3127,7 @@ def run_server(
             read_only=read_only,
             assistant=assistant,
             dynamic_perspectives=dynamic_perspectives,
+            hosts=allowed_hosts(host),
         ),
         host=host,
         port=port,
