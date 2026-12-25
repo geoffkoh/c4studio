@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { marked } from "marked";
 
+import { renderMarkdown } from "../safeMarkdown";
 import type { DocDecision, DocSection, Workspace } from "../types";
 
 export type DocsMode = "documentation" | "decisions";
@@ -8,16 +8,6 @@ export type DocsMode = "documentation" | "decisions";
 interface DocsPaneProps {
   workspace: Workspace | null;
   mode: DocsMode;
-}
-
-/**
- * Render workspace markdown to HTML.
- *
- * The content comes from files on the user's own disk (a local tool), so
- * no additional sanitisation is applied beyond what marked does.
- */
-function renderMarkdown(content: string): string {
-  return marked.parse(content, { async: false });
 }
 
 const STATUS_CLASSES: Record<string, string> = {
