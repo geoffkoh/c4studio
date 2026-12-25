@@ -14,7 +14,7 @@ import {
 import { bracketMatching, foldKeymap } from "@codemirror/language";
 import { lintGutter, setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
-import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -59,6 +59,9 @@ interface DslEditorProps {
   /** ⌘/Ctrl +, − and 0 in the editor: a step larger, smaller, or the default. */
   onFontSize: (change: FontSizeChange) => void;
 }
+
+/** Marks a change that brings in the parent's text, not the person's. */
+const adopted = Annotation.define<boolean>();
 
 /** Highlight one line until a later flash effect clears it. */
 const setFlash = StateEffect.define<number | null>();
@@ -247,9 +250,9 @@ export function DslEditor({
             EditorState.readOnly.of(readOnlyRef.current),
           ),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
-              onChangeRef.current(update.state.doc.toString());
-            }
+            if (!update.docChanged) return;
+            if (update.transactions.some((each) => each.annotation(adopted))) return;
+            onChangeRef.current(update.state.doc.toString());
           }),
         ],
       }),
@@ -283,9 +286,13 @@ export function DslEditor({
       view.setState(buildState(value));
       return;
     }
-    if (value !== view.state.doc.toString()) {
+    // CodeMirror holds every document with `\n`, so a file from Windows is
+    // not a change; `sourceBuffers.edit` puts its line ends back (PP-350).
+    const text = value.replace(/\r\n/g, "\n");
+    if (text !== view.state.doc.toString()) {
       view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: value },
+        changes: { from: 0, to: view.state.doc.length, insert: text },
+        annotations: adopted.of(true),
         scrollIntoView: false,
       });
     }

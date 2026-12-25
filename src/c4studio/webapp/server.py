@@ -24,10 +24,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -2631,15 +2631,15 @@ def create_app(
     @app.get("/api/views/{key}/graph")
     def get_view_graph(
         key: str,
-        expand: str | None = None,
-        collapse: str | None = None,
+        expand: Annotated[list[str] | None, Query()] = None,
+        collapse: Annotated[list[str] | None, Query()] = None,
         state: AppState = Depends(_get_state),
     ) -> dict[str, Any]:
         """Return React Flow graph data for the view with ``key``.
 
-        ``expand`` is a comma-separated list of element ids to expand in
-        place; ``collapse`` one of group node ids to collapse. Omitting a
-        parameter (as opposed to sending it empty) applies the state saved
+        ``expand`` names an element to expand in place, and ``collapse`` a
+        group node to collapse; each is repeated for several, since a
+        group's name may hold a comma. Omitting a parameter (as opposed to sending it empty) applies the state saved
         in the layout sidecar, and the payload echoes what was applied as
         ``expandedIds``/``collapsedIds`` so clients can seed their toggles.
         """
@@ -2648,12 +2648,12 @@ def create_app(
         expand_ids = (
             set(state.expanded.get(key, []))
             if expand is None
-            else {part for part in expand.split(",") if part}
+            else {part for part in expand if part}
         )
         collapse_ids = (
             set(state.collapsed.get(key, []))
             if collapse is None
-            else {part for part in collapse.split(",") if part}
+            else {part for part in collapse if part}
         )
         cache_key = (key, tuple(sorted(expand_ids)), tuple(sorted(collapse_ids)))
         cached = _cached_graph(state, cache_key)

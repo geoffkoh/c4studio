@@ -404,8 +404,12 @@ export function getViewGraph(
   collapse: string[] | null = null,
 ): Promise<GraphData> {
   const params = new URLSearchParams();
-  if (expand !== null) params.set("expand", expand.join(","));
-  if (collapse !== null) params.set("collapse", collapse.join(","));
+  // Repeated rather than joined: a group's name may hold a comma. An empty
+  // list is one empty value, which is not the same as leaving it out.
+  for (const [name, ids] of [["expand", expand], ["collapse", collapse]] as const) {
+    if (ids === null) continue;
+    for (const id of ids.length > 0 ? ids : [""]) params.append(name, id);
+  }
   const query = params.size ? `?${params.toString()}` : "";
   return request<GraphData>(
     `/api/views/${encodeURIComponent(key)}/graph${query}`,

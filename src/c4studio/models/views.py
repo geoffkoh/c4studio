@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
 from c4studio.models.enums import (
@@ -102,6 +102,30 @@ class RelationshipView:
     title: str = ""
     link: bool | None = None
     link_element: int | None = None
+
+
+def step_ends(
+    step_id: str, is_element: Callable[[str], bool]
+) -> tuple[str, str] | None:
+    """The elements a dynamic step written ``<source>__<destination>`` joins.
+
+    An element's own id may hold ``__`` too, so of the places the id could
+    be split, the one that names two elements is meant (PP-350).
+
+    Args:
+        step_id: A :class:`RelationshipView` id.
+        is_element: Whether an id is an element of the model.
+
+    Returns:
+        ``(source, destination)``, or ``None`` when it names no two elements.
+    """
+    at = step_id.find("__")
+    while at != -1:
+        source, destination = step_id[:at], step_id[at + 2 :]
+        if is_element(source) and is_element(destination):
+            return source, destination
+        at = step_id.find("__", at + 1)
+    return None
 
 
 @dataclass

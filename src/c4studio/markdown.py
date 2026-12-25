@@ -23,14 +23,17 @@ from __future__ import annotations
 
 import html
 import re
-from collections.abc import Callable
 
 _HEADING = re.compile(r"^(?P<level>#{1,6})\s+(?P<text>.*)$")
 _ORDERED = re.compile(r"^\s*\d+[.)]\s+(?P<text>.*)$")
 _UNORDERED = re.compile(r"^\s*[-*+]\s+(?P<text>.*)$")
 _QUOTE = re.compile(r"^>\s?(?P<text>.*)$")
 _RULE = re.compile(r"^\s*([-*_])\s*(\1\s*){2,}$")
-_FENCE = re.compile(r"^\s*```(?P<language>[A-Za-z0-9_+-]*)\s*$")
+#: An opening fence, whose info string may say more than the language
+#: (``` ```js title="x" ```). A closing one is the same mark, alone.
+_FENCE = re.compile(
+    r"^\s*(?P<mark>`{3,}|~{3,})\s*(?P<language>[A-Za-z0-9_+#.-]*)[^`]*$"
+)
 _TABLE_DIVIDER = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 
 _CODE_SPAN = re.compile(r"`([^`]+)`")
@@ -58,21 +61,11 @@ def _safe_url(url: str, *, image: bool = False) -> bool:
     return image and url.lower().startswith("data:image/")
 
 
-def _image(match: re.Match[str]) -> str:
-    alt, url = match.group(1), match.group(2)
-    return f'<img src="{url}" alt="{alt}">' if _safe_url(url, image=True) else alt
+_IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
+_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 
-
-def _link(match: re.Match[str]) -> str:
-    text, url = match.group(1), match.group(2)
-    return f'<a href="{url}">{text}</a>' if _safe_url(url) else text
-
-
-#: Inline rules, applied in order to already-escaped text. Escaped with
-#: quotes, so a URL or alt text cannot close its attribute early.
-_INLINE: tuple[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]], ...] = (
-    (re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)"), _image),
-    (re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)"), _link),
+#: Emphasis, applied in order to already-escaped text.
+_EMPHASIS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\*\*([^*]+)\*\*"), r"<strong>\1</strong>"),
     (re.compile(r"(?<!\w)_([^_]+)_(?!\w)"), r"<em>\1</em>"),
     (re.compile(r"(?<!\*)\*([^*]+)\*(?!\*)"), r"<em>\1</em>"),
@@ -82,25 +75,44 @@ _INLINE: tuple[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]], ...
 def _inline(text: str) -> str:
     """Escape ``text``, then apply the inline rules to the result.
 
-    Code spans are lifted out before the other rules run and put back
-    afterwards. Rendering them in place was not enough: the later rules
-    kept matching *inside* the tag, so `` `**not bold**` `` came back
-    bold — code that had been reformatted as the thing it was quoting.
+    Code spans and the tags of links and images are lifted out before the
+    emphasis rules run and put back afterwards. Rendering them in place was
+    not enough: the later rules kept matching *inside* them, so
+    `` `**not bold**` `` came back bold, and an address with underscores
+    in it came back with a tag in the middle (PP-350).
+
+    Escaping covers quotes, so a URL or alt text cannot close its
+    attribute early.
     """
-    rendered = html.escape(text)
+    rendered = html.escape(text.replace(_PLACEHOLDER, ""))
 
-    spans: list[str] = []
+    lifted: list[str] = []
 
-    def lift(match: re.Match[str]) -> str:
-        spans.append(match.group(1))
-        return f"{_PLACEHOLDER}{len(spans) - 1}{_PLACEHOLDER}"
+    def lift(markup: str) -> str:
+        lifted.append(markup)
+        return f"{_PLACEHOLDER}{len(lifted) - 1}{_PLACEHOLDER}"
 
-    rendered = _CODE_SPAN.sub(lift, rendered)
-    for pattern, replacement in _INLINE:
+    def image(match: re.Match[str]) -> str:
+        alt, url = match.group(1), match.group(2)
+        if not _safe_url(url, image=True):
+            return alt
+        return lift(f'<img src="{url}" alt="{alt}">')
+
+    def link(match: re.Match[str]) -> str:
+        label, url = match.group(1), match.group(2)
+        if not _safe_url(url):
+            return label
+        opening = lift(f'<a href="{url}">')
+        return f"{opening}{label}{lift('</a>')}"
+
+    rendered = _CODE_SPAN.sub(lambda m: lift(f"<code>{m.group(1)}</code>"), rendered)
+    rendered = _LINK.sub(link, _IMAGE.sub(image, rendered))
+    for pattern, replacement in _EMPHASIS:
         rendered = pattern.sub(replacement, rendered)
-    for index, span in enumerate(spans):
+    # Last first: a link's address may itself hold a lifted code span.
+    for index in range(len(lifted) - 1, -1, -1):
         rendered = rendered.replace(
-            f"{_PLACEHOLDER}{index}{_PLACEHOLDER}", f"<code>{span}</code>"
+            f"{_PLACEHOLDER}{index}{_PLACEHOLDER}", lifted[index]
         )
     return rendered
 
@@ -174,7 +186,9 @@ def render(source: str) -> str:
             close_all()
             body: list[str] = []
             index += 1
-            while index < len(lines) and not _FENCE.match(lines[index]):
+            mark = fence.group("mark")
+            closing = re.compile(rf"^\s*{mark[0]}{{{len(mark)},}}\s*$")
+            while index < len(lines) and not closing.match(lines[index]):
                 body.append(lines[index])
                 index += 1
             language = fence.group("language")
