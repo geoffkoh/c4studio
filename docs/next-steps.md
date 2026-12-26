@@ -61,7 +61,7 @@ A critical read of the whole repo; each finding was reproduced before it
 got a ticket. One PR per ticket, #410 on. The changelog says what a user
 sees; what to know when working on the code:
 
-- **PP-343/344** ids are unique: `_claim_id` in `parser/dsl.py`, and
+- **PP-343/344** ids are unique: `_claim_id` in `parser/dsl/identifiers.py`, and
   `locations.claim` must follow the same rule.
 - **PP-345** a route that changes the workspace or its layout file takes
   `@locked`, and `layout_sidecar.write_document` is the only layout writer.
@@ -77,7 +77,9 @@ sees; what to know when working on the code:
   order of relationships.
 - **PP-352** `webapp/server.py` (3,100 lines) is now `routes/` plus shared
   modules, and `graph/react_flow.py` is out of `webapp/`. Module detail moved
-  from `CLAUDE.md` to `module-notes.md`. Still large: `parser/dsl.py`, `view_graph.py` and `GraphPane.tsx`.
+  from `CLAUDE.md` to `module-notes.md`. Since then PP-354
+  put the tests in folders that mirror the source, and PP-355 split the
+  parser into `parser/dsl/`.
 - A view of `include *` alone exports no element list, so Structurizr itself
   shows it empty; c4studio reads its own `includes`. Known, not new.
 

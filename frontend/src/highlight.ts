@@ -2,7 +2,7 @@
 // the SPA that has to make sense of DSL text.
 //
 // No mainstream highlighter ships a Structurizr grammar, so this mirrors the
-// backend parser's tokenizer (dsl.py _TOKEN_RE). It is deliberately the SPA's
+// backend parser's tokenizer (parser/dsl/tokens.py _TOKEN_RE). It is deliberately the SPA's
 // only copy: `dslLanguage.ts` builds the CodeMirror StreamLanguage from these
 // patterns rather than restating them, so adding a keyword is one edit here.
 
