@@ -81,9 +81,10 @@ sees; what to know when working on the code:
   put the tests in folders that mirror the source, and PP-355 split the
   parser into `parser/dsl/`. PP-356 split `GraphPane.tsx` (2,560 lines)
   into one hook per concern in `frontend/src/graph/`; see `module-notes.md`.
-- Noticed during PP-356 and left as they were: an arrow key moves a box that
-  has the keyboard focus twice over (our nudge and React Flow's own), and
-  React Flow logs a few `NaN` path errors while a view is loading.
+- **PP-357** arrow keys on a focused box are kept from React Flow
+  (`NudgeKeys.tsx`), which moved it by 5px or 20px on top of the nudge.
+- Noticed and left as it was: React Flow logs a few `NaN` path errors while
+  a view is loading.
 - A view of `include *` alone exports no element list, so Structurizr itself
   shows it empty; c4studio reads its own `includes`. Known, not new.
 

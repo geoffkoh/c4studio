@@ -8,6 +8,12 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
+## Unreleased
+
+- The arrow keys move a clicked element by 1px, or 10px with Shift, as
+  documented. They moved it by 5px or 20px. With Ctrl, Alt or ⌘ held they
+  no longer move it without saving.
+
 ## 0.9.1 (2026-12-25)
 
 Fixes from a review of the whole codebase, and documentation for CALM.

@@ -74,6 +74,7 @@ import { EdgeContextMenu } from "./EdgeContextMenu";
 import { GraphToolbar } from "./GraphToolbar";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import type { LayoutsApi } from "./LayoutsMenu";
+import { NudgeKeys } from "./NudgeKeys";
 import { SelectionTools } from "./SelectionTools";
 import { StepPlayer } from "./StepPlayer";
 
@@ -336,7 +337,11 @@ export function GraphPane({
     [view, saveLineStyle, saveCurrentLayout, setEdges],
   );
 
-  const { handleAlign, handleDistribute } = useArrange(nodesRef, setNodes, saveCurrentLayout);
+  const { handleAlign, handleDistribute, handleNudge } = useArrange(
+    nodesRef,
+    setNodes,
+    saveCurrentLayout,
+  );
   const editing = useEdgeEditing({
     edgeStyle,
     nodesRef,
@@ -741,6 +746,7 @@ export function GraphPane({
           </Panel>
         ) : null}
         <StepPlayer player={player} />
+        <NudgeKeys onNudge={handleNudge} />
         <KeyboardShortcuts
           viewKey={view.key}
           onHoverToggle={handleHoverToggle}
