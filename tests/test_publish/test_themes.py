@@ -34,7 +34,7 @@ from c4studio.publish.theme import (
 )
 from c4studio.publish.yamlfile import TemplateError
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 FONTS = ROOT / "src" / "c4studio" / "publish" / "fonts" / "inter"
 
 DSL = """

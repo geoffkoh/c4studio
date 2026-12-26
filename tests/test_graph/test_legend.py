@@ -17,7 +17,7 @@ from c4studio.graph.view_graph import build_view_graph, legend_entries
 from c4studio.models import Styles, View, Workspace
 from c4studio.parser.dsl import parse_dsl, parse_dsl_file
 
-SAMPLES = Path(__file__).parent.parent / "samples" / "structurizr"
+SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 
 
 @pytest.fixture(autouse=True)

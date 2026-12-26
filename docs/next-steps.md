@@ -158,7 +158,7 @@ Plan and decisions: `publish-templates-plan.md` (complete). One PR per
 ticket, #368 … #375.
 
 - **PP-306** `publish.py` became `publish/`: a site model, one module per
-  section kind, layouts. `tests/test_publish_golden.py` holds the default
+  section kind, layouts. `tests/test_publish/test_golden.py` holds the default
   site byte for byte; it never moved through the whole run.
 - **PP-307** templates: `template.yaml` (YAML, via `yamlfile.py`; PyYAML
   declared, agreed), `page.html`, `site.css`, `--template`,

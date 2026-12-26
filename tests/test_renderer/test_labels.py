@@ -14,7 +14,7 @@ import pytest
 from c4studio.parser.dsl import parse_dsl_file
 from c4studio.render import RenderError, node_executable, render_view
 
-SAMPLES = Path(__file__).parent.parent / "samples" / "structurizr"
+SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 
 
 def _node_available() -> bool:

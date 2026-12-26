@@ -120,7 +120,7 @@ def test_every_sample_view_carries_spacing() -> None:
 
     from c4studio.parser.dsl import parse_dsl_file
 
-    samples = Path(__file__).parent.parent / "samples" / "structurizr"
+    samples = Path(__file__).parent.parent.parent / "samples" / "structurizr"
     workspace: Workspace = parse_dsl_file(samples / "internet_banking.dsl")
     for view in workspace.views:
         payload = react_flow_graph(workspace, view)
