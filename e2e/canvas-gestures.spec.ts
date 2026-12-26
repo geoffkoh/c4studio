@@ -112,26 +112,87 @@ async function select(page: Page, targets: Locator[]): Promise<void> {
   await expect(page.locator(".react-flow__node.selected")).toHaveCount(targets.length);
 }
 
-test("arrow keys nudge the selection, further with Shift", async ({ page }) => {
+/** Where a box is drawn, in diagram units. */
+const drawnAt = (box: Locator) =>
+  box.evaluate((el) => {
+    const { m41, m42 } = new DOMMatrix(getComputedStyle(el).transform);
+    return [m41, m42];
+  });
+
+for (const focused of [true, false]) {
+  const name = focused ? "a box that has the focus" : "a selection without the focus";
+  test(`arrow keys nudge ${name}, further with Shift`, async ({ page }) => {
+    const saves = await open(page, LANDSCAPE);
+    const [box] = await reachable(boxes(page), 1);
+    const id = await idOf(box);
+    await box.click();
+    // React Flow has arrow keys of its own for a focused box (PP-357).
+    if (focused) await expect(box).toBeFocused();
+    else await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const [x, y] = await drawnAt(box);
+    const nudged: [string, number, number][] = [
+      ["ArrowRight", x + 1, y],
+      ["Shift+ArrowDown", x + 1, y + 10],
+      ["ArrowLeft", x, y + 10],
+      ["Shift+ArrowUp", x, y],
+    ];
+    for (const [i, [key, left, top]] of nudged.entries()) {
+      await page.keyboard.press(key);
+      await saved(saves, i);
+      const [atX, atY] = await drawnAt(box);
+      // A nudge lands on whole pixels, so the first may round a little.
+      expect(Math.abs(atX - left), key).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(atY - top), key).toBeLessThanOrEqual(0.5);
+    }
+    // What is saved moved as the box did, and nothing else moved.
+    expect(saves).toHaveLength(4);
+    const [one, two, three] = saves;
+    expect(two.positions[id]).toEqual([one.positions[id][0], one.positions[id][1] + 10]);
+    expect(three.positions[id]).toEqual([two.positions[id][0] - 1, two.positions[id][1]]);
+    const others = ({ positions }: Saved) =>
+      Object.entries(positions).filter(([key]) => key !== id);
+    expect(others(three)).toEqual(others(one));
+  });
+}
+
+test("a nudge is announced, and other keys still work on a focused box", async ({ page }) => {
   const saves = await open(page, LANDSCAPE);
-  const box = boxes(page).first();
-  const id = await idOf(box);
-  await box.click();
-  // React Flow moves a box that has the keyboard focus by itself, on top
-  // of the nudge; this is about the nudge.
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const [box] = await reachable(boxes(page), 1);
+  // Enter selects the focused box, Escape lets it go: React Flow's keys.
+  await box.focus();
+  await page.keyboard.press("Enter");
+  await expect(box).toHaveClass(/selected/);
   await page.keyboard.press("ArrowRight");
-  const one = await saved(saves, 0);
-  await page.keyboard.press("Shift+ArrowDown");
-  const two = await saved(saves, 1);
-  await page.keyboard.press("ArrowLeft");
-  const three = await saved(saves, 2);
-  expect(two.positions[id]).toEqual([one.positions[id][0], one.positions[id][1] + 10]);
-  expect(three.positions[id]).toEqual([two.positions[id][0] - 1, two.positions[id][1]]);
-  // Nothing else moved.
-  const others = ({ positions }: Saved) =>
-    Object.entries(positions).filter(([key]) => key !== id);
-  expect(others(three)).toEqual(others(one));
+  await saved(saves, 0);
+  await expect(page.locator('[id^="react-flow__aria-live"]')).toHaveText(
+    /^Moved selected node right\. New position, x: -?\d+, y: -?\d+$/,
+  );
+  // An arrow with another modifier is not a nudge, so nothing may move.
+  const before = await drawnAt(box);
+  await page.keyboard.press("Alt+ArrowRight");
+  await page.keyboard.press("Control+ArrowRight");
+  expect(await drawnAt(box)).toEqual(before);
+  await page.keyboard.press("Escape");
+  await expect(box).not.toHaveClass(/selected/);
+  expect(saves).toHaveLength(1);
+});
+
+test("arrow keys nudge a dragged selection together", async ({ page }) => {
+  const saves = await open(page, LANDSCAPE);
+  await page.keyboard.press("v");
+  await page.mouse.move(330, 170);
+  await page.mouse.down();
+  await page.mouse.move(1440, 930, { steps: 8 });
+  await page.mouse.up();
+  // The frame React Flow draws round them takes the focus.
+  await expect(page.locator(".react-flow__nodesselection-rect")).toBeFocused();
+  const box = page.locator(".react-flow__node.selected").first();
+  const [x, y] = await drawnAt(box);
+  await page.keyboard.press("ArrowRight");
+  await saved(saves, 0);
+  const [atX, atY] = await drawnAt(box);
+  expect(Math.abs(atX - x - 1)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(atY - y)).toBeLessThanOrEqual(0.5);
 });
 
 test("selected boxes line up, inside a boundary too", async ({ page }) => {

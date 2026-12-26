@@ -1,4 +1,4 @@
-import { useCallback, useEffect, type MutableRefObject } from "react";
+import { useCallback, type MutableRefObject } from "react";
 import type { Node } from "reactflow";
 
 import {
@@ -10,7 +10,6 @@ import {
   type DistributeMode,
   type Moves,
 } from "@c4studio/diagram-core";
-import { isTypingTarget } from "../shortcuts";
 import type { SaveCurrentLayout, SetNodes } from "./types";
 
 /** Aligning, spacing and nudging the selected boxes. */
@@ -99,29 +98,17 @@ export function useArrange(
     [applyMoves, selectedBoxes],
   );
 
-  // Arrow keys nudge the selection: 1px for placement, 10px with Shift to
-  // cover ground. Modifier-free arrows would otherwise do nothing at all,
-  // so there is no gesture to conflict with.
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      const deltas: Record<string, [number, number]> = {
-        ArrowLeft: [-1, 0],
-        ArrowRight: [1, 0],
-        ArrowUp: [0, -1],
-        ArrowDown: [0, 1],
-      };
-      const delta = deltas[event.key];
-      if (!delta || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTypingTarget(event.target)) return;
+  /** Move the selection; where its first box went, or null with none. */
+  const handleNudge = useCallback(
+    (dx: number, dy: number): { x: number; y: number } | null => {
       const boxes = selectedBoxes();
-      if (boxes.length === 0) return;
-      event.preventDefault();
-      const step = event.shiftKey ? 10 : 1;
-      applyMoves(nudge(boxes, delta[0] * step, delta[1] * step));
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [selectedBoxes, applyMoves]);
+      if (boxes.length === 0) return null;
+      const moves = nudge(boxes, dx, dy);
+      applyMoves(moves);
+      return moves[boxes[0].id];
+    },
+    [selectedBoxes, applyMoves],
+  );
 
-  return { handleAlign, handleDistribute };
+  return { handleAlign, handleDistribute, handleNudge };
 }
