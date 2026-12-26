@@ -18,7 +18,7 @@ import pytest
 
 from c4studio.calm.document import KNOWN_VERSIONS
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 VOCABULARY = ROOT / "frontend" / "src" / "calmVocabulary.json"
 SCRIPT = ROOT / "scripts" / "calm_vocabulary.py"
 

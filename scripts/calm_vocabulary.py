@@ -5,7 +5,7 @@ that release allows, and the values of CALM's enums. Those come from the
 meta-schemas the FINOS CALM CLI ships (``dist/calm/release/<n>/meta/``),
 read here and written to ``frontend/src/calmVocabulary.json``, which is
 committed: the build never needs the CLI, and the vocabulary cannot drift
-from the schemas, because ``tests/test_calm_vocabulary.py`` regenerates it
+from the schemas, because ``tests/test_calm/test_vocabulary.py`` regenerates it
 and compares whenever the CLI is installed.
 
 Usage::

@@ -22,7 +22,7 @@ from c4studio.publish import OutputFolderError, publish
 from c4studio.publish.sections.views import properties_section
 from c4studio.render import RenderError, node_executable
 
-SAMPLES = Path(__file__).parent.parent / "samples" / "structurizr"
+SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 
 WORKSPACE = """
 workspace "Shop" "Sells things" {

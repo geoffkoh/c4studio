@@ -15,7 +15,7 @@ and runnable without Node.
 The recorded sites are under ``tests/fixtures/publish/golden/``. To
 re-record after an intended change to the site, run::
 
-    C4STUDIO_UPDATE_GOLDEN=1 uv run pytest tests/test_publish_golden.py
+    C4STUDIO_UPDATE_GOLDEN=1 uv run pytest tests/test_publish/test_golden.py
 
 and read the diff before committing it.
 """
@@ -29,8 +29,8 @@ import pytest
 
 from c4studio.sources import load_workspace
 
-ROOT = Path(__file__).parent.parent
-GOLDEN = Path(__file__).parent / "fixtures" / "publish" / "golden"
+ROOT = Path(__file__).parent.parent.parent
+GOLDEN = Path(__file__).parent.parent / "fixtures" / "publish" / "golden"
 
 #: name → source. Docs and ADRs (hedge_fund), deployment and perspectives
 #: (network_security), groups and the wide DSL (logistics_network), and

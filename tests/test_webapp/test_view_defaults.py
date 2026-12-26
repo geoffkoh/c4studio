@@ -56,6 +56,6 @@ def test_graph_payload_defaults_without_autolayout() -> None:
     payload = react_flow_graph(ws, view)
     # A view that declares no autoLayout keeps the viewer's own spacing, so
     # diagrams that never asked for anything do not move (PP-102). Declared
-    # spacing is covered in tests/test_layout_spacing.py.
+    # spacing is covered in tests/test_graph/test_layout_spacing.py.
     assert payload["rankSeparation"] == 90
     assert payload["nodeSeparation"] == 60

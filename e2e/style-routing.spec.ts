@@ -6,7 +6,7 @@ import { openFile } from "./helpers";
  * A relationship style's `routing Orthogonal` on the canvas (PP-209).
  *
  * The server's half — which edges get `styleRouting` — is pinned by
- * `tests/test_style_routing.py`, along with `c4 render`. What only the
+ * `tests/test_renderer/test_style_routing.py`, along with `c4 render`. What only the
  * canvas shows is that the line is drawn orthogonally whatever the
  * toolbar's line style says, and that saving the layout does not copy
  * the model's choice into the sidecar's `routing` section, which is the
