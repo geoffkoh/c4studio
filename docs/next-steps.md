@@ -79,7 +79,11 @@ sees; what to know when working on the code:
   modules, and `graph/react_flow.py` is out of `webapp/`. Module detail moved
   from `CLAUDE.md` to `module-notes.md`. Since then PP-354
   put the tests in folders that mirror the source, and PP-355 split the
-  parser into `parser/dsl/`.
+  parser into `parser/dsl/`. PP-356 split `GraphPane.tsx` (2,560 lines)
+  into one hook per concern in `frontend/src/graph/`; see `module-notes.md`.
+- Noticed during PP-356 and left as they were: an arrow key moves a box that
+  has the keyboard focus twice over (our nudge and React Flow's own), and
+  React Flow logs a few `NaN` path errors while a view is loading.
 - A view of `include *` alone exports no element list, so Structurizr itself
   shows it empty; c4studio reads its own `includes`. Known, not new.
 
@@ -284,8 +288,8 @@ layout gives each line ELK's orthogonal route and its label ELK's place.
   it. So `c4 render` over a sidecar draws them with no new code, and a
   named layout captures them. An older c4studio drops the unknown mode
   and draws the corners as straight runs.
-- **Kept until:** a box at either end moves or is resized (`boxFrame` in
-  `GraphPane.tsx` compares each save against the boxes the routes were
+- **Kept until:** a box at either end moves or is resized (`useLayoutSaver`
+  compares each save against the boxes the routes were
   drawn round), or a line style is chosen (the style is saved first, then
   the layout: both rewrite the whole sidecar). Dragging an ELK route
   makes it `orthogonal`, which is yours.
