@@ -128,9 +128,9 @@ def test_problem_inside_an_include_names_the_fragment(tmp_path: Path) -> None:
 
 
 def test_tokeniser_records_columns() -> None:
-    from c4studio.parser.dsl import _tokenize
+    from c4studio.parser.dsl.tokens import tokenize
 
-    tokens = _tokenize('workspace "T" {\n    model {\n')
+    tokens = tokenize('workspace "T" {\n    model {\n')
     by_value = {t.value: t for t in tokens}
 
     assert (by_value["workspace"].line, by_value["workspace"].column) == (1, 1)
@@ -146,9 +146,9 @@ def test_columns_survive_multi_line_tokens() -> None:
     for every token, everything after one is reported at a column offset by
     the comment's length.
     """
-    from c4studio.parser.dsl import _tokenize
+    from c4studio.parser.dsl.tokens import tokenize
 
-    tokens = _tokenize("a\n/* spanning\n   comment */ b\nc")
+    tokens = tokenize("a\n/* spanning\n   comment */ b\nc")
     by_value = {t.value: t for t in tokens}
 
     assert (by_value["b"].line, by_value["b"].column) == (3, 15)

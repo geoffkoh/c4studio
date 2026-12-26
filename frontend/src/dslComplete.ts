@@ -55,7 +55,7 @@ const KEYWORDS: Completion[] = [
 /**
  * Flatten the workspace into completions.
  *
- * `dsl.py` sets `elem_id = alias or slug`, so an element's id **is** the
+ * The parser sets `elem_id = alias or slug`, so an element's id **is** the
  * identifier you type in the DSL whenever one was declared — which is why
  * this needs no endpoint of its own.
  */

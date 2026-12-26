@@ -19,7 +19,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 from c4studio.line_ends import keeps_line_ends
-from c4studio.parser.dsl import IDENT, LBRACE, RBRACE, STRING, Token, _tokenize
+from c4studio.parser.dsl.tokens import (
+    IDENT,
+    LBRACE,
+    RBRACE,
+    STRING,
+    Token,
+    tokenize,
+)
 
 #: The style properties the card edits, by rule kind. ``style`` is the
 #: relationship's dash pattern (Solid, Dashed, Dotted).
@@ -79,7 +86,7 @@ class _Text:
     @classmethod
     def of(cls, text: str) -> _Text:
         starts = [0, *(match.end() for match in re.finditer("\n", text))]
-        return cls(text, _tokenize(text), starts)
+        return cls(text, tokenize(text), starts)
 
     def offset(self, line: int, column: int) -> int:
         return self.starts[line - 1] + column - 1

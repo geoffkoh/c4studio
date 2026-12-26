@@ -3,7 +3,7 @@
 Maps element ids to their definition site — ``(file, line)`` in the
 *original* source files, not the ``!include``-flattened text — by
 tokenising each file independently with the parser's tokenizer and
-matching the same definition patterns ``_Parser`` uses:
+matching the same definition patterns the parser uses:
 
 - ``alias = keyword ...`` → id is the alias
 - ``keyword "Name" ...`` → id is the slugified name
@@ -26,7 +26,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from c4studio.parser.dsl import (
+from c4studio.parser.dsl import collect_source_files
+from c4studio.parser.dsl.tokens import (
     ARROW,
     BANG,
     EQUALS,
@@ -34,8 +35,7 @@ from c4studio.parser.dsl import (
     LBRACE,
     RBRACE,
     STRING,
-    _tokenize,
-    collect_source_files,
+    tokenize,
 )
 
 _DSL_SUFFIXES = frozenset({".dsl", ".structurizr"})
@@ -55,12 +55,12 @@ _INSTANCE_KEYWORDS = frozenset({"softwaresysteminstance", "containerinstance"})
 
 
 def _slug(name: str) -> str:
-    """The parser's id for an unaliased element (dsl.py `_parse_element`)."""
+    """The parser's id for an unaliased element (`ModelParser._parse_element`)."""
     return name.replace(" ", "_").lower()
 
 
 def _qualify(alias: str, keyword: str, scopes: list[tuple[int, str, str]]) -> str:
-    """The id a hierarchical alias gets, as `dsl._Parser._qualify` makes it."""
+    """The id a hierarchical alias gets, as `Identifiers._qualify` makes it."""
     if scopes and (scopes[-1][1] == "element" or keyword == "deploymentnode"):
         return f"{scopes[-1][2]}.{alias}"
     return alias
@@ -94,7 +94,7 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
     declared: dict[tuple[str, str, str], str] = {}
 
     def claim(base: str, keyword: str, name: str) -> str:
-        """The parser's id for an element (`dsl._Parser._claim_id`)."""
+        """The parser's id for an element (`Identifiers._claim_id`)."""
         scope = scopes[-1][2] if scopes else ""
         known = declared.get((scope, keyword, name))
         if known is not None:
@@ -122,7 +122,7 @@ def element_locations(root: str | Path) -> dict[str, tuple[Path, int]]:
         if path.suffix.lower() not in _DSL_SUFFIXES:
             continue
         try:
-            tokens = _tokenize(path.read_text(encoding="utf-8", errors="replace"))
+            tokens = tokenize(path.read_text(encoding="utf-8", errors="replace"))
         except OSError:
             continue
 
@@ -270,7 +270,7 @@ def style_locations(root: str | Path) -> list[tuple[str, str, Path, int]]:
         if path.suffix.lower() not in _DSL_SUFFIXES:
             continue
         try:
-            tokens = _tokenize(path.read_text(encoding="utf-8", errors="replace"))
+            tokens = tokenize(path.read_text(encoding="utf-8", errors="replace"))
         except OSError:
             continue
         depth = 0
