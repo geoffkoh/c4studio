@@ -25,7 +25,7 @@ from typing import Any
 from c4studio import layout_sidecar
 from c4studio.graph.react_flow import react_flow_graph
 from c4studio.graph.view_graph import apply_positions, apply_sizes
-from c4studio.icons import inline_icons
+from c4studio.icons.images import inline_icons
 from c4studio.models import View, Workspace
 
 #: Environment variable pointing at a specific ``node`` binary, for

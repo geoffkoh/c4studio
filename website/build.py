@@ -41,7 +41,7 @@ import click
 
 from c4studio import markdown
 from c4studio.cli.main import cli
-from c4studio.lint_schema import JSON_SCHEMA_FILE, JSON_SCHEMA_URL
+from c4studio.lint.schema import JSON_SCHEMA_FILE, JSON_SCHEMA_URL
 
 ROOT = Path(__file__).resolve().parent.parent
 WEBSITE = ROOT / "website"

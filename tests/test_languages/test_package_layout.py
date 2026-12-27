@@ -93,6 +93,7 @@ def test_every_name_on_the_python_api_page_exists() -> None:
     page = PACKAGE.parents[1] / "website" / "content" / "python-api.md"
     text = page.read_text(encoding="utf-8")
     names = set(re.findall(r"`(c4studio\.[\w.]+?)(?:\(\))?`", text))
+    names.discard("c4studio.lint.json")  # a configuration file, not a module
     for module, imported in re.findall(
         r"^from (c4studio[\w.]*) import (.+)$", text, re.MULTILINE
     ):

@@ -6,8 +6,8 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
-from c4studio.icon_library import friendly_name, scan
-from c4studio.icons import MAX_ICON_BYTES
+from c4studio.icons.images import MAX_ICON_BYTES
+from c4studio.icons.library import friendly_name, scan
 
 SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'
 

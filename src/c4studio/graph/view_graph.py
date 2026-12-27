@@ -19,7 +19,7 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from c4studio.icons import paints_in_current_color
+from c4studio.icons.images import paints_in_current_color
 from c4studio.models import (
     AutomaticLayout,
     ColorScheme,

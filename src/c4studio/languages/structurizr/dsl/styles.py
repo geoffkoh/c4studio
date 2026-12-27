@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from c4studio.icons import MAX_ICON_BYTES, file_data_uri
+from c4studio.icons.images import MAX_ICON_BYTES, file_data_uri
 from c4studio.languages.structurizr.dsl.bodies import Bodies
 from c4studio.languages.structurizr.dsl.tokens import (
     EOF,

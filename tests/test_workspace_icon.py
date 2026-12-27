@@ -19,7 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from c4studio.graph.view_graph import workspace_icon
-from c4studio.icons import data_uri, image_size, inline_icons
+from c4studio.icons.images import data_uri, image_size, inline_icons
 from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
 from c4studio.lint import lint
 from c4studio.publish.layouts import logo

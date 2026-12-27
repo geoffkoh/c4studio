@@ -30,7 +30,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from c4studio.lint_model import ModelIndex
+from c4studio.lint.model import ModelIndex
 from c4studio.models import Relationship, View, Workspace
 from c4studio.models.enums import ViewType
 from c4studio.publish.yamlfile import Fields, TemplateError, load_yaml_file

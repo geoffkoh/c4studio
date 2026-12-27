@@ -15,10 +15,10 @@ from c4studio.cli.main import cli
 from c4studio.diagnostics import Severity
 from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.lint import LintConfig, lint
-from c4studio.lint_schema import check_schema, parse_schema
+from c4studio.lint.schema import check_schema, parse_schema
 from c4studio.models.elements import Relationship
 
-SAMPLES = Path(__file__).resolve().parent.parent / "samples" / "structurizr"
+SAMPLES = Path(__file__).resolve().parents[2] / "samples" / "structurizr"
 
 DSL = """
 workspace "W" {

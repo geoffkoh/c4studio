@@ -23,7 +23,7 @@ from c4studio.graph.view_graph import (
     shown_properties,
     workspace_icon,
 )
-from c4studio.icons import image_size
+from c4studio.icons.images import image_size
 from c4studio.models import (
     Relationship,
     RelationshipView,

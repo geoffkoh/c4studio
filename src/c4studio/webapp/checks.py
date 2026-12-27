@@ -8,7 +8,7 @@ from typing import Any
 from c4studio.lint import LintConfig
 from c4studio.lint import lint as run_lint
 from c4studio.lint import load_config as load_lint_config
-from c4studio.lint_schema import SchemaError, load_schema, schema_path
+from c4studio.lint.schema import SchemaError, load_schema, schema_path
 from c4studio.sources import element_locations
 from c4studio.webapp.paths import client_diagnostic, display_path
 from c4studio.webapp.state import AppState

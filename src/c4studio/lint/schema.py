@@ -3,7 +3,7 @@
 JSON Schema checks a JSON document's shape. A Structurizr model needs more
 than shape — "every edge leaving a firewall carries ``fw.ruleId``" relates
 two elements — so the rules here are matched against the parsed model
-(:mod:`c4studio.lint_model`) and reported through ``c4 lint``, like every
+(:mod:`c4studio.lint.model`) and reported through ``c4 lint``, like every
 other model standard.
 
 A schema is a JSON file::
@@ -48,7 +48,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from c4studio.diagnostics import Severity
-from c4studio.lint_model import (
+from c4studio.lint.model import (
     ELEMENT_KINDS,
     ModelElement,
     ModelIndex,

@@ -16,7 +16,7 @@ import pytest
 
 import c4studio.publish.sections.data_flow as data_flow_module
 from c4studio.languages.structurizr.dsl import parse_dsl
-from c4studio.lint_model import ModelIndex
+from c4studio.lint.model import ModelIndex
 from c4studio.models import View, Workspace
 from c4studio.publish import TemplateError, publish
 from c4studio.publish.dataflow import (

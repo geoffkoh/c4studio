@@ -67,7 +67,7 @@ def test_every_page_is_written(site: Path) -> None:
 
 def test_the_model_schema_json_schema_is_published(site: Path) -> None:
     # A schema file's "$schema" names this URL; the site is what serves it.
-    from c4studio.lint_schema import JSON_SCHEMA_FILE, JSON_SCHEMA_URL
+    from c4studio.lint.schema import JSON_SCHEMA_FILE, JSON_SCHEMA_URL
 
     published = site / JSON_SCHEMA_URL.removeprefix(builder.SITE_URL)
     assert published.read_bytes() == JSON_SCHEMA_FILE.read_bytes()

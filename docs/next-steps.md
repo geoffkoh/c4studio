@@ -81,7 +81,8 @@ sees; what to know when working on the code:
   put the tests in folders that mirror the source, and PP-355 split the
   parser into one module per part of the language. PP-358 and PP-359
   put each input language in its own package behind one interface
-  (`languages/`; how to add one is in `module-notes.md`). PP-356 split `GraphPane.tsx` (2,560 lines)
+  (`languages/`; how to add one is in `module-notes.md`). PP-360
+  grouped the lint and icon modules into `lint/` and `icons/`. PP-356 split `GraphPane.tsx` (2,560 lines)
   into one hook per concern in `frontend/src/graph/`; see `module-notes.md`.
 - **PP-357** arrow keys on a focused box are kept from React Flow
   (`NudgeKeys.tsx`), which moved it by 5px or 20px on top of the nudge.
@@ -260,10 +261,10 @@ enforces it, CLI help included.
 A workspace names a JSON file of rules with `c4studio.schema` (or `c4 lint
 --schema`), and `c4 lint` checks the model against it.
 
-- **PP-279** `lint_model.ModelIndex`: the whole model flattened for rules,
+- **PP-279** `lint.model.ModelIndex`: the whole model flattened for rules,
   deployment elements and instances included, written `tags` vs
   `all_tags`, a `derived` flag on relationships.
-- **PP-280** `lint_schema.parse_schema`: `match` (kind, tags, properties,
+- **PP-280** `lint.schema.parse_schema`: `match` (kind, tags, properties,
   environment, `inside`; or a relationship's `from`/`to`), `require`
   (properties with `equals`/`enum`/`pattern`/`format`, tags, description,
   technology, `incoming`/`outgoing` with `min`), closed `namespaces`.
@@ -277,7 +278,7 @@ A workspace names a JSON file of rules with `c4studio.schema` (or `c4 lint
   **Model checks** sidebar section, and a ring plus badge on each failing
   element, export-hidden and drawn outside the box's clip-path.
 - **PP-283** docs (`extensions.md`, the reference's section 10) and the
-  JSON Schema `src/c4studio/model-schema.json`, published at the site
+  JSON Schema `src/c4studio/lint/model-schema.json`, published at the site
   root for `"$schema"`. Its keys are held to the parser by probing.
 
 ### ELK's lines and labels (PP-278)
@@ -407,7 +408,7 @@ time, and the sample landed last.
     `chromePlacement`, as on the canvas. `render-fidelity.spec.ts`
     checks size and place on six views.
 - **The icon queue, in order:** PP-240 (curated Simple Icons, which
-  belongs in `bundled_icons.PACKS` beside Tabler), PP-241 (`c4 icons import` for a
+  belongs in `icons.bundled.PACKS` beside Tabler), PP-241 (`c4 icons import` for a
   downloaded cloud pack), PP-236 (remove `branding`, warning towards
   `Workspace:Icon` and the logo picker), PP-235 (`iconPosition`).
   PP-238, the logo picker, landed to the reviewed design: the card's
@@ -418,7 +419,7 @@ time, and the sample landed last.
   finds an identical file by hash first. The logo itself is written by
   the existing `POST /api/style` with `tag: "Workspace:Icon"`.
   PP-239 ships Tabler 3.50.0's outline set (4,825 icons, `brand-*` left
-  out) as `src/c4studio/icon_packs/tabler/icons.json`, about 310 KB in
+  out) as `src/c4studio/icons/packs/tabler/icons.json`, about 310 KB in
   the wheel; the picker lists it as the `tabler` pack and `POST
   /api/icons/bundled/copy` copies a used one into `icons/tabler/` with
   the LICENSE. An SVG painting only in `currentColor` is now tinted

@@ -12,7 +12,7 @@ from c4studio.impact import analyse
 from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
 from c4studio.languages.structurizr.json_reader import parse_json
 from c4studio.languages.structurizr.locations import element_locations
-from c4studio.lint_model import ModelIndex
+from c4studio.lint.model import ModelIndex
 from c4studio.models import Workspace
 
 REPEATED = """workspace {

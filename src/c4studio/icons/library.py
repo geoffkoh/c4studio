@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from c4studio.icons import MAX_ICON_BYTES
+from c4studio.icons.images import MAX_ICON_BYTES
 
 #: The folder beside the workspace file the picker lists.
 ICON_FOLDER = "icons"

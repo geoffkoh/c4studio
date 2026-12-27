@@ -546,7 +546,7 @@ def lint_command(
     import json as json_module
 
     from c4studio.lint import LintConfig, lint, load_config
-    from c4studio.lint_schema import SchemaError, load_schema, schema_path
+    from c4studio.lint.schema import SchemaError, load_schema, schema_path
     from c4studio.sources import element_locations
 
     if config_path is None:
