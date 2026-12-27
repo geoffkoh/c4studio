@@ -28,6 +28,10 @@ async function open(page: Page, view: RegExp, style = "bezier"): Promise<Saved[]
     }
     return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
   });
+  let loadedAt = Date.now();
+  page.on("response", (response) => {
+    if (/\/api\/views\/[^/]+\/graph/.test(response.url())) loadedAt = Date.now();
+  });
   await page.addInitScript((s) => window.localStorage.setItem("c4studio.edgeStyle", s), style);
   await page.setViewportSize({ width: 1500, height: 950 });
   await page.goto("/");
@@ -38,6 +42,10 @@ async function open(page: Page, view: RegExp, style = "bezier"): Promise<Saved[]
   await page.getByRole("button", { name: view }).click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({ timeout: 20_000 });
   await fitView(page);
+  // A view can load twice as its file opens. The second load animates every
+  // box for 320 ms, to where it already is, so nothing is seen to move; but
+  // a box moved meanwhile is put back by the next frame.
+  await expect.poll(() => Date.now() - loadedAt, { intervals: [100] }).toBeGreaterThan(800);
   return saves;
 }
 

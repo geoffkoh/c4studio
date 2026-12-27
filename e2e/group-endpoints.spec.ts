@@ -2,6 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openFile } from "./helpers";
 
+// A forwarded request still in flight when a test ends would otherwise fail
+// the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 /**
  * A relationship can end at a group (PP-289): a FINOS CALM ecosystem
  * becomes a group, and CALM lets a relationship end at an ecosystem.

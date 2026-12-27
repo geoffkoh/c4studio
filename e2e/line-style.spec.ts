@@ -2,6 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openFile } from "./helpers";
 
+// A forwarded request still in flight when a test ends would otherwise fail
+// the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 /**
  * The toolbar's line style is saved per view (PP-222), so `c4 render`
  * draws what the screen shows.

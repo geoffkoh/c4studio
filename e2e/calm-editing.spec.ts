@@ -2,6 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { CALM_URL } from "../playwright.config";
 
+// A forwarded request still in flight when a test ends would otherwise fail
+// the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 /**
  * A FINOS CALM architecture in the Studio (PP-322): drawn, arrangeable and
  * editable as JSON, with live checks, completion, F12 and F2 (PP-323), and

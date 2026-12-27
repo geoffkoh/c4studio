@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// A forwarded request still in flight when a test ends would otherwise fail
+// the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 /**
  * DSL syntax highlighting in the editor, for the one rule with a guard.
  *
@@ -84,6 +88,11 @@ async function scrollTo(page: Page, text: string) {
       if (await line.count()) return;
       await scroller.evaluate((el) => {
         el.scrollTop += el.clientHeight;
+        // The editor draws the lines it has come to in a later frame:
+        // looking sooner, a slow machine scrolls straight past the line.
+        return new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
       });
     }
   }
