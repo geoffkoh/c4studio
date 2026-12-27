@@ -11,29 +11,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from c4studio.atomic import atomic_write
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.graph import react_flow
-from c4studio.languages.calm import (
-    read_calm,
-    theme_edit,
-    theme_references,
+from c4studio.languages.base import Checked
+from c4studio.languages.registry import (
+    DEFAULT_LANGUAGE,
+    language_of_json,
+    language_of_suffix,
 )
-from c4studio.languages.structurizr.dsl import ParseError, parse_dsl
-from c4studio.languages.structurizr.json_reader import parse_json
-from c4studio.languages.structurizr.locations import style_locations
-from c4studio.models import Workspace
-from c4studio.sources import (
-    SourceFormat,
-    element_locations,
-    is_layout_file,
-    json_format,
-)
+from c4studio.sources import detect_language, is_layout_file
 from c4studio.webapp.bodies import CheckRequest, SaveSourceRequest
 from c4studio.webapp.checks import run_checks
 from c4studio.webapp.paths import (
-    CALM_LOCKED,
     client_diagnostic,
     fingerprint_of,
-    is_calm,
-    locks_itself,
+    lock_reason,
     read_source,
     safe_resolve,
 )
@@ -50,55 +40,53 @@ from c4studio.webapp.state import (
 router = APIRouter()
 
 
-def _check_json(state: AppState, target: Path, text: str) -> dict[str, Any]:
+def _checked(state: AppState, found: Checked) -> dict[str, Any]:
+    """What ``POST /api/check`` answers."""
+    return {
+        "ok": not any(d.severity is Severity.ERROR for d in found.diagnostics),
+        "diagnostics": [client_diagnostic(state.root, d) for d in found.diagnostics],
+        "name": found.workspace.name if found.workspace is not None else None,
+        # Free when a workspace is already in hand, and it lets the
+        # editor show a view appearing or disappearing as you type —
+        # including a warning that the view you are looking at is about
+        # to go away.
+        "views": (
+            react_flow.views_index(found.workspace)
+            if found.workspace is not None
+            else []
+        ),
+    }
+
+
+def _check_json(target: Path, text: str) -> Checked:
     """``POST /api/check`` for a JSON buffer (PP-286).
 
-    A JSON buffer used to be parsed as DSL, which reported a missing
-    ``workspace`` block on every Structurizr export. It is checked as what
-    it is: its syntax, then, for a Structurizr workspace, its contents. A
-    CALM architecture gets the CALM reader's structural checks (PP-287),
-    and other JSON (lint configuration, schemas) needs only to parse.
+    Its syntax, then whatever its language checks. JSON of no language
+    (lint configuration, schemas) needs only to parse.
     """
-    diagnostics: list[Diagnostic] = []
-    workspace: Workspace | None = None
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
-        diagnostics.append(
-            Diagnostic(
-                message=f"not valid JSON: {exc.msg}",
-                path=target,
-                line=exc.lineno,
-                column=exc.colno,
-                code="invalid-json",
-            )
-        )
-    else:
-        fmt = json_format(data)
-        if fmt is SourceFormat.CALM:
-            diagnostics.extend(read_calm(text, path=target).diagnostics)
-        elif fmt is SourceFormat.STRUCTURIZR_JSON:
-            try:
-                workspace = parse_json(text)
-            except (ValueError, KeyError, TypeError) as exc:
-                diagnostics.append(
-                    Diagnostic(message=str(exc), path=target, code="invalid-workspace")
+        return Checked(
+            [
+                Diagnostic(
+                    message=f"not valid JSON: {exc.msg}",
+                    path=target,
+                    line=exc.lineno,
+                    column=exc.colno,
+                    code="invalid-json",
                 )
-            else:
-                diagnostics.extend(workspace.diagnostics)
-    return {
-        "ok": not any(d.severity is Severity.ERROR for d in diagnostics),
-        "diagnostics": [client_diagnostic(state.root, d) for d in diagnostics],
-        "name": workspace.name if workspace is not None else None,
-        "views": react_flow.views_index(workspace) if workspace is not None else [],
-    }
+            ]
+        )
+    language = language_of_json(data)
+    return Checked([]) if language is None else language.check(text, target)
 
 
 @router.post("/api/check")
 def check_source(
     body: CheckRequest, state: AppState = Depends(get_state)
 ) -> dict[str, Any]:
-    """Parse DSL text and report its problems, touching nothing.
+    """Parse some source text and report its problems, touching nothing.
 
     Writes no file and mutates no server state — the loaded workspace,
     the graph caches and the reload generation are all left exactly as
@@ -115,7 +103,7 @@ def check_source(
     """
     target = safe_resolve(state.root, body.path)
     if target.suffix.lower() == ".json":
-        return _check_json(state, target, body.content)
+        return _checked(state, _check_json(target, body.content))
     if body.root is not None:
         root = safe_resolve(state.root, body.root)
     elif state.current_path is not None and (
@@ -137,27 +125,8 @@ def check_source(
                 status_code=404, detail=f"Cannot read {body.path}: {exc}"
             ) from exc
 
-    workspace: Workspace | None = None
-    try:
-        workspace = parse_dsl(
-            root_text, base_dir=root.parent, path=root, overlay=overlay
-        )
-    except ParseError as error:
-        # Every problem found, not just the one that stopped parsing.
-        diagnostics = list(error.diagnostics)
-    else:
-        diagnostics = list(workspace.diagnostics)
-
-    return {
-        "ok": not any(d.severity is Severity.ERROR for d in diagnostics),
-        "diagnostics": [client_diagnostic(state.root, d) for d in diagnostics],
-        "name": workspace.name if workspace is not None else None,
-        # Free, since the workspace is already in hand, and it lets the
-        # editor show a view appearing or disappearing as you type —
-        # including a warning that the view you are looking at is about
-        # to go away.
-        "views": react_flow.views_index(workspace) if workspace is not None else [],
-    }
+    language = language_of_suffix(target.suffix.lower()) or DEFAULT_LANGUAGE
+    return _checked(state, language.check(root_text, root, overlay))
 
 
 @router.put("/api/source")
@@ -182,8 +151,9 @@ def save_source(
     target = safe_resolve(state.root, body.path)
     # A locked file stays locked: removing the key is done elsewhere,
     # by whoever owns the tool that generates it.
-    if target.exists() and locks_itself(target):
-        raise HTTPException(status_code=403, detail=CALM_LOCKED)
+    reason = lock_reason(target) if target.exists() else None
+    if reason is not None:
+        raise HTTPException(status_code=403, detail=reason)
     if is_layout_file(target):
         # Per-user UI state, written only by the layout routes. The
         # editor never lists one, so a request to save one is not
@@ -271,28 +241,19 @@ def get_source(state: AppState = Depends(get_state)) -> dict[str, Any]:
     if cached is not None:
         return cached
 
-    dsl_suffixes = {".dsl", ".structurizr"}
+    language = detect_language(state.current_path)
     files: list[dict[str, Any]] = []
-    seen: set[Path] = set()
-    candidates = [state.current_path] + list(state.watch_files)
-    # A CALM architecture's theme and mapping files are part of what
-    # it is drawn from, and the card's recolouring edits the theme
-    # (PP-324), so they are offered beside it with their fingerprints.
-    calm = is_calm(state.current_path)
-    for file in candidates:
-        if file in seen:
-            continue
-        seen.add(file)
-        offered = file.suffix.lower() in dsl_suffixes or (
-            calm and file.suffix.lower() == ".json" and file.is_relative_to(state.root)
-        )
-        if not offered and file != state.current_path:
-            continue
+    candidates = [state.current_path, *state.watch_files]
+    if language is None:
+        candidates = [state.current_path]
+    else:
+        candidates = language.editor_files(state.current_path, candidates, state.root)
+    for file in dict.fromkeys(candidates):
         try:
             content, editable = read_source(file)
         except OSError:
             continue
-        if locks_itself(file, content):
+        if lock_reason(file, content) is not None:
             editable = False
         try:
             rel = file.relative_to(state.root).as_posix()
@@ -310,43 +271,25 @@ def get_source(state: AppState = Depends(get_state)) -> dict[str, Any]:
             }
         )
 
-    locations: dict[str, dict[str, Any]] = {}
-    if state.current_path.suffix.lower() in dsl_suffixes or is_calm(state.current_path):
-        for eid, (path, line) in element_locations(state.current_path).items():
-            try:
-                rel = path.relative_to(state.root).as_posix()
-            except ValueError:
-                rel = path.name
-            locations[eid] = {"path": rel, "line": line}
+    def shown(path: Path) -> str:
+        try:
+            return path.relative_to(state.root).as_posix()
+        except ValueError:
+            return path.name
 
+    locations: dict[str, dict[str, Any]] = {}
     # Where each style rule is written (PP-230), in source order, so the
     # details card can jump to the rule that paints a selection. A
     # theme's rules are absent: they come from a URL, not a file.
     styles: list[dict[str, Any]] = []
-    if state.current_path.suffix.lower() in dsl_suffixes:
-        for kind, tag, path, line in style_locations(state.current_path):
-            try:
-                rel = path.relative_to(state.root).as_posix()
-            except ValueError:
-                rel = path.name
-            styles.append({"kind": kind, "tag": tag, "path": rel, "line": line})
-    elif calm:
-        # The theme files' rules, in the order they are named (PP-324).
-        try:
-            arch_text = state.current_path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            arch_text = ""
-        for reference in theme_references(arch_text):
-            theme = (state.current_path.parent / reference).resolve()
-            if not theme.is_relative_to(state.root) or not theme.is_file():
-                continue
-            try:
-                theme_text = theme.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
-                continue
-            rel = theme.relative_to(state.root).as_posix()
-            for kind, tag, line in theme_edit.rule_locations(theme_text):
-                styles.append({"kind": kind, "tag": tag, "path": rel, "line": line})
+    # The editor opens a source without a suffix, but cannot name it back.
+    if language is not None and state.current_path.suffix:
+        for eid, (path, line) in language.element_locations(state.current_path).items():
+            locations[eid] = {"path": shown(path), "line": line}
+        for kind, tag, path, line in language.style_locations(
+            state.current_path, state.root
+        ):
+            styles.append({"kind": kind, "tag": tag, "path": shown(path), "line": line})
 
     data = {"files": files, "locations": locations, "styles": styles}
     if epoch == state.epoch:

@@ -11,6 +11,7 @@ import pytest
 
 from c4studio.graph.view_graph import build_view_graph
 from c4studio.languages.calm import CalmLoadError, project_calm
+from c4studio.languages.calm.language import CALM
 from c4studio.models import (
     Container,
     Location,
@@ -19,9 +20,8 @@ from c4studio.models import (
     Workspace,
 )
 from c4studio.sources import (
-    SourceFormat,
     WorkspaceLoadError,
-    detect_format,
+    detect_language,
     load_workspace,
 )
 
@@ -30,9 +30,7 @@ DOCIFY = Path(__file__).parents[2] / "fixtures" / "calm" / "recorded" / "docify"
 
 
 def _architectures() -> list[Path]:
-    return sorted(
-        p for p in SAMPLES.rglob("*.json") if detect_format(p) is SourceFormat.CALM
-    )
+    return sorted(p for p in SAMPLES.rglob("*.json") if detect_language(p) is CALM)
 
 
 def _stem(path: Path) -> str:

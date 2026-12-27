@@ -5,9 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from c4studio.diagnostics import Diagnostic, Severity
+from c4studio.languages.base import SourceError
 
 
-class ParseError(Exception):
+class ParseError(SourceError):
     """A problem that stopped parsing.
 
     Carries its position as data rather than only inside the message, so

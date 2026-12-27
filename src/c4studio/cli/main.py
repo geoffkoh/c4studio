@@ -18,6 +18,7 @@ from c4studio.generators.flowchart import FlowchartGenerator
 from c4studio.generators.mermaid import MermaidGenerator
 from c4studio.graph.react_flow import is_supported, views_index
 from c4studio.graph.view_graph import LAYOUT_ENGINES, perspective_names
+from c4studio.languages.registry import EXPORT_FORMATS
 from c4studio.languages.structurizr.dsl import UnsupportedFeatureWarning
 from c4studio.models import Workspace
 from c4studio.render import RenderError, render_view
@@ -296,7 +297,7 @@ def render(
     "--format",
     "-f",
     "fmt",
-    type=click.Choice(["structurizr", "calm"]),
+    type=click.Choice(list(EXPORT_FORMATS)),
     default="structurizr",
     show_default=True,
     help="Structurizr workspace JSON, or a FINOS CALM architecture.",
@@ -317,57 +318,36 @@ def export(
     back as it is; anything else is mapped to CALM, and what CALM cannot
     hold is reported on stderr and left out.
     """
-    if fmt == "calm":
-        _export_calm(input_file, output, environment)
-        return
-    if environment is not None:
-        raise click.UsageError("--environment applies only to --format calm")
+    from c4studio.languages.base import ExportError
+    from c4studio.sources import detect_language
 
-    from c4studio.languages.structurizr.json_writer import (
-        export_json,
-        export_json_file,
-        unsupported_relationships,
-    )
-
-    workspace = _load_workspace(input_file)
-    for relationship in unsupported_relationships(workspace):
-        click.echo(
-            f"warning: relationship {relationship.id or '(unnamed)'} "
-            f"({relationship.source_id} -> {relationship.destination_id}) ends at "
-            "a group, which Structurizr JSON cannot hold; left out",
-            err=True,
+    language = EXPORT_FORMATS[fmt]
+    if environment is not None and not language.exports_one_environment:
+        takes = [
+            n for n, lang in EXPORT_FORMATS.items() if lang.exports_one_environment
+        ]
+        raise click.UsageError(
+            f"--environment applies only to --format {' or '.join(takes)}"
         )
-    if output is None:
-        click.echo(export_json(workspace), nl=False)
-    else:
-        if output.parent != Path():
-            output.parent.mkdir(parents=True, exist_ok=True)
-        export_json_file(workspace, output)
-        click.echo(f"Written: {output}")
-
-
-def _export_calm(
-    input_file: Path, output: Path | None, environment: str | None
-) -> None:
-    """``c4 export --format calm``: map the workspace, or copy a CALM file."""
-    from c4studio.languages.calm.writer import CalmExportError, export_calm
-    from c4studio.sources import SourceFormat, detect_format
-
-    if detect_format(input_file) is SourceFormat.CALM:
+    if (
+        language.exports_own_source_unchanged
+        and detect_language(input_file) is language
+    ):
         if environment is not None:
             raise click.UsageError(
-                "--environment does not apply to a CALM file, which is written as it is"
+                f"--environment does not apply to a {language.title} file, "
+                "which is written as it is"
             )
         text = input_file.read_text(encoding="utf-8")
     else:
         workspace = _load_workspace(input_file)
         try:
-            result = export_calm(workspace, environment=environment)
-        except CalmExportError as exc:
+            exported = language.export(workspace, environment)
+        except ExportError as exc:
             raise click.ClickException(str(exc)) from exc
-        for diagnostic in result.diagnostics:
-            click.echo(f"warning: {diagnostic.message} [{diagnostic.code}]", err=True)
-        text = result.to_json()
+        for warning in exported.warnings:
+            click.echo(f"warning: {warning}", err=True)
+        text = exported.text
     if output is None:
         click.echo(text, nl=False)
     else:
@@ -421,6 +401,8 @@ def check(
     """
     import json as json_module
 
+    from c4studio.languages.registry import DEFAULT_LANGUAGE, language_of_suffix
+
     diagnostics: list[Diagnostic] = []
     from_stdin = str(input_file) == "-"
     stdin_text = _read_stdin_text() if from_stdin else None
@@ -428,7 +410,8 @@ def check(
     if named is not None and named.suffix.lower() == ".json":
         diagnostics = _check_json_source(named, stdin_text)
     else:
-        diagnostics = _check_dsl_source(input_file, source_path, stdin_text)
+        language = language_of_suffix(named.suffix.lower()) if named else None
+        diagnostics = (language or DEFAULT_LANGUAGE).check_fully(stdin_text, named)
 
     if as_json:
         click.echo(json_module.dumps([d.to_dict() for d in diagnostics], indent=2))
@@ -448,9 +431,7 @@ def _check_json_source(path: Path, text: str | None) -> list[Diagnostic]:
     """``c4 check`` for a JSON file, or a JSON buffer on stdin."""
     import json as json_module
 
-    from c4studio.languages.calm import CalmLoadError, project_calm, read_calm
-    from c4studio.languages.structurizr.json_reader import parse_json
-    from c4studio.sources import SourceFormat, describe_json, json_format
+    from c4studio.languages.registry import describe_json, language_of_json
 
     if text is None:
         try:
@@ -469,45 +450,10 @@ def _check_json_source(path: Path, text: str | None) -> list[Diagnostic]:
                 code="invalid-json",
             )
         ]
-    fmt = json_format(data)
-    if fmt is SourceFormat.CALM:
-        # The whole projection, not only the reader: a C4 mapping that
-        # cannot be used, or what the projection leaves out, is a finding.
-        read = read_calm(text, path=path)
-        if not read.ok:
-            return read.diagnostics
-        try:
-            return project_calm(text, path=path).workspace.diagnostics
-        except CalmLoadError as exc:
-            return exc.diagnostics
-    if fmt is SourceFormat.STRUCTURIZR_JSON:
-        try:
-            return list(parse_json(text).diagnostics)
-        except (ValueError, KeyError, TypeError) as exc:
-            return [Diagnostic(message=str(exc), path=path, code="invalid-workspace")]
-    raise click.BadParameter(f"{path} is not a workspace: {describe_json(data)}")
-
-
-def _check_dsl_source(
-    input_file: Path, source_path: Path | None, stdin_text: str | None
-) -> list[Diagnostic]:
-    """``c4 check`` for DSL, from a file or from stdin."""
-    from c4studio.languages.structurizr.dsl import ParseError, parse_dsl, parse_dsl_file
-
-    try:
-        if stdin_text is not None:
-            resolved = source_path.resolve() if source_path is not None else None
-            workspace = parse_dsl(
-                stdin_text,
-                base_dir=resolved.parent if resolved is not None else None,
-                path=resolved,
-            )
-        else:
-            workspace = parse_dsl_file(input_file)
-    except ParseError as error:
-        # Every problem found, not just the one that stopped parsing.
-        return list(error.diagnostics)
-    return list(workspace.diagnostics)
+    language = language_of_json(data)
+    if language is None:
+        raise click.BadParameter(f"{path} is not a workspace: {describe_json(data)}")
+    return language.check_fully(text, path)
 
 
 @cli.command("lint")
@@ -647,10 +593,11 @@ def lint_command(
 
 def _calm_pattern_findings(input_file: Path, pattern: str) -> list[Diagnostic]:
     """``c4 lint --calm-pattern``: the CALM CLI's findings (PP-294)."""
+    from c4studio.languages.calm.language import CALM
     from c4studio.languages.calm.validate import CalmCliError, validate_against_pattern
-    from c4studio.sources import SourceFormat, detect_format
+    from c4studio.sources import detect_language
 
-    if detect_format(input_file) is not SourceFormat.CALM:
+    if detect_language(input_file) is not CALM:
         raise click.UsageError(
             "--calm-pattern applies only to a FINOS CALM architecture"
         )

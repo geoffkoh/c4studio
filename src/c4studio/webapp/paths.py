@@ -13,15 +13,8 @@ from typing import Any
 from fastapi import HTTPException
 
 from c4studio.diagnostics import Diagnostic
-from c4studio.languages.calm import (
-    READ_ONLY_KEY,
-    calm_locked,
-)
-from c4studio.sources import (
-    SOURCE_SUFFIXES,
-    SourceFormat,
-    detect_format,
-)
+from c4studio.languages.registry import SOURCE_SUFFIXES
+from c4studio.sources import detect_language
 
 
 def relative_or_name(path: Path, root: Path) -> str:
@@ -115,30 +108,24 @@ def read_source(path: Path) -> tuple[str, bool]:
         return raw.decode("utf-8", errors="replace"), False
 
 
-def is_calm(path: Path | None, text: str | None = None) -> bool:
-    """Whether ``path`` (or ``text`` destined for it) is a CALM architecture.
+def lock_reason(path: Path | None, text: str | None = None) -> str | None:
+    """Why the Studio must not write ``path``, or ``None`` when it may (PP-322).
 
-    The Studio edits CALM source as text (PP-322) unless it locks itself
-    (:func:`locks_itself`); the card's recolouring still refuses it.
-    """
-    return path is not None and detect_format(path, text) is SourceFormat.CALM
-
-
-def locks_itself(path: Path | None, text: str | None = None) -> bool:
-    """Whether ``path`` is a CALM architecture that locks itself (PP-322).
-
-    CALM is editable in the Studio like DSL, unless its metadata says
-    ``c4studio.calm.readOnly: true``, for a file another tool generates.
+    A source can lock itself, as a CALM architecture does with
+    ``c4studio.calm.readOnly: true`` for a file another tool generates.
     ``text`` is the content to judge; without it the file on disk is read.
     """
-    if path is None or not is_calm(path, text):
-        return False
+    if path is None:
+        return None
+    language = detect_language(path, text)
+    if language is None or not language.can_lock:
+        return None
     if text is None:
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
-            return False
-    return calm_locked(text)
+            return None
+    return language.lock_reason(text)
 
 
 def editability(path: Path) -> dict[str, bool]:
@@ -152,23 +139,17 @@ def editability(path: Path) -> dict[str, bool]:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             text = None
-    fmt = detect_format(path, text)
-    locked = fmt is SourceFormat.CALM and text is not None and calm_locked(text)
+    locked = lock_reason(path, text) is not None
+    language = detect_language(path, text)
     return {
         "modelEditable": not locked,
-        # The card recolours DSL, and CALM through its theme file (PP-324).
-        "styleEditable": fmt is SourceFormat.DSL
-        or (fmt is SourceFormat.CALM and not locked),
-        # "Only this element" gives the element a tag, which CALM has not.
-        "elementStyleEditable": fmt is SourceFormat.DSL,
+        "styleEditable": language is not None
+        and language.styles_editable
+        and not locked,
+        "elementStyleEditable": language is not None
+        and language.element_styles_editable
+        and not locked,
     }
-
-
-CALM_LOCKED = (
-    "This CALM architecture is read-only in the Studio: its metadata says "
-    f"{READ_ONLY_KEY!r}: true, for a file another tool generates. Edit the "
-    "JSON elsewhere, or remove the key to edit it here"
-)
 
 
 def client_diagnostic(root: Path, diagnostic: Diagnostic) -> dict[str, Any]:

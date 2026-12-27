@@ -10,10 +10,10 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from c4studio import layout_sidecar, templates
 from c4studio.graph import react_flow
+from c4studio.languages.registry import SOURCE_SUFFIXES
 from c4studio.sources import (
-    SOURCE_SUFFIXES,
     WorkspaceLoadError,
-    detect_format,
+    detect_language,
     is_layout_file,
     load_workspace,
 )
@@ -24,7 +24,7 @@ from c4studio.webapp.paths import (
     client_diagnostic,
     editability,
     fingerprint_of,
-    locks_itself,
+    lock_reason,
     read_source,
     relative_or_name,
     safe_resolve,
@@ -146,14 +146,14 @@ def load(body: LoadRequest, state: AppState = Depends(get_state)) -> dict[str, A
     drop_model_caches(state)
     begin_watching(state, path)
     apply_saved_layout(state)
-    fmt = detect_format(path)
+    language = detect_language(path)
     return {
         "path": relative_or_name(path, state.root),
         "name": workspace.name,
         # What the workspace was read from (PP-286); additive.
-        "format": fmt.value if fmt is not None else None,
+        "format": language.name if language is not None else None,
         # The source's own capability (PP-290), apart from Viewer mode:
-        # a CALM workspace that locks itself is arranged, not edited.
+        # a source that locks itself is arranged, not edited.
         **editability(path),
         "views": react_flow.views_index(workspace),
     }
@@ -221,7 +221,7 @@ def get_file(path: str, state: AppState = Depends(get_state)) -> dict[str, Any]:
         "fingerprint": fingerprint_of(target),
         # As `/api/source` says it, so the editor offers no save that
         # would be refused.
-        "editable": editable and not locks_itself(target, content),
+        "editable": editable and lock_reason(target, content) is None,
     }
 
 
