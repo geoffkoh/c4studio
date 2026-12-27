@@ -292,12 +292,12 @@ export function GraphPane({
     ids: new Set(),
   });
 
-  const { animationRef, animateToNodes } = useNodeTween(nodesRef, setNodes);
+  const { animateToNodes, landTween, stopTween } = useNodeTween(nodesRef, setNodes);
   const { layoutState, setLayoutState, saveCurrentLayout } = useLayoutSaver({
     view,
     saveLayout,
     setEdges,
-    nodesRef,
+    landTween,
     edgesRef,
     routeFrameRef,
     movedChromeRef,
@@ -341,6 +341,7 @@ export function GraphPane({
     nodesRef,
     setNodes,
     saveCurrentLayout,
+    landTween,
   );
   const editing = useEdgeEditing({
     edgeStyle,
@@ -466,7 +467,7 @@ export function GraphPane({
           // of *its* nodes per animation frame; left alone it lands on top
           // of these, and the canvas shows the view just left under the
           // breadcrumb of the one chosen (PP-200).
-          cancelAnimationFrame(animationRef.current);
+          stopTween();
           setNodes(flow.nodes);
         }
         setEdges(flow.edges);
@@ -502,6 +503,7 @@ export function GraphPane({
     saveCurrentLayout,
     showDetails,
     animateToNodes,
+    stopTween,
     setNodes,
     setEdges,
     loadGraph,
@@ -516,7 +518,7 @@ export function GraphPane({
           movedChromeRef.current.ids.delete(node.id);
         }
         const placement = chromePlacement(
-          nodesRef.current.filter((n) => !isChromeNode(n.id)),
+          landTween().filter((n) => !isChromeNode(n.id)),
         );
         const spot =
           node.id === TITLE_NODE_ID ? placement.title : placement.legend;
@@ -531,7 +533,7 @@ export function GraphPane({
       const target = views.find((v) => v.key === key);
       if (target) onNavigate(target);
     },
-    [views, onNavigate, view, setNodes, saveCurrentLayout],
+    [views, onNavigate, view, setNodes, saveCurrentLayout, landTween],
   );
 
   const selectedCount = useMemo(
@@ -615,6 +617,7 @@ export function GraphPane({
         nodeDragThreshold={NODE_DRAG_THRESHOLD}
         onNodeDragStart={(_, node) => {
           dragStartRef.current = { id: node.id, ...node.position };
+          landTween();
         }}
         onNodeDragStop={(_, node) => {
           const start = dragStartRef.current;

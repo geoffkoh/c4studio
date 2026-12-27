@@ -19,7 +19,7 @@ export function useLayoutSaver({
   view,
   saveLayout,
   setEdges,
-  nodesRef,
+  landTween,
   edgesRef,
   routeFrameRef,
   movedChromeRef,
@@ -27,7 +27,7 @@ export function useLayoutSaver({
   view: ViewInfo | null;
   saveLayout: GraphPaneProps["saveLayout"];
   setEdges: SetEdges;
-  nodesRef: MutableRefObject<Node[]>;
+  landTween: () => Node[];
   edgesRef: MutableRefObject<Edge[]>;
   routeFrameRef: MutableRefObject<{ key: string; boxes: Map<string, string> }>;
   movedChromeRef: MutableRefObject<{ key: string; ids: Set<string> }>;
@@ -91,7 +91,7 @@ export function useLayoutSaver({
   const saveCurrentLayout = useCallback(
     (edgeOverride?: Edge[], nodeOverride?: Node[]): Promise<boolean> => {
     if (!view) return Promise.resolve(false);
-    const current = nodeOverride ?? nodesRef.current;
+    const current = nodeOverride ?? landTween();
     // An ELK route is drawn round the boxes where ELK put them; once
     // either end has moved or been resized it goes, label place and all,
     // and the line follows the line style again (PP-278).
@@ -172,6 +172,7 @@ export function useLayoutSaver({
       collectSides,
       saveLayout,
       setEdges,
+      landTween,
     ],
   );
 
