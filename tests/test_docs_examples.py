@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from c4studio.parser.dsl import parse_dsl, parse_dsl_file
+from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
 
 DOCS = Path(__file__).parent.parent / "docs"
 REFERENCE = DOCS / "dsl-reference.md"

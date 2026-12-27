@@ -17,8 +17,8 @@ import pytest
 
 from c4studio.graph.react_flow import react_flow_graph
 from c4studio.graph.view_graph import build_view_graph
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.models import View, Workspace
-from c4studio.parser.dsl import parse_dsl
 
 SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 
@@ -180,7 +180,7 @@ class TestNoRegression:
         ids=lambda p: str(p.name),
     )
     def test_samples_without_outline_styles_gain_no_outline(self, path: Path) -> None:
-        from c4studio.parser.dsl import parse_dsl_file
+        from c4studio.languages.structurizr.dsl import parse_dsl_file
 
         workspace = parse_dsl_file(path)
         for view in workspace.views:

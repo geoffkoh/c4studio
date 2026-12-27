@@ -15,8 +15,8 @@ from pathlib import Path
 import pytest
 
 from c4studio.generators.mermaid import MermaidGenerator
+from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
 from c4studio.models import Styles, Workspace
-from c4studio.parser.dsl import parse_dsl, parse_dsl_file
 
 SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 FIXTURES = Path(__file__).parent.parent / "fixtures"

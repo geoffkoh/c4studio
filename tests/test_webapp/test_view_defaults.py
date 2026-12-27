@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from c4studio.graph.react_flow import react_flow_graph, views_index
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 
 DSL = """
 workspace "W" {

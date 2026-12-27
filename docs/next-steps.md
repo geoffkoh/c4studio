@@ -61,7 +61,7 @@ A critical read of the whole repo; each finding was reproduced before it
 got a ticket. One PR per ticket, #410 on. The changelog says what a user
 sees; what to know when working on the code:
 
-- **PP-343/344** ids are unique: `_claim_id` in `parser/dsl/identifiers.py`, and
+- **PP-343/344** ids are unique: `_claim_id` in `languages/structurizr/dsl/identifiers.py`, and
   `locations.claim` must follow the same rule.
 - **PP-345** a route that changes the workspace or its layout file takes
   `@locked`, and `layout_sidecar.write_document` is the only layout writer.
@@ -79,7 +79,7 @@ sees; what to know when working on the code:
   modules, and `graph/react_flow.py` is out of `webapp/`. Module detail moved
   from `CLAUDE.md` to `module-notes.md`. Since then PP-354
   put the tests in folders that mirror the source, and PP-355 split the
-  parser into `parser/dsl/`. PP-356 split `GraphPane.tsx` (2,560 lines)
+  parser into one module per part of the language. PP-356 split `GraphPane.tsx` (2,560 lines)
   into one hook per concern in `frontend/src/graph/`; see `module-notes.md`.
 - **PP-357** arrow keys on a focused box are kept from React Flow
   (`NudgeKeys.tsx`), which moved it by 5px or 20px on top of the nudge.
@@ -98,7 +98,7 @@ Plan and decisions: `0.9-plan.md`. One PR per ticket, #394 … #405.
   `locations.py` follows the same scopes.
 - **PP-330** `!decisions` plus the `madr` / `log4brains` / `adrtools`
   importers (upstream class names accepted) and `exclude` blocks, in
-  `parser/docs.py`.
+  `languages/shared/docs.py`.
 - **PP-331** styles apply in tag order (`Element`, type, then own tags), as
   `Styles.findElementStyle`; an instance takes its element's tags first.
   0 of 1571 sample nodes and edges changed.
@@ -370,7 +370,7 @@ time, and the sample landed last.
   is editable, locked by `c4studio.calm.readOnly: true`; `styleEditable`
   (DSL only) gates the card's recolouring. PP-323 done:
   completion, F12, F2 rename, snippets (`calmEdit.ts`). PP-324 done: the card
-  recolours through the theme file (`calm/theme_edit.py`). PP-325 done: the
+  recolours through the theme file (`languages/calm/theme_edit.py`). PP-325 done: the
   assistant proposes CALM edits, checked first (`check_proposed`). PP-326 done:
   the docs pass. **The plan is complete**; the MIGRATION entry is under
   "Unreleased", waiting for the next release. Left out on purpose:

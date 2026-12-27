@@ -11,6 +11,7 @@ from click.testing import CliRunner
 
 from c4studio.cli.main import cli
 from c4studio.diagnostics import Severity
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.lint_schema import (
     SCHEMA_PROPERTY,
     SchemaError,
@@ -18,7 +19,6 @@ from c4studio.lint_schema import (
     parse_schema,
     schema_path,
 )
-from c4studio.parser.dsl import parse_dsl
 
 FULL: dict[str, Any] = {
     "$schema": "https://example.invalid/c4studio-schema.json",

@@ -17,7 +17,7 @@ import pytest
 from click.testing import CliRunner
 
 from c4studio.cli.main import cli
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.publish import OutputFolderError, publish
 from c4studio.publish.sections.views import properties_section
 from c4studio.render import RenderError, node_executable
@@ -131,7 +131,7 @@ class TestContent:
             ),
             encoding="utf-8",
         )
-        from c4studio.parser.dsl import parse_dsl_file
+        from c4studio.languages.structurizr.dsl import parse_dsl_file
 
         out = tmp_path / "site"
         publish(parse_dsl_file(source), out)
@@ -154,7 +154,7 @@ class TestContent:
             WORKSPACE.replace("    model {", "    !docs docs\n    model {"),
             encoding="utf-8",
         )
-        from c4studio.parser.dsl import parse_dsl_file
+        from c4studio.languages.structurizr.dsl import parse_dsl_file
 
         out = tmp_path / "site"
         publish(parse_dsl_file(source), out)
@@ -253,7 +253,7 @@ class TestCleanIsSafe:
 @needs_node
 def test_the_richest_sample_publishes(tmp_path: Path) -> None:
     """hedge_fund has documentation, ADRs, deployment and every view type."""
-    from c4studio.parser.dsl import parse_dsl_file
+    from c4studio.languages.structurizr.dsl import parse_dsl_file
 
     out = tmp_path / "site"
     written = publish(parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl"), out)

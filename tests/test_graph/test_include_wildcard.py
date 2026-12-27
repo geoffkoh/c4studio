@@ -6,11 +6,11 @@ import json
 
 import pytest
 
-from c4studio.generators.json_export import export_json
 from c4studio.graph.view_graph import build_view_graph
+from c4studio.languages.structurizr.dsl import parse_dsl
+from c4studio.languages.structurizr.json_reader import parse_json
+from c4studio.languages.structurizr.json_writer import export_json
 from c4studio.models import Workspace
-from c4studio.parser.dsl import parse_dsl
-from c4studio.parser.json_parser import parse_json
 
 WORKSPACE = """
 workspace {

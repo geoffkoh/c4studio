@@ -12,11 +12,11 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from c4studio.calm import (
+from c4studio.diagnostics import Diagnostic
+from c4studio.languages.calm import (
     READ_ONLY_KEY,
     calm_locked,
 )
-from c4studio.diagnostics import Diagnostic
 from c4studio.sources import (
     SOURCE_SUFFIXES,
     SourceFormat,

@@ -14,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from c4studio.impact import family
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.webapp.server import create_app
 
 DSL = """

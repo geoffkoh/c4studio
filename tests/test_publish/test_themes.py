@@ -19,7 +19,7 @@ import pytest
 from click.testing import CliRunner
 
 from c4studio.cli.main import cli
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.publish import publish
 from c4studio.publish.layouts import THEME_BRIDGE
 from c4studio.publish.template import load_template

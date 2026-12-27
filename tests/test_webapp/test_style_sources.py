@@ -13,7 +13,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from c4studio.parser.locations import style_locations
+from c4studio.languages.structurizr.locations import style_locations
 from c4studio.webapp.server import create_app
 
 DSL = """workspace "W" {

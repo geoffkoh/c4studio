@@ -2,6 +2,10 @@ import { expect, test } from "@playwright/test";
 
 import { openFile } from "./helpers";
 
+// A forwarded request still in flight when a test ends would otherwise fail
+// the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
 /**
  * A file with Windows line ends is not changed by being looked at (PP-350).
  * It used to show as unsaved the moment a reload replaced its text, and a

@@ -98,7 +98,7 @@ inferring behaviour from this document when the two might disagree.
 | `!elements` / `!relationships` bulk blocks | ✅ | ✅ body re-applied per matched element/relationship, incl. the wildcard forms `*` (rewritten to `*->*` as upstream does), `"*->*"` and half-wildcards like `a -> *`. An expression matching nothing is a diagnostic rather than silence (PP-104) |
 | `!script` / `!plugin` / `!components` | ✅ (executes JVM code) | ⚠ never executed: stripped/skipped with an `UnsupportedFeatureWarning`; CLI prints warnings to stderr |
 | Workspace JSON import | ✅ | ✅ |
-| Workspace JSON export (round-trip) | ✅ | ✅ CLI `export` + `generators/json_export` |
+| Workspace JSON export (round-trip) | ✅ | ✅ CLI `export` + `languages/structurizr/json_writer` |
 | Layout persistence | ✅ (in workspace) | ✅ (sidecar JSON next to the source). A layout stored in workspace JSON is honoured too (PP-220): element x/y, relationship vertices and Structurizr's box sizes (450×300 default, element-style `width`/`height`), boundaries fitted around their children, and a view upstream would auto-lay out (`automaticLayout`, or all elements at 0,0) laid out afresh. Text in those boxes is Structurizr's size too: 24px unless a style's `fontSize` says otherwise, name 1.4×, metadata 0.7×, centred (PP-228). Remote-theme sizes are not applied |
 | Branding / terminology from DSL | ✅ | ✅ parsed + JSON export (terminology export bug fixed) |
 | Workspace `configuration { scope, visibility, users }` | ✅ | ✅ parsed + JSON round-trip (informational; no auth enforcement) |
@@ -161,7 +161,7 @@ than parity items, because the current behaviour loses data:
 syntax, and `Branding.font` drops the font URL.
 
 `Terminology` defaults are **not** a divergence in practice: they are
-populated in the dataclass, but `generators/json_export._terminology`
+populated in the dataclass, but `languages/structurizr/json_writer._terminology`
 compares against those defaults and emits only values the workspace
 actually set, so an undeclared terminology exports as `null`.
 
@@ -183,7 +183,7 @@ c4studio draws a CALM architecture with FINOS's default C4 mapping and the
 same projection rules as `calm docify`'s `c4-diagram` widget (PP-288). The
 recorded `docify` output for every vendored sample, in
 `tests/fixtures/calm/recorded/docify/`, is compared view by view in
-`tests/test_calm/test_project.py`: every element and relationship FINOS
+`tests/test_languages/test_calm/test_project.py`: every element and relationship FINOS
 draws, c4studio draws. Where the two differ, it is on purpose:
 
 | Where | `calm docify` | c4studio | Why |
@@ -207,7 +207,7 @@ draws, c4studio draws. Where the two differ, it is on purpose:
 architecture; a workspace read from CALM is written back unchanged. The
 mapping is the inverse of the projection above, so a DSL model exported and
 read back has the same elements, of the same kinds, under the same ids, and
-the same relationships (`tests/test_generators/test_calm_export.py`, over
+the same relationships (`tests/test_languages/test_calm/test_calm_export.py`, over
 five samples; the same test runs `calm validate` on each export when the
 CLI is installed). What does not survive, each reported as a
 `calm-export:*` warning where it applies:

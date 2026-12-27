@@ -784,7 +784,7 @@ def build_example(out_dir: Path, example: Example = EXAMPLES[0]) -> None:
     build should produce what CI does. The workspace chooses its own
     template, and the files a template reads sit beside it.
     """
-    from c4studio.parser.dsl import parse_dsl_file
+    from c4studio.languages.structurizr.dsl import parse_dsl_file
     from c4studio.publish import publish
 
     with warnings.catch_warnings():

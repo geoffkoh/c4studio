@@ -8,14 +8,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from c4studio.graph.view_graph import build_view_graph
-from c4studio.markdown import render
-from c4studio.parser.dsl import parse_dsl
-from c4studio.style_edit import (
+from c4studio.languages.structurizr.dsl import parse_dsl
+from c4studio.languages.structurizr.style_edit import (
     add_element_tag,
     is_own_tag,
     own_tag_name,
     set_rule_property,
 )
+from c4studio.markdown import render
 from c4studio.webapp.server import create_app
 
 # --- tags -----------------------------------------------------------------

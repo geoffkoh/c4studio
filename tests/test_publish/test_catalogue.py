@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.lint_model import ModelIndex
 from c4studio.models import View
-from c4studio.parser.dsl import parse_dsl
 from c4studio.publish import Page, publish
 from c4studio.publish.sections.catalogue import lifted
 from c4studio.publish.sections.views import box_links

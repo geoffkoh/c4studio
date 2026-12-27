@@ -12,12 +12,6 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, Response
 
 from c4studio import bundled_icons
-from c4studio.calm import (
-    THEME_KEY,
-    calm_locked,
-    theme_edit,
-    theme_references,
-)
 from c4studio.graph.tag_counts import element_tag_counts, relationship_tag_counts
 from c4studio.graph.view_graph import (
     WORKSPACE_ICON_TAG,
@@ -31,18 +25,25 @@ from c4studio.icons import (
     file_paints_in_current_color,
     image_size,
 )
-from c4studio.logo_library import BRAND_FOLDER, LogoCopyError, plan_copy
-from c4studio.logo_library import scan as scan_logos
-from c4studio.models.enums import ColorScheme
-from c4studio.parser.locations import element_locations, style_locations
-from c4studio.style_edit import (
-    StyleEditError,
+from c4studio.languages.calm import (
+    THEME_KEY,
+    calm_locked,
+    theme_edit,
+    theme_references,
+)
+from c4studio.languages.shared.style_values import StyleEditError
+from c4studio.languages.structurizr.locations import style_locations
+from c4studio.languages.structurizr.style_edit import (
     add_element_tag,
     add_rule,
     is_own_tag,
     own_tag_name,
     set_rule_property,
 )
+from c4studio.logo_library import BRAND_FOLDER, LogoCopyError, plan_copy
+from c4studio.logo_library import scan as scan_logos
+from c4studio.models.enums import ColorScheme
+from c4studio.sources import element_locations
 from c4studio.webapp.bodies import (
     BundledIconCopyRequest,
     LogoCopyRequest,

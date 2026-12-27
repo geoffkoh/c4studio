@@ -28,6 +28,10 @@ async function open(page: Page, view: RegExp, style = "bezier"): Promise<Saved[]
     }
     return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
   });
+  let loadedAt = Date.now();
+  page.on("response", (response) => {
+    if (/\/api\/views\/[^/]+\/graph/.test(response.url())) loadedAt = Date.now();
+  });
   await page.addInitScript((s) => window.localStorage.setItem("c4studio.edgeStyle", s), style);
   await page.setViewportSize({ width: 1500, height: 950 });
   await page.goto("/");
@@ -38,6 +42,10 @@ async function open(page: Page, view: RegExp, style = "bezier"): Promise<Saved[]
   await page.getByRole("button", { name: view }).click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({ timeout: 20_000 });
   await fitView(page);
+  // A view can load twice as its file opens. The second load animates every
+  // box for 320 ms, to where it already is, so nothing is seen to move; but
+  // a box moved meanwhile is put back by the next frame.
+  await expect.poll(() => Date.now() - loadedAt, { intervals: [100] }).toBeGreaterThan(800);
   return saves;
 }
 
@@ -119,6 +127,20 @@ const drawnAt = (box: Locator) =>
     return [m41, m42];
   });
 
+/** Wait for a box to be drawn at a place. A nudge lands on whole pixels, so
+    the first may round a little; and it is saved before it is painted. */
+async function expectAt(box: Locator, x: number, y: number, why: string): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const [atX, atY] = await drawnAt(box);
+        return Math.max(Math.abs(atX - x), Math.abs(atY - y));
+      },
+      { message: why },
+    )
+    .toBeLessThanOrEqual(0.5);
+}
+
 for (const focused of [true, false]) {
   const name = focused ? "a box that has the focus" : "a selection without the focus";
   test(`arrow keys nudge ${name}, further with Shift`, async ({ page }) => {
@@ -139,10 +161,7 @@ for (const focused of [true, false]) {
     for (const [i, [key, left, top]] of nudged.entries()) {
       await page.keyboard.press(key);
       await saved(saves, i);
-      const [atX, atY] = await drawnAt(box);
-      // A nudge lands on whole pixels, so the first may round a little.
-      expect(Math.abs(atX - left), key).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(atY - top), key).toBeLessThanOrEqual(0.5);
+      await expectAt(box, left, top, key);
     }
     // What is saved moved as the box did, and nothing else moved.
     expect(saves).toHaveLength(4);
@@ -168,9 +187,11 @@ test("a nudge is announced, and other keys still work on a focused box", async (
     /^Moved selected node right\. New position, x: -?\d+, y: -?\d+$/,
   );
   // An arrow with another modifier is not a nudge, so nothing may move.
+  await page.waitForTimeout(100);
   const before = await drawnAt(box);
   await page.keyboard.press("Alt+ArrowRight");
   await page.keyboard.press("Control+ArrowRight");
+  await page.waitForTimeout(100);
   expect(await drawnAt(box)).toEqual(before);
   await page.keyboard.press("Escape");
   await expect(box).not.toHaveClass(/selected/);
@@ -190,9 +211,7 @@ test("arrow keys nudge a dragged selection together", async ({ page }) => {
   const [x, y] = await drawnAt(box);
   await page.keyboard.press("ArrowRight");
   await saved(saves, 0);
-  const [atX, atY] = await drawnAt(box);
-  expect(Math.abs(atX - x - 1)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(atY - y)).toBeLessThanOrEqual(0.5);
+  await expectAt(box, x + 1, y, "ArrowRight");
 });
 
 test("selected boxes line up, inside a boundary too", async ({ page }) => {

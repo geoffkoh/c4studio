@@ -15,9 +15,9 @@ from pathlib import Path
 import pytest
 
 from c4studio.generators.flowchart import FlowchartGenerator
+from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
+from c4studio.languages.structurizr.json_reader import parse_json
 from c4studio.models import Styles, View, ViewType, Workspace
-from c4studio.parser.dsl import parse_dsl, parse_dsl_file
-from c4studio.parser.json_parser import parse_json
 
 SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 

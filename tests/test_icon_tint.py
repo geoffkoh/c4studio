@@ -15,8 +15,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.lint import lint
-from c4studio.parser.dsl import parse_dsl
 from c4studio.webapp.server import create_app
 
 ICON = "data:image/svg+xml;base64,PHN2Zy8+"

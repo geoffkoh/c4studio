@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { openFile } from "./helpers";
+import { openFile, settled } from "./helpers";
+
+// A forwarded request still in flight when a test ends would otherwise fail
+// the next one.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 
 /**
  * The Reset layout menu re-runs auto-layout with either engine (PP-277).
@@ -123,6 +127,7 @@ test("ELK's routes are saved, dropped when a box moves, then by a line style", a
   const untouched = routed.filter((id) => !touching.includes(id));
   expect(untouched.length).toBeGreaterThan(0);
 
+  await settled(page);
   const box = (await page.locator(`.react-flow__node[data-id="${moved}"]`).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + 12);
   await page.mouse.down();
