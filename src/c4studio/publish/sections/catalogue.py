@@ -10,7 +10,7 @@ from __future__ import annotations
 import html
 
 from c4studio.graph.view_graph import shown_properties
-from c4studio.lint_model import (
+from c4studio.lint.model import (
     ELEMENT_KINDS,
     ModelElement,
     ModelIndex,

@@ -28,7 +28,7 @@ from collections.abc import Iterable
 from string import Template as StringTemplate
 
 from c4studio.graph.view_graph import workspace_icon
-from c4studio.icons import data_uri
+from c4studio.icons.images import data_uri
 from c4studio.models import Workspace
 from c4studio.publish.site import Page
 from c4studio.publish.theme import Theme, theme_head

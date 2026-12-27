@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from c4studio.icons import MAX_ICON_BYTES
+from c4studio.icons.images import MAX_ICON_BYTES
 from c4studio.webapp.server import create_app
 
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 1"><rect width="4" height="1"/></svg>'

@@ -18,8 +18,8 @@ from typing import Any
 import pytest
 
 from c4studio.diagnostics import Severity
-from c4studio.lint_model import ELEMENT_KINDS
-from c4studio.lint_schema import (
+from c4studio.lint.model import ELEMENT_KINDS
+from c4studio.lint.schema import (
     FORMATS,
     JSON_SCHEMA_FILE,
     JSON_SCHEMA_URL,
@@ -28,7 +28,7 @@ from c4studio.lint_schema import (
     parse_schema,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DEFS: dict[str, Any] = json.loads(JSON_SCHEMA_FILE.read_text(encoding="utf-8"))[
     "definitions"
 ]

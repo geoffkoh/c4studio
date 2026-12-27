@@ -1,6 +1,6 @@
 """The icon packs c4studio ships, and copying one icon into a workspace (PP-239).
 
-The icon library (``icon_library``) lists what a workspace holds; these
+The icon library (``icons.library``) lists what a workspace holds; these
 are what the package holds, offered beside it so a workspace with no
 ``icons/`` folder still has something to pick. Only Tabler Icons for now:
 MIT, one-colour outline, drawn in ``currentColor`` so every renderer
@@ -22,7 +22,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from c4studio.icon_library import ICON_FOLDER
+from c4studio.icons.library import ICON_FOLDER
 
 #: The packs, by the folder each is copied into under ``icons/``.
 PACKS = ("tabler",)
@@ -73,7 +73,7 @@ def load(pack: str) -> Pack:
     """
     if pack not in PACKS:
         raise BundledIconError(f"No bundled pack {pack!r}")
-    folder = importlib.resources.files("c4studio") / "icon_packs" / pack
+    folder = importlib.resources.files("c4studio.icons") / "packs" / pack
     data = json.loads((folder / "icons.json").read_text(encoding="utf-8"))
     return Pack(
         name=pack,

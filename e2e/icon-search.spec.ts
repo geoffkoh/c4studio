@@ -18,7 +18,7 @@ import {
  * page, only the pure functions the picker calls.
  */
 const pack = JSON.parse(
-  readFileSync(join(__dirname, "../src/c4studio/icon_packs/tabler/icons.json"), "utf-8"),
+  readFileSync(join(__dirname, "../src/c4studio/icons/packs/tabler/icons.json"), "utf-8"),
 ) as { icons: Record<string, [string, string[], string]> };
 
 const icons: Searchable[] = Object.entries(pack.icons).map(([name, [category, tags]]) => ({

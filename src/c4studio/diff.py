@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
 
-from c4studio.lint_model import ModelIndex
+from c4studio.lint.model import ModelIndex
 from c4studio.models import DeploymentNode, Workspace
 
 

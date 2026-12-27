@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from c4studio.graph.react_flow import is_supported
 from c4studio.graph.view_graph import build_view_graph
-from c4studio.lint_model import IMPLICIT_KIND_TAGS, ModelIndex
+from c4studio.lint.model import IMPLICIT_KIND_TAGS, ModelIndex
 from c4studio.markdown import render as render_markdown
 from c4studio.models import View, Workspace, endpoint_group
 from c4studio.models.enums import ViewType

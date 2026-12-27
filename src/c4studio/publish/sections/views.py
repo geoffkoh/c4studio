@@ -7,7 +7,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from c4studio.graph.view_graph import build_view_graph, shown_properties
-from c4studio.lint_model import ModelIndex
+from c4studio.lint.model import ModelIndex
 from c4studio.models import View, Workspace
 from c4studio.publish.sections import Emit, Section
 from c4studio.publish.site import (

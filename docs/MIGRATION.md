@@ -26,7 +26,12 @@ imported from where it was. Code that imported other modules needs the new
 path: `c4studio.calm` is now `c4studio.languages.calm`,
 `c4studio.generators.calm_export` is `c4studio.languages.calm.writer`, and
 `c4studio.style_edit` and `c4studio.parser.locations` are in
-`c4studio.languages.structurizr`. **The CLI and the Studio are unaffected.**
+`c4studio.languages.structurizr`. `c4studio.lint` still has `lint`,
+`LintConfig` and `load_config`; its rule classes are in `c4studio.lint.rules`,
+`c4studio.lint_schema` is `c4studio.lint.schema` and `c4studio.lint_model` is
+`c4studio.lint.model`. `c4studio.icons` is a package: what it held is in
+`c4studio.icons.images`, with `icon_library`, `bundled_icons` and
+`logo_library` beside it as `library`, `bundled` and `logos`. **The CLI and the Studio are unaffected.**
 
 ---
 

@@ -30,7 +30,7 @@ import copy
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from c4studio.lint_model import ModelIndex
+from c4studio.lint.model import ModelIndex
 from c4studio.models import View, Workspace, endpoint_group
 from c4studio.models.views import ElementStyle, RelationshipStyle, Styles
 from c4studio.publish.dataflow import Edge, derived_view, lift_to_outermost

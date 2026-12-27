@@ -1,10 +1,10 @@
 """Regenerate the bundled Tabler Icons pack from its npm tarball (PP-239).
 
-The pack ships as one JSON file, ``src/c4studio/icon_packs/tabler/icons.json``,
+The pack ships as one JSON file, ``src/c4studio/icons/packs/tabler/icons.json``,
 rather than as five thousand SVG files: one icon per line keeps a version
 bump reviewable, and the wheel compresses one file far better than many
 small ones. Each icon keeps only what differs between them, its shapes;
-``c4studio.bundled_icons`` puts the common ``<svg>`` wrapper back.
+``c4studio.icons.bundled`` puts the common ``<svg>`` wrapper back.
 
 Left out:
 
@@ -37,7 +37,7 @@ import sys
 import tarfile
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "src/c4studio/icon_packs/tabler"
+OUT = Path(__file__).resolve().parent.parent / "src/c4studio/icons/packs/tabler"
 
 #: The invisible 24x24 box every Tabler icon starts with, for editors.
 _BOUNDING_BOX = '<path stroke="none" d="M0 0h24v24H0z" fill="none" />'

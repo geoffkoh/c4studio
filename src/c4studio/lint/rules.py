@@ -37,7 +37,7 @@ from c4studio.graph.view_graph import (
     WORKSPACE_ICON_TAG,
     icon_tint_is_valid,
 )
-from c4studio.lint_schema import Schema, check_schema
+from c4studio.lint.schema import Schema, check_schema
 from c4studio.models import (
     Component,
     Container,

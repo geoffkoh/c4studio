@@ -2,7 +2,7 @@
 
 A logo is one file, usually already somewhere in the repository: a
 ``brand/`` folder, a ``docs/`` image, the README's banner. So unlike the
-icon library (``icon_library``), which reads one ``icons/`` folder of
+icon library (``icons.library``), which reads one ``icons/`` folder of
 downloaded packs, this lists every image under the workspace's folder and
 ranks the likely ones first: anything in ``brand/``, or named like a logo.
 
@@ -26,8 +26,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from c4studio.icon_library import IMAGE_SUFFIXES
-from c4studio.icons import MAX_ICON_BYTES
+from c4studio.icons.images import MAX_ICON_BYTES
+from c4studio.icons.library import IMAGE_SUFFIXES
 
 #: Where a copied-in logo goes, beside the workspace file.
 BRAND_FOLDER = "brand"

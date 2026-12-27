@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
-from c4studio.lint_model import ELEMENT_KINDS, ModelIndex
+from c4studio.lint.model import ELEMENT_KINDS, ModelIndex
 
-SAMPLES = Path(__file__).resolve().parent.parent / "samples" / "structurizr"
+SAMPLES = Path(__file__).resolve().parents[2] / "samples" / "structurizr"
 
 DSL = """
 workspace "W" {

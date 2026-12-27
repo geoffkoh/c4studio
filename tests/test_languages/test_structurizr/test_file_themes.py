@@ -113,7 +113,7 @@ def test_the_view_graph_carries_the_icon_with_no_network(
         raise AssertionError("a file theme must not touch the network")
 
     monkeypatch.setattr("c4studio.themes.urlopen", no_network)
-    monkeypatch.setattr("c4studio.icons.urlopen", no_network)
+    monkeypatch.setattr("c4studio.icons.images.urlopen", no_network)
     workspace = parse_dsl_file(
         _workspace(tmp_path, '        theme "themes/corporate.json"')
     )

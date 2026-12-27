@@ -249,7 +249,7 @@ def test_a_theme_url_is_never_fetched(
         raise AssertionError("a CALM theme must not touch the network")
 
     monkeypatch.setattr("c4studio.themes.urlopen", no_network)
-    monkeypatch.setattr("c4studio.icons.urlopen", no_network)
+    monkeypatch.setattr("c4studio.icons.images.urlopen", no_network)
     arch = _write(
         tmp_path / "a.json",
         _architecture({"c4studio.calm.theme": "https://example.com/theme.json"}),

@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from c4studio import bundled_icons
+from c4studio.icons import bundled as bundled_icons
 from c4studio.languages.structurizr.dsl import parse_dsl_file
 from c4studio.webapp.server import create_app
 
@@ -229,7 +229,7 @@ class TestTint:
 
 def test_the_pack_json_is_one_icon_per_line() -> None:
     # A version bump stays reviewable: vendor_tabler.py writes it this way.
-    path = Path(bundled_icons.__file__).parent / "icon_packs" / "tabler" / "icons.json"
+    path = Path(bundled_icons.__file__).parent / "packs" / "tabler" / "icons.json"
     lines = path.read_text(encoding="utf-8").splitlines()
     data = json.loads("\n".join(lines))
     assert len(lines) > len(data["icons"])

@@ -11,27 +11,27 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, Response
 
-from c4studio import bundled_icons
 from c4studio.graph.view_graph import (
     WORKSPACE_ICON_TAG,
     workspace_icon,
 )
-from c4studio.icon_library import ICON_FOLDER, IMAGE_SUFFIXES
-from c4studio.icon_library import scan as scan_icons
-from c4studio.icons import (
+from c4studio.icons import bundled as bundled_icons
+from c4studio.icons.images import (
     MAX_ICON_BYTES,
     file_data_uri,
     file_paints_in_current_color,
     image_size,
 )
+from c4studio.icons.library import ICON_FOLDER, IMAGE_SUFFIXES
+from c4studio.icons.library import scan as scan_icons
+from c4studio.icons.logos import BRAND_FOLDER, LogoCopyError, plan_copy
+from c4studio.icons.logos import scan as scan_logos
 from c4studio.languages.base import (
     RESTYLE_UNSUPPORTED,
     Refusal,
     StyleRefusedError,
     StyleRequest,
 )
-from c4studio.logo_library import BRAND_FOLDER, LogoCopyError, plan_copy
-from c4studio.logo_library import scan as scan_logos
 from c4studio.models.enums import ColorScheme
 from c4studio.sources import detect_language
 from c4studio.webapp.bodies import (
@@ -154,7 +154,7 @@ def list_icons(state: AppState = Depends(get_state)) -> dict[str, Any]:
     """The icon library beside the loaded workspace, for the picker (PP-233).
 
     ``icons/`` next to the workspace file, as downloaded packs are laid
-    out (see ``icon_library``). Paths are relative to the root, as every
+    out (see ``icons.library``). Paths are relative to the root, as every
     other path this API takes. ``used`` marks icons a style already
     names, which the picker offers first; ``tint`` that the diagram will
     paint it in the text colour. A read, so Viewer serves it.
@@ -263,7 +263,7 @@ def list_logos(state: AppState = Depends(get_state)) -> dict[str, Any]:
     """The images the logo picker offers, and the logo now set (PP-238).
 
     Every image under the workspace file's folder, suggested ones first
-    (see ``logo_library``). ``current`` is the ``Workspace:Icon`` rule's
+    (see ``icons.logos``). ``current`` is the ``Workspace:Icon`` rule's
     icon as a root-relative path when it is a file in the workspace, or
     as written otherwise; ``fromTheme`` says a theme sets the logo and
     no rule here does. ``branding`` is a ``branding { logo }`` that is

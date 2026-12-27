@@ -54,7 +54,7 @@ export function isOwnTag(tag: string, name: string): boolean {
 }
 
 /** An icon file named the way a person would say it, as the server's
-    `icon_library.friendly_name` does: `Arch_AWS-Lambda_48.svg` is "Lambda". */
+    `icons.library.friendly_name` does: `Arch_AWS-Lambda_48.svg` is "Lambda". */
 export function iconName(path: string): string {
   if (/^(https?|data):/.test(path)) return path.startsWith("data:") ? "embedded image" : path;
   const parts = path.split("/");

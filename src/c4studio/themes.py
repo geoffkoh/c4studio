@@ -24,7 +24,7 @@ from typing import Any
 from urllib.parse import urljoin
 from urllib.request import urlopen
 
-from c4studio.icons import file_data_uri, is_web_url
+from c4studio.icons.images import file_data_uri, is_web_url
 from c4studio.models import ElementStyle, Styles, Workspace
 from c4studio.style_json import element_style_from_json, relationship_style_from_json
 
