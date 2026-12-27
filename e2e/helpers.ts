@@ -43,3 +43,29 @@ export async function fitView(page: Page): Promise<void> {
     )
     .toBe(true);
 }
+
+/**
+ * Wait until no edge path changes for a while. Just after a view opens, a
+ * late re-fetch of the same view tweens every node for ~320ms; a handle
+ * located during it has moved (or been replaced) by the time it is
+ * grabbed, and a "before" path read during it differs from "after" with
+ * no drag at all. Both happened, intermittently, before this wait.
+ */
+export async function settled(page: Page): Promise<void> {
+  const snapshot = () =>
+    page
+      .locator(".react-flow__edge-path")
+      .evaluateAll((paths) => paths.map((p) => p.getAttribute("d")).join("|"));
+  let previous = "";
+  await expect
+    .poll(
+      async () => {
+        const now = await snapshot();
+        const stable = now === previous && now !== "";
+        previous = now;
+        return stable;
+      },
+      { intervals: [200], timeout: 10_000 },
+    )
+    .toBe(true);
+}

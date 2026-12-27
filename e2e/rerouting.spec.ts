@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { openFile } from "./helpers";
+import { openFile, settled } from "./helpers";
 
 /**
  * Re-routing a Step / Smooth step line by dragging a segment (PP-196).
@@ -58,32 +58,6 @@ async function pathPoints(page: Page, edgeId: string): Promise<number[][]> {
     Number(m[1]),
     Number(m[2]),
   ]);
-}
-
-/**
- * Wait until no edge path changes for a while. Just after a view opens, a
- * late re-fetch of the same view tweens every node for ~320ms; a handle
- * located during it has moved (or been replaced) by the time it is
- * grabbed, and a "before" path read during it differs from "after" with
- * no drag at all. Both happened, intermittently, before this wait.
- */
-async function settled(page: Page) {
-  const snapshot = () =>
-    page
-      .locator(".react-flow__edge-path")
-      .evaluateAll((paths) => paths.map((p) => p.getAttribute("d")).join("|"));
-  let previous = "";
-  await expect
-    .poll(
-      async () => {
-        const now = await snapshot();
-        const stable = now === previous && now !== "";
-        previous = now;
-        return stable;
-      },
-      { intervals: [200], timeout: 10_000 },
-    )
-    .toBe(true);
 }
 
 const orthogonal = (points: number[][]) =>
