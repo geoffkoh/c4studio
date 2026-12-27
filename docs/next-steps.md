@@ -86,6 +86,10 @@ sees; what to know when working on the code:
   into one hook per concern in `frontend/src/graph/`; see `module-notes.md`.
 - **PP-357** arrow keys on a focused box are kept from React Flow
   (`NudgeKeys.tsx`), which moved it by 5px or 20px on top of the nudge.
+- **PP-361** moving a box while the diagram animates (320 ms after a
+  re-layout, expansion or reload) lost the move and saved every box half
+  way. Moving, or saving, now ends the animation first: `landTween` in
+  `useNodeTween.ts`. Anything new that moves nodes must call it.
 - Noticed and left as it was: React Flow logs a few `NaN` path errors while
   a view is loading.
 - A view of `include *` alone exports no element list, so Structurizr itself

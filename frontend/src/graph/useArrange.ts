@@ -17,6 +17,7 @@ export function useArrange(
   nodesRef: MutableRefObject<Node[]>,
   setNodes: SetNodes,
   saveCurrentLayout: SaveCurrentLayout,
+  landTween: () => Node[],
 ) {
   /**
    * Apply absolute-coordinate moves back onto the nodes.
@@ -61,7 +62,8 @@ export function useArrange(
 
   /** Selected nodes as absolute boxes, which is what the geometry wants. */
   const selectedBoxes = useCallback((): Box[] => {
-    const current = nodesRef.current;
+    if (!nodesRef.current.some((node) => node.selected)) return [];
+    const current = landTween();
     const byId = new Map(current.map((n) => [n.id, n]));
     const absolute = (node: Node): { x: number; y: number } => {
       let x = node.position.x;
@@ -86,7 +88,7 @@ export function useArrange(
           height: node.height ?? Number(node.style?.height ?? 110),
         };
       });
-  }, []);
+  }, [landTween]);
 
   const handleAlign = useCallback(
     (mode: AlignMode) => applyMoves(align(selectedBoxes(), mode)),
