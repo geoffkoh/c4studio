@@ -79,7 +79,9 @@ sees; what to know when working on the code:
   modules, and `graph/react_flow.py` is out of `webapp/`. Module detail moved
   from `CLAUDE.md` to `module-notes.md`. Since then PP-354
   put the tests in folders that mirror the source, and PP-355 split the
-  parser into one module per part of the language. PP-356 split `GraphPane.tsx` (2,560 lines)
+  parser into one module per part of the language. PP-358 and PP-359
+  put each input language in its own package behind one interface
+  (`languages/`; how to add one is in `module-notes.md`). PP-356 split `GraphPane.tsx` (2,560 lines)
   into one hook per concern in `frontend/src/graph/`; see `module-notes.md`.
 - **PP-357** arrow keys on a focused box are kept from React Flow
   (`NudgeKeys.tsx`), which moved it by 5px or 20px on top of the nudge.

@@ -38,7 +38,15 @@ THEME_KEY = "c4studio.calm.theme"
 #: (PP-322), for a file another tool generates: ``true`` locks it.
 READ_ONLY_KEY = "c4studio.calm.readOnly"
 
+#: What the Studio says when it will not write such a file.
+LOCKED_REASON = (
+    "This CALM architecture is read-only in the Studio: its metadata says "
+    f"{READ_ONLY_KEY!r}: true, for a file another tool generates. Edit the "
+    "JSON elsewhere, or remove the key to edit it here"
+)
+
 __all__ = [
+    "LOCKED_REASON",
     "READ_ONLY_KEY",
     "THEME_KEY",
     "CalmDocument",

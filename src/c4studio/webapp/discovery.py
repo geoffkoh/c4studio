@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from c4studio.languages.registry import SOURCE_SUFFIXES
 from c4studio.sources import (
-    SOURCE_SUFFIXES,
     classify,
-    detect_format,
+    detect_language,
 )
 
 _SKIP_DIRS = frozenset({"node_modules", ".venv", "__pycache__"})
@@ -112,8 +112,8 @@ def walk_source_files(root: Path, previous: Discovery | None) -> Discovery:
                     _, kind, fmt = cached
                 else:
                     kind = kind_of(entry)
-                    found = detect_format(entry) if kind == "workspace" else None
-                    fmt = found.value if found is not None else ""
+                    found = detect_language(entry) if kind == "workspace" else None
+                    fmt = found.name if found is not None else ""
                 candidates[entry] = (token, kind, fmt)
                 if kind is not None:
                     entries_found.append(

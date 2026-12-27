@@ -8,19 +8,21 @@ from pathlib import Path
 
 import pytest
 
+from c4studio.languages.base import Language
+from c4studio.languages.calm.language import CALM
+from c4studio.languages.registry import language_of_json
+from c4studio.languages.structurizr.language import DSL, STRUCTURIZR_JSON
 from c4studio.sources import (
-    SourceFormat,
     WorkspaceLoadError,
     classify,
-    detect_format,
-    json_format,
+    detect_language,
     load_source,
     load_workspace,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
-CALM = {"nodes": [{"unique-id": "a", "node-type": "system", "name": "A"}]}
+ARCHITECTURE = {"nodes": [{"unique-id": "a", "node-type": "system", "name": "A"}]}
 
 
 def _write(path: Path, data: object) -> Path:
@@ -31,35 +33,35 @@ def _write(path: Path, data: object) -> Path:
 @pytest.mark.parametrize(
     ("data", "expected"),
     [
-        ({"model": {}}, SourceFormat.STRUCTURIZR_JSON),
-        ({"views": {}}, SourceFormat.STRUCTURIZR_JSON),
-        ({"workspace": {"model": {}}}, SourceFormat.STRUCTURIZR_JSON),
-        (CALM, SourceFormat.CALM),
-        ({"relationships": []}, SourceFormat.CALM),
+        ({"model": {}}, STRUCTURIZR_JSON),
+        ({"views": {}}, STRUCTURIZR_JSON),
+        ({"workspace": {"model": {}}}, STRUCTURIZR_JSON),
+        (ARCHITECTURE, CALM),
+        ({"relationships": []}, CALM),
         ({"workspace": "x"}, None),
         ({"rules": []}, None),
         ([1, 2], None),
         ({"model": "not an object"}, None),
     ],
 )
-def test_json_format(data: object, expected: SourceFormat | None) -> None:
-    assert json_format(data) is expected
+def test_language_of_json(data: object, expected: Language | None) -> None:
+    assert language_of_json(data) is expected
 
 
-def test_detect_format_by_suffix_and_content(tmp_path: Path) -> None:
-    assert detect_format(tmp_path / "w.dsl") is SourceFormat.DSL
-    assert detect_format(tmp_path / "w.structurizr") is SourceFormat.DSL
-    assert detect_format(tmp_path / "notes.md") is None
-    calm = _write(tmp_path / "arch.json", CALM)
-    assert detect_format(calm) is SourceFormat.CALM
+def test_detect_language_by_suffix_and_content(tmp_path: Path) -> None:
+    assert detect_language(tmp_path / "w.dsl") is DSL
+    assert detect_language(tmp_path / "w.structurizr") is DSL
+    assert detect_language(tmp_path / "notes.md") is None
+    calm = _write(tmp_path / "arch.json", ARCHITECTURE)
+    assert detect_language(calm) is CALM
     # An unsaved buffer wins over what is on disk.
-    assert detect_format(calm, '{"model": {}}') is SourceFormat.STRUCTURIZR_JSON
-    assert detect_format(calm, "{not json") is None
+    assert detect_language(calm, '{"model": {}}') is STRUCTURIZR_JSON
+    assert detect_language(calm, "{not json") is None
 
 
 def test_layout_files_are_never_sources(tmp_path: Path) -> None:
     layout = _write(tmp_path / "w.layout.json", {"views": {}})
-    assert detect_format(layout) is None
+    assert detect_language(layout) is None
     assert classify(layout) is None
 
 
@@ -69,7 +71,7 @@ def test_classify(tmp_path: Path) -> None:
     assert classify(tmp_path / "w.dsl") == "workspace"
     assert classify(tmp_path / "frag.dsl") == "fragment"
     assert classify(_write(tmp_path / "ws.json", {"model": {}})) == "workspace"
-    assert classify(_write(tmp_path / "arch.json", CALM)) == "workspace"
+    assert classify(_write(tmp_path / "arch.json", ARCHITECTURE)) == "workspace"
     assert classify(_write(tmp_path / "lint.json", {"ignore": []})) == "data"
     (tmp_path / "broken.json").write_text("{")
     assert classify(tmp_path / "broken.json") == "data"
@@ -79,10 +81,10 @@ def test_classify(tmp_path: Path) -> None:
 
 def test_loads_dsl_and_structurizr_json(tmp_path: Path) -> None:
     dsl = load_source(FIXTURES / "example.dsl")
-    assert dsl.format is SourceFormat.DSL
+    assert dsl.language is DSL
     wrapped = shutil.copy(FIXTURES / "example.json", tmp_path / "example.json")
     loaded = load_source(Path(wrapped))
-    assert loaded.format is SourceFormat.STRUCTURIZR_JSON
+    assert loaded.language is STRUCTURIZR_JSON
     assert loaded.watched_files == [Path(wrapped)]
 
 
@@ -90,7 +92,7 @@ def test_calm_loads(tmp_path: Path) -> None:
     loaded = load_source(
         _write(
             tmp_path / "arch.json",
-            CALM
+            ARCHITECTURE
             | {
                 "nodes": [
                     {
@@ -103,7 +105,7 @@ def test_calm_loads(tmp_path: Path) -> None:
             },
         )
     )
-    assert loaded.format is SourceFormat.CALM
+    assert loaded.language is CALM
     assert [s.id for s in loaded.workspace.software_systems] == ["a"]
     assert loaded.watched_files == [tmp_path / "arch.json"]
 

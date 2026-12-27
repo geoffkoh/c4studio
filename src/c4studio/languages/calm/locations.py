@@ -1,7 +1,7 @@
 """Where each element of a CALM document is defined (PP-288).
 
-The CALM half of :func:`c4studio.sources.element_locations`, which lint findings and the Studio's go-to-definition use to put a line on
-an element. The elements made from one node (its deployment node, its
+Lint findings and the Studio's go-to-definition put a line on an element
+with this. The elements made from one node (its deployment node, its
 instances) all point at that node.
 """
 

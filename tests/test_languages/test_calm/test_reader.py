@@ -10,16 +10,15 @@ import pytest
 
 from c4studio.diagnostics import Severity
 from c4studio.languages.calm import read_calm, read_calm_file
-from c4studio.sources import SourceFormat, detect_format
+from c4studio.languages.calm.language import CALM
+from c4studio.sources import detect_language
 
 SAMPLES = Path(__file__).parents[3] / "samples" / "calm"
 RECORDED = Path(__file__).parents[2] / "fixtures" / "calm" / "recorded" / "validate"
 
 
 def _architectures() -> list[Path]:
-    return sorted(
-        p for p in SAMPLES.rglob("*.json") if detect_format(p) is SourceFormat.CALM
-    )
+    return sorted(p for p in SAMPLES.rglob("*.json") if detect_language(p) is CALM)
 
 
 def _node(uid: str, node_type: str = "service", **extra: Any) -> dict[str, Any]:

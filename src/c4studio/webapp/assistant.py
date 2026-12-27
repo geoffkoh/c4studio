@@ -40,8 +40,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from c4studio.languages.calm import read_calm
-from c4studio.sources import SourceFormat, json_format
+from c4studio.languages.registry import language_of_json
 
 # The one model this asks for. Named here rather than threaded through the
 # API so a request cannot select a model — that would be a way to spend
@@ -409,10 +408,11 @@ def check_proposed(path: str, content: str) -> tuple[str, ...]:
         data = json.loads(content)
     except ValueError as exc:
         return (f"not valid JSON: {exc}",)
-    if json_format(data) is not SourceFormat.CALM:
+    language = language_of_json(data)
+    if language is None:
         return ()
     found = []
-    for diagnostic in read_calm(content).diagnostics:
+    for diagnostic in language.check_proposal(content):
         where = f"line {diagnostic.line}: " if diagnostic.line else ""
         found.append(f"{where}{diagnostic.message}")
     if len(found) > MAX_FINDINGS:

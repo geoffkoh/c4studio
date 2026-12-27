@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from c4studio.webapp import assistant as assistant_module
 from c4studio.webapp.bodies import ChatBuffer, ChatRequest, ProposalDecision
-from c4studio.webapp.paths import locks_itself, read_source, safe_resolve
+from c4studio.webapp.paths import lock_reason, read_source, safe_resolve
 from c4studio.webapp.state import AppState, require_assistant
 
 router = APIRouter()
@@ -40,8 +40,8 @@ def _chat_files(
         assistant_module.AssistantFile(
             path,
             content,
-            # CALM is editable unless it locks itself (PP-325).
-            editable=not locks_itself(state.root / path, content),
+            # Unless it locks itself, as CALM can (PP-325).
+            editable=lock_reason(state.root / path, content) is None,
         )
         for path, content in texts.items()
     ]

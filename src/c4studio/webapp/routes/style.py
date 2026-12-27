@@ -12,7 +12,6 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse, Response
 
 from c4studio import bundled_icons
-from c4studio.graph.tag_counts import element_tag_counts, relationship_tag_counts
 from c4studio.graph.view_graph import (
     WORKSPACE_ICON_TAG,
     workspace_icon,
@@ -25,33 +24,22 @@ from c4studio.icons import (
     file_paints_in_current_color,
     image_size,
 )
-from c4studio.languages.calm import (
-    THEME_KEY,
-    calm_locked,
-    theme_edit,
-    theme_references,
-)
-from c4studio.languages.shared.style_values import StyleEditError
-from c4studio.languages.structurizr.locations import style_locations
-from c4studio.languages.structurizr.style_edit import (
-    add_element_tag,
-    add_rule,
-    is_own_tag,
-    own_tag_name,
-    set_rule_property,
+from c4studio.languages.base import (
+    RESTYLE_UNSUPPORTED,
+    Refusal,
+    StyleRefusedError,
+    StyleRequest,
 )
 from c4studio.logo_library import BRAND_FOLDER, LogoCopyError, plan_copy
 from c4studio.logo_library import scan as scan_logos
 from c4studio.models.enums import ColorScheme
-from c4studio.sources import element_locations
+from c4studio.sources import detect_language
 from c4studio.webapp.bodies import (
     BundledIconCopyRequest,
     LogoCopyRequest,
     StyleEditRequest,
 )
 from c4studio.webapp.paths import (
-    CALM_LOCKED,
-    is_calm,
     read_source,
     relative_or_name,
     safe_resolve,
@@ -66,10 +54,13 @@ from c4studio.webapp.state import (
 router = APIRouter()
 
 
-CALM_ELEMENT_STYLE = (
-    "A CALM element cannot be recoloured on its own: CALM has no tags to "
-    "give it. Recolour every element of its node type or control instead"
-)
+#: How each refusal to restyle is answered.
+_REFUSED = {
+    Refusal.INVALID: 422,
+    Refusal.UNAVAILABLE: 409,
+    Refusal.LOCKED: 403,
+    Refusal.MISSING: 404,
+}
 
 
 def _icon_for_rule(root: Path, value: str, rule_file: str) -> str:
@@ -94,115 +85,6 @@ def _icon_for_rule(root: Path, value: str, rule_file: str) -> str:
     return Path(os.path.relpath(path, rule_dir)).as_posix()
 
 
-def _plan_calm_style_edit(state: AppState, body: StyleEditRequest) -> dict[str, Any]:
-    """``POST /api/style`` for a CALM architecture (PP-324): edit its theme.
-
-    The rule goes in a theme file the architecture names with
-    ``c4studio.calm.theme``: the last one with a rule for the tag, else the
-    last one named. With none named, ``<stem>.theme.json`` beside the
-    architecture is created and named, which is two files' edits, the
-    theme's first so it exists when the architecture's save reloads.
-    Nothing is written; the client saves each file.
-    """
-    path = state.current_path
-    assert path is not None
-    if body.element is not None:
-        raise HTTPException(status_code=409, detail=CALM_ELEMENT_STYLE)
-    tag = body.tag
-    if tag is None:
-        raise HTTPException(status_code=422, detail="Give the tag to recolour")
-    root = state.root
-
-    def relative(target: Path) -> str:
-        return target.relative_to(root).as_posix()
-
-    texts: dict[str, str] = {}
-    originals: dict[str, str | None] = {}
-
-    def text_of(rel: str) -> str | None:
-        if rel not in originals:
-            if rel in body.buffers:
-                originals[rel] = body.buffers[rel]
-            else:
-                target = safe_resolve(root, rel)
-                originals[rel] = read_source(target)[0] if target.is_file() else None
-        return texts.get(rel, originals[rel])
-
-    architecture = relative(path)
-    arch_text = text_of(architecture)
-    if arch_text is None:
-        raise HTTPException(status_code=409, detail="The architecture was not found")
-    if calm_locked(arch_text):
-        raise HTTPException(status_code=403, detail=CALM_LOCKED)
-
-    named: list[str] = []
-    outside = False
-    for reference in theme_references(arch_text):
-        if reference.startswith(("http://", "https://")):
-            continue
-        resolved = (path.parent / reference).resolve()
-        if not resolved.is_relative_to(root):
-            outside = True
-            continue
-        named.append(relative(resolved))
-
-    target = next(
-        (
-            rel
-            for rel in reversed(named)
-            if (text := text_of(rel)) is not None
-            and theme_edit.has_rule(text, body.kind, tag)
-        ),
-        None,
-    )
-    created = False
-    if target is None:
-        if named:
-            target = named[-1]
-        elif outside:
-            raise HTTPException(
-                status_code=409,
-                detail="The architecture's theme file is outside the folder the "
-                "Studio serves: edit it there",
-            )
-        else:
-            stem = path.name.split(".")[0]
-            target = relative(path.parent / f"{stem}.theme.json")
-            created = True
-
-    value = body.value
-    if body.property == "icon" and value is not None:
-        value = _icon_for_rule(root, value, target)
-    try:
-        before = text_of(target)
-        if before is None:
-            texts[target] = theme_edit.new_theme(
-                f"{path.name.split('.')[0]} theme", body.kind, tag, body.property, value
-            )
-        elif theme_edit.has_rule(before, body.kind, tag):
-            texts[target] = theme_edit.set_property(
-                before, body.kind, tag, body.property, value
-            )
-        else:
-            texts[target] = theme_edit.add_rule(
-                before, body.kind, tag, body.property, value
-            )
-        if created:
-            texts[architecture] = theme_edit.add_theme_reference(
-                arch_text, THEME_KEY, Path(target).name
-            )
-    except StyleEditError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-    order = [target, architecture]
-    files = [
-        {"path": rel, "content": texts[rel]}
-        for rel in order
-        if rel in texts and texts[rel] != originals.get(rel)
-    ]
-    return {"files": files, "tag": tag, "newTag": False, "theme": target}
-
-
 @router.post("/api/style")
 def plan_style_edit(
     body: StyleEditRequest, state: AppState = Depends(require_writable)
@@ -219,122 +101,44 @@ def plan_style_edit(
     rule for it exists; otherwise it gives the element a new tag (its
     own name) and adds a rule for it.
     """
-    require_workspace(state)
-    if is_calm(state.current_path):
-        return _plan_calm_style_edit(state, body)
     workspace = require_workspace(state)
-    root_path = state.current_path
-    if root_path is None or root_path.suffix.lower() not in (
-        ".dsl",
-        ".structurizr",
-    ):
-        raise HTTPException(
-            status_code=409, detail="Only a DSL workspace can be restyled"
-        )
-    if (body.tag is None) == (body.element is None):
-        raise HTTPException(
-            status_code=422, detail="Give exactly one of tag and element"
-        )
+    path = state.current_path
+    language = detect_language(path) if path is not None else None
+    if path is None or language is None:
+        raise HTTPException(status_code=409, detail=RESTYLE_UNSUPPORTED)
 
-    def relative(path: Path) -> str:
-        try:
-            return path.relative_to(state.root).as_posix()
-        except ValueError:
-            return path.name
+    def text_of(rel: str) -> str | None:
+        if rel in body.buffers:
+            return body.buffers[rel]
+        target = safe_resolve(state.root, rel)
+        return read_source(target)[0] if target.is_file() else None
 
-    rules = [
-        (kind, tag, relative(path)) for kind, tag, path, _ in style_locations(root_path)
-    ]
-    texts: dict[str, str] = {}
-    originals: dict[str, str] = {}
-
-    def text_of(rel: str) -> str:
-        if rel not in texts:
-            if rel in body.buffers:
-                originals[rel] = body.buffers[rel]
-            else:
-                originals[rel], _ = read_source(safe_resolve(state.root, rel))
-            texts[rel] = originals[rel]
-        return texts[rel]
-
-    def rule_file(tag: str) -> str:
-        # The tag's last rule; for a new rule, the file holding the last
-        # rule of all, so the new one is declared after it and wins.
-        for kind, rule_tag, rel in reversed(rules):
-            if kind == body.kind and rule_tag == tag:
-                return rel
-        return rules[-1][2] if rules else relative(root_path)
-
-    tag = body.tag
-    new_tag = False
-    if body.element is not None:
-        if body.kind != "element":
-            raise HTTPException(
-                status_code=422, detail="Only an element can be restyled alone"
-            )
-        element = workspace.find_element(body.element)
-        if element is None:
-            raise HTTPException(status_code=404, detail=f"No element {body.element!r}")
-        counts = element_tag_counts(workspace)
-        written = {rule_tag for kind, rule_tag, _ in rules if kind == "element"}
-        # Reuse only a tag made for this element by an earlier "only
-        # this": a generic tag that one element happens to carry today
-        # (`Database`) would pass the colour to the next one tagged.
-        own = [
-            t
-            for t in element.tags
-            if is_own_tag(t, element.name) and counts[t] == 1 and t in written
-        ]
-        if own:
-            tag = own[-1]
-        else:
-            location = element_locations(root_path).get(body.element)
-            if location is None:
-                raise HTTPException(
-                    status_code=409, detail="The element's definition was not found"
-                )
-            defined_in = relative(location[0])
-            if defined_in in body.buffers:
-                raise HTTPException(
-                    status_code=409,
-                    detail=f"Save {defined_in} first: it has unsaved changes",
-                )
-            taken = (
-                set(counts)
-                | set(relationship_tag_counts(workspace))
-                | {rule_tag for _, rule_tag, _ in rules}
-            )
-            tag = own_tag_name(element.name, taken)
-            new_tag = True
-            try:
-                texts[defined_in] = add_element_tag(
-                    text_of(defined_in), location[1], tag
-                )
-            except StyleEditError as exc:
-                raise HTTPException(status_code=409, detail=str(exc)) from exc
-    assert tag is not None
-
-    target = rule_file(tag)
-    value = body.value
-    if body.property == "icon" and value is not None:
-        value = _icon_for_rule(state.root, value, target)
     try:
-        before = text_of(target)
-        if new_tag:
-            texts[target] = add_rule(before, body.kind, tag, body.property, value)
-        else:
-            texts[target] = set_rule_property(
-                before, body.kind, tag, body.property, value
+        plan = language.plan_style(
+            StyleRequest(
+                path=path,
+                root=state.root,
+                workspace=workspace,
+                kind=body.kind,
+                property=body.property,
+                value=body.value,
+                tag=body.tag,
+                element=body.element,
+                text_of=text_of,
+                unsaved=body.buffers.keys(),
+                icon_for=lambda value, file: _icon_for_rule(state.root, value, file),
             )
-    except StyleEditError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-    files = [
-        {"path": rel, "content": content}
-        for rel, content in texts.items()
-        if content != originals[rel]
-    ]
-    return {"files": files, "tag": tag, "newTag": new_tag}
+        )
+    except StyleRefusedError as exc:
+        raise HTTPException(status_code=_REFUSED[exc.refusal], detail=str(exc)) from exc
+    answer: dict[str, Any] = {
+        "files": [{"path": rel, "content": text} for rel, text in plan.files],
+        "tag": plan.tag,
+        "newTag": plan.new_tag,
+    }
+    if plan.theme is not None:
+        answer["theme"] = plan.theme
+    return answer
 
 
 #: An SVG the Studio serves can carry script; the sandbox keeps it
@@ -489,9 +293,13 @@ def list_logos(state: AppState = Depends(get_state)) -> dict[str, Any]:
         and style.color_scheme != ColorScheme.DARK
     ]
     if rules:
+        language = detect_language(state.current_path)
+        located = (
+            language.style_locations(state.current_path, state.root) if language else []
+        )
         files = [
             path
-            for kind, tag, path, _ in style_locations(state.current_path)
+            for kind, tag, path, _ in located
             if kind == "element" and tag == WORKSPACE_ICON_TAG
         ]
         base = files[-1].parent if files else folder

@@ -11,6 +11,18 @@ traps, for whoever is about to change the module.
 
 One package per input language (PP-358): `structurizr` (DSL and workspace JSON) and `calm`. Everything that knows a language's syntax is inside its package, reading and writing alike, so a change to a format is made in one place. All of them read into `models/`. `shared/` is for what two languages use and neither owns. `themes.py` stays at the top level: Structurizr's theme format is c4studio's own, and CALM architectures are styled by it too.
 
+**The interface** (PP-359). `base.py`'s `Language` holds every question the CLI and the Studio ask about a source; `registry.py` lists the languages and finds one by suffix or by parsed JSON; each package answers in its `language.py`. Structurizr has two, the DSL and its JSON, because they answer differently (JSON has no lines to point at and is not restyled). Outside `languages/`, only `c4 lint --calm-pattern` and the public `c4studio.parse_dsl` name a language, and a test keeps it so.
+
+To add a language:
+
+1. A package beside the others, with a `Language` in `language.py`. It must write `name`, `title`, `load`, `check`, and either `suffixes` or `recognises` with `json_sign`.
+2. Its place in `LANGUAGES`. Where two could claim a JSON document, the first does.
+3. Whatever else it can do: `watched_files`, `element_locations` (go-to-definition, lint lines), `style_locations`, `plan_style` with `styles_editable`, `lock_reason` with `can_lock`, `export` with `export_format`. What it leaves out is refused politely, not guessed.
+
+The model stays the one in `models/`, so a language maps onto its people, systems, containers, components and deployment nodes, as CALM does. The editor's highlighting and completion are in `frontend/src/` and are separate work. `tests/test_languages/test_interface.py` adds a made-up language in one line and puts it through the Studio and the CLI.
+
+`check` is what the editor runs as you type; `check_fully` is `c4 check`. They differ for CALM, whose projection finds more than its reader.
+
 The paths that moved and that the Python API page promises (`c4studio.parser`, `.parser.dsl`, `.parser.json_parser`, `.generators.json_export`) are forwarding modules. A test resolves every name on that page.
 
 **`c4studio.calm.…` in a document is a metadata key** (`c4studio.calm.theme`, `.docs`, `.readOnly`), written by users, and not a module path: never rename one with a search and replace.
