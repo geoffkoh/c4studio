@@ -19,8 +19,8 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from c4studio.graph.view_graph import build_view_graph
+from c4studio.languages.structurizr.dsl import parse_dsl_file
 from c4studio.layout_sidecar import attach_labels, attach_waypoints, saved_for
-from c4studio.parser.dsl import parse_dsl_file
 from c4studio.webapp.server import create_app
 
 

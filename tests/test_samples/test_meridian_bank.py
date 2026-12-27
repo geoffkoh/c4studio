@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from c4studio.languages.structurizr.dsl import parse_dsl_file
 from c4studio.lint_model import ModelIndex
-from c4studio.parser.dsl import parse_dsl_file
 from c4studio.publish import publish
 from c4studio.publish.capabilities import claims, load_capabilities
 from c4studio.publish.highlight import MAX_BOXES, highlight_view

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.publish import TemplateError, publish
 from c4studio.publish.capabilities import load_capabilities
 from c4studio.publish.layouts import builtin_stylesheet

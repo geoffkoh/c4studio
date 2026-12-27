@@ -20,7 +20,7 @@ from click.testing import CliRunner
 from c4studio import templates
 from c4studio.cli.main import cli
 from c4studio.graph.react_flow import is_supported, react_flow_graph
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 
 ALL_TEMPLATES = [template.name for template in templates.list_templates()]
 

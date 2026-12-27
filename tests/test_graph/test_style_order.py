@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from c4studio.graph.view_graph import build_view_graph
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 
 
 def _nodes(styles: str, view: str = "deployment") -> dict[str, dict[str, Any]]:

@@ -12,7 +12,7 @@ import re
 
 import pytest
 
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.render import RenderError, node_executable, render_view
 
 TECHNOLOGY = "PostgreSQL 16, Patroni, pgBouncer, WAL-G and a long tail of tooling"

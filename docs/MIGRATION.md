@@ -17,6 +17,19 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
+## Unreleased
+
+### Modules moved inside the Python package
+
+Everything the [Python API](../website/content/python-api.md) page shows is
+imported from where it was. Code that imported other modules needs the new
+path: `c4studio.calm` is now `c4studio.languages.calm`,
+`c4studio.generators.calm_export` is `c4studio.languages.calm.writer`, and
+`c4studio.style_edit` and `c4studio.parser.locations` are in
+`c4studio.languages.structurizr`. **The CLI and the Studio are unaffected.**
+
+---
+
 ## 0.9.1: fixes
 
 ### Repeated names no longer share an id

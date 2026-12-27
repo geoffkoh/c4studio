@@ -11,7 +11,7 @@ import pytest
 from click.testing import CliRunner
 
 from c4studio.cli.main import _read_stdin_text, cli
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 
 WARNING_DSL = (
     'workspace "T" {\n'

@@ -14,8 +14,8 @@ from c4studio.graph.react_flow import (
     DEFAULT_RANK_SEPARATION,
     react_flow_graph,
 )
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.models import AutomaticLayout, RankDirection, View, Workspace
-from c4studio.parser.dsl import parse_dsl
 
 WORKSPACE = """
 workspace "W" {{
@@ -118,7 +118,7 @@ def test_every_sample_view_carries_spacing() -> None:
     """The payload contract: these keys are always present."""
     from pathlib import Path
 
-    from c4studio.parser.dsl import parse_dsl_file
+    from c4studio.languages.structurizr.dsl import parse_dsl_file
 
     samples = Path(__file__).parent.parent.parent / "samples" / "structurizr"
     workspace: Workspace = parse_dsl_file(samples / "internet_banking.dsl")

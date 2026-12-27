@@ -15,9 +15,9 @@ import pytest
 from click.testing import CliRunner
 
 from c4studio.cli.main import cli
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.lint import LintConfig, lint, load_config
 from c4studio.models import Workspace
-from c4studio.parser.dsl import parse_dsl
 
 SAMPLES = Path(__file__).parent.parent / "samples" / "structurizr"
 

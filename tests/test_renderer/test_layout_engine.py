@@ -33,10 +33,10 @@ from c4studio.graph.view_graph import (
     declared_layout_engine,
     layout_engine,
 )
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.layout_sidecar import read_routing
 from c4studio.lint import InvalidLayoutEngine
 from c4studio.models import View, Workspace
-from c4studio.parser.dsl import parse_dsl
 from c4studio.render import RenderError, node_executable, renderer_script
 from c4studio.webapp.server import create_app
 

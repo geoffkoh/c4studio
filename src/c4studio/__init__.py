@@ -1,6 +1,7 @@
 """c4studio – parse Structurizr DSL/JSON and generate C4 Mermaid diagrams."""
 
 from c4studio.generators import MermaidGenerator
+from c4studio.languages.structurizr import parse_dsl, parse_json
 from c4studio.models import (
     Component,
     Container,
@@ -11,7 +12,6 @@ from c4studio.models import (
     ViewType,
     Workspace,
 )
-from c4studio.parser import parse_dsl, parse_json
 
 __all__ = [
     "Component",

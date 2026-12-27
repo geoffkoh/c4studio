@@ -20,8 +20,8 @@ from typing import Any
 import pytest
 
 from c4studio.graph.react_flow import react_flow_graph
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.models import View, Workspace
-from c4studio.parser.dsl import parse_dsl
 from c4studio.render import RenderError, _payload_with_layout, node_executable
 
 DSL = """

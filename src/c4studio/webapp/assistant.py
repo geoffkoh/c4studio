@@ -40,7 +40,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from c4studio.calm import read_calm
+from c4studio.languages.calm import read_calm
 from c4studio.sources import SourceFormat, json_format
 
 # The one model this asks for. Named here rather than threaded through the

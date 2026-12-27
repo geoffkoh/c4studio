@@ -14,7 +14,7 @@ import pytest
 from click.testing import CliRunner
 
 from c4studio.cli.main import cli
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.publish import TemplateError, publish
 from c4studio.publish.records import load_records, split_header
 from c4studio.publish.template import load_template

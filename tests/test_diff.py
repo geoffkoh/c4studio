@@ -17,7 +17,7 @@ from click.testing import CliRunner
 
 from c4studio.cli.main import cli
 from c4studio.diff import Diff, DiffError, diff_workspaces, workspace_at
-from c4studio.parser.dsl import parse_dsl
+from c4studio.languages.structurizr.dsl import parse_dsl
 
 BASE = """
 workspace "Shop" {

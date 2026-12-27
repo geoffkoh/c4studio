@@ -28,10 +28,16 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from c4studio.calm import calm_watched_files, load_calm
+from c4studio.languages.calm import calm_watched_files, load_calm
+from c4studio.languages.calm.locations import calm_locations
+from c4studio.languages.structurizr.dsl import (
+    ParseError,
+    collect_source_files,
+    parse_dsl_file,
+)
+from c4studio.languages.structurizr.json_reader import parse_json
+from c4studio.languages.structurizr.locations import element_locations as dsl_locations
 from c4studio.models import Workspace
-from c4studio.parser.dsl import ParseError, collect_source_files, parse_dsl_file
-from c4studio.parser.json_parser import parse_json
 
 
 class SourceFormat(StrEnum):
@@ -247,3 +253,14 @@ def load_source(path: Path) -> LoadedSource:
     if fmt is None:  # the file changed between the two reads
         raise WorkspaceLoadError(f"{path} changed while it was being loaded")
     return LoadedSource(workspace, fmt, watched_files(path))
+
+
+def element_locations(path: Path) -> dict[str, tuple[Path, int]]:
+    """Where a workspace defines each element: ``{element_id: (file, line)}``.
+
+    A CALM document gives each node's line, which its instances and
+    deployment node share (PP-288). Structurizr JSON has none.
+    """
+    if path.suffix.lower() == ".json":
+        return calm_locations(path)
+    return dsl_locations(path)

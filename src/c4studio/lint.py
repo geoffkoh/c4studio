@@ -495,7 +495,7 @@ def lint(
         config: Which rules to run; all of them by default. Schema rules
             are switched on and off by their ``schema:<id>`` codes.
         locations: Element id → definition site, from
-            :func:`c4studio.parser.locations.element_locations`. When
+            :func:`c4studio.languages.structurizr.locations.element_locations`. When
             given, a finding points at the line that declares the element
             rather than at the file as a whole.
         schema: A model schema (PP-281), checked after the built-in rules.

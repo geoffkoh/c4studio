@@ -12,9 +12,12 @@ import json
 from click.testing import CliRunner
 
 from c4studio.cli.main import cli
-from c4studio.generators.json_export import export_json, unsupported_relationships
 from c4studio.graph.view_graph import build_view_graph
 from c4studio.impact import analyse
+from c4studio.languages.structurizr.json_writer import (
+    export_json,
+    unsupported_relationships,
+)
 from c4studio.lint import lint
 from c4studio.models import (
     Person,

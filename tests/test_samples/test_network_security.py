@@ -15,8 +15,8 @@ from typing import Any
 import pytest
 
 from c4studio.graph.view_graph import build_view_graph, perspectives_by_element
+from c4studio.languages.structurizr.dsl import parse_dsl_file
 from c4studio.models import Relationship, View, Workspace
-from c4studio.parser.dsl import parse_dsl_file
 
 SAMPLE = (
     Path(__file__).parent.parent.parent

@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from c4studio.parser.dsl import parse_dsl, parse_dsl_file
+from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
 from c4studio.publish import publish
 from c4studio.publish.layouts import render_page, viewer_head, viewer_scripts
 from c4studio.publish.sitedata import SITE_GLOBAL, model_script

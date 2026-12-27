@@ -18,8 +18,8 @@ from c4studio.generators.flowchart import FlowchartGenerator
 from c4studio.generators.mermaid import MermaidGenerator
 from c4studio.graph.react_flow import is_supported, views_index
 from c4studio.graph.view_graph import LAYOUT_ENGINES, perspective_names
+from c4studio.languages.structurizr.dsl import UnsupportedFeatureWarning
 from c4studio.models import Workspace
-from c4studio.parser.dsl import UnsupportedFeatureWarning
 from c4studio.render import RenderError, render_view
 from c4studio.sources import WorkspaceLoadError, load_workspace
 
@@ -323,7 +323,7 @@ def export(
     if environment is not None:
         raise click.UsageError("--environment applies only to --format calm")
 
-    from c4studio.generators.json_export import (
+    from c4studio.languages.structurizr.json_writer import (
         export_json,
         export_json_file,
         unsupported_relationships,
@@ -350,7 +350,7 @@ def _export_calm(
     input_file: Path, output: Path | None, environment: str | None
 ) -> None:
     """``c4 export --format calm``: map the workspace, or copy a CALM file."""
-    from c4studio.generators.calm_export import CalmExportError, export_calm
+    from c4studio.languages.calm.writer import CalmExportError, export_calm
     from c4studio.sources import SourceFormat, detect_format
 
     if detect_format(input_file) is SourceFormat.CALM:
@@ -448,8 +448,8 @@ def _check_json_source(path: Path, text: str | None) -> list[Diagnostic]:
     """``c4 check`` for a JSON file, or a JSON buffer on stdin."""
     import json as json_module
 
-    from c4studio.calm import CalmLoadError, project_calm, read_calm
-    from c4studio.parser.json_parser import parse_json
+    from c4studio.languages.calm import CalmLoadError, project_calm, read_calm
+    from c4studio.languages.structurizr.json_reader import parse_json
     from c4studio.sources import SourceFormat, describe_json, json_format
 
     if text is None:
@@ -492,7 +492,7 @@ def _check_dsl_source(
     input_file: Path, source_path: Path | None, stdin_text: str | None
 ) -> list[Diagnostic]:
     """``c4 check`` for DSL, from a file or from stdin."""
-    from c4studio.parser.dsl import ParseError, parse_dsl, parse_dsl_file
+    from c4studio.languages.structurizr.dsl import ParseError, parse_dsl, parse_dsl_file
 
     try:
         if stdin_text is not None:
@@ -601,7 +601,7 @@ def lint_command(
 
     from c4studio.lint import LintConfig, lint, load_config
     from c4studio.lint_schema import SchemaError, load_schema, schema_path
-    from c4studio.parser.locations import element_locations
+    from c4studio.sources import element_locations
 
     if config_path is None:
         beside = input_file.parent / "c4studio.lint.json"
@@ -647,7 +647,7 @@ def lint_command(
 
 def _calm_pattern_findings(input_file: Path, pattern: str) -> list[Diagnostic]:
     """``c4 lint --calm-pattern``: the CALM CLI's findings (PP-294)."""
-    from c4studio.calm.validate import CalmCliError, validate_against_pattern
+    from c4studio.languages.calm.validate import CalmCliError, validate_against_pattern
     from c4studio.sources import SourceFormat, detect_format
 
     if detect_format(input_file) is not SourceFormat.CALM:

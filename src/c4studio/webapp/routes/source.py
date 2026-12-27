@@ -9,19 +9,20 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 
 from c4studio.atomic import atomic_write
-from c4studio.calm import (
+from c4studio.diagnostics import Diagnostic, Severity
+from c4studio.graph import react_flow
+from c4studio.languages.calm import (
     read_calm,
     theme_edit,
     theme_references,
 )
-from c4studio.diagnostics import Diagnostic, Severity
-from c4studio.graph import react_flow
+from c4studio.languages.structurizr.dsl import ParseError, parse_dsl
+from c4studio.languages.structurizr.json_reader import parse_json
+from c4studio.languages.structurizr.locations import style_locations
 from c4studio.models import Workspace
-from c4studio.parser.dsl import ParseError, parse_dsl
-from c4studio.parser.json_parser import parse_json
-from c4studio.parser.locations import element_locations, style_locations
 from c4studio.sources import (
     SourceFormat,
+    element_locations,
     is_layout_file,
     json_format,
 )
