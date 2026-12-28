@@ -134,6 +134,10 @@ SHAPE = Setting(
     replaces="shape",
 )
 
+FILL_PATTERN = Setting(
+    "c4studio.fill.pattern", "fillPattern", *_one_of("hatch", "none")
+)
+
 ELEMENT_STYLE: tuple[Setting, ...] = (
     SHAPE,
     Setting(
@@ -149,6 +153,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
         _fraction,
         "a number from 0 (no fill) to 1",
     ),
+    FILL_PATTERN,
     Setting(
         "c4studio.boundary.label",
         "boundaryLabel",

@@ -12,6 +12,7 @@ import { asArrowhead, legendHeadPrims } from "../arrowheads";
 import { boundarySwatchPrims } from "../boundary";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "../logo";
 import { noteLine, noteMarker, type MergedNote } from "../notes";
+import { HATCH_CSS, isHatched } from "../hatch";
 import { outlineOf } from "../outlines";
 import { shapeSwatchPrims } from "../shapes";
 import { Drawing } from "./Drawing";
@@ -159,7 +160,10 @@ function Swatch({ entry }: { entry: LegendEntryData }) {
   return (
     <span
       className={`legend__swatch${modifier}`}
-      style={{ background: colour }}
+      style={{
+        backgroundColor: colour,
+        backgroundImage: isHatched(entry) ? HATCH_CSS : undefined,
+      }}
     />
   );
 }

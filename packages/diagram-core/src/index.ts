@@ -145,3 +145,4 @@ export type {
 } from "./notation";
 export { BADGE_COLOUR } from "./badges";
 export { inkOn } from "./colour";
+export { HatchDefs } from "./components/HatchDefs";

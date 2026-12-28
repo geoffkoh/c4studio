@@ -27,6 +27,7 @@ import {
   ElementNode,
   FloatingEdge,
   layoutGraph,
+  HatchDefs,
 } from "@c4studio/diagram-core";
 import { crumbLabel } from "../navigation";
 import { ElementDetails, KIND_LABELS } from "./ElementDetails";
@@ -393,6 +394,7 @@ export function ExplorerPane({
             ))}
           </Panel>
           <Background gap={16} />
+          <HatchDefs />
           <Controls />
           <MiniMap
             pannable

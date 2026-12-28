@@ -33,6 +33,8 @@ extension is versioned and released separately.
   keyword for: `Pill`, which grows wider for a long name,
   `Chevron`, `Document`, `Parallelogram`, `Card` and
   `Node`, a box with depth that also draws a deployment node round its parts.
+- `c4studio.fill.pattern: hatch` in an element style lays slanted lines over a
+  box's colour.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as

@@ -504,3 +504,15 @@ def test_a_boundary_with_only_a_badge_colour_keeps_the_plain_legend_row() -> Non
     assert row == {"kind": "element", **BOUNDARY_LEGEND}
     styled = _boundary_legend_entry({"notation": {"shape": "Node"}, "styleTag": "M"})
     assert styled["label"] == "M"
+
+
+def test_a_hatch_is_in_the_legend_and_a_later_rule_can_undo_it() -> None:
+    workspace = _workspace(
+        _properties(**{"fill.pattern": "Hatch"}),
+        extra=f'element "Mine" {{ {_properties(**{"fill.pattern": "none"})} }}',
+    )
+    assert _node(workspace, "user")["notation"] == {"fillPattern": "hatch"}
+    assert _node(workspace)["notation"] == {"fillPattern": "none"}
+    legend = _graph(workspace, "Context")["legend"]
+    row = next(r for r in legend if r["label"] == "Person")
+    assert row["notation"] == {"fillPattern": "hatch"}

@@ -22,6 +22,7 @@ from typing import Any
 from c4studio.graph.notation import (
     ELEMENT_MARKS,
     ELEMENT_STYLE,
+    FILL_PATTERN,
     MARKS,
     NOTATION,
     RELATIONSHIP_MARKS,
@@ -808,7 +809,7 @@ def legend_entries(
         ``lineStyle`` and ``thickness`` that a style set.
     """
     entries: list[dict[str, Any]] = []
-    seen: set[tuple[str, str, str, str]] = set()
+    seen: set[tuple[str, ...]] = set()
     boundaries: list[dict[str, Any]] = []
     for node in nodes:
         data = node["data"]
@@ -829,7 +830,9 @@ def legend_entries(
         # by `border dashed` are two rows, and each row draws its own outline
         # rather than two identical ones (PP-107).
         border = str(data.get("border") or "")
-        key = (label, colour, shape, border)
+        pattern = data.get(NOTATION, {}).get(FILL_PATTERN.field)
+        hatch = "hatch" if pattern == "hatch" else ""
+        key = (label, colour, shape, border, hatch)
         if key in seen:
             continue
         seen.add(key)
@@ -840,6 +843,7 @@ def legend_entries(
                 "colour": colour,
                 "shape": shape,
                 "border": border,
+                **({NOTATION: {FILL_PATTERN.field: hatch}} if hatch else {}),
             }
         )
     entries.extend(boundaries)

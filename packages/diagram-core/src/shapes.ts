@@ -7,6 +7,7 @@
 
 import type { ElementNotation } from "./notation";
 import { dashes, prim, round, type Prim } from "./drawing";
+import { hatched, isHatched } from "./hatch";
 import { outlineOf, type Box, type Outline } from "./outlines";
 import { isPersonNode, PERSON_HEAD, PERSON_HEAD_DROP, type NodeTextData } from "./nodeMetrics";
 
@@ -34,7 +35,8 @@ export function isDrawn(data: ShapeData): boolean {
   return (
     outlineOf(data.shape) !== undefined ||
     data.notation?.strokeWidth !== undefined ||
-    data.notation?.fillOpacity !== undefined
+    data.notation?.fillOpacity !== undefined ||
+    isHatched(data)
   );
 }
 
@@ -332,6 +334,11 @@ function evenGlyph(data: ShapeData, box: Box, half: number): { dx: number; dy: n
 /** The whole node: a person's head behind the box, then the box. `box` is
     the box alone, below the head. */
 export function nodeShapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
+  const prims = plainShapePrims(data, box, fill);
+  return isHatched(data) ? hatched(prims, fill) : prims;
+}
+
+function plainShapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
   const body = shapePrims(data, box, fill);
   if (!isPersonNode(data)) return body;
   return [
@@ -347,7 +354,7 @@ export function nodeShapePrims(data: ShapeData, box: Box, fill: string): Prim[] 
 
 /** A legend row's swatch for a shape drawn from its outline. */
 export function shapeSwatchPrims(
-  entry: { colour?: string; shape?: string; border?: string },
+  entry: { colour?: string; shape?: string; border?: string; notation?: ElementNotation },
   x: number,
   y: number,
   size: number,
@@ -357,6 +364,7 @@ export function shapeSwatchPrims(
   const height = round(size * own.swatch);
   const box = { x, y: y + (size - height) / 2, width: size, height };
   const scale = own.swatchScale ?? size / 70;
+  const fill = entry.colour || "#90a4ae";
   // As the other swatches: a pattern has to be dark enough to see.
   const patterned = entry.border === "Dashed" || entry.border === "Dotted";
   const stroke = {
@@ -365,9 +373,10 @@ export function shapeSwatchPrims(
     strokeDasharray: patterned ? (entry.border === "Dashed" ? "3 2" : "1 2") : undefined,
   };
   const lines = own.lines?.(box, scale);
-  return [
-    prim("path", { d: own.path(box, scale), fill: entry.colour || "#90a4ae", ...stroke }),
+  const prims = [
+    prim("path", { d: own.path(box, scale), fill, ...stroke }),
     ...shadePrims(own, box, scale),
     ...(lines ? [prim("path", { d: lines, fill: "none", ...stroke })] : []),
   ];
+  return isHatched(entry) ? hatched(prims, fill) : prims;
 }

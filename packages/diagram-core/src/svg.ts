@@ -57,6 +57,7 @@ import { applyPerspective, type Perspective } from "./perspective";
 import { arrowheadId, arrowheadMarker, asArrowhead, legendHeadPrims } from "./arrowheads";
 import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./boundary";
 import { escapeXml, FONT, round, toMarkup } from "./drawing";
+import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { endRect, outlineOf } from "./outlines";
 import { NODE_STROKE, nodeShapePrims, shapeSwatchPrims } from "./shapes";
 import {
@@ -630,6 +631,12 @@ function tintFilterDefs(nodes: GraphPayloadNode[]): string {
     .join("");
 }
 
+/** The hatch pattern, once, when anything uses it. */
+const hatchDefs = ({ nodes, legend }: GraphPayload): string =>
+  [...nodes.map((n) => n.data), ...(legend ?? [])].some(isHatched)
+    ? toMarkup([hatchPattern()])
+    : "";
+
 /** One arrowhead marker per line colour, so heads match their lines. */
 function arrowMarkerId(colour: string): string {
   return `arrow-${colour.replace(/[^A-Za-z0-9]/g, "")}`;
@@ -883,6 +890,14 @@ function legendLineSwatch(entry: LegendEntry, x: number, y: number): string {
 
 /** A miniature of the node shape, so the swatch reads as what it explains. */
 function legendSwatch(entry: LegendEntry, x: number, y: number): string {
+  const swatch = plainSwatch(entry, x, y);
+  // A boundary's and our own shapes' swatches hatch themselves.
+  return isHatched(entry) && entry.shape !== "Boundary" && !outlineOf(entry.shape)
+    ? swatch + plainSwatch({ ...entry, colour: HATCH_FILL }, x, y)
+    : swatch;
+}
+
+function plainSwatch(entry: LegendEntry, x: number, y: number): string {
   if (entry.kind === "relationship") return legendLineSwatch(entry, x, y);
   const size = LEGEND_SWATCH;
   const half = size / 2;
@@ -1271,7 +1286,7 @@ export async function renderSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +
     `viewBox="0 0 ${width} ${height}" font-family="${FONT}">` +
     titleTag +
-    `<defs>${arrowMarkerDefs(payload.edges)}${tintFilterDefs(payload.nodes)}</defs>` +
+    `<defs>${arrowMarkerDefs(payload.edges)}${tintFilterDefs(payload.nodes)}${hatchDefs(payload)}</defs>` +
     background +
     heading +
     `<g transform="${shift}">${body}</g>` +
