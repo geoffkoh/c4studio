@@ -31,7 +31,8 @@ extension is versioned and released separately.
   network or an account: a thin line, and its name on a filled tab.
 - `c4studio.shape` in an element style draws shapes Structurizr has no
   keyword for: `Pill`, which grows wider for a long name,
-  `Chevron`, `Document`, `Parallelogram` and `Card`.
+  `Chevron`, `Document`, `Parallelogram`, `Card` and
+  `Node`, a box with depth that also draws a deployment node round its parts.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as

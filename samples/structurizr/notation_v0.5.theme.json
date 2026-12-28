@@ -47,7 +47,8 @@
       "properties": { "c4studio.shape": "Parallelogram" } },
     { "tag": "Test", "shape": "Box",
       "properties": { "c4studio.shape": "Card" } },
-    { "tag": "Machine", "shape": "Box", "stroke": "#9aa3b2" },
+    { "tag": "Machine", "shape": "Box", "stroke": "#9aa3b2",
+      "properties": { "c4studio.shape": "Node" } },
 
     { "tag": "Zone", "stroke": "#9aa3b2", "background": "#f3f4f6", "color": "#2f3744",
       "properties": { "c4studio.boundary.style": "zone", "c4studio.fill.opacity": "1" } },

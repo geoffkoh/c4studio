@@ -252,7 +252,7 @@ test("glyphs sit inside the outline, clear of the name and the controls", async 
 });
 
 /** Shapes `c4studio.shape` adds; each is held to the same promises. */
-const OWN_SHAPES = ["Pill", "Chevron", "Document", "Parallelogram", "Card"];
+const OWN_SHAPES = ["Pill", "Chevron", "Document", "Parallelogram", "Card", "Node"];
 
 test("a shape of our own is the size c4 render draws it", async ({ page }) => {
   await open(page, "Traceability");

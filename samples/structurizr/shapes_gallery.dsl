@@ -40,6 +40,19 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
             rule = container "Same-Day Picking" "Orders before noon leave today" "Requirement" "Parallelogram"
             proof = container "Noon Cut-off Test" "An order at 11:59 leaves today" "Test" "Card"
         }
+        deploymentEnvironment "Shop Floor" {
+            deploymentNode "Back Room Server" "Under the till" "Ubuntu 24.04" "Node" {
+                deploymentNode "Containers" "Runs both" "Docker" "Node" {
+                    containerInstance api
+                    containerInstance worker
+                }
+                infrastructureNode "Backup Disk" "Copied every night" "USB drive" "Node"
+            }
+            deploymentNode "Database Server" "" "PostgreSQL 17" "Node" {
+                containerInstance db
+            }
+        }
+
         longTerm -> term "Raises"
         proof -> rule "Verifies"
         rule -> term "Depends on"
@@ -81,6 +94,11 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
         container board "OwnShapes" "Shapes from c4studio.shape" {
             include *
             autoLayout lr
+        }
+
+        deployment shop "Shop Floor" "Machines" "Deployment nodes drawn as machines" {
+            include *
+            autoLayout tb
         }
 
         styles {
@@ -199,6 +217,15 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
                 stroke #2c3e50
                 properties {
                     "c4studio.shape" "Card"
+                }
+            }
+            element "Node" {
+                shape Box
+                background #ffffff
+                color #2c3e50
+                stroke #5d6d7e
+                properties {
+                    "c4studio.shape" "Node"
                 }
             }
             element "Component" {

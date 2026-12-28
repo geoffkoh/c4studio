@@ -185,7 +185,11 @@ function drawnStyle(data: ElementNodeData, width: number, isPerson: boolean): CS
     ...(isPerson ? {} : { marginTop: above }),
     // What the corner buttons keep clear of (`index.css`).
     ...(controls
-      ? { "--corner-left": `${controls.left}px`, "--corner-right": `${controls.right}px` }
+      ? {
+          "--corner-left": `${controls.left}px`,
+          "--corner-right": `${controls.right}px`,
+          "--corner-top": `${controls.top ?? 0}px`,
+        }
       : {}),
     ...(minHeight
       ? { minHeight, display: "flex", flexDirection: "column", justifyContent: "center" }

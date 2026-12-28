@@ -533,6 +533,22 @@ def boundary_tags(data: Mapping[str, Any]) -> list[str]:
     return [*written, "Boundary", f"Boundary:{kind.replace(' ', '')}"]
 
 
+#: Of the shapes `c4studio.shape` names, the one that can hold others.
+_BOUNDARY_SHAPE = "Node"
+
+
+def _keep_boundary_shape(drawn: dict[str, Any]) -> None:
+    """Drop a shape meant for a box: an expanded pill is a plain boundary."""
+    drawn.pop("shape", None)
+    notation = {
+        k: v
+        for k, v in drawn.pop(NOTATION, {}).items()
+        if k != "shape" or v == _BOUNDARY_SHAPE
+    }
+    if notation:
+        drawn[NOTATION] = notation
+
+
 def _apply_boundary_styles(
     data: dict[str, Any],
     by_tag: Mapping[str, list[tuple[int, ElementStyle]]],
@@ -561,6 +577,7 @@ def _apply_boundary_styles(
                 style.properties,
                 {"strokeWidth": style.stroke_width, "shape": style.shape},
             )
+            _keep_boundary_shape(drawn)
             if drawn == before:
                 continue
             matched.append(tag)
@@ -832,8 +849,10 @@ def legend_entries(
 
 def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
     """The row for one boundary: ``Boundary``, or the style that draws it."""
-    drawn = ("stroke", "background", "border", "strokeWidth", NOTATION)
-    if not any(data.get(field) for field in drawn):
+    drawn = ("stroke", "background", "border", "strokeWidth")
+    # What colour the badges are says nothing about the box.
+    notation = data.get(NOTATION, {}).keys() - {"badgesColor"}
+    if not notation and not any(data.get(field) for field in drawn):
         return {"kind": "element", **BOUNDARY_LEGEND}
     entry: dict[str, Any] = {
         "kind": "element",

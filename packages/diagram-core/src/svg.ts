@@ -670,7 +670,8 @@ function paintEdge(
 
   // The canvas's own geometry (PP-222): the same line style, the same
   // offset between parallel lines, the same label point.
-  const end = (node: Placed) => endRect(node, node.isBoundary ? undefined : node.data.shape);
+  const end = (node: Placed) => 
+    endRect(node, node.isBoundary ? node.data.notation?.shape : node.data.shape);
   const geometry = edgeGeometry({
     source: end(source),
     target: end(target),

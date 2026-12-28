@@ -10,6 +10,7 @@ import pytest
 
 from c4studio.generators.flowchart import FlowchartGenerator
 from c4studio.graph.react_flow import react_flow_graph
+from c4studio.graph.view_graph import BOUNDARY_LEGEND, _boundary_legend_entry
 from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
 from c4studio.lint import lint
 from c4studio.models import Shape, Workspace
@@ -464,3 +465,42 @@ def test_a_shape_nobody_has_is_reported_and_the_plain_one_drawn() -> None:
     workspace = _workspace("shape Box\n" + _properties(shape="Star"))
     assert _node(workspace)["shape"] == "Box"
     assert "Pill" in _found(workspace)[0]
+
+
+def test_only_a_shape_that_holds_others_reaches_a_boundary() -> None:
+    """A system drawn as a pill is a plain boundary once it is opened."""
+
+    def boundary(shape: str) -> dict[str, Any]:
+        workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        shop = softwareSystem "Shop" "" "Mine" {{
+            container "Web"
+        }}
+    }}
+    views {{
+        container shop V {{
+            include *
+        }}
+        styles {{
+            element "Mine" {{
+                {_properties(shape=shape)}
+            }}
+        }}
+    }}
+}}
+""")
+        graph = _graph(workspace, "V")
+        return next(n["data"] for n in graph["nodes"] if n["data"]["label"] == "Shop")
+
+    assert "notation" not in boundary("Pill")
+    assert "matchedStyles" not in boundary("Pill")
+    assert boundary("Node")["notation"] == {"shape": "Node"}
+
+
+def test_a_boundary_with_only_a_badge_colour_keeps_the_plain_legend_row() -> None:
+    """The row explains the box, and the box is the plain dashed one."""
+    row = _boundary_legend_entry({"notation": {"badgesColor": "#123456"}})
+    assert row == {"kind": "element", **BOUNDARY_LEGEND}
+    styled = _boundary_legend_entry({"notation": {"shape": "Node"}, "styleTag": "M"})
+    assert styled["label"] == "M"

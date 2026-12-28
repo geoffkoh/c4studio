@@ -129,7 +129,7 @@ function rectOf(node: Node): Rect {
     width: node.width ?? 0,
     height: node.height ?? 0,
   };
-  return endRect(box, node.type === "boundary" ? undefined : node.data?.shape);
+  return endRect(box, node.type === "boundary" ? node.data?.notation?.shape : node.data?.shape);
 }
 
 /** How far along the line, from the node, an end handle sits. */
