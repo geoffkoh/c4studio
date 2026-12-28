@@ -38,6 +38,7 @@ import {
   type LineStyle,
   type FloatingEdgeData,
   type Pins,
+  HatchDefs,
 } from "@c4studio/diagram-core";
 import { boxFrame, TITLE_NODE_ID, toFlow } from "../graph/flow";
 import {
@@ -766,6 +767,7 @@ export function GraphPane({
           />
         ) : null}
         <Background gap={16} />
+        <HatchDefs />
         <Controls />
         <MiniMap
           pannable

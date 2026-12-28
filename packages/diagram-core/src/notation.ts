@@ -11,6 +11,8 @@ export interface ElementNotation {
   strokeWidth?: number;
   /** How strong the fill is, from 0 (none) to 1 (`c4studio.fill.opacity`). */
   fillOpacity?: number;
+  /** "hatch" | "none", over the fill. */
+  fillPattern?: string;
   /** Where a boundary's label sits; the bottom left when absent. */
   boundaryLabel?: string;
   /** "zone" for a place: a wash, a thin line and a tab with the name. */

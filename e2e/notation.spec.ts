@@ -296,3 +296,12 @@ for (const shape of OWN_SHAPES) {
     }
   });
 }
+
+test("a hatch is one pattern for the whole canvas, and in an exported image", async ({ page }) => {
+  await open(page, "Today");
+  const old = page.locator(".react-flow__node", { hasText: "Payments batch" }).last();
+  await expect(old.locator('.node__shape [fill="url(#c4-hatch)"]')).toHaveCount(1);
+  await expect(page.locator("pattern#c4-hatch")).toHaveCount(1);
+  // Inside what an export copies, or the lines would be missing from it.
+  await expect(page.locator(".react-flow__viewport pattern#c4-hatch")).toHaveCount(1);
+});

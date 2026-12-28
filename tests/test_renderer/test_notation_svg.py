@@ -412,3 +412,46 @@ workspace {
     assert child
     assert float(child[1]) - min(ys) >= 28 + 7
     assert "Machine" in svg  # its legend row
+
+
+@pytest.mark.parametrize("shape", ["Person", "Cylinder", "Folder", "Hexagon", "Box"])
+def test_a_hatch_covers_every_part_of_a_shape(shape: str) -> None:
+    """Each part is hatched as itself, so the lines cannot leave the shape."""
+    workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        a = softwareSystem "A" "Words." "Old"
+        b = softwareSystem "B" "Words." "Old"
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+        }}
+        styles {{
+            element "Old" {{
+                shape {shape}
+                background #d4d8de
+                color #111827
+                properties {{
+                    "c4studio.fill.pattern" "hatch"
+                }}
+            }}
+        }}
+    }}
+}}
+""")
+    svg = render_view(workspace, next(iter(workspace.views)))
+    assert svg.count("<pattern ") == 1
+    assert 'width="7" height="7"' in svg and 'stroke-opacity="0.4"' in svg
+    node = _node(svg, "a")
+    filled = re.findall(r'<(\w+) [^>]*fill="#d4d8de"', node)
+    lines = re.findall(r'<(\w+) [^>]*fill="url\(#c4-hatch\)"', node)
+    assert filled and filled == lines
+    # The text is over the lines, unfaded.
+    assert node.index("<text") > node.rindex("c4-hatch")
+    # And so does the key's swatch.
+    assert svg.count("url(#c4-hatch)") > 2 * len(lines)
+
+
+def test_no_pattern_is_written_when_nothing_is_hatched() -> None:
+    assert "<pattern" not in _own_shape("Pill", "A")

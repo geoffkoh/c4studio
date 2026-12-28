@@ -60,10 +60,10 @@ function readableOn(colour, fill, opacity = 1) {
 	const on = channels(fill)?.map((c) => 255 + (c - 255) * opacity);
 	return !text || !on || contrast(text, on) >= 4.5;
 }
-var INK$1 = "#111827";
+var INK$2 = "#111827";
 /** White or near-black, whichever reads better on `fill`. */
 function inkOn(fill) {
-	return readableOn("#ffffff", fill) ? "#ffffff" : INK$1;
+	return readableOn("#ffffff", fill) ? "#ffffff" : INK$2;
 }
 // src/drawing.ts
 var prim = (tag, attrs, text) => ({
@@ -189,7 +189,7 @@ function badgeRow(badges, size, colour = BADGE_COLOUR, room) {
 		}
 	};
 }
-var INK = "#111827";
+var INK$1 = "#111827";
 /** Each sign round 0,0, and what it says. */
 var STATES = {
 	"?": {
@@ -238,12 +238,12 @@ function stateGlyph(marks, cx, cy) {
 		prim("circle", {
 			r: 7.5,
 			fill: "#ffffff",
-			stroke: INK,
+			stroke: INK$1,
 			strokeWidth: 1
 		}),
 		prim("path", {
 			d: sign.d,
-			stroke: INK,
+			stroke: INK$1,
 			strokeWidth: 1.4,
 			...line
 		}),
@@ -251,7 +251,7 @@ function stateGlyph(marks, cx, cy) {
 			cx: sign.dot[0],
 			cy: sign.dot[1],
 			r: .9,
-			fill: INK
+			fill: INK$1
 		})] : []
 	])];
 }
@@ -270,7 +270,7 @@ function changeGlyph(marks, cx, cy) {
 			width: 16,
 			height: 16,
 			rx: 2,
-			fill: INK
+			fill: INK$1
 		}),
 		prim("path", {
 			d: sign.d,
@@ -527,6 +527,50 @@ function endRect(box, shape) {
 		gap: outline.gap
 	} : box;
 }
+// src/hatch.ts
+var HATCH_ID = "c4-hatch";
+var SPACING = 7;
+var INK = "#111827";
+var INK_OPACITY = .4;
+/** The pattern, for a drawing's `<defs>`. */
+var hatchPattern = () => ({
+	tag: "pattern",
+	attrs: {
+		id: HATCH_ID,
+		width: SPACING,
+		height: SPACING,
+		patternUnits: "userSpaceOnUse",
+		patternTransform: "rotate(45)"
+	},
+	children: [prim("path", {
+		d: `M ${SPACING / 2} 0 V ${SPACING}`,
+		stroke: INK,
+		strokeOpacity: INK_OPACITY,
+		strokeWidth: 1
+	})]
+});
+/** A fill that uses the pattern. */
+var HATCH_FILL = `url(#${HATCH_ID})`;
+var isHatched = (data) => data.notation?.fillPattern === "hatch";
+/**
+* `prims` with the lines laid over every part filled with `fill`, and that
+* part's outline over the lines. Each part is its own shape, so nothing
+* needs clipping.
+*/
+var hatched = (prims, fill) => prims.flatMap((part) => part.attrs.fill === fill ? [{
+	...part,
+	attrs: {
+		...part.attrs,
+		stroke: "none"
+	}
+}, {
+	...part,
+	attrs: {
+		...part.attrs,
+		fill: HATCH_FILL,
+		fillOpacity: void 0
+	}
+}] : [part]);
 // src/glyphWidths.ts
 var GLYPH_CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~–—‘’“”…·•×é";
 var GLYPH_WIDTHS = {
@@ -1752,6 +1796,10 @@ function evenGlyph(data, box, half) {
 /** The whole node: a person's head behind the box, then the box. `box` is
 the box alone, below the head. */
 function nodeShapePrims(data, box, fill) {
+	const prims = plainShapePrims(data, box, fill);
+	return isHatched(data) ? hatched(prims, fill) : prims;
+}
+function plainShapePrims(data, box, fill) {
 	const body = shapePrims(data, box, fill);
 	if (!isPersonNode(data)) return body;
 	return [prim("circle", {
@@ -1773,6 +1821,7 @@ function shapeSwatchPrims(entry, x, y, size) {
 		height
 	};
 	const scale = own.swatchScale ?? size / 70;
+	const fill = entry.colour || "#90a4ae";
 	const patterned = entry.border === "Dashed" || entry.border === "Dotted";
 	const stroke = {
 		stroke: patterned ? "#1c2b4a" : NODE_STROKE,
@@ -1780,10 +1829,10 @@ function shapeSwatchPrims(entry, x, y, size) {
 		strokeDasharray: patterned ? entry.border === "Dashed" ? "3 2" : "1 2" : void 0
 	};
 	const lines = own.lines?.(box, scale);
-	return [
+	const prims = [
 		prim("path", {
 			d: own.path(box, scale),
-			fill: entry.colour || "#90a4ae",
+			fill,
 			...stroke
 		}),
 		...shadePrims(own, box, scale),
@@ -1793,6 +1842,7 @@ function shapeSwatchPrims(entry, x, y, size) {
 			...stroke
 		})] : []
 	];
+	return isHatched(entry) ? hatched(prims, fill) : prims;
 }
 // src/marks.ts
 var HALF$1 = 8;
@@ -11298,7 +11348,7 @@ function face(data, box) {
 }
 /** Whether any style draws this boundary's box. */
 function isStyledBoundary(data) {
-	return Boolean(data.background || data.stroke || data.border || data.strokeWidth !== void 0 || data.notation?.fillOpacity !== void 0 || isZone(data) || isMachine(data));
+	return Boolean(data.background || data.stroke || data.border || data.strokeWidth !== void 0 || data.notation?.fillOpacity !== void 0 || isHatched(data) || isZone(data) || isMachine(data));
 }
 var labelAtTop = (data) => isZone(data) || data.notation?.boundaryLabel === "top-left";
 /** Room between a boundary's edge and what is inside it. The label's end
@@ -11350,7 +11400,11 @@ function machinePrims(data, box, scale, dash) {
 	];
 }
 /** The boundary's box. */
-function boundaryPrims(data, { x, y, width, height }) {
+function boundaryPrims(data, box) {
+	const prims = plainBoundaryPrims(data, box);
+	return isHatched(data) ? hatched(prims, paintOf(data).fill) : prims;
+}
+function plainBoundaryPrims(data, { x, y, width, height }) {
 	const radius = isZone(data) ? ZONE_RADIUS : RADIUS;
 	const box = {
 		x,
@@ -11472,7 +11526,7 @@ function boundarySwatchPrims(entry, x, y, size) {
 		width: size,
 		height: size
 	}, .45, dash);
-	return [...isZone(data) ? [prim("rect", {
+	const prims = [...isZone(data) ? [prim("rect", {
 		x,
 		y,
 		width: size * .6,
@@ -11484,6 +11538,7 @@ function boundarySwatchPrims(entry, x, y, size) {
 		strokeWidth: Math.min(paint.strokeWidth, 2),
 		strokeDasharray: dash
 	})];
+	return isHatched(data) ? hatched(prims, paint.fill) : prims;
 }
 // src/layoutElk.ts
 var ELK_DIRECTIONS = {
@@ -12617,6 +12672,8 @@ function tintFilterDefs(nodes) {
 	for (const node of nodes) if (node.data.iconTint && node.data.icon?.startsWith("data:")) colours.add(node.data.iconTint);
 	return [...colours].map((colour) => `<filter id="${tintFilterId(colour)}" color-interpolation-filters="sRGB"><feFlood flood-color="${escapeXml(colour)}"/><feComposite in2="SourceAlpha" operator="in"/></filter>`).join("");
 }
+/** The hatch pattern, once, when anything uses it. */
+var hatchDefs = ({ nodes, legend }) => [...nodes.map((n) => n.data), ...legend ?? []].some(isHatched) ? toMarkup([hatchPattern()]) : "";
 /** One arrowhead marker per line colour, so heads match their lines. */
 function arrowMarkerId(colour) {
 	return `arrow-${colour.replace(/[^A-Za-z0-9]/g, "")}`;
@@ -12760,6 +12817,13 @@ function legendLineSwatch(entry, x, y) {
 }
 /** A miniature of the node shape, so the swatch reads as what it explains. */
 function legendSwatch(entry, x, y) {
+	const swatch = plainSwatch(entry, x, y);
+	return isHatched(entry) && entry.shape !== "Boundary" && !outlineOf(entry.shape) ? swatch + plainSwatch({
+		...entry,
+		colour: HATCH_FILL
+	}, x, y) : swatch;
+}
+function plainSwatch(entry, x, y) {
 	if (entry.kind === "relationship") return legendLineSwatch(entry, x, y);
 	const size = LEGEND_SWATCH;
 	const half = size / 2;
@@ -12977,7 +13041,7 @@ async function renderSvg(payload, options = {}) {
 	const heading = drawTitle && !draggedTitle ? paintTitle(title, logo, padding, padding) : "";
 	const background = options.background === null ? "" : `<rect width="100%" height="100%" fill="${options.background ?? "#ffffff"}"/>`;
 	const titleTag = title ? `<title>${escapeXml(title)}</title>` : "";
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">` + titleTag + `<defs>${arrowMarkerDefs(payload.edges)}${tintFilterDefs(payload.nodes)}</defs>` + background + heading + `<g transform="${shift}">${body}</g></svg>\n`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">` + titleTag + `<defs>${arrowMarkerDefs(payload.edges)}${tintFilterDefs(payload.nodes)}${hatchDefs(payload)}</defs>` + background + heading + `<g transform="${shift}">${body}</g></svg>\n`;
 }
 // src/cli.ts
 /**

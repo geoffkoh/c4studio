@@ -6,6 +6,7 @@
 // in `graph/view_graph.py`; both renderers draw it from here.
 
 import type { ElementNotation } from "./notation";
+import { hatched, isHatched } from "./hatch";
 import { NODE_DEPTH, outlineOf } from "./outlines";
 import { shadePrims } from "./shapes";
 import { dashes, prim, round, textPrim, type Prim } from "./drawing";
@@ -79,6 +80,7 @@ export function isStyledBoundary(data: BoundaryData): boolean {
       data.border ||
       data.strokeWidth !== undefined ||
       data.notation?.fillOpacity !== undefined ||
+      isHatched(data) ||
       isZone(data) ||
       isMachine(data),
   );
@@ -131,7 +133,12 @@ function machinePrims(data: BoundaryData, box: Box, scale?: number, dash?: strin
 }
 
 /** The boundary's box. */
-export function boundaryPrims(data: BoundaryData, { x, y, width, height }: Box): Prim[] {
+export function boundaryPrims(data: BoundaryData, box: Box): Prim[] {
+  const prims = plainBoundaryPrims(data, box);
+  return isHatched(data) ? hatched(prims, paintOf(data).fill) : prims;
+}
+
+function plainBoundaryPrims(data: BoundaryData, { x, y, width, height }: Box): Prim[] {
   const radius = isZone(data) ? ZONE_RADIUS : RADIUS;
   const box = { x, y, width, height, rx: radius, ry: radius };
   if (!isStyledBoundary(data)) {
@@ -255,7 +262,7 @@ export function boundarySwatchPrims(
   const { border, ...paint } = paintOf(data);
   const dash = { Dashed: "3 2", Dotted: "1 2" }[border];
   if (isMachine(data)) return machinePrims(data, { x, y, width: size, height: size }, 0.45, dash);
-  return [
+  const prims = [
     ...(isZone(data)
       ? [prim("rect", { x, y, width: size * 0.6, height: size * 0.35, fill: paint.stroke })]
       : []),
@@ -266,4 +273,5 @@ export function boundarySwatchPrims(
       strokeDasharray: dash,
     }),
   ];
+  return isHatched(data) ? hatched(prims, paint.fill) : prims;
 }

@@ -59,6 +59,34 @@ workspace "Weights" {
 
 Styles apply in the usual order, so the later rule wins whichever way it is written: here the shop's outline is 4 pixels.
 
+## A hatched fill: `c4studio.fill.pattern`
+
+`hatch` lays thin lines at 45 degrees over a box's colour, clipped to its shape: a way to mark what is going away, or not built yet, that does not depend on colour.
+
+```dsl
+workspace "Hatch" {
+    model {
+        old = softwareSystem "Nightly batch" "Switched off in July." "Retiring"
+    }
+    views {
+        systemLandscape Now {
+            include *
+        }
+        styles {
+            element "Retiring" {
+                background #d4d8de
+                color #111827
+                properties {
+                    "c4studio.fill.pattern" "hatch"
+                }
+            }
+        }
+    }
+}
+```
+
+The text keeps its full strength, where `opacity` would fade it with the box. `none` takes the lines off again in a later style. The key's swatch shows them too, and a boundary can have them.
+
 ## Boundaries
 
 A boundary is what c4studio draws around things: a software system around its containers, a group, a deployment node, the enterprise. Unless a style says otherwise it is a dashed grey line. Style one with a rule for a tag it goes by:
