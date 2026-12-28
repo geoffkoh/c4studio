@@ -161,6 +161,7 @@ A style can draw a shape Structurizr has no keyword for:
 | `Document` | A page with its top right corner folded: a contract, a file, a form. |
 | `Parallelogram` | A box leaning to the right: an input, a requirement. |
 | `Card` | A square-cornered card with a line down its left side: a record, a test. |
+| `Node` | A box seen from its corner, with a top and a side: a machine. It works on a deployment node with things inside it too. |
 
 ```dsl
 workspace "Shapes" {

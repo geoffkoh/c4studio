@@ -7,7 +7,7 @@
 
 import type { ElementNotation } from "./notation";
 import { dashes, prim, round, type Prim } from "./drawing";
-import { outlineOf, type Box } from "./outlines";
+import { outlineOf, type Box, type Outline } from "./outlines";
 import { isPersonNode, PERSON_HEAD, PERSON_HEAD_DROP, type NodeTextData } from "./nodeMetrics";
 
 const NODE_RADIUS = 8;
@@ -78,6 +78,12 @@ function roundedRect(
 
 const corners = (rx: number, ry: number) => Array(4).fill([rx, ry]) as [number, number][];
 
+/** An outline's darker faces, over its fill. */
+export const shadePrims = (own: Outline, box: Box, scale?: number): Prim[] =>
+  (own.shades?.(box, scale) ?? []).map(({ d, opacity }) =>
+    prim("path", { d, fill: "#000000", fillOpacity: opacity }),
+  );
+
 /** `.node--mobile-*`'s thick sides, 7px of translucent black. */
 const DEVICE_FRAME = 7;
 
@@ -98,7 +104,11 @@ export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
   const own = outlineOf(data.shape);
   if (own) {
     const lines = own.lines?.(box);
-    return [path(own.path(box)), ...(lines ? [path(lines, { ...paint, fill: "none" })] : [])];
+    return [
+      path(own.path(box)),
+      ...shadePrims(own, box),
+      ...(lines ? [path(lines, { ...paint, fill: "none" })] : []),
+    ];
   }
   switch (data.shape) {
     case "Circle":
@@ -346,7 +356,7 @@ export function shapeSwatchPrims(
   if (!own) return [];
   const height = round(size * own.swatch);
   const box = { x, y: y + (size - height) / 2, width: size, height };
-  const scale = size / 70;
+  const scale = own.swatchScale ?? size / 70;
   // As the other swatches: a pattern has to be dark enough to see.
   const patterned = entry.border === "Dashed" || entry.border === "Dotted";
   const stroke = {
@@ -357,6 +367,7 @@ export function shapeSwatchPrims(
   const lines = own.lines?.(box, scale);
   return [
     prim("path", { d: own.path(box, scale), fill: entry.colour || "#90a4ae", ...stroke }),
+    ...shadePrims(own, box, scale),
     ...(lines ? [prim("path", { d: lines, fill: "none", ...stroke })] : []),
   ];
 }

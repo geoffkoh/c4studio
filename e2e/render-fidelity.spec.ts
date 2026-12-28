@@ -32,6 +32,7 @@ const VIEWS: [file: string, key: string][] = [
   ["shapes_gallery.dsl", "Containers"],
   ["shapes_gallery.dsl", "Context"],
   ["shapes_gallery.dsl", "OwnShapes"],
+  ["shapes_gallery.dsl", "Machines"],
   ["line_styles.dsl", "Containers"],
   ["icons_and_groups.dsl", "Containers"],
   ["deployment_flow.dsl", "LiveDeployment"],

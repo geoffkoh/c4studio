@@ -20,6 +20,8 @@ export interface Outline {
   /** The closed outline. `scale` shrinks what does not follow the box's
       size, such as a notch, for the legend's swatch. */
   path(box: Box, scale?: number): string;
+  /** Parts of it drawn darker, each by how much. */
+  shades?(box: Box, scale?: number): { d: string; opacity: number }[];
   /** Lines drawn inside it. */
   lines?(box: Box, scale?: number): string;
   /** How far the outline is inside the box, at a point on one side. */
@@ -33,9 +35,11 @@ export interface Outline {
     half: number,
   ): { left: number; right: number; dy: number; dyRight?: number };
   /** Extra room the Studio's corner buttons leave, from each side. */
-  controls: { left: number; right: number };
+  controls: { left: number; right: number; top?: number };
   /** The legend swatch's height, as a share of its width. */
   swatch: number;
+  /** The swatch's `scale`, when the usual one leaves too little to see. */
+  swatchScale?: number;
 }
 
 const r = round;
@@ -206,10 +210,73 @@ const card: Outline = {
   swatch: 0.8,
 };
 
+/** How deep a node's top and right faces are. */
+export const NODE_DEPTH = 7;
+
+/** Structurizr's and UML's node: a box seen from its corner. */
+const machine: Outline = {
+  path({ x, y, width, height }, scale = 1) {
+    const deep = NODE_DEPTH * scale;
+    const [right, bottom] = [x + width, y + height];
+    return polygon([
+      [x, y + deep],
+      [x + deep, y],
+      [right, y],
+      [right, bottom - deep],
+      [right - deep, bottom],
+      [x, bottom],
+    ]);
+  },
+  shades({ x, y, width, height }, scale = 1) {
+    const deep = NODE_DEPTH * scale;
+    const [right, bottom] = [x + width, y + height];
+    const top = polygon([
+      [x, y + deep],
+      [x + deep, y],
+      [right, y],
+      [right - deep, y + deep],
+    ]);
+    const side = polygon([
+      [right - deep, y + deep],
+      [right, y],
+      [right, bottom - deep],
+      [right - deep, bottom],
+    ]);
+    return [
+      { d: top, opacity: 0.06 },
+      { d: side, opacity: 0.16 },
+    ];
+  },
+  lines({ x, y, width, height }, scale = 1) {
+    const deep = NODE_DEPTH * scale;
+    const [edge, front] = [r(x + width - deep), r(y + deep)];
+    return (
+      `M ${r(x)} ${front} L ${edge} ${front} L ${edge} ${r(y + height)} ` +
+      `M ${edge} ${front} L ${r(x + width)} ${r(y)}`
+    );
+  },
+  gap(side: Side, at, { width, height }) {
+    if (side === "left" || side === "top") return Math.max(0, NODE_DEPTH - at);
+    const length = side === "right" ? height : width;
+    return Math.max(0, at - (length - NODE_DEPTH));
+  },
+  top: () => ({ left: NODE_DEPTH + 1, right: 8 }),
+  // On the front face.
+  glyph: (_box, half) => ({
+    left: half + 3,
+    right: NODE_DEPTH + half + 3,
+    dy: NODE_DEPTH + half + 3,
+  }),
+  controls: { left: 0, right: NODE_DEPTH, top: NODE_DEPTH },
+  swatch: 0.9,
+  swatchScale: 0.45,
+};
+
 const OUTLINES: Record<string, Outline> = {
   Card: card,
   Chevron: chevron,
   Document: document,
+  Node: machine,
   Parallelogram: parallelogram,
   Pill: pill,
 };

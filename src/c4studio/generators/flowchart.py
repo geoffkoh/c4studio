@@ -69,6 +69,7 @@ _STYLE_SHAPES: dict[str, _Delimiters] = {
     "Document": ("[[", "]]"),
     "Parallelogram": ("[/", "/]"),
     "Card": ("[", "]"),
+    "Node": ("[", "]"),
     Shape.PERSON.value: ("([", "])"),
     Shape.ROBOT.value: ("([", "])"),
     Shape.FOLDER.value: ("[[", "]]"),

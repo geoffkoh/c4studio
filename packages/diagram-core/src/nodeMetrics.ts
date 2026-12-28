@@ -133,6 +133,8 @@ const SHAPE_EXTRA_HEIGHT: Record<string, number> = {
   MobileDeviceLandscape: 8,
   // Its ends curve away from the first and last lines.
   Pill: 8,
+  // Its top face.
+  Node: 7,
 };
 
 /** Horizontal padding some shapes add, which narrows the text column. */
@@ -150,6 +152,8 @@ const SHAPE_EXTRA_PAD_X: Record<string, number> = {
   Parallelogram: 4,
   // Past the rule.
   Card: 3,
+  // Its right face, and as much on the left.
+  Node: 5,
 };
 
 /** The subset of node data that affects how much room the text needs. */
@@ -175,6 +179,7 @@ const SHAPE_GLYPH_ROOM: Record<string, number> = {
   Chevron: 14,
   Parallelogram: 14,
   Card: 13,
+  Node: 11,
 };
 /** Shapes that have it beside the text instead (`glyphCentre`). */
 const GLYPH_AT_SIDE = new Set(["Circle", "Ellipse", "Hexagon", "Pill"]);
@@ -453,6 +458,7 @@ const SHAPE_CSS: Record<
   MobileDevicePortrait: { padTop: 14, padBottom: 14 },
   MobileDeviceLandscape: { border: 7 },
   Pill: { padTop: 14, padBottom: 14 },
+  Node: { padTop: NODE_PAD_TOP + 7 },
 };
 
 /** Where a node's box and text sit, and how tall it is drawn. */

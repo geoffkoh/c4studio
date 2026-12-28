@@ -6,6 +6,8 @@
 // in `graph/view_graph.py`; both renderers draw it from here.
 
 import type { ElementNotation } from "./notation";
+import { NODE_DEPTH, outlineOf } from "./outlines";
+import { shadePrims } from "./shapes";
 import { dashes, prim, round, textPrim, type Prim } from "./drawing";
 import { inkOn, readableOn } from "./colour";
 import {
@@ -58,6 +60,17 @@ interface Box {
 export const isZone = (data: BoundaryData): boolean =>
   data.notation?.boundaryStyle === "zone";
 
+/** A machine: `c4studio.shape: Node` on a deployment node, or on anything
+    else drawn round its parts (PP-373). */
+const isMachine = (data: BoundaryData): boolean => data.notation?.shape === "Node";
+
+/** Where a label goes: the box, or a machine's front face. */
+function face(data: BoundaryData, box: Box): Box {
+  if (!isMachine(data)) return box;
+  const { x, y, width, height } = box;
+  return { x, y: y + NODE_DEPTH, width: width - NODE_DEPTH, height: height - NODE_DEPTH };
+}
+
 /** Whether any style draws this boundary's box. */
 export function isStyledBoundary(data: BoundaryData): boolean {
   return Boolean(
@@ -66,7 +79,8 @@ export function isStyledBoundary(data: BoundaryData): boolean {
       data.border ||
       data.strokeWidth !== undefined ||
       data.notation?.fillOpacity !== undefined ||
-      isZone(data),
+      isZone(data) ||
+      isMachine(data),
   );
 }
 
@@ -76,8 +90,9 @@ export const labelAtTop = (data: BoundaryData): boolean =>
 /** Room between a boundary's edge and what is inside it. The label's end
     has the most. */
 export function boundaryPads(data: BoundaryData): { top: number; bottom: number } {
-  if (isZone(data)) return { top: 44, bottom: 28 };
-  return labelAtTop(data) ? { top: 56, bottom: 28 } : { top: 28, bottom: 56 };
+  const deep = isMachine(data) ? NODE_DEPTH : 0;
+  if (isZone(data)) return { top: 44 + deep, bottom: 28 };
+  return labelAtTop(data) ? { top: 56 + deep, bottom: 28 } : { top: 28 + deep, bottom: 56 };
 }
 
 interface Paint {
@@ -99,6 +114,22 @@ function paintOf(data: BoundaryData): Paint {
   };
 }
 
+/** A machine's box, with its top and right faces. `scale` as `Outline` has it. */
+function machinePrims(data: BoundaryData, box: Box, scale?: number, dash?: string): Prim[] {
+  const own = outlineOf("Node")!;
+  const { border, ...paint } = paintOf(data);
+  const line = {
+    stroke: paint.stroke,
+    strokeWidth: scale ? Math.min(paint.strokeWidth, 1.5) : paint.strokeWidth,
+    strokeDasharray: scale ? dash : dashes(border, paint.strokeWidth),
+  };
+  return [
+    prim("path", { d: own.path(box, scale), ...paint, ...line }),
+    ...shadePrims(own, box, scale),
+    prim("path", { d: own.lines!(box, scale), fill: "none", ...line }),
+  ];
+}
+
 /** The boundary's box. */
 export function boundaryPrims(data: BoundaryData, { x, y, width, height }: Box): Prim[] {
   const radius = isZone(data) ? ZONE_RADIUS : RADIUS;
@@ -115,6 +146,7 @@ export function boundaryPrims(data: BoundaryData, { x, y, width, height }: Box):
     ];
   }
   const { border, ...paint } = paintOf(data);
+  if (isMachine(data)) return machinePrims(data, { x, y, width, height });
   return [
     prim("rect", { ...box, ...paint, strokeDasharray: dashes(border, paint.strokeWidth) }),
   ];
@@ -156,7 +188,7 @@ function zoneLabel(data: BoundaryData, { x, y, width }: Box): Prim[] {
   const { stroke } = paintOf(data);
   const tab = tabWidth(data);
   const about = aboutLine(data, width - tab - TAB_PAD - 40);
-  const [right, bottom, r] = [x + tab, y + TAB_HEIGHT, ZONE_RADIUS];
+  const [right, bottom, r] = [x + tab, y + TAB_HEIGHT, isMachine(data) ? 0 : ZONE_RADIUS];
   return [
     prim("path", {
       d:
@@ -173,7 +205,8 @@ function zoneLabel(data: BoundaryData, { x, y, width }: Box): Prim[] {
 }
 
 /** The boundary's label. */
-export function boundaryLabelPrims(data: BoundaryData, { x, y, width, height }: Box): Prim[] {
+export function boundaryLabelPrims(data: BoundaryData, box: Box): Prim[] {
+  const { x, y, width, height } = face(data, box);
   const colour = boundaryLabelColour(data);
   if (isZone(data)) return zoneLabel(data, { x, y, width, height });
   if (labelAtTop(data)) {
@@ -221,6 +254,7 @@ export function boundarySwatchPrims(
   }
   const { border, ...paint } = paintOf(data);
   const dash = { Dashed: "3 2", Dotted: "1 2" }[border];
+  if (isMachine(data)) return machinePrims(data, { x, y, width: size, height: size }, 0.45, dash);
   return [
     ...(isZone(data)
       ? [prim("rect", { x, y, width: size * 0.6, height: size * 0.35, fill: paint.stroke })]

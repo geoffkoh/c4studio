@@ -128,7 +128,7 @@ SHAPES = [
     "MobileDeviceLandscape",
 ]
 #: Named by `c4studio.shape`, as Structurizr has no keyword for them.
-OWN_SHAPES = ["Pill", "Chevron", "Document", "Parallelogram", "Card"]
+OWN_SHAPES = ["Pill", "Chevron", "Document", "Parallelogram", "Card", "Node"]
 ALL_SHAPES = SHAPES + OWN_SHAPES
 
 
@@ -357,3 +357,58 @@ def test_a_card_has_a_rule_down_its_left_side() -> None:
         *("M", f"{left + 7:g}", f"{top:g}"),
         *("L", f"{left + 7:g}", f"{bottom:g}"),
     ]
+
+
+def test_a_node_has_a_top_and_a_side() -> None:
+    svg = _own_shape("Node", "A", "stroke #2443aa\nstrokeWidth 2")
+    points = _outline(svg, "a")[1]
+    left, right = min(x for x, _ in points), max(x for x, _ in points)
+    top, bottom = min(y for _, y in points), max(y for _, y in points)
+    assert points == [
+        (left, top + 7),
+        (left + 7, top),
+        (right, top),
+        (right, pytest.approx(bottom - 7)),
+        (right - 7, bottom),
+        (left, bottom),
+    ]
+    assert len(re.findall(r'fill="#000000" fill-opacity="0.(?:06|16)"', svg)) == 4
+
+
+def test_a_deployment_node_with_parts_is_drawn_as_a_machine() -> None:
+    """Its label is on the front face, and its parts below the top one."""
+    workspace = parse_dsl(
+        """
+workspace {
+    model {
+        shop = softwareSystem "Shop" {
+            web = container "Web"
+        }
+        deploymentEnvironment "Live" {
+            deploymentNode "Server" "" "Linux" "Machine" {
+                containerInstance web
+            }
+        }
+    }
+    views {
+        deployment shop "Live" D {
+            include *
+        }
+        styles {
+            element "Machine" {
+                PROPERTIES
+            }
+        }
+    }
+}
+""".replace("PROPERTIES", 'properties {\n"c4studio.shape" "Node"\n}')
+    )
+    svg = render_view(workspace, next(iter(workspace.views)), show_legend=True)
+    boundary = svg.split('<g class="c4-boundary"', 1)[1]
+    path = re.search(r'<path d="([^"]+)"', boundary)
+    assert path
+    ys = [float(y) for y in re.findall(r"[ML] [\d.]+ ([\d.]+)", path[1])]
+    child = re.search(r'<rect x="[\d.]+" y="([\d.]+)" width="200"', svg)
+    assert child
+    assert float(child[1]) - min(ys) >= 28 + 7
+    assert "Machine" in svg  # its legend row

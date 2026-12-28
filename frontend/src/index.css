@@ -654,7 +654,7 @@ button {
 
 .node__drill {
   position: absolute;
-  top: 4px;
+  top: calc(4px + var(--corner-top, 0px));
   right: calc(7px + var(--corner-right, 0px));
   font-size: 12px;
   opacity: 0.75;
@@ -663,7 +663,7 @@ button {
 /* ---- Expand/collapse in place ---- */
 .node__expand {
   position: absolute;
-  top: 3px;
+  top: calc(3px + var(--corner-top, 0px));
   left: calc(6px + var(--corner-left, 0px));
   border: none;
   background: rgba(255, 255, 255, 0.18);

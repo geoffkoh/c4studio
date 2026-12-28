@@ -451,6 +451,68 @@ var OUTLINES = {
 	},
 	Chevron: chevron,
 	Document: document,
+	Node: {
+		path({ x, y, width, height }, scale = 1) {
+			const deep = 7 * scale;
+			const [right, bottom] = [x + width, y + height];
+			return polygon([
+				[x, y + deep],
+				[x + deep, y],
+				[right, y],
+				[right, bottom - deep],
+				[right - deep, bottom],
+				[x, bottom]
+			]);
+		},
+		shades({ x, y, width, height }, scale = 1) {
+			const deep = 7 * scale;
+			const [right, bottom] = [x + width, y + height];
+			const top = polygon([
+				[x, y + deep],
+				[x + deep, y],
+				[right, y],
+				[right - deep, y + deep]
+			]);
+			const side = polygon([
+				[right - deep, y + deep],
+				[right, y],
+				[right, bottom - deep],
+				[right - deep, bottom]
+			]);
+			return [{
+				d: top,
+				opacity: .06
+			}, {
+				d: side,
+				opacity: .16
+			}];
+		},
+		lines({ x, y, width, height }, scale = 1) {
+			const deep = 7 * scale;
+			const [edge, front] = [r(x + width - deep), r(y + deep)];
+			return `M ${r(x)} ${front} L ${edge} ${front} L ${edge} ${r(y + height)} M ${edge} ${front} L ${r(x + width)} ${r(y)}`;
+		},
+		gap(side, at, { width, height }) {
+			if (side === "left" || side === "top") return Math.max(0, 7 - at);
+			return Math.max(0, at - ((side === "right" ? height : width) - 7));
+		},
+		top: () => ({
+			left: 8,
+			right: 8
+		}),
+		glyph: (_box, half) => ({
+			left: half + 3,
+			right: 7 + half + 3,
+			dy: 7 + half + 3
+		}),
+		controls: {
+			left: 0,
+			right: 7,
+			top: 7
+		},
+		swatch: .9,
+		swatchScale: .45
+	},
 	Parallelogram: parallelogram,
 	Pill: pill
 };
@@ -1077,7 +1139,8 @@ var SHAPE_EXTRA_HEIGHT = {
 	Window: 14,
 	MobileDevicePortrait: 8,
 	MobileDeviceLandscape: 8,
-	Pill: 8
+	Pill: 8,
+	Node: 7
 };
 /** Horizontal padding some shapes add, which narrows the text column. */
 var SHAPE_EXTRA_PAD_X = {
@@ -1090,7 +1153,8 @@ var SHAPE_EXTRA_PAD_X = {
 	Pill: 9,
 	Chevron: 9,
 	Parallelogram: 4,
-	Card: 3
+	Card: 3,
+	Node: 5
 };
 /** What a glyph in a top corner takes from the name's column, on each side
 so the name stays centred (PP-368). */
@@ -1099,7 +1163,8 @@ var GLYPH_ROOM = 9;
 var SHAPE_GLYPH_ROOM = {
 	Chevron: 14,
 	Parallelogram: 14,
-	Card: 13
+	Card: 13,
+	Node: 11
 };
 /** Shapes that have it beside the text instead (`glyphCentre`). */
 var GLYPH_AT_SIDE = /* @__PURE__ */ new Set([
@@ -1311,7 +1376,8 @@ var SHAPE_CSS = {
 	Pill: {
 		padTop: 14,
 		padBottom: 14
-	}
+	},
+	Node: { padTop: 17 }
 };
 /** The room around a node's text: its border, its padding above and below,
 what is drawn above the box, and the least height its shape takes. */
@@ -1412,6 +1478,12 @@ function roundedRect(x, y, width, height, [tl, tr, br, bl]) {
 	return `M ${r(x + tl[0])} ${r(y)} L ${r(x + width - tr[0])} ${r(y)} A ${r(tr[0])} ${r(tr[1])} 0 0 1 ${r(x + width)} ${r(y + tr[1])} L ${r(x + width)} ${r(y + height - br[1])} A ${r(br[0])} ${r(br[1])} 0 0 1 ${r(x + width - br[0])} ${r(y + height)} L ${r(x + bl[0])} ${r(y + height)} A ${r(bl[0])} ${r(bl[1])} 0 0 1 ${r(x)} ${r(y + height - bl[1])} L ${r(x)} ${r(y + tl[1])} A ${r(tl[0])} ${r(tl[1])} 0 0 1 ${r(x + tl[0])} ${r(y)} Z`;
 }
 var corners = (rx, ry) => Array(4).fill([rx, ry]);
+/** An outline's darker faces, over its fill. */
+var shadePrims = (own, box, scale) => (own.shades?.(box, scale) ?? []).map(({ d, opacity }) => prim("path", {
+	d,
+	fill: "#000000",
+	fillOpacity: opacity
+}));
 /** `.node--mobile-*`'s thick sides, 7px of translucent black. */
 var DEVICE_FRAME = 7;
 /**
@@ -1440,10 +1512,14 @@ function shapePrims(data, box, fill) {
 	const own = outlineOf(data.shape);
 	if (own) {
 		const lines = own.lines?.(box);
-		return [path(own.path(box)), ...lines ? [path(lines, {
-			...paint,
-			fill: "none"
-		})] : []];
+		return [
+			path(own.path(box)),
+			...shadePrims(own, box),
+			...lines ? [path(lines, {
+				...paint,
+				fill: "none"
+			})] : []
+		];
 	}
 	switch (data.shape) {
 		case "Circle":
@@ -1696,7 +1772,7 @@ function shapeSwatchPrims(entry, x, y, size) {
 		width: size,
 		height
 	};
-	const scale = size / 70;
+	const scale = own.swatchScale ?? size / 70;
 	const patterned = entry.border === "Dashed" || entry.border === "Dotted";
 	const stroke = {
 		stroke: patterned ? "#1c2b4a" : NODE_STROKE,
@@ -1704,15 +1780,19 @@ function shapeSwatchPrims(entry, x, y, size) {
 		strokeDasharray: patterned ? entry.border === "Dashed" ? "3 2" : "1 2" : void 0
 	};
 	const lines = own.lines?.(box, scale);
-	return [prim("path", {
-		d: own.path(box, scale),
-		fill: entry.colour || "#90a4ae",
-		...stroke
-	}), ...lines ? [prim("path", {
-		d: lines,
-		fill: "none",
-		...stroke
-	})] : []];
+	return [
+		prim("path", {
+			d: own.path(box, scale),
+			fill: entry.colour || "#90a4ae",
+			...stroke
+		}),
+		...shadePrims(own, box, scale),
+		...lines ? [prim("path", {
+			d: lines,
+			fill: "none",
+			...stroke
+		})] : []
+	];
 }
 // src/marks.ts
 var HALF$1 = 8;
@@ -11202,23 +11282,38 @@ var TAB_SIZE = 10.5;
 /** A place rather than a part: a network, an account, a security zone
 (`c4studio.boundary.style`, PP-365). */
 var isZone = (data) => data.notation?.boundaryStyle === "zone";
+/** A machine: `c4studio.shape: Node` on a deployment node, or on anything
+else drawn round its parts (PP-373). */
+var isMachine = (data) => data.notation?.shape === "Node";
+/** Where a label goes: the box, or a machine's front face. */
+function face(data, box) {
+	if (!isMachine(data)) return box;
+	const { x, y, width, height } = box;
+	return {
+		x,
+		y: y + 7,
+		width: width - 7,
+		height: height - 7
+	};
+}
 /** Whether any style draws this boundary's box. */
 function isStyledBoundary(data) {
-	return Boolean(data.background || data.stroke || data.border || data.strokeWidth !== void 0 || data.notation?.fillOpacity !== void 0 || isZone(data));
+	return Boolean(data.background || data.stroke || data.border || data.strokeWidth !== void 0 || data.notation?.fillOpacity !== void 0 || isZone(data) || isMachine(data));
 }
 var labelAtTop = (data) => isZone(data) || data.notation?.boundaryLabel === "top-left";
 /** Room between a boundary's edge and what is inside it. The label's end
 has the most. */
 function boundaryPads(data) {
+	const deep = isMachine(data) ? 7 : 0;
 	if (isZone(data)) return {
-		top: 44,
+		top: 44 + deep,
 		bottom: 28
 	};
 	return labelAtTop(data) ? {
-		top: 56,
+		top: 56 + deep,
 		bottom: 28
 	} : {
-		top: 28,
+		top: 28 + deep,
 		bottom: 56
 	};
 }
@@ -11230,6 +11325,29 @@ function paintOf(data) {
 		strokeWidth: data.strokeWidth ?? (isZone(data) ? 1 : 2),
 		border: data.border || "Solid"
 	};
+}
+/** A machine's box, with its top and right faces. `scale` as `Outline` has it. */
+function machinePrims(data, box, scale, dash) {
+	const own = outlineOf("Node");
+	const { border, ...paint } = paintOf(data);
+	const line = {
+		stroke: paint.stroke,
+		strokeWidth: scale ? Math.min(paint.strokeWidth, 1.5) : paint.strokeWidth,
+		strokeDasharray: scale ? dash : dashes(border, paint.strokeWidth)
+	};
+	return [
+		prim("path", {
+			d: own.path(box, scale),
+			...paint,
+			...line
+		}),
+		...shadePrims(own, box, scale),
+		prim("path", {
+			d: own.lines(box, scale),
+			fill: "none",
+			...line
+		})
+	];
 }
 /** The boundary's box. */
 function boundaryPrims(data, { x, y, width, height }) {
@@ -11250,6 +11368,12 @@ function boundaryPrims(data, { x, y, width, height }) {
 		strokeDasharray: "6 4"
 	})];
 	const { border, ...paint } = paintOf(data);
+	if (isMachine(data)) return machinePrims(data, {
+		x,
+		y,
+		width,
+		height
+	});
 	return [prim("rect", {
 		...box,
 		...paint,
@@ -11282,7 +11406,7 @@ function zoneLabel(data, { x, y, width }) {
 	const [right, bottom, r] = [
 		x + tab,
 		y + TAB_HEIGHT,
-		ZONE_RADIUS
+		isMachine(data) ? 0 : ZONE_RADIUS
 	];
 	return [
 		prim("path", {
@@ -11294,7 +11418,8 @@ function zoneLabel(data, { x, y, width }) {
 	];
 }
 /** The boundary's label. */
-function boundaryLabelPrims(data, { x, y, width, height }) {
+function boundaryLabelPrims(data, box) {
+	const { x, y, width, height } = face(data, box);
 	const colour = boundaryLabelColour(data);
 	if (isZone(data)) return zoneLabel(data, {
 		x,
@@ -11341,6 +11466,12 @@ function boundarySwatchPrims(entry, x, y, size) {
 		Dashed: "3 2",
 		Dotted: "1 2"
 	}[border];
+	if (isMachine(data)) return machinePrims(data, {
+		x,
+		y,
+		width: size,
+		height: size
+	}, .45, dash);
 	return [...isZone(data) ? [prim("rect", {
 		x,
 		y,
@@ -12510,7 +12641,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 		label: "",
 		extent: []
 	};
-	const end = (node) => endRect(node, node.isBoundary ? void 0 : node.data.shape);
+	const end = (node) => endRect(node, node.isBoundary ? node.data.notation?.shape : node.data.shape);
 	const geometry = edgeGeometry({
 		source: end(source),
 		target: end(target),
