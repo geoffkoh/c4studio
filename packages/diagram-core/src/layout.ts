@@ -13,9 +13,8 @@ import type { Edge, Node } from "reactflow";
 
 import { edgeGeometry, type EdgeRouting } from "./edgePath";
 import { elkPlacement, type ElkLoader, type ElkPlacement } from "./layoutElk";
-import { boundaryPads } from "./boundary";
+import { boundaryMinWidth, boundaryPads } from "./boundary";
 import {
-  boundaryLabelWidth,
   edgeLabelBox,
   ICON_ALLOWANCE,
   NODE_MIN_HEIGHT,
@@ -375,7 +374,7 @@ async function layoutWithDagre(
   const sizeOf = (node: Node): Size => groupSizes.get(node.id) ?? nodeSize(node);
   const labelWidthOf = (id: string | undefined): number => {
     const boundary = id === undefined ? undefined : byId.get(id);
-    return boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0;
+    return boundary ? boundaryMinWidth(boundary.data ?? {}) : 0;
   };
 
   // A boundary can override the view's rank direction for its own children
@@ -602,7 +601,7 @@ export async function normalizeStoredPositions(
     if (!Number.isFinite(minX)) continue;
     // At least as wide as its label (PP-273), the children centred.
     const content = maxX - minX + 2 * BOUNDARY_PAD_X;
-    const width = Math.max(content, boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0);
+    const width = Math.max(content, boundary ? boundaryMinWidth(boundary.data ?? {}) : 0);
     const pads = boundaryPads(boundary?.data ?? {});
     boxes.set(parentId, {
       position: {

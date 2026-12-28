@@ -51,9 +51,9 @@
       "properties": { "c4studio.shape": "Node" } },
 
     { "tag": "Zone", "stroke": "#9aa3b2", "background": "#f3f4f6", "color": "#2f3744",
-      "properties": { "c4studio.boundary.style": "zone" } },
+      "properties": { "c4studio.boundary.style": "zone", "c4studio.fill.opacity": "1" } },
     { "tag": "Group", "stroke": "#9aa3b2", "background": "#f3f4f6", "color": "#2f3744",
-      "properties": { "c4studio.boundary.style": "zone" } },
+      "properties": { "c4studio.boundary.style": "zone", "c4studio.fill.opacity": "1" } },
     { "tag": "Boundary", "stroke": "#2443aa", "background": "#93abee", "color": "#2443aa",
       "properties": {
         "c4studio.strokeWidth": "4",

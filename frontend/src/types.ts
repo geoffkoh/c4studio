@@ -123,6 +123,7 @@ export interface GLegendEntry {
   border?: string;
   /** A styled boundary's outline (PP-364). */
   stroke?: string;
+  strokeWidth?: number;
   lineStyle?: string;
   thickness?: number;
 }

@@ -5,8 +5,15 @@
 // the bottom left. What a style sets comes from `_apply_boundary_styles`
 // in `graph/view_graph.py`; both renderers draw it from here.
 
-import { dashes, prim, textPrim, type Prim } from "./drawing";
-import { BOUNDARY_LABEL_SIZE, boundaryMeta, wrap } from "./nodeMetrics";
+import { dashes, prim, round, textPrim, type Prim } from "./drawing";
+import { inkOn, readableOn } from "./colour";
+import {
+  BOUNDARY_LABEL_SIZE,
+  boundaryLabelWidth,
+  boundaryMeta,
+  measureText,
+  wrap,
+} from "./nodeMetrics";
 import type { ElementNotation } from "./shapes";
 
 const STROKE = "#90a4ae";
@@ -19,6 +26,11 @@ const PLAIN_OPACITY = 0.07;
 const WASH_OPACITY = 0.16;
 const INSET = 12;
 const SECOND_LINE_SIZE = 10;
+// A zone's name, in capitals in a tab filled with the line's colour.
+const ZONE_RADIUS = 4;
+const TAB_HEIGHT = 20;
+const TAB_PAD = 10;
+const TAB_SIZE = 10.5;
 
 export interface BoundaryData {
   label?: string;
@@ -41,6 +53,11 @@ interface Box {
   height: number;
 }
 
+/** A place rather than a part: a network, an account, a security zone
+    (`c4studio.boundary.style`, PP-365). */
+export const isZone = (data: BoundaryData): boolean =>
+  data.notation?.boundaryStyle === "zone";
+
 /** Whether any style draws this boundary's box. */
 export function isStyledBoundary(data: BoundaryData): boolean {
   return Boolean(
@@ -48,16 +65,18 @@ export function isStyledBoundary(data: BoundaryData): boolean {
       data.stroke ||
       data.border ||
       data.strokeWidth !== undefined ||
-      data.notation?.fillOpacity !== undefined,
+      data.notation?.fillOpacity !== undefined ||
+      isZone(data),
   );
 }
 
 export const labelAtTop = (data: BoundaryData): boolean =>
-  data.notation?.boundaryLabel === "top-left";
+  isZone(data) || data.notation?.boundaryLabel === "top-left";
 
 /** Room between a boundary's edge and what is inside it. The label's end
     has the most. */
 export function boundaryPads(data: BoundaryData): { top: number; bottom: number } {
+  if (isZone(data)) return { top: 44, bottom: 28 };
   return labelAtTop(data) ? { top: 56, bottom: 28 } : { top: 28, bottom: 56 };
 }
 
@@ -74,7 +93,7 @@ function paintOf(data: BoundaryData): Paint {
     fill: data.background || STROKE,
     fillOpacity: data.notation?.fillOpacity ?? (data.background ? WASH_OPACITY : PLAIN_OPACITY),
     stroke: data.stroke || STROKE,
-    strokeWidth: data.strokeWidth ?? 2,
+    strokeWidth: data.strokeWidth ?? (isZone(data) ? 1 : 2),
     // A line someone styled is solid unless they say otherwise.
     border: data.border || "Solid",
   };
@@ -82,7 +101,8 @@ function paintOf(data: BoundaryData): Paint {
 
 /** The boundary's box. */
 export function boundaryPrims(data: BoundaryData, { x, y, width, height }: Box): Prim[] {
-  const box = { x, y, width, height, rx: RADIUS, ry: RADIUS };
+  const radius = isZone(data) ? ZONE_RADIUS : RADIUS;
+  const box = { x, y, width, height, rx: radius, ry: radius };
   if (!isStyledBoundary(data)) {
     return [
       prim("rect", {
@@ -100,53 +120,66 @@ export function boundaryPrims(data: BoundaryData, { x, y, width, height }: Box):
   ];
 }
 
-const channels = (hex: string): number[] | null => {
-  const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1];
-  if (!digits) return null;
-  const full = digits.length === 3 ? [...digits].map((c) => c + c).join("") : digits;
-  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
-};
-
-const luminance = (rgb: number[]): number => {
-  const [r, g, b] = rgb.map((value) => {
-    const v = value / 255;
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
 /** The label's colour: the style's, unless it cannot be read on the wash.
     White text chosen for a solid blue box is the usual case. */
 export function boundaryLabelColour(data: BoundaryData): string {
   const { fill, fillOpacity } = paintOf(data);
-  const on = channels(fill)?.map((c) => 255 + (c - 255) * fillOpacity);
-  const readable = (colour: string | undefined): colour is string => {
-    const rgb = colour ? channels(colour) : null;
-    if (!rgb || !on) return Boolean(colour);
-    const [light, dark] = [luminance(rgb), luminance(on)].sort((a, b) => b - a);
-    return (light + 0.05) / (dark + 0.05) >= 4.5;
-  };
-  return [data.textColor, isStyledBoundary(data) ? data.stroke : undefined].find(readable) ?? LABEL_COLOUR;
+  return (
+    [data.textColor, isStyledBoundary(data) ? data.stroke : undefined].find(
+      (colour): colour is string =>
+        Boolean(colour) && readableOn(colour as string, fill, fillOpacity),
+    ) ?? LABEL_COLOUR
+  );
 }
 
-/** The label's two lines when it sits at the top left: the name, then the
-    type and the description, cut to the boundary's width. */
-export function topLabel(data: BoundaryData, width: number): { name: string; about: string } {
+/** The boundary's type and description, cut to `width`. */
+function aboutLine(data: BoundaryData, width: number): string {
   const meta = boundaryMeta(data);
   const about = [meta ? `[${meta}]` : "", data.description ?? ""].filter(Boolean).join(" ");
-  return {
-    name: data.label ?? "",
-    about: about ? (wrap(about, width - 2 * INSET, SECOND_LINE_SIZE, 1)[0] ?? "") : "",
-  };
+  return about && width > 0 ? (wrap(about, width, SECOND_LINE_SIZE, 1)[0] ?? "") : "";
+}
+
+const zoneName = (data: BoundaryData): string => (data.label ?? "").toUpperCase();
+const tabWidth = (data: BoundaryData): number =>
+  measureText(zoneName(data), TAB_SIZE, true) + 2 * TAB_PAD;
+
+/** The narrowest a boundary can be and hold its label. */
+export function boundaryMinWidth(data: BoundaryData): number {
+  return isZone(data)
+    ? // Room for the Studio's collapse control past the tab.
+      Math.ceil(tabWidth(data)) + 40
+    : boundaryLabelWidth(data);
+}
+
+/** A zone's tab, and its type and description beside it. */
+function zoneLabel(data: BoundaryData, { x, y, width }: Box): Prim[] {
+  const { stroke } = paintOf(data);
+  const tab = tabWidth(data);
+  const about = aboutLine(data, width - tab - TAB_PAD - 40);
+  const [right, bottom, r] = [x + tab, y + TAB_HEIGHT, ZONE_RADIUS];
+  return [
+    prim("path", {
+      d:
+        `M ${round(x)} ${round(bottom)} V ${round(y + r)} Q ${round(x)} ${round(y)} ` +
+        `${round(x + r)} ${round(y)} H ${round(right)} V ${round(bottom - r)} ` +
+        `Q ${round(right)} ${round(bottom)} ${round(right - r)} ${round(bottom)} Z`,
+      fill: stroke,
+    }),
+    textPrim(zoneName(data), x + TAB_PAD, y + 14, TAB_SIZE, inkOn(stroke), { fontWeight: 600 }),
+    ...(about
+      ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, boundaryLabelColour(data), { opacity: 0.85 })]
+      : []),
+  ];
 }
 
 /** The boundary's label. */
 export function boundaryLabelPrims(data: BoundaryData, { x, y, width, height }: Box): Prim[] {
   const colour = boundaryLabelColour(data);
+  if (isZone(data)) return zoneLabel(data, { x, y, width, height });
   if (labelAtTop(data)) {
-    const { name, about } = topLabel(data, width);
+    const about = aboutLine(data, width - 2 * INSET);
     return [
-      textPrim(name, x + INSET, y + 20, BOUNDARY_LABEL_SIZE, colour, { fontWeight: 600 }),
+      textPrim(data.label ?? "", x + INSET, y + 20, BOUNDARY_LABEL_SIZE, colour, { fontWeight: 600 }),
       ...(about
         ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, colour, { opacity: 0.85 })]
         : []),
@@ -180,6 +213,7 @@ export function boundarySwatchPrims(
 ): Prim[] {
   const data: BoundaryData = { ...entry, background: entry.colour };
   const box = { x, y, width: size, height: size, rx: 3 };
+  // Only a styled boundary's row names its line.
   if (!data.stroke) {
     return [
       prim("rect", { ...box, fill: "none", stroke: STROKE, strokeWidth: 1.5, strokeDasharray: "3 2" }),
@@ -188,6 +222,9 @@ export function boundarySwatchPrims(
   const { border, ...paint } = paintOf(data);
   const dash = { Dashed: "3 2", Dotted: "1 2" }[border];
   return [
+    ...(isZone(data)
+      ? [prim("rect", { x, y, width: size * 0.6, height: size * 0.35, fill: paint.stroke })]
+      : []),
     prim("rect", {
       ...box,
       ...paint,

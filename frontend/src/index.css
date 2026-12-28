@@ -998,7 +998,8 @@ button {
   pointer-events: none;
 }
 
-/* A styled boundary is an <svg>, the one `c4 render` draws (PP-364). */
+/* A styled boundary is an <svg>, the one `c4 render` draws (PP-364), in a
+   layer below the lines: its z-index, set inline, is negative. */
 .boundary.boundary--drawn {
   border: none;
   background: none;

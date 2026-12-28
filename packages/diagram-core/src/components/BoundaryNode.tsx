@@ -1,5 +1,6 @@
 import { memo, useCallback, type MouseEvent } from "react";
 import {
+  EdgeLabelRenderer,
   Handle,
   NodeResizer,
   Position,
@@ -51,6 +52,8 @@ export interface BoundaryNodeData {
   border?: string;
   /** Percentage, as Structurizr spells it. */
   opacity?: number;
+  /** Lacks the shown perspective: the node fades by class, its box by this. */
+  faded?: boolean;
   notation?: ElementNotation;
   /** What the boundary is: "Software System", "Container", "Deployment Node". */
   boundaryLabel?: string;
@@ -70,9 +73,69 @@ export interface BoundaryNodeData {
   findings?: ModelFinding[];
 }
 
+/** As `.perspective-faded` in the Studio's stylesheet, and upstream. */
+const PERSPECTIVE_FADE = 0.1;
+
+/** Deepest nesting that keeps parents painted before their children. */
+const MAX_DEPTH = 100;
+
 /**
- * The C4 boundary, dashed unless a style says otherwise, that groups the scoped element's children (also
- * used for deployment nodes, the enterprise, and in-place-expanded
+ * A styled boundary's box, below the lines (PP-365).
+ *
+ * React Flow draws every node above every line, so a fill in the node
+ * itself washes over the lines inside the boundary, or hides them, where
+ * `c4 render` paints boundaries first. The node stays where it is, with
+ * its controls; only the drawing moves, through the one portal React Flow
+ * offers inside the viewport, so a PNG or SVG export includes it.
+ */
+function BoundaryBox({ id, data }: { id: string; data: BoundaryNodeData }) {
+  // The box follows the node as it is dragged, resized or tweened. As
+  // text, so an unrelated store change does not redraw it.
+  const placed = useStore(
+    useCallback(
+      (state) => {
+        const node = state.nodeInternals.get(id);
+        if (!node?.width || !node.height || node.hidden) return "";
+        let depth = 0;
+        for (let at = node.parentNode; at; at = state.nodeInternals.get(at)?.parentNode) depth += 1;
+        const { x, y } = node.positionAbsolute ?? node.position;
+        return [x, y, node.width, node.height, depth].join(" ");
+      },
+      [id],
+    ),
+  );
+  if (!placed) return null;
+  const [x, y, width, height, depth] = placed.split(" ").map(Number);
+  const frame = { x: 0, y: 0, width, height };
+  return (
+    <EdgeLabelRenderer>
+      <svg
+        className="boundary__shape"
+        data-boundary={id}
+        width={width}
+        height={height}
+        style={{
+          transform: `translate(${x}px, ${y}px)`,
+          zIndex: Math.min(depth - MAX_DEPTH, -1),
+          ...fade(data),
+          ...(data.faded ? { opacity: PERSPECTIVE_FADE } : {}),
+        }}
+        aria-hidden="true"
+      >
+        <Drawing prims={boundaryPrims(data, frame)} />
+        {labelAtTop(data) ? <Drawing prims={boundaryLabelPrims(data, frame)} /> : null}
+      </svg>
+    </EdgeLabelRenderer>
+  );
+}
+
+/** A style's opacity, over the whole boundary. */
+const fade = ({ opacity }: BoundaryNodeData): React.CSSProperties =>
+  opacity !== undefined && opacity < 100 ? { opacity: Math.max(0, opacity) / 100 } : {};
+
+/**
+ * The C4 boundary, dashed unless a style says otherwise, that groups the
+ * scoped element's children (also used for deployment nodes, the enterprise, and in-place-expanded
  * elements). Sized by the layout (via node style); the label sits
  * bottom-left per Structurizr convention.
  *
@@ -121,18 +184,6 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
     (a, b) => a.width === b.width && a.height === b.height,
   );
 
-  // The box follows the node as it is resized, or as a layout tweens it.
-  const sizeKey = useStore(
-    useCallback(
-      (state) => {
-        const node = state.nodeInternals.get(id);
-        return `${node?.width ?? 0}x${node?.height ?? 0}`;
-      },
-      [id],
-    ),
-  );
-  const [width, height] = sizeKey.split("x").map(Number);
-  const frame = { x: 0, y: 0, width, height };
   const styled = isStyledBoundary(data);
   const top = labelAtTop(data);
 
@@ -148,19 +199,10 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
   return (
     <div
       className={"boundary" + (styled || top ? " boundary--drawn" : "")}
-      style={
-        data.opacity !== undefined && data.opacity < 100
-          ? { opacity: Math.max(0, data.opacity) / 100 }
-          : undefined
-      }
+      style={fade(data)}
       title={hint}
     >
-      {(styled || top) && width > 0 ? (
-        <svg className="boundary__shape" width={width} height={height} aria-hidden="true">
-          <Drawing prims={boundaryPrims(data, frame)} />
-          {top ? <Drawing prims={boundaryLabelPrims(data, frame)} /> : null}
-        </svg>
-      ) : null}
+      {styled || top ? <BoundaryBox id={id} data={data} /> : null}
       <NodeResizer
         isVisible={selected}
         minWidth={minSize.width}

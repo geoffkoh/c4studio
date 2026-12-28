@@ -270,3 +270,26 @@ def test_a_fill_opacity_it_cannot_use(written: str) -> None:
 def test_an_unused_boundary_tag_is_still_reported() -> None:
     drawn = _boundaries('element "Group:Nowhere" { stroke #123456 }')
     assert [d.code for d in drawn["lint"] if d.code == "unused-style"]
+
+
+def test_a_zone_is_a_boundary_style_and_has_its_own_legend_row() -> None:
+    drawn = _boundaries("""
+        element "Group" {
+            properties {
+                "c4studio.boundary.style" "zone"
+            }
+        }
+        element "Group:Inner" {
+            properties {
+                "c4studio.boundary.style" "outline"
+            }
+        }
+    """)
+    assert drawn["Net"]["notation"] == {"boundaryStyle": "zone"}
+    assert drawn["Inner"]["notation"] == {"boundaryStyle": "outline"}
+    rows = [e for e in drawn["legend"] if e.get("shape") == "Boundary"]
+    assert [(r["label"], r.get("notation")) for r in rows] == [
+        ("Boundary", None),
+        ("Group", {"boundaryStyle": "zone"}),
+        ("Group:Inner", {"boundaryStyle": "outline"}),
+    ]
