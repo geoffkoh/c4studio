@@ -145,6 +145,8 @@ const SHAPE_EXTRA_PAD_X: Record<string, number> = {
   MobileDevicePortrait: 6,
   MobileDeviceLandscape: 8,
   Pill: 9,
+  // Past the notch, and as far from the point.
+  Chevron: 9,
 };
 
 /** The subset of node data that affects how much room the text needs. */
@@ -165,12 +167,16 @@ export interface NodeTextData {
 /** What a glyph in a top corner takes from the name's column, on each side
     so the name stays centred (PP-368). */
 const GLYPH_ROOM = 9;
+/** Where a slanted side pushes the glyph further in. */
+const SHAPE_GLYPH_ROOM: Record<string, number> = { Chevron: 14 };
 /** Shapes that have it beside the text instead (`glyphCentre`). */
 const GLYPH_AT_SIDE = new Set(["Circle", "Ellipse", "Hexagon", "Pill"]);
 
 /** How far in from the text column a node's name is set, at each side. */
 export const labelInset = (data: NodeTextData): number =>
-  data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? GLYPH_ROOM : 0;
+  data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "")
+    ? (SHAPE_GLYPH_ROOM[data.shape ?? ""] ?? GLYPH_ROOM)
+    : 0;
 
 /** The sizes a node's three text fields are drawn at, and the space
     between them. */

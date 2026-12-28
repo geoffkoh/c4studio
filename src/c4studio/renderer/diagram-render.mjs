@@ -284,7 +284,7 @@ function changeGlyph(marks, cx, cy) {
 var r = round;
 /** How far a circle's edge has moved in, `along` from where it starts. */
 var arc = (radius, along) => along >= radius ? 0 : radius - Math.sqrt(Math.max(0, radius ** 2 - (radius - along) ** 2));
-var OUTLINES = { Pill: {
+var pill = {
 	path({ x, y, width, height }) {
 		const radius = Math.min(height, width) / 2;
 		const turn = `A ${r(radius)} ${r(radius)} 0 0 1`;
@@ -310,7 +310,47 @@ var OUTLINES = { Pill: {
 		right: 14
 	},
 	swatch: .6
-} };
+};
+/** A closed path through `points`. */
+var polygon = (points) => `M ${points.map(([px, py]) => `${r(px)} ${r(py)}`).join(" L ")} Z`;
+/** How far a chevron's point sticks out, and its notch goes in. */
+var NOTCH = 16;
+var OUTLINES = {
+	Chevron: {
+		path({ x, y, width, height }, scale = 1) {
+			const [notch, middle] = [NOTCH * scale, y + height / 2];
+			return polygon([
+				[x, y],
+				[x + width - notch, y],
+				[x + width, middle],
+				[x + width - notch, y + height],
+				[x, y + height],
+				[x + notch, middle]
+			]);
+		},
+		gap(side, at, { width, height }) {
+			const fromMiddle = Math.min(1, Math.abs(at - height / 2) / (height / 2));
+			if (side === "left") return NOTCH * (1 - fromMiddle);
+			if (side === "right") return NOTCH * fromMiddle;
+			return Math.max(0, (at - (width - NOTCH)) / NOTCH) * (height / 2);
+		},
+		top: () => ({
+			left: 8,
+			right: NOTCH
+		}),
+		glyph: ({ height }, half) => ({
+			left: 3 + half + NOTCH * (3 + 2 * half) / (height / 2),
+			right: 2 + half + NOTCH * (1 - 3 / (height / 2)),
+			dy: half + 3
+		}),
+		controls: {
+			left: 6,
+			right: 14
+		},
+		swatch: .7
+	},
+	Pill: pill
+};
 /** The drawing for one of these shapes; undefined for Structurizr's own. */
 var outlineOf = (shape) => OUTLINES[shape ?? ""];
 /** `box` as a line's end sees it: with its outline, where that is not the
@@ -944,11 +984,14 @@ var SHAPE_EXTRA_PAD_X = {
 	Hexagon: 22,
 	MobileDevicePortrait: 6,
 	MobileDeviceLandscape: 8,
-	Pill: 9
+	Pill: 9,
+	Chevron: 9
 };
 /** What a glyph in a top corner takes from the name's column, on each side
 so the name stays centred (PP-368). */
 var GLYPH_ROOM = 9;
+/** Where a slanted side pushes the glyph further in. */
+var SHAPE_GLYPH_ROOM = { Chevron: 14 };
 /** Shapes that have it beside the text instead (`glyphCentre`). */
 var GLYPH_AT_SIDE = /* @__PURE__ */ new Set([
 	"Circle",
@@ -957,7 +1000,7 @@ var GLYPH_AT_SIDE = /* @__PURE__ */ new Set([
 	"Pill"
 ]);
 /** How far in from the text column a node's name is set, at each side. */
-var labelInset = (data) => data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? GLYPH_ROOM : 0;
+var labelInset = (data) => data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? SHAPE_GLYPH_ROOM[data.shape ?? ""] ?? GLYPH_ROOM : 0;
 /** c4studio's own type, as `.node` and its children set it. */
 var DEFAULT_TYPOGRAPHY = {
 	label: 13,

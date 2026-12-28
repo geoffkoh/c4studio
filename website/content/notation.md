@@ -157,6 +157,7 @@ A style can draw a shape Structurizr has no keyword for:
 | Value | What it draws |
 | --- | --- |
 | `Pill` | A box with round ends. It grows wider to keep a long name on one line, up to 320 pixels. |
+| `Chevron` | A block arrow pointing right, notched on the left: one step of a process. |
 
 ```dsl
 workspace "Shapes" {

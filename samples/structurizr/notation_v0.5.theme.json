@@ -33,7 +33,8 @@
       "properties": { "c4studio.fill.pattern": "hatch", "c4studio.legend": "Retiring" } },
 
     { "tag": "Role", "shape": "Person" },
-    { "tag": "Process step", "shape": "Box" },
+    { "tag": "Process step", "shape": "Box",
+      "properties": { "c4studio.shape": "Chevron" } },
     { "tag": "Data concept", "shape": "Pipe",
       "properties": { "c4studio.shape": "Pill" } },
     { "tag": "Data contract", "shape": "Folder" },
