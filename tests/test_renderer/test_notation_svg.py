@@ -590,3 +590,24 @@ workspace {
     boundary = svg.split('<g class="c4-boundary"', 1)[1].split("c4-node", 1)[0]
     assert 'class="c4-proposed"' in boundary
     assert re.search(r'<tspan [^>]*dx="11"', boundary)
+
+
+def test_the_smaller_text_takes_its_own_colour_at_full_strength() -> None:
+    properties = '"c4studio.label.id" "X-1"'
+    plain = _marked_box(properties)
+    node = _marked_box(
+        properties, style='properties {\n"c4studio.color.secondary" "#2F3744"\n}'
+    )
+
+    def paint(markup: str, text: str) -> tuple[str, bool]:
+        tag = next(
+            t for t in re.findall(r"<text [^>]*>[^<]*<", markup) if f">{text}<" in t
+        )
+        colour = re.search(r'fill="([^"]+)"', tag)
+        assert colour
+        return colour[1], "opacity" in tag
+
+    for text in ("X-1", "[Software System]", "What it does."):
+        assert paint(plain, text) == ("#111827", True)
+        assert paint(node, text) == ("#2f3744", False)
+    assert paint(node, "Ledger") == ("#111827", False)

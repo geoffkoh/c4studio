@@ -11465,6 +11465,16 @@ function boundaryLabelColour(data) {
 	const { fill, fillOpacity } = paintOf(data);
 	return [data.textColor, isStyledBoundary(data) ? data.stroke : void 0].find((colour) => Boolean(colour) && readableOn(colour, fill, fillOpacity)) ?? LABEL_COLOUR;
 }
+/** The colour and strength of a boundary's smaller text: what the style
+chose for it when that can be read here, else the label's, fainter. */
+function secondPaint(data) {
+	const chosen = data.notation?.secondaryColor;
+	const { fill, fillOpacity } = paintOf(data);
+	return chosen && readableOn(chosen, fill, fillOpacity) ? { fill: chosen } : {
+		fill: boundaryLabelColour(data),
+		opacity: .85
+	};
+}
 /** The boundary's type and description, cut to `width`. */
 function aboutLine(data, width) {
 	const meta = boundaryMeta(data);
@@ -11482,6 +11492,7 @@ function zoneLabel(data, { x, y, width }) {
 	const { stroke } = paintOf(data);
 	const tab = tabWidth(data);
 	const about = aboutLine(data, width - tab - TAB_PAD - 40);
+	const second = secondPaint(data);
 	const [right, bottom, r] = [
 		x + tab,
 		y + TAB_HEIGHT,
@@ -11494,13 +11505,14 @@ function zoneLabel(data, { x, y, width }) {
 		}),
 		textPrim(zoneName(data), x + TAB_PAD, y + 14, TAB_SIZE, inkOn(stroke), { fontWeight: 600 }),
 		...data.marks?.proposed ? [ringPrim(right - TAB_PAD - 7, y + 14 - TAB_SIZE * .36, inkOn(stroke))] : [],
-		...about ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, boundaryLabelColour(data), { opacity: .85 })] : []
+		...about ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, second.fill, { opacity: second.opacity })] : []
 	];
 }
 /** The boundary's label. */
 function boundaryLabelPrims(data, box) {
 	const { x, y, width, height } = face(data, box);
 	const colour = boundaryLabelColour(data);
+	const second = secondPaint(data);
 	if (isZone(data)) return zoneLabel(data, {
 		x,
 		y,
@@ -11514,7 +11526,7 @@ function boundaryLabelPrims(data, box) {
 		return [
 			...ring(y + 20),
 			textPrim(data.label ?? "", x + INSET, y + 20, 12, colour, { fontWeight: 600 }),
-			...about ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, colour, { opacity: .85 })] : []
+			...about ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, second.fill, { opacity: second.opacity })] : []
 		];
 	}
 	const meta = boundaryMeta(data);
@@ -11523,7 +11535,8 @@ function boundaryLabelPrims(data, box) {
 		children: meta ? [prim("tspan", {
 			fontWeight: 400,
 			fontStyle: "italic",
-			opacity: "0.85",
+			opacity: second.opacity === void 0 ? void 0 : String(second.opacity),
+			fill: second.fill === colour ? void 0 : second.fill,
 			dx: data.marks?.proposed ? 11 : void 0
 		}, ` [${meta}]`)] : []
 	}];
@@ -12629,6 +12642,9 @@ var LINE_BOX_BASELINE = .952 - .5965;
 function paintNode(node) {
 	const fill = fillOf(node.data);
 	const colour = node.data.textColor || TEXT_COLOUR;
+	const chosen = node.data.notation?.secondaryColor;
+	const second = chosen ?? colour;
+	const faint = (opacity) => chosen ? 1 : opacity;
 	const parts = [];
 	const body = {
 		...node,
@@ -12665,10 +12681,10 @@ function paintNode(node) {
 	const { labelId } = node.data.marks ?? {};
 	if (labelId) {
 		const id = fitMono(labelId, 9, innerWidth - 2 * labelInset(node.data));
-		parts.push(toMarkup([textPrim(id, centreX, cursor + 9, 9, colour, {
+		parts.push(toMarkup([textPrim(id, centreX, cursor + 9, 9, second, {
 			fontFamily: MONO,
 			textAnchor: "middle",
-			fillOpacity: .85
+			fillOpacity: chosen ? void 0 : .85
 		})]));
 		cursor += 12;
 	}
@@ -12687,7 +12703,7 @@ function paintNode(node) {
 				type.meta,
 				type.metaLeading,
 				type.metaGap,
-				.85,
+				faint(.85),
 				400
 			],
 			[
@@ -12695,7 +12711,7 @@ function paintNode(node) {
 				type.description,
 				type.descriptionLeading,
 				type.descriptionGap,
-				.8,
+				faint(.8),
 				400
 			]
 		];
@@ -12709,7 +12725,7 @@ function paintNode(node) {
 			for (const line of lines) {
 				const baseline = cursor + leading / 2 + LINE_BOX_BASELINE * size;
 				if (lines === labelLines) paintName(line, baseline);
-				else parts.push(textLine(line, centreX, baseline, size, colour, opacity, weight));
+				else parts.push(textLine(line, centreX, baseline, size, second, opacity, weight));
 				cursor += leading;
 			}
 		}
@@ -12722,7 +12738,7 @@ function paintNode(node) {
 		if (metaLines.length) {
 			cursor += type.metaGap;
 			for (const line of metaLines) {
-				parts.push(textLine(line, centreX, cursor, type.meta, colour, .85));
+				parts.push(textLine(line, centreX, cursor, type.meta, second, faint(.85)));
 				cursor += type.metaLeading;
 			}
 		}
@@ -12734,7 +12750,7 @@ function paintNode(node) {
 		if (descriptionLines.length) {
 			cursor += type.descriptionGap - type.descriptionLeading + type.description;
 			for (const line of descriptionLines) {
-				parts.push(textLine(line, centreX, cursor, type.description, colour, .8));
+				parts.push(textLine(line, centreX, cursor, type.description, second, faint(.8)));
 				cursor += type.descriptionLeading;
 			}
 		}

@@ -358,3 +358,13 @@ test("a proposed element's ring stays beside its last word", async ({ page }) =>
   expect(ring!.x + ring!.width).toBeLessThan(whole!.x + whole!.width);
   await expectSameHeights(page, "Traceability");
 });
+
+test("the smaller text has the style's colour, unfaded", async ({ page }) => {
+  await open(page, "Containers");
+  const box = page.locator(".react-flow__node", { hasText: "Core banking" }).last();
+  for (const part of [".node__kind", ".node__desc"]) {
+    await expect(box.locator(part)).toHaveCSS("color", "rgb(47, 55, 68)");
+    await expect(box.locator(part)).toHaveCSS("opacity", "1");
+  }
+  await expect(box.locator(".node__label")).toHaveCSS("color", "rgb(17, 24, 39)");
+});

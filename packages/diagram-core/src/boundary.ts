@@ -175,6 +175,16 @@ export function boundaryLabelColour(data: BoundaryData): string {
   );
 }
 
+/** The colour and strength of a boundary's smaller text: what the style
+    chose for it when that can be read here, else the label's, fainter. */
+function secondPaint(data: BoundaryData): { fill: string; opacity?: number } {
+  const chosen = data.notation?.secondaryColor;
+  const { fill, fillOpacity } = paintOf(data);
+  return chosen && readableOn(chosen, fill, fillOpacity)
+    ? { fill: chosen }
+    : { fill: boundaryLabelColour(data), opacity: 0.85 };
+}
+
 /** The boundary's type and description, cut to `width`. */
 function aboutLine(data: BoundaryData, width: number): string {
   const meta = boundaryMeta(data);
@@ -201,6 +211,7 @@ function zoneLabel(data: BoundaryData, { x, y, width }: Box): Prim[] {
   const { stroke } = paintOf(data);
   const tab = tabWidth(data);
   const about = aboutLine(data, width - tab - TAB_PAD - 40);
+  const second = secondPaint(data);
   const [right, bottom, r] = [x + tab, y + TAB_HEIGHT, isMachine(data) ? 0 : ZONE_RADIUS];
   return [
     prim("path", {
@@ -215,7 +226,7 @@ function zoneLabel(data: BoundaryData, { x, y, width }: Box): Prim[] {
       ? [ringPrim(right - TAB_PAD - RING_SIZE, y + 14 - TAB_SIZE * 0.36, inkOn(stroke))]
       : []),
     ...(about
-      ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, boundaryLabelColour(data), { opacity: 0.85 })]
+      ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, second.fill, { opacity: second.opacity })]
       : []),
   ];
 }
@@ -224,6 +235,7 @@ function zoneLabel(data: BoundaryData, { x, y, width }: Box): Prim[] {
 export function boundaryLabelPrims(data: BoundaryData, box: Box): Prim[] {
   const { x, y, width, height } = face(data, box);
   const colour = boundaryLabelColour(data);
+  const second = secondPaint(data);
   if (isZone(data)) return zoneLabel(data, { x, y, width, height });
   const nameEnd = x + INSET + measureText(data.label ?? "", BOUNDARY_LABEL_SIZE, true);
   const ring = (baseline: number) =>
@@ -236,7 +248,7 @@ export function boundaryLabelPrims(data: BoundaryData, box: Box): Prim[] {
       ...ring(y + 20),
       textPrim(data.label ?? "", x + INSET, y + 20, BOUNDARY_LABEL_SIZE, colour, { fontWeight: 600 }),
       ...(about
-        ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, colour, { opacity: 0.85 })]
+        ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, second.fill, { opacity: second.opacity })]
         : []),
     ];
   }
@@ -254,7 +266,9 @@ export function boundaryLabelPrims(data: BoundaryData, box: Box): Prim[] {
               {
                 fontWeight: 400,
                 fontStyle: "italic",
-                opacity: "0.85",
+                // As text: the plain drawing has always written it so.
+                opacity: second.opacity === undefined ? undefined : String(second.opacity),
+                fill: second.fill === colour ? undefined : second.fill,
                 dx: data.marks?.proposed ? RING_GAP + RING_SIZE : undefined,
               },
               ` [${meta}]`,

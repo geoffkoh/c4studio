@@ -39,6 +39,8 @@ extension is versioned and released separately.
   type.
 - `c4studio.label.id` on an element prints its identifier above its name.
 - `c4studio.proposed: true` on an element draws a small ring after its name.
+- `c4studio.color.secondary` in an element style colours the type, description
+  and identifier lines apart from the name.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as

@@ -154,6 +154,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
         "a number from 0 (no fill) to 1",
     ),
     FILL_PATTERN,
+    Setting("c4studio.color.secondary", "secondaryColor", _colour, _COLOUR_EXPECTS),
     Setting(
         "c4studio.boundary.label",
         "boundaryLabel",

@@ -468,6 +468,11 @@ const LINE_BOX_BASELINE = 0.952 - (0.952 + 0.241) / 2;
 function paintNode(node: Placed): string {
   const fill = fillOf(node.data);
   const colour = node.data.textColor || TEXT_COLOUR;
+  // A colour chosen for the smaller text is drawn as chosen; the name's,
+  // used for it otherwise, a little fainter than the name.
+  const chosen = node.data.notation?.secondaryColor;
+  const second = chosen ?? colour;
+  const faint = (opacity: number) => (chosen ? 1 : opacity);
   const parts: string[] = [];
 
   // The box, and a person's head above it (`.person__head`: 38px, pulled
@@ -539,10 +544,10 @@ function paintNode(node: Placed): string {
     const id = fitMono(labelId, ID_SIZE, innerWidth - 2 * labelInset(node.data));
     parts.push(
       toMarkup([
-        textPrim(id, centreX, cursor + ID_SIZE, ID_SIZE, colour, {
+        textPrim(id, centreX, cursor + ID_SIZE, ID_SIZE, second, {
           fontFamily: MONO,
           textAnchor: "middle",
-          fillOpacity: 0.85,
+          fillOpacity: chosen ? undefined : 0.85,
         }),
       ]),
     );
@@ -555,8 +560,8 @@ function paintNode(node: Placed): string {
     // the fields differ in size.
     const fields = [
       [labelLines, type.label, type.labelLeading, 0, 1, 600],
-      [metaLines, type.meta, type.metaLeading, type.metaGap, 0.85, 400],
-      [descriptionLines, type.description, type.descriptionLeading, type.descriptionGap, 0.8, 400],
+      [metaLines, type.meta, type.metaLeading, type.metaGap, faint(0.85), 400],
+      [descriptionLines, type.description, type.descriptionLeading, type.descriptionGap, faint(0.8), 400],
     ] as const;
     for (const [lines, size, leading, gap, opacity, weight] of fields) {
       if (lines === descriptionLines && tags) {
@@ -568,7 +573,7 @@ function paintNode(node: Placed): string {
       for (const line of lines) {
         const baseline = cursor + leading / 2 + LINE_BOX_BASELINE * size;
         if (lines === labelLines) paintName(line, baseline);
-        else parts.push(textLine(line, centreX, baseline, size, colour, opacity, weight));
+        else parts.push(textLine(line, centreX, baseline, size, second, opacity, weight));
         cursor += leading;
       }
     }
@@ -583,7 +588,7 @@ function paintNode(node: Placed): string {
     if (metaLines.length) {
       cursor += type.metaGap;
       for (const line of metaLines) {
-        parts.push(textLine(line, centreX, cursor, type.meta, colour, 0.85));
+        parts.push(textLine(line, centreX, cursor, type.meta, second, faint(0.85)));
         cursor += type.metaLeading;
       }
     }
@@ -598,7 +603,7 @@ function paintNode(node: Placed): string {
     if (descriptionLines.length) {
       cursor += type.descriptionGap - type.descriptionLeading + type.description;
       for (const line of descriptionLines) {
-        parts.push(textLine(line, centreX, cursor, type.description, colour, 0.8));
+        parts.push(textLine(line, centreX, cursor, type.description, second, faint(0.8)));
         cursor += type.descriptionLeading;
       }
     }

@@ -1023,6 +1023,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.tags.show` | On an element | One or two short texts drawn as small outlined pills under the type line, comma separated. They need not be the element's tags. |
 | `c4studio.label.id` | On an element | A small fixed-width line above the name: `true` prints the element's identifier (its `unique-id` in CALM), any other text prints as written, `false` prints none. |
 | `c4studio.proposed` | On an element | `true`: a small ring after the last word of the name, for something not agreed yet. |
+| `c4studio.color.secondary` | In an **element** style's `properties` | The colour of the type, description and identifier lines. Without it they take the name's colour, a little fainter. |
 | `c4studio.badges` | On an element or a relationship | Short texts, comma separated, drawn as pills on the box's top right edge or after the line's label. Three or more show as `FIRST +n`. |
 | `c4studio.glyph` | On an element | A sign in a top corner: `?`, `hourglass` or `cross` in a disc on the right, `+`, `~` or `-` in a square on the left, or one of each, comma separated. |
 | `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. |
