@@ -36,6 +36,7 @@ Both print one finding per line, with the file and line number, and exit with st
 | `invalid-badge-colour` | A [`c4studio.badge`](extensions.html#badge-colour-c4studiobadge) value that is not a hex colour. |
 | `invalid-icon-tint` | A [`c4studio.iconTint`](extensions.html#icon-tint-c4studioicontint) value that is not `true`, `false` or a hex colour. |
 | `invalid-layout-engine` | A [`c4studio.layout.engine`](extensions.html#layout-engine-c4studiolayoutengine) value that is not `dagre` or `elk`. |
+| `invalid-notation` | A [drawing property](notation.html) with a value c4studio cannot use, such as a `c4studio.strokeWidth` that is not a number. Your theme files are checked too. |
 | `naming-convention` | An element whose name does not match the pattern you configured for its type. Off until you configure one. |
 
 The built-in checks are **warnings**. A model that breaks them still draws, and how much each one matters is for your team to decide.

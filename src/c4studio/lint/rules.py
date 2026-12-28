@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from c4studio.diagnostics import Diagnostic, Severity
+from c4studio.graph.notation import ELEMENT_STYLE, RELATIONSHIP_STYLE, problems
 from c4studio.graph.view_graph import (
     BADGE_COLOUR_PROPERTY,
     HEX_COLOUR,
@@ -437,6 +438,29 @@ class InvalidLayoutEngine:
                 yield "", message
 
 
+class InvalidNotation:
+    """A drawing setting whose value c4studio cannot use (PP-363).
+
+    ``graph/notation.py`` lists them. An unusable value is ignored when the
+    diagram is drawn, so without this a typo looks like a setting that does
+    nothing. Theme files are checked with the workspace's own styles: they
+    are usually the same team's.
+    """
+
+    code = "invalid-notation"
+    summary = "a c4studio.* drawing setting has a value c4studio cannot use"
+
+    def check(self, workspace: Workspace) -> Iterable[tuple[str, str]]:
+        configuration = workspace.views.configuration
+        for styles in (configuration.theme_file_styles, configuration.styles):
+            for style in styles.element_styles:
+                for problem in problems(ELEMENT_STYLE, style.properties):
+                    yield "", f"element style {style.tag!r}: {problem}"
+            for line in styles.relationship_styles:
+                for problem in problems(RELATIONSHIP_STYLE, line.properties):
+                    yield "", f"relationship style {line.tag!r}: {problem}"
+
+
 class NamingConvention:
     """Element names that do not match a configured pattern.
 
@@ -477,6 +501,7 @@ def default_rules(config: LintConfig) -> list[Rule]:
         InvalidBadgeColour(),
         InvalidIconTint(),
         InvalidLayoutEngine(),
+        InvalidNotation(),
         NamingConvention(config.naming),
     ]
     return [rule for rule in rules if config.wants(rule.code)]

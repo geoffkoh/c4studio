@@ -824,6 +824,26 @@ button {
   padding-right: 20px;
 }
 
+/* A box whose style asks for what CSS cannot draw: the shape is an <svg>
+   behind the text, the one `c4 render` draws (PP-363). Its padding is set
+   inline from nodeMetrics.ts. */
+.node.node--drawn {
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  isolation: isolate;
+}
+
+.node__shape {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  overflow: visible;
+  pointer-events: none;
+}
+
 /* Element icon (e.g. a cloud-provider service logo from a theme). */
 .node__icon {
   display: block;

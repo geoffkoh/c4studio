@@ -19,6 +19,11 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from c4studio.graph.notation import (
+    ELEMENT_STYLE,
+    RELATIONSHIP_STYLE,
+    apply_style,
+)
 from c4studio.icons.images import paints_in_current_color
 from c4studio.models import (
     AutomaticLayout,
@@ -614,6 +619,12 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
                 data["strokeWidth"] = style.stroke_width
             if style.opacity is not None:
                 data["opacity"] = style.opacity
+            apply_style(
+                data,
+                ELEMENT_STYLE,
+                style.properties,
+                {"strokeWidth": style.stroke_width},
+            )
             if style.metadata is not None:
                 show_metadata = style.metadata
             if style.description is not None:
@@ -839,6 +850,12 @@ def _edge_paint(styles: list[RelationshipStyle], rel: Relationship) -> dict[str,
             paint["lineStyle"] = style.style.value.lower()
         elif style.dashed is not None:
             paint["lineStyle"] = "dashed" if style.dashed else "solid"
+        apply_style(
+            paint,
+            RELATIONSHIP_STYLE,
+            style.properties,
+            {"thickness": style.thickness},
+        )
         if style.routing is not None:
             routing = style.routing
     # `routing Orthogonal` draws the line with the step router (PP-209).

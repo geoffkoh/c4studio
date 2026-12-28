@@ -1,0 +1,266 @@
+/*
+ * "Standardized architecture notation" v0.5, drawn by c4studio.
+ *
+ * A fictional bank replaces its payments batch with a payments hub. The
+ * notation lives in the theme file; the model says what each thing is, with
+ * tags, and what is known about it, with properties. Everything c4studio
+ * adds is a `c4studio.*` property, so the workspace still opens in
+ * Structurizr, which draws the plain shape under it.
+ */
+workspace "Payments hub" "A house notation: hue is the layer, fill is whose it is, weight is scope." {
+
+    !identifiers hierarchical
+
+    model {
+        properties {
+            "structurizr.groupSeparator" "/"
+        }
+
+        analyst = person "Payments analyst" "Clears payments the hub could not match." {
+            tags "Function" "Role"
+        }
+
+        hub = softwareSystem "Payments hub" "Accepts, checks and routes every payment." {
+            tags "System" "New system" "In scope"
+            properties {
+                "c4studio.label.id" "true"
+                "c4studio.badges" "OPN-002, ASM-008, RSK-011"
+            }
+
+            group "Office network" {
+                console = container "Operations console" "Shows payments waiting for a person." "React" {
+                    tags "System" "User interface" "New system" "In scope"
+                    properties {
+                        "c4studio.glyph" "+"
+                    }
+                }
+            }
+            group "Payments network" {
+                router = container "Payment router" "Picks a scheme and sends the payment." "Kotlin" {
+                    tags "System" "New system" "In scope"
+                    properties {
+                        "c4studio.tags.show" "SaaS, on-prem"
+                        "c4studio.badges" "ASM-008"
+                        "c4studio.glyph" "~"
+                    }
+                }
+                ledger = container "Payment ledger" "Every payment and its state." "PostgreSQL" {
+                    tags "System" "Tables" "New system" "In scope"
+                    properties {
+                        "c4studio.label.id" "true"
+                    }
+                }
+                events = container "Payment events" "One message per change of state." "Kafka" {
+                    tags "System" "Queue" "In scope"
+                    properties {
+                        "c4studio.proposed" "true"
+                    }
+                }
+                archive = container "Statement files" "Daily files for the regulator." "Object storage" {
+                    tags "System" "Files" "Interim"
+                    properties {
+                        "c4studio.glyph" "hourglass"
+                        "c4studio.badges" "OPN-004"
+                    }
+                }
+            }
+        }
+
+        core = softwareSystem "Core banking" "Holds accounts and balances." {
+            tags "System"
+        }
+        batch = softwareSystem "Payments batch" "Sends payments once a night." {
+            tags "System" "Retiring"
+            properties {
+                "c4studio.glyph" "cross"
+            }
+        }
+        scheme = softwareSystem "Card network" "Settles card payments." {
+            tags "System" "Third party"
+        }
+        fraud = softwareSystem "Fraud scoring" "Scores each payment. The supplier is not chosen." {
+            tags "System" "Not yet named"
+            properties {
+                "c4studio.glyph" "?"
+                "c4studio.badges" "OPN-002, OPN-007"
+            }
+        }
+
+        clear = softwareSystem "Clear payments" "The capability this change serves." {
+            tags "Function" "New function" "In scope"
+        }
+        receive = softwareSystem "Receive payment" "Take the instruction in." {
+            tags "Function" "Process step"
+        }
+        check = softwareSystem "Check payment" "Score it and match it." {
+            tags "Function" "Process step" "New function" "In scope"
+        }
+        settle = softwareSystem "Settle payment" "Send it and book it." {
+            tags "Function" "Process step"
+        }
+        payment = softwareSystem "Payment" "One instruction to move money." {
+            tags "Data" "Data concept" "New data"
+        }
+        contract = softwareSystem "Payment event contract" "Fields, owner and freshness of a payment event." {
+            tags "Data" "Data contract" "New data"
+            properties {
+                "c4studio.proposed" "true"
+            }
+        }
+        requirement = softwareSystem "Same-day clearing" "Every payment is cleared the day it arrives." {
+            tags "Record" "Requirement"
+            properties {
+                "c4studio.label.id" "REQ-014"
+            }
+        }
+        test = softwareSystem "Cut-off test" "A payment at 16:59 clears the same day." {
+            tags "Record" "Test"
+            properties {
+                "c4studio.label.id" "TST-031"
+            }
+        }
+
+        // Flows
+        analyst -> hub.console "Clears exceptions" "Browser" "Control flow, In scope line"
+        hub.console -> hub.router "Releases payments" "gRPC" "Control flow, In scope line"
+        hub.router -> hub.ledger "Books payments" "SQL" "Data flow, In scope line" {
+            properties {
+                "c4studio.ref" "1"
+                "Volume" "4 million a day"
+            }
+        }
+        hub.router -> hub.events "Publishes changes" "Avro" "Data flow, In scope line" {
+            properties {
+                "c4studio.ref" "2"
+                "Retention" "7 days"
+            }
+        }
+        hub.events -> hub.archive "Fills daily files" "Batch" "Data flow, Interim line" {
+            properties {
+                "c4studio.glyph" "hourglass"
+            }
+        }
+        hub.router -> scheme "Sends card payments" "ISO 8583" "Data flow, In scope line" {
+            properties {
+                "c4studio.initiator" "source"
+                "c4studio.badges" "RSK-011"
+            }
+        }
+        core -> hub.router "Sends instructions" "MQ" "Data flow, In scope line" {
+            properties {
+                "c4studio.initiator" "target"
+            }
+        }
+        hub.router -> fraud "Asks for a score" "HTTPS" "Control flow" {
+            properties {
+                "c4studio.badges" "OPN-002, OPN-007, ASM-008"
+            }
+        }
+        core -> batch "Queues payments" "Files" "Data flow, Retiring line" {
+            properties {
+                "c4studio.glyph" "cross"
+            }
+        }
+        batch -> scheme "Sends a nightly file" "SFTP" "Data flow, Retiring line" {
+            properties {
+                "c4studio.glyph" "cross"
+            }
+        }
+
+        // The process
+        receive -> check "" "" "Sequence"
+        check -> settle "" "" "Sequence"
+
+        // Traceability
+        hub -> clear "Realises" "" "Realises"
+        clear -> requirement "Implements" "" "Realises"
+        test -> requirement "Verifies" "" "Realises"
+        hub -> payment "Produces" "" "Uses"
+        contract -> payment "Describes" "" "Uses"
+
+        production = deploymentEnvironment "Production" {
+            region = deploymentNode "Payments account" "Everything the hub runs on." "Cloud account" {
+                tags "Zone"
+                cluster = deploymentNode "Application cluster" "Runs the services." "Kubernetes" {
+                    tags "Machine"
+                    containerInstance hub.router
+                    containerInstance hub.console
+                }
+                database = deploymentNode "Database host" "Runs the ledger." "PostgreSQL 17" {
+                    tags "Machine"
+                    containerInstance hub.ledger
+                }
+            }
+        }
+    }
+
+    views {
+        properties {
+            "scope" "Payments hub"
+        }
+
+        systemContext hub Context {
+            title "${scope}: system context"
+            include *
+            exclude clear payment
+            autoLayout lr 140 70
+        }
+
+        container hub Containers {
+            title "${scope}: containers, by network"
+            include *
+            exclude clear payment
+            autoLayout lr 140 70
+        }
+
+        deployment hub "Production" Deployment {
+            title "${scope}: where it runs"
+            include *
+            autoLayout tb
+        }
+
+        systemLandscape Traceability {
+            title "${scope}: from requirement to test"
+            include hub clear requirement test payment contract
+            autoLayout lr 140 70
+            properties {
+                "c4studio.legend.mode" "cues"
+            }
+        }
+
+        systemLandscape Process {
+            title "Clearing a payment"
+            include receive check settle
+            autoLayout lr 60 60
+        }
+
+        systemLandscape Today {
+            title "${scope}: ${moment}"
+            include core batch scheme
+            autoLayout lr 140 70
+            properties {
+                "moment" "Today"
+            }
+        }
+
+        systemLandscape Interim {
+            title "${scope}: ${moment}"
+            include core batch scheme hub
+            autoLayout lr 140 70
+            properties {
+                "moment" "Both run, March to June"
+            }
+        }
+
+        systemLandscape Target {
+            title "${scope}: ${moment}"
+            include core scheme hub fraud
+            autoLayout lr 140 70
+            properties {
+                "moment" "From July"
+            }
+        }
+
+        theme "notation_v0.5.theme.json"
+    }
+}

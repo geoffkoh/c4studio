@@ -415,6 +415,24 @@ export interface DrawnBox {
   textTop: number;
 }
 
+/** The room around a node's text: its border, its padding above and below,
+    what is drawn above the box, and the least height its shape takes. */
+export function nodeInsets(
+  data: NodeTextData & { border?: string; stroke?: string; strokeWidth?: number },
+): { border: number; padTop: number; padBottom: number; above: number; minHeight: number } {
+  const person = isPersonNode(data);
+  const css = (!person && SHAPE_CSS[data.shape ?? ""]) || {};
+  // An outline from an element style is set inline, on every side.
+  const outlined = data.border || data.stroke || data.strokeWidth !== undefined;
+  return {
+    border: outlined ? (data.strokeWidth ?? 1) : (css.border ?? NODE_BORDER),
+    padTop: person ? PERSON_PAD_TOP : (css.padTop ?? NODE_PAD_TOP),
+    padBottom: css.padBottom ?? NODE_PAD_BOTTOM,
+    above: person ? PERSON_HEAD_DROP : (css.above ?? 0),
+    minHeight: css.minHeight ?? 0,
+  };
+}
+
 /**
  * The node exactly as the Studio's CSS draws it, for an element with no
  * size of its own (PP-257).
@@ -431,13 +449,7 @@ export function nodeDrawnBox(
   data: NodeTextData & { border?: string; stroke?: string; strokeWidth?: number },
   width: number = NODE_WIDTH,
 ): DrawnBox {
-  const person = isPersonNode(data);
-  const css = (!person && SHAPE_CSS[data.shape ?? ""]) || {};
-  // An outline from an element style is set inline, on every side.
-  const outlined = data.border || data.stroke || data.strokeWidth !== undefined;
-  const border = outlined ? (data.strokeWidth ?? 1) : (css.border ?? NODE_BORDER);
-  const padTop = person ? PERSON_PAD_TOP : (css.padTop ?? NODE_PAD_TOP);
-  const padBottom = css.padBottom ?? NODE_PAD_BOTTOM;
+  const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
 
   const lines = nodeTextLines(data, textWidth(data, width));
   const type = nodeTypography(data);
@@ -450,11 +462,10 @@ export function nodeDrawnBox(
   }
 
   const natural = 2 * border + padTop + padBottom + text;
-  const box = Math.max(natural, css.minHeight ?? 0);
+  const box = Math.max(natural, minHeight);
   // A circle centres its text in whatever height is left over.
   const textTop = border + padTop + (box - natural) / 2;
-  const bodyTop = person ? PERSON_HEAD_DROP : (css.above ?? 0);
-  return { height: bodyTop + box, bodyTop, textTop };
+  return { height: above + box, bodyTop: above, textTop };
 }
 
 /**

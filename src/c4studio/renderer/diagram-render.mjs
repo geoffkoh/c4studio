@@ -10183,6 +10183,19 @@ var SHAPE_CSS = {
 	},
 	MobileDeviceLandscape: { border: 7 }
 };
+/** The room around a node's text: its border, its padding above and below,
+what is drawn above the box, and the least height its shape takes. */
+function nodeInsets(data) {
+	const person = isPersonNode(data);
+	const css = !person && SHAPE_CSS[data.shape ?? ""] || {};
+	return {
+		border: data.border || data.stroke || data.strokeWidth !== void 0 ? data.strokeWidth ?? 1 : css.border ?? 1,
+		padTop: person ? 20 : css.padTop ?? 10,
+		padBottom: css.padBottom ?? 10,
+		above: person ? 22 : css.above ?? 0,
+		minHeight: css.minHeight ?? 0
+	};
+}
 /**
 * The node exactly as the Studio's CSS draws it, for an element with no
 * size of its own (PP-257).
@@ -10196,11 +10209,7 @@ var SHAPE_CSS = {
 * there.
 */
 function nodeDrawnBox(data, width = 200) {
-	const person = isPersonNode(data);
-	const css = !person && SHAPE_CSS[data.shape ?? ""] || {};
-	const border = data.border || data.stroke || data.strokeWidth !== void 0 ? data.strokeWidth ?? 1 : css.border ?? 1;
-	const padTop = person ? 20 : css.padTop ?? 10;
-	const padBottom = css.padBottom ?? 10;
+	const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
 	const lines = nodeTextLines(data, textWidth(data, width));
 	const type = nodeTypography(data);
 	let text = data.icon ? 36 : 0;
@@ -10208,12 +10217,11 @@ function nodeDrawnBox(data, width = 200) {
 	if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
 	if (lines.description.length) text += type.descriptionGap + lines.description.length * type.description * 1.35;
 	const natural = 2 * border + padTop + padBottom + text;
-	const box = Math.max(natural, css.minHeight ?? 0);
+	const box = Math.max(natural, minHeight);
 	const textTop = border + padTop + (box - natural) / 2;
-	const bodyTop = person ? 22 : css.above ?? 0;
 	return {
-		height: bodyTop + box,
-		bodyTop,
+		height: above + box,
+		bodyTop: above,
 		textTop
 	};
 }
@@ -11084,11 +11092,222 @@ function applyPerspective(payload, name) {
 		legend: entries
 	};
 }
-// src/svg.ts
-var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+// src/drawing.ts
+var prim = (tag, attrs, text) => ({
+	tag,
+	attrs,
+	...text === void 0 ? {} : { text }
+});
+/** SVG attributes that really are camelCase; the rest are hyphenated. */
+var CAMEL = /* @__PURE__ */ new Set([
+	"clipPathUnits",
+	"markerHeight",
+	"markerUnits",
+	"markerWidth",
+	"patternContentUnits",
+	"patternTransform",
+	"patternUnits",
+	"preserveAspectRatio",
+	"refX",
+	"refY",
+	"viewBox"
+]);
+var attributeName = (name) => CAMEL.has(name) ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+var round = (n) => Math.round(n * 100) / 100;
+function escapeXml(text) {
+	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+/** The elements as SVG markup. */
+function toMarkup(prims) {
+	return prims.map(({ tag, attrs, text, children }) => {
+		const written = Object.entries(attrs).filter(([, value]) => value !== void 0).map(([name, value]) => ` ${attributeName(name)}="${escapeXml(String(typeof value === "number" ? round(value) : value))}"`).join("");
+		const inner = (text === void 0 ? "" : escapeXml(text)) + toMarkup(children ?? []);
+		return inner ? `<${tag}${written}>${inner}</${tag}>` : `<${tag}${written}/>`;
+	}).join("");
+}
+/**
+* Dash pattern for a Structurizr `border` or line style, scaled to the
+* width so a thick dashed line does not read as solid.
+*/
+function dashes(style, width) {
+	switch (style?.toLowerCase()) {
+		case "dashed": return `${round(width * 5)} ${round(width * 3)}`;
+		case "dotted": return `${round(width)} ${round(width * 2.5)}`;
+		default: return;
+	}
+}
+// src/shapes.ts
 var NODE_RADIUS = 8;
 var PERSON_RADIUS = 18;
+/** An unstyled box's faint outline. */
 var NODE_STROKE = "rgba(0,0,0,0.12)";
+/** Fill and outline attributes for a node, honouring its element style. */
+function paintOf(data, fill) {
+	const width = data.strokeWidth ?? 1;
+	return {
+		fill,
+		stroke: data.stroke || "rgba(0,0,0,0.12)",
+		strokeWidth: width,
+		strokeDasharray: dashes(data.border, width)
+	};
+}
+/** A rectangle with its own radius at each corner, clockwise from the
+top left, as CSS's `border-radius` takes them; `[rx, ry]` per corner. */
+function roundedRect(x, y, width, height, [tl, tr, br, bl]) {
+	const r = round;
+	return `M ${r(x + tl[0])} ${r(y)} L ${r(x + width - tr[0])} ${r(y)} A ${r(tr[0])} ${r(tr[1])} 0 0 1 ${r(x + width)} ${r(y + tr[1])} L ${r(x + width)} ${r(y + height - br[1])} A ${r(br[0])} ${r(br[1])} 0 0 1 ${r(x + width - br[0])} ${r(y + height)} L ${r(x + bl[0])} ${r(y + height)} A ${r(bl[0])} ${r(bl[1])} 0 0 1 ${r(x)} ${r(y + height - bl[1])} L ${r(x)} ${r(y + tl[1])} A ${r(tl[0])} ${r(tl[1])} 0 0 1 ${r(x + tl[0])} ${r(y)} Z`;
+}
+var corners = (rx, ry) => Array(4).fill([rx, ry]);
+/** `.node--mobile-*`'s thick sides, 7px of translucent black. */
+var DEVICE_FRAME = 7;
+/**
+* The box outline, drawn as the Studio's CSS draws each shape. `box` is the
+* box itself; a cap, tab or title bar goes in the room above it. The
+* pseudo-elements that draw those are `content-box` (the global
+* `border-box` rule does not reach `::before`), so their 1px borders add to
+* the heights the CSS gives them.
+*/
+function shapePrims(data, box, fill) {
+	const { x, y, width, height } = box;
+	const paint = paintOf(data, fill);
+	const outlined = Boolean(data.border || data.stroke || data.strokeWidth !== void 0);
+	const path = (d, attrs = paint) => prim("path", {
+		d,
+		...attrs
+	});
+	const rect = (radius) => prim("rect", {
+		x,
+		y,
+		width,
+		height,
+		...radius,
+		...paint
+	});
+	switch (data.shape) {
+		case "Circle":
+		case "Ellipse": return [prim("ellipse", {
+			cx: x + width / 2,
+			cy: y + height / 2,
+			rx: width / 2,
+			ry: height / 2,
+			...paint
+		})];
+		case "Hexagon": {
+			const inset = width * .25;
+			return [prim("polygon", {
+				points: [
+					[x + inset, y],
+					[x + width - inset, y],
+					[x + width, y + height / 2],
+					[x + width - inset, y + height],
+					[x + inset, y + height],
+					[x, y + height / 2]
+				].map(([px, py]) => `${round(px)},${round(py)}`).join(" "),
+				...outlined ? paint : { fill }
+			})];
+		}
+		case "Cylinder":
+		case "Bucket": {
+			const rx = Math.min(55, width / 2);
+			return [path(roundedRect(x, y, width, height, [
+				[0, 0],
+				[0, 0],
+				[rx, 14],
+				[rx, 14]
+			])), prim("ellipse", {
+				cx: x + width / 2,
+				cy: y + 2,
+				rx: width / 2,
+				ry: 13,
+				...paint
+			})];
+		}
+		case "Pipe": return [rect({
+			rx: 18,
+			ry: height / 2
+		})];
+		case "Folder": {
+			const tabWidth = .42 * (width - 2) + 2;
+			const tab = `M ${round(x)} ${round(y + 3)} L ${round(x)} ${round(y - 4)} A 6 6 0 0 1 ${round(x + 6)} ${round(y - 10)} L ${round(x + tabWidth - 6)} ${round(y - 10)} A 6 6 0 0 1 ${round(x + tabWidth)} ${round(y - 4)} L ${round(x + tabWidth)} ${round(y + 3)}`;
+			return [
+				path(roundedRect(x, y, width, height, [
+					[0, 0],
+					[6, 6],
+					[6, 6],
+					[6, 6]
+				])),
+				path(`${tab} Z`, { fill }),
+				path(tab, {
+					...paint,
+					fill: "none"
+				})
+			];
+		}
+		case "WebBrowser":
+		case "Window": {
+			const bar = roundedRect(x, y - 13, width, 14, [
+				[6, 6],
+				[6, 6],
+				[0, 0],
+				[0, 0]
+			]);
+			return [
+				rect({
+					rx: 6,
+					ry: 6
+				}),
+				path(bar, {
+					fill: "#000000",
+					fillOpacity: "0.22"
+				}),
+				prim("text", {
+					x: x + 8,
+					y: y - 3.5,
+					fontSize: 7,
+					fill: "#ffffff",
+					fillOpacity: "0.85"
+				}, "• • •")
+			];
+		}
+		case "MobileDevicePortrait":
+		case "MobileDeviceLandscape": {
+			const outer = rect({
+				rx: 16,
+				ry: 16
+			});
+			if (outlined) return [outer];
+			const [sx, sy] = data.shape === "MobileDevicePortrait" ? [DEVICE_FRAME, 1] : [1, DEVICE_FRAME];
+			const inner = roundedRect(x + sx, y + sy, width - 2 * sx, height - 2 * sy, corners(16 - sx, 16 - sy));
+			return [outer, path(`${roundedRect(x, y, width, height, corners(16, 16))} ${inner}`, {
+				fill: "#000000",
+				fillOpacity: "0.28",
+				fillRule: "evenodd"
+			})];
+		}
+		case "Box": return [rect()];
+		default: {
+			const radius = isPersonNode(data) ? PERSON_RADIUS : NODE_RADIUS;
+			return [rect({
+				rx: radius,
+				ry: radius
+			})];
+		}
+	}
+}
+/** The whole node: a person's head behind the box, then the box. `box` is
+the box alone, below the head. */
+function nodeShapePrims(data, box, fill) {
+	const body = shapePrims(data, box, fill);
+	if (!isPersonNode(data)) return body;
+	return [prim("circle", {
+		cx: box.x + box.width / 2,
+		cy: box.y - 22 + 19,
+		r: 19,
+		...paintOf(data, fill)
+	}), ...body];
+}
+// src/svg.ts
+var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 var FALLBACK_FILL = "#78909c";
 var TEXT_COLOUR = "#ffffff";
 var BOUNDARY_STROKE = "#90a4ae";
@@ -11144,9 +11363,6 @@ function paintTitle(title, logo, x, y) {
 	const baseline = y + row / 2 + TITLE_SIZE * .35;
 	return `<image x="${round(x)}" y="${round(y + (row - 28) / 2)}" width="${round(width)}" height="28" preserveAspectRatio="xMidYMid meet" href="${escapeXml(logo.src)}"/>` + textLine(title, x + width + 10, baseline, TITLE_SIZE, TITLE_COLOUR, 1, 600, "start");
 }
-function escapeXml(text) {
-	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 /**
 * Mark a drawn thing for a script to find (PP-313): `c4 publish` makes a
 * diagram interactive by looking boxes and lines up by these attributes.
@@ -11165,7 +11381,6 @@ function textLine(content, x, y, size, colour, opacity = 1, weight = 400, anchor
 	const fill = opacity === 1 ? colour : `${colour}" opacity="${opacity}`;
 	return `<text x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}">${escapeXml(content)}</text>`;
 }
-var round = (n) => Math.round(n * 100) / 100;
 /** Absolute positions: React Flow nests children inside their parent. */
 function place(nodes) {
 	const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -11211,105 +11426,6 @@ function fillOf(data) {
 	return data.background || data.color || FALLBACK_FILL;
 }
 /**
-* Dash pattern for a Structurizr `border`, scaled to the stroke width so a
-* thick dashed outline does not read as solid.
-*/
-function dashArray(border, width) {
-	switch (border) {
-		case "Dashed": return ` stroke-dasharray="${round(width * 5)} ${round(width * 3)}"`;
-		case "Dotted": return ` stroke-dasharray="${round(width)} ${round(width * 2.5)}"`;
-		default: return "";
-	}
-}
-/** Fill and outline attributes for a node, honouring its element style. */
-function outlineOf(data, fill) {
-	const width = data.strokeWidth ?? 1;
-	return ` fill="${fill}" stroke="${data.stroke || NODE_STROKE}" stroke-width="${width}"` + dashArray(data.border, width);
-}
-/** A rectangle with its own radius at each corner, clockwise from the
-top left, as CSS's `border-radius` takes them; `[rx, ry]` per corner. */
-function roundedRect(x, y, width, height, [tl, tr, br, bl]) {
-	const r = round;
-	return `M ${r(x + tl[0])} ${r(y)} L ${r(x + width - tr[0])} ${r(y)} A ${r(tr[0])} ${r(tr[1])} 0 0 1 ${r(x + width)} ${r(y + tr[1])} L ${r(x + width)} ${r(y + height - br[1])} A ${r(br[0])} ${r(br[1])} 0 0 1 ${r(x + width - br[0])} ${r(y + height)} L ${r(x + bl[0])} ${r(y + height)} A ${r(bl[0])} ${r(bl[1])} 0 0 1 ${r(x)} ${r(y + height - bl[1])} L ${r(x)} ${r(y + tl[1])} A ${r(tl[0])} ${r(tl[1])} 0 0 1 ${r(x + tl[0])} ${r(y)} Z`;
-}
-/** `.node--mobile-*`'s thick sides, 7px of translucent black. */
-var DEVICE_FRAME = 7;
-var DEVICE_FRAME_FILL = ` fill="#000000" fill-opacity="0.28" fill-rule="evenodd"`;
-/**
-* The box outline, drawn as the Studio's CSS draws each shape
-* (`.node--*` in `index.css`) so `c4 render` matches it (PP-258). `node`
-* is the box itself; a cap, tab or title bar goes in the room above it.
-* The pseudo-elements that draw those are `content-box` (the global
-* `border-box` rule does not reach `::before`), so their 1px borders add
-* to the heights the CSS gives them.
-*/
-function shapeMarkup(node, fill) {
-	const { x, y, width, height } = node;
-	const stroke = outlineOf(node.data, fill);
-	const outlined = Boolean(node.data.border || node.data.stroke || node.data.strokeWidth !== void 0);
-	const plain = ` fill="${fill}"`;
-	const path = (d, attrs = stroke) => `<path d="${d}"${attrs}/>`;
-	switch (node.data.shape) {
-		case "Circle":
-		case "Ellipse": return `<ellipse cx="${round(x + width / 2)}" cy="${round(y + height / 2)}" rx="${round(width / 2)}" ry="${round(height / 2)}"${stroke}/>`;
-		case "Hexagon": {
-			const inset = width * .25;
-			return `<polygon points="${[
-				[x + inset, y],
-				[x + width - inset, y],
-				[x + width, y + height / 2],
-				[x + width - inset, y + height],
-				[x + inset, y + height],
-				[x, y + height / 2]
-			].map(([px, py]) => `${round(px)},${round(py)}`).join(" ")}"${outlined ? stroke : plain}/>`;
-		}
-		case "Cylinder":
-		case "Bucket": {
-			const rx = Math.min(55, width / 2);
-			return path(roundedRect(x, y, width, height, [
-				[0, 0],
-				[0, 0],
-				[rx, 14],
-				[rx, 14]
-			])) + `<ellipse cx="${round(x + width / 2)}" cy="${round(y + 2)}" rx="${round(width / 2)}" ry="13"${stroke}/>`;
-		}
-		case "Pipe": return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="18" ry="${round(height / 2)}"${stroke}/>`;
-		case "Folder": {
-			const tabWidth = .42 * (width - 2) + 2;
-			const tab = (closed) => `M ${round(x)} ${round(y + 3)} L ${round(x)} ${round(y - 4)} A 6 6 0 0 1 ${round(x + 6)} ${round(y - 10)} L ${round(x + tabWidth - 6)} ${round(y - 10)} A 6 6 0 0 1 ${round(x + tabWidth)} ${round(y - 4)} L ${round(x + tabWidth)} ${round(y + 3)}` + (closed ? " Z" : "");
-			return path(roundedRect(x, y, width, height, [
-				[0, 0],
-				[6, 6],
-				[6, 6],
-				[6, 6]
-			])) + path(tab(true), plain) + path(tab(false), stroke.replace(/ fill="[^"]*"/, " fill=\"none\""));
-		}
-		case "WebBrowser":
-		case "Window": {
-			const bar = roundedRect(x, y - 13, width, 14, [
-				[6, 6],
-				[6, 6],
-				[0, 0],
-				[0, 0]
-			]);
-			return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="6" ry="6"${stroke}/>` + path(bar, ` fill="#000000" fill-opacity="0.22"`) + `<text x="${round(x + 8)}" y="${round(y - 3.5)}" font-size="7" fill="#ffffff" fill-opacity="0.85">\u2022 \u2022 \u2022</text>`;
-		}
-		case "MobileDevicePortrait":
-		case "MobileDeviceLandscape": {
-			const outer = `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="16" ry="16"${stroke}/>`;
-			if (outlined) return outer;
-			const [sx, sy] = node.data.shape === "MobileDevicePortrait" ? [DEVICE_FRAME, 1] : [1, DEVICE_FRAME];
-			const inner = roundedRect(x + sx, y + sy, width - 2 * sx, height - 2 * sy, Array(4).fill([16 - sx, 16 - sy]));
-			return outer + path(`${roundedRect(x, y, width, height, Array(4).fill([16, 16]))} ${inner}`, DEVICE_FRAME_FILL);
-		}
-		case "Box": return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}"${stroke}/>`;
-		default: {
-			const radius = node.isPerson ? PERSON_RADIUS : NODE_RADIUS;
-			return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" rx="${radius}" ry="${radius}"${stroke}/>`;
-		}
-	}
-}
-/**
 * Where a line's baseline sits below the middle of its line box, per pixel
 * of font size: the font's ascent less half its height, as CSS centres the
 * glyphs in the box. SF Pro's ascent is 0.952em and descent 0.241em.
@@ -11324,8 +11440,7 @@ function paintNode(node) {
 		y: node.y + node.bodyTop,
 		height: node.height - node.bodyTop
 	};
-	if (node.isPerson) parts.push(`<circle cx="${round(node.x + node.width / 2)}" cy="${round(node.y + 19)}" r="19"${outlineOf(node.data, fill)}/>`);
-	parts.push(shapeMarkup(body, fill));
+	parts.push(toMarkup(nodeShapePrims(node.data, body, fill)));
 	const centreX = node.x + node.width / 2;
 	const innerWidth = textWidth(node.data, node.width);
 	const type = nodeTypography(node.data);

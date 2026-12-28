@@ -5,9 +5,11 @@ from __future__ import annotations
 from c4studio.icons.images import MAX_ICON_BYTES, file_data_uri
 from c4studio.languages.structurizr.dsl.bodies import Bodies
 from c4studio.languages.structurizr.dsl.tokens import (
+    DOT,
     EOF,
     IDENT,
     LBRACE,
+    NUMBER,
     RBRACE,
     STRING,
     Token,
@@ -292,6 +294,29 @@ class StylesParser(Bodies):
                 self._advance()
         self._expect(RBRACE)
 
+    def _is_whole(self, value: str, prop: Token, tag: str, instead: str) -> bool:
+        """Whether a width is one the language takes; a fraction is not.
+
+        ``1.5`` was read as ``1`` without a word (PP-363): the tokeniser
+        splits it, and the rest was skipped. Structurizr refuses it.
+        """
+        fraction = value
+        if self._match(DOT):
+            self._advance()
+            rest = self._advance().value if self._match(NUMBER) else ""
+            fraction = f"{value}.{rest}"
+        if fraction.isdigit():
+            return True
+        self._warn(
+            f"{prop.value} {fraction!r} on tag {tag!r} is not a whole number; "
+            f"ignored. For a fraction set the {instead!r} property",
+            line=prop.line,
+            code="fractional-width",
+            column=prop.column,
+            end_column=prop.end_column,
+        )
+        return False
+
     def _parse_element_style_body(self, style: ElementStyle) -> list[ElementStyle]:
         """Parse an element style block; returns light/dark variant styles."""
         variants: list[ElementStyle] = []
@@ -327,7 +352,9 @@ class StylesParser(Bodies):
                 style.color = value
             elif prop == "stroke":
                 style.stroke = value
-            elif prop == "strokewidth" and value.isdigit():
+            elif prop == "strokewidth" and self._is_whole(
+                value, prop_token, style.tag, "c4studio.strokeWidth"
+            ):
                 style.stroke_width = int(value)
             elif prop == "shape":
                 style.shape = _SHAPE_MAP.get(value.lower())
@@ -385,7 +412,8 @@ class StylesParser(Bodies):
             if not self._match(IDENT):
                 self._advance()
                 continue
-            prop = self._advance().value.lower()
+            prop_token = self._advance()
+            prop = prop_token.value.lower()
             if prop == "properties" and self._match(LBRACE):
                 style.properties.update(self._parse_properties_block())
                 continue
@@ -402,7 +430,9 @@ class StylesParser(Bodies):
             value = self._style_value()
             if prop in ("color", "colour"):
                 style.color = value
-            elif prop == "thickness" and value.isdigit():
+            elif prop == "thickness" and self._is_whole(
+                value, prop_token, style.tag, "c4studio.thickness"
+            ):
                 style.thickness = int(value)
             elif prop == "width" and value.isdigit():
                 style.width = int(value)

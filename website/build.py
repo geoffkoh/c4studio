@@ -235,6 +235,14 @@ PAGES: tuple[Page, ...] = (
         "the ELK layout engine, theme files and layout files.",
     ),
     Page(
+        "notation",
+        "Your own notation",
+        CONTENT / "notation.md",
+        "Structurizr DSL",
+        "Draw a house notation with c4studio: outlines, boundaries, badges, "
+        "shapes and line styles beyond the standard Structurizr styles.",
+    ),
+    Page(
         "dsl-reference",
         "DSL reference",
         ROOT / "docs" / "dsl-reference.md",
