@@ -5,7 +5,8 @@
 // the bottom left. What a style sets comes from `_apply_boundary_styles`
 // in `graph/view_graph.py`; both renderers draw it from here.
 
-import type { ElementNotation } from "./notation";
+import type { ElementMarks, ElementNotation } from "./notation";
+import { ringPrim } from "./ring";
 import { hatched, isHatched } from "./hatch";
 import { NODE_DEPTH, outlineOf } from "./outlines";
 import { shadePrims } from "./shapes";
@@ -15,6 +16,8 @@ import {
   BOUNDARY_LABEL_SIZE,
   boundaryLabelWidth,
   boundaryMeta,
+  RING_GAP,
+  RING_SIZE,
   measureText,
   wrap,
 } from "./nodeMetrics";
@@ -47,6 +50,7 @@ export interface BoundaryData {
   strokeWidth?: number;
   border?: string;
   notation?: ElementNotation;
+  marks?: ElementMarks;
 }
 
 interface Box {
@@ -180,7 +184,9 @@ function aboutLine(data: BoundaryData, width: number): string {
 
 const zoneName = (data: BoundaryData): string => (data.label ?? "").toUpperCase();
 const tabWidth = (data: BoundaryData): number =>
-  measureText(zoneName(data), TAB_SIZE, true) + 2 * TAB_PAD;
+  measureText(zoneName(data), TAB_SIZE, true) +
+  2 * TAB_PAD +
+  (data.marks?.proposed ? RING_GAP + RING_SIZE : 0);
 
 /** The narrowest a boundary can be and hold its label. */
 export function boundaryMinWidth(data: BoundaryData): number {
@@ -205,6 +211,9 @@ function zoneLabel(data: BoundaryData, { x, y, width }: Box): Prim[] {
       fill: stroke,
     }),
     textPrim(zoneName(data), x + TAB_PAD, y + 14, TAB_SIZE, inkOn(stroke), { fontWeight: 600 }),
+    ...(data.marks?.proposed
+      ? [ringPrim(right - TAB_PAD - RING_SIZE, y + 14 - TAB_SIZE * 0.36, inkOn(stroke))]
+      : []),
     ...(about
       ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, boundaryLabelColour(data), { opacity: 0.85 })]
       : []),
@@ -216,9 +225,15 @@ export function boundaryLabelPrims(data: BoundaryData, box: Box): Prim[] {
   const { x, y, width, height } = face(data, box);
   const colour = boundaryLabelColour(data);
   if (isZone(data)) return zoneLabel(data, { x, y, width, height });
+  const nameEnd = x + INSET + measureText(data.label ?? "", BOUNDARY_LABEL_SIZE, true);
+  const ring = (baseline: number) =>
+    data.marks?.proposed
+      ? [ringPrim(nameEnd + RING_GAP, baseline - BOUNDARY_LABEL_SIZE * 0.35, colour)]
+      : [];
   if (labelAtTop(data)) {
     const about = aboutLine(data, width - 2 * INSET);
     return [
+      ...ring(y + 20),
       textPrim(data.label ?? "", x + INSET, y + 20, BOUNDARY_LABEL_SIZE, colour, { fontWeight: 600 }),
       ...(about
         ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, colour, { opacity: 0.85 })]
@@ -227,6 +242,7 @@ export function boundaryLabelPrims(data: BoundaryData, box: Box): Prim[] {
   }
   const meta = boundaryMeta(data);
   return [
+    ...ring(y + height - 9),
     {
       ...textPrim(data.label ?? "", x + INSET, y + height - 9, BOUNDARY_LABEL_SIZE, colour, {
         fontWeight: 600,
@@ -235,7 +251,12 @@ export function boundaryLabelPrims(data: BoundaryData, box: Box): Prim[] {
         ? [
             prim(
               "tspan",
-              { fontWeight: 400, fontStyle: "italic", opacity: "0.85" },
+              {
+                fontWeight: 400,
+                fontStyle: "italic",
+                opacity: "0.85",
+                dx: data.marks?.proposed ? RING_GAP + RING_SIZE : undefined,
+              },
               ` [${meta}]`,
             ),
           ]

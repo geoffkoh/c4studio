@@ -294,6 +294,29 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## Not agreed yet: `c4studio.proposed`
+
+`true` draws a small ring just after the element's name, for something suggested and not yet decided:
+
+```dsl
+workspace "Proposed" {
+    model {
+        contract = softwareSystem "Payment event contract" "Fields, owner and freshness." {
+            properties {
+                "c4studio.proposed" "true"
+            }
+        }
+    }
+    views {
+        systemLandscape Ideas {
+            include *
+        }
+    }
+}
+```
+
+The ring stays with the last word when the name wraps, and it is drawn after a boundary's name too.
+
 ## An identifier above the name: `c4studio.label.id`
 
 `true` prints the element's own identifier in small fixed-width letters above its name: the one the DSL gives it, or a CALM node's `unique-id`. Any other text is printed as you wrote it, for an identifier that lives in another system:

@@ -344,3 +344,17 @@ test("an identifier is above the name, inside the box", async ({ page }) => {
   expect(id.y + id.height).toBeLessThanOrEqual(name.y + 0.5);
   await expectSameHeights(page, "Traceability");
 });
+
+test("a proposed element's ring stays beside its last word", async ({ page }) => {
+  await open(page, "Traceability");
+  const box = page.locator(".react-flow__node", { hasText: "Payment event contract" }).last();
+  const [ring, last, whole] = await Promise.all([
+    box.locator(".node__proposed svg").boundingBox(),
+    box.locator(".node__proposed").boundingBox(),
+    box.boundingBox(),
+  ]);
+  expect(ring!.y).toBeGreaterThan(last!.y);
+  expect(ring!.y + ring!.height).toBeLessThan(last!.y + last!.height);
+  expect(ring!.x + ring!.width).toBeLessThan(whole!.x + whole!.width);
+  await expectSameHeights(page, "Traceability");
+});

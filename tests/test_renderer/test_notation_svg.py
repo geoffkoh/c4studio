@@ -546,3 +546,47 @@ def test_a_long_identifier_is_cut_to_the_box() -> None:
     node = _marked_box(f'"c4studio.label.id" "{"long-" * 20}"')
     text = _texts_in(node)[0][2]
     assert text.endswith("…") and len(text) * 9 * 0.61 <= 174
+
+
+@pytest.mark.parametrize(
+    "name", ["Ledger", "Payment event contract for every scheme", "Same-day clearing"]
+)
+def test_the_ring_is_after_the_last_line_of_the_name(name: str) -> None:
+    node = _marked_box('"c4studio.proposed" "true"', name=name)
+    ring = re.search(r'<circle [^>]*cx="([\d.]+)" cy="([\d.]+)" r="2.75"', node)
+    assert ring
+    names = re.findall(
+        r'<text x="([\d.]+)" y="([\d.]+)"[^>]*font-size="13"[^>]*>([^<]+)<', node
+    )
+    x, baseline, last = names[-1]
+    assert " ".join(t for _, _, t in names).replace("- ", "-") == name
+    # Beside the last line, a little above its baseline, inside the box.
+    assert float(baseline) - 6 < float(ring[2]) < float(baseline)
+    assert 0 < float(ring[1]) - float(x) < len(last) * 13 * 0.62 / 2 + 9
+    # The line and its ring are centred together under the lines above.
+    if len(names) > 1:
+        assert float(names[0][0]) - float(x) == pytest.approx(5.5, abs=0.1)
+
+
+def test_a_boundarys_name_has_the_ring_before_its_type() -> None:
+    workspace = parse_dsl("""
+workspace {
+    model {
+        shop = softwareSystem "Shop" {
+            properties {
+                "c4studio.proposed" "true"
+            }
+            container "Web"
+        }
+    }
+    views {
+        container shop V {
+            include *
+        }
+    }
+}
+""")
+    svg = render_view(workspace, next(iter(workspace.views)))
+    boundary = svg.split('<g class="c4-boundary"', 1)[1].split("c4-node", 1)[0]
+    assert 'class="c4-proposed"' in boundary
+    assert re.search(r'<tspan [^>]*dx="11"', boundary)
