@@ -11,6 +11,8 @@ traps, for whoever is about to change the module.
 
 **Drawing it once.** `packages/diagram-core/src/drawing.ts` describes SVG as data (`Prim`); `toMarkup` writes it into `c4 render`'s document and `components/Drawing.tsx` hands it to React. `shapes.ts` draws every element shape that way. The Studio still draws Structurizr's shapes in CSS, but where `isDrawn` says CSS cannot do what a style asks (a 1.5px border is cut to 1px), it puts the shared drawing behind the text (`node--drawn`), padded from `nodeInsets`. A new visual feature goes in `drawing`/`shapes` once, never in both renderers.
 
+**Boundaries** (PP-364) are styled by `boundary_tags` in `view_graph.py`: Structurizr's `Group`/`Boundary` names plus written tags, never `Element` or a kind's rule, which would fill every boundary with a box's colour. `boundary.ts` draws one, its label and its legend swatch, and says how much room the label needs (`boundaryPads`, read by both layout engines). One no rule reaches is drawn exactly as before.
+
 ## `src/c4studio/languages/`
 
 One package per input language (PP-358): `structurizr` (DSL and workspace JSON) and `calm`. Everything that knows a language's syntax is inside its package, reading and writing alike, so a change to a format is made in one place. All of them read into `models/`. `shared/` is for what two languages use and neither owns. `themes.py` stays at the top level: Structurizr's theme format is c4studio's own, and CALM architectures are styled by it too.

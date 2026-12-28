@@ -9,6 +9,7 @@
 
 import type { Edge, Node } from "reactflow";
 
+import { boundaryPads } from "./boundary";
 import {
   boundaryLabelWidth,
   edgeLabelBox,
@@ -64,13 +65,6 @@ const ELK_DIRECTIONS: Record<Direction, string> = {
   RL: "LEFT",
 };
 
-/** Space a boundary keeps around its children, as dagre's layout leaves. */
-export interface BoundaryPadding {
-  top: number;
-  bottom: number;
-  side: number;
-}
-
 /** A line as ELK drew it (PP-278). */
 export interface ElkRoute {
   /** Start, bends and end, in diagram coordinates. */
@@ -113,7 +107,8 @@ export async function elkPlacement(
   edges: Edge[],
   direction: Direction,
   spacing: { rankSeparation: number; nodeSeparation: number },
-  padding: BoundaryPadding,
+  /** Room at a boundary's sides; above and below, see `boundaryPads`. */
+  sidePadding: number,
   elk: ElkEngine,
 ): Promise<ElkPlacement> {
   const childrenOf = new Map<string | undefined, Node[]>();
@@ -219,6 +214,7 @@ export async function elkPlacement(
     // node's minimum size with its axes swapped (probed against elkjs
     // 0.12.2: `(500,0)` gave a box 500 tall), so the width goes second there.
     const labelWidth = boundaryLabelWidth(node.data ?? {});
+    const pads = boundaryPads(node.data ?? {});
     const swapped = !separate.has(node.id) && (own === "TB" || own === "BT");
     const group: ElkGraphNode = {
       id: node.id,
@@ -231,8 +227,8 @@ export async function elkPlacement(
             }
           : spacingOptions),
         "elk.padding":
-          `[top=${padding.top},left=${padding.side},` +
-          `bottom=${padding.bottom},right=${padding.side}]`,
+          `[top=${pads.top},left=${sidePadding},` +
+          `bottom=${pads.bottom},right=${sidePadding}]`,
         "elk.nodeSize.constraints": "MINIMUM_SIZE",
         "elk.nodeSize.minimum": swapped ? `(0,${labelWidth})` : `(${labelWidth},0)`,
         "elk.contentAlignment": "H_CENTER V_TOP",

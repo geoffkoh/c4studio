@@ -9,14 +9,23 @@ import {
 } from "reactflow";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
+import {
+  boundaryLabelColour,
+  boundaryLabelPrims,
+  boundaryPads,
+  boundaryPrims,
+  isStyledBoundary,
+  labelAtTop,
+} from "../boundary";
 import { boundaryMeta } from "../nodeMetrics";
+import type { ElementNotation } from "../shapes";
+import { Drawing } from "./Drawing";
 
 // A resized boundary must always enclose its children (plus breathing room
 // and label space) and never collapse below a sensible floor.
 const MIN_WIDTH = 220;
 const MIN_HEIGHT = 140;
 const CHILD_PAD_X = 28;
-const CHILD_PAD_BOTTOM = 56;
 
 // The boundary's interior is pointer-transparent (edges behind it must
 // stay hoverable), so its interactive surface is the border: four thin
@@ -32,6 +41,17 @@ export interface BoundaryNodeData {
   label: string;
   kind: string;
   technology: string;
+  description?: string;
+  /** What styles for `Boundary`, `Group` or the element's own tags set
+      (PP-364); absent, the dashed grey line. */
+  background?: string;
+  textColor?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  border?: string;
+  /** Percentage, as Structurizr spells it. */
+  opacity?: number;
+  notation?: ElementNotation;
   /** What the boundary is: "Software System", "Container", "Deployment Node". */
   boundaryLabel?: string;
   /** Fallback used when the backend sends no boundaryLabel. */
@@ -51,7 +71,7 @@ export interface BoundaryNodeData {
 }
 
 /**
- * The dashed C4 boundary that groups the scoped element's children (also
+ * The C4 boundary, dashed unless a style says otherwise, that groups the scoped element's children (also
  * used for deployment nodes, the enterprise, and in-place-expanded
  * elements). Sized by the layout (via node style); the label sits
  * bottom-left per Structurizr convention.
@@ -82,6 +102,7 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
       (state) => {
         let width = MIN_WIDTH;
         let height = MIN_HEIGHT;
+        const { bottom } = boundaryPads(state.nodeInternals.get(id)?.data ?? {});
         state.nodeInternals.forEach((node) => {
           if (node.parentNode !== id) return;
           width = Math.max(
@@ -90,7 +111,7 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
           );
           height = Math.max(
             height,
-            node.position.y + (node.height ?? 0) + CHILD_PAD_BOTTOM,
+            node.position.y + (node.height ?? 0) + bottom,
           );
         });
         return { width, height };
@@ -99,6 +120,21 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
     ),
     (a, b) => a.width === b.width && a.height === b.height,
   );
+
+  // The box follows the node as it is resized, or as a layout tweens it.
+  const sizeKey = useStore(
+    useCallback(
+      (state) => {
+        const node = state.nodeInternals.get(id);
+        return `${node?.width ?? 0}x${node?.height ?? 0}`;
+      },
+      [id],
+    ),
+  );
+  const [width, height] = sizeKey.split("x").map(Number);
+  const frame = { x: 0, y: 0, width, height };
+  const styled = isStyledBoundary(data);
+  const top = labelAtTop(data);
 
   const handleCollapse = (event: MouseEvent) => {
     event.stopPropagation();
@@ -110,7 +146,21 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
     : "Click the border to select and resize";
 
   return (
-    <div className="boundary" title={hint}>
+    <div
+      className={"boundary" + (styled || top ? " boundary--drawn" : "")}
+      style={
+        data.opacity !== undefined && data.opacity < 100
+          ? { opacity: Math.max(0, data.opacity) / 100 }
+          : undefined
+      }
+      title={hint}
+    >
+      {(styled || top) && width > 0 ? (
+        <svg className="boundary__shape" width={width} height={height} aria-hidden="true">
+          <Drawing prims={boundaryPrims(data, frame)} />
+          {top ? <Drawing prims={boundaryLabelPrims(data, frame)} /> : null}
+        </svg>
+      ) : null}
       <NodeResizer
         isVisible={selected}
         minWidth={minSize.width}
@@ -127,10 +177,19 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
           onClick={select}
         />
       ))}
-      <div className="boundary__label" onClick={select}>
-        {data.label}
-        <span className="boundary__type">[{meta}]</span>
-      </div>
+      {top ? (
+        // The words are in the drawing; this is what can be grabbed.
+        <div className="boundary__label boundary__label--top" onClick={select} aria-label={data.label} />
+      ) : (
+        <div
+          className="boundary__label"
+          style={styled ? { color: boundaryLabelColour(data) } : undefined}
+          onClick={select}
+        >
+          {data.label}
+          <span className="boundary__type">[{meta}]</span>
+        </div>
+      )}
       {/* A relationship can end at a group (PP-289, a CALM ecosystem).
           React Flow draws an edge only between handles; these are
           invisible, and the floating edge takes its geometry from the

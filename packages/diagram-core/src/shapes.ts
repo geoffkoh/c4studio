@@ -28,6 +28,10 @@ export interface ElementNotation {
   /** Set by `c4studio.strokeWidth`, which may be a fraction; `strokeWidth`
       holds the same number. */
   strokeWidth?: number;
+  /** How strong the fill is, from 0 (none) to 1 (`c4studio.fill.opacity`). */
+  fillOpacity?: number;
+  /** Where a boundary's label sits; the bottom left when absent. */
+  boundaryLabel?: string;
 }
 
 interface Box {
@@ -40,17 +44,22 @@ interface Box {
 /**
  * Whether the Studio draws this box from `shapePrims` rather than with
  * CSS: a CSS border is cut down to whole device pixels, so a 1.5px one
- * comes out as 1px.
+ * comes out as 1px, and a fill it can fade only with the text on it.
  */
 export function isDrawn(data: ShapeData): boolean {
-  return data.notation?.strokeWidth !== undefined;
+  return data.notation?.strokeWidth !== undefined || data.notation?.fillOpacity !== undefined;
 }
+
+const fillPaint = (data: ShapeData, fill: string): Prim["attrs"] => ({
+  fill,
+  fillOpacity: data.notation?.fillOpacity,
+});
 
 /** Fill and outline attributes for a node, honouring its element style. */
 function paintOf(data: ShapeData, fill: string): Prim["attrs"] {
   const width = data.strokeWidth ?? 1;
   return {
-    fill,
+    ...fillPaint(data, fill),
     stroke: data.stroke || NODE_STROKE,
     strokeWidth: width,
     strokeDasharray: dashes(data.border, width),
@@ -124,7 +133,7 @@ export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
       ]
         .map(([px, py]) => `${round(px)},${round(py)}`)
         .join(" ");
-      return [prim("polygon", { points, ...(outlined ? paint : { fill }) })];
+      return [prim("polygon", { points, ...(outlined ? paint : fillPaint(data, fill)) })];
     }
     case "Cylinder":
     case "Bucket": {
@@ -164,7 +173,7 @@ export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
           ]),
         ),
         // The tab is drawn over the box's top edge, as the pseudo-element is.
-        path(`${tab} Z`, { fill }),
+        path(`${tab} Z`, fillPaint(data, fill)),
         path(tab, { ...paint, fill: "none" }),
       ];
     }

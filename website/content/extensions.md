@@ -15,6 +15,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.badge` | Element style property | Colours the properties badge for elements with that tag. |
 | `c4studio.iconTint` | Element style property | Draws a one-colour icon in the box's text colour, or a colour you name. |
 | `c4studio.strokeWidth`, `c4studio.thickness` | Style property | Outline and line [widths that are not whole numbers](notation.html#widths-that-are-not-whole-numbers). |
+| `c4studio.fill.opacity`, `c4studio.boundary.label` | Style property | How strong a fill is, and where a [boundary](notation.html#boundaries)'s label sits. |
 | Theme files | `theme` with a path | Inlined at parse time, so they work offline. Icons become `data:` URIs. |
 | `c4studio.lint.json` | File beside the workspace | Which built-in checks `c4 lint` runs. See [Linting and model rules](linting.html). |
 | `c4studio.schema` | Workspace property | Names a model schema: your own rules, such as "every firewall rule has an id", checked by `c4 lint` and marked in the Studio. See [Linting and model rules](linting.html#your-own-rules-a-model-schema). |

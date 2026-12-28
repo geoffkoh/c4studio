@@ -46,7 +46,8 @@ import {
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "./logo";
 import { noteLine, noteMarker, type MergedNote } from "./notes";
 import { applyPerspective, type Perspective } from "./perspective";
-import { escapeXml, round, toMarkup } from "./drawing";
+import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./boundary";
+import { escapeXml, FONT, round, toMarkup } from "./drawing";
 import { NODE_STROKE, nodeShapePrims, type ElementNotation } from "./shapes";
 import {
   EDGE_LABEL_LEADING,
@@ -62,7 +63,6 @@ import {
   META_MAX_LINES,
   NODE_PAD_TOP,
   NODE_WIDTH,
-  boundaryMeta,
   PERSON_PAD_TOP,
   isPersonNode,
   measureText,
@@ -167,6 +167,9 @@ export interface LegendEntry {
   shape?: string;
   /** "Dashed" | "Dotted" | "Solid" | "" — the swatch must show what the row claims. */
   border?: string;
+  /** A styled boundary's outline (PP-364). */
+  stroke?: string;
+  notation?: ElementNotation;
   /** Relationship rows only; absent fields fall back to the line defaults. */
   lineStyle?: string;
   thickness?: number;
@@ -222,19 +225,12 @@ export interface RenderOptions {
 // Paint, mirroring index.css and the node components.
 // ---------------------------------------------------------------------------
 
-const FONT =
-  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 
 const FALLBACK_FILL = "#78909c";
 const TEXT_COLOUR = "#ffffff";
 
-const BOUNDARY_STROKE = "#90a4ae";
-const BOUNDARY_FILL = "rgba(144,164,174,0.07)";
-const BOUNDARY_RADIUS = 10;
 // `.boundary__label`: bottom-left, the type italicised beside the name.
-const BOUNDARY_LABEL_SIZE = 12;
-const BOUNDARY_LABEL_COLOUR = "#546e7a";
 
 // Title band and legend. Both sit outside the diagram bounds, so they
 // extend the canvas rather than overlapping any element.
@@ -578,30 +574,16 @@ function paintNode(node: Placed): string {
 }
 
 function paintBoundary(node: Placed): string {
-  const label = escapeXml(node.data.label ?? "");
   const opacity = node.data.opacity;
   const fade =
     opacity !== undefined && opacity < 100
       ? ` opacity="${round(Math.max(0, opacity) / 100)}"`
       : "";
-  const meta = boundaryMeta(node.data);
-  const type = meta
-    ? `<tspan font-weight="400" font-style="italic" opacity="0.85"> [${escapeXml(meta)}]</tspan>`
-    : "";
   const markup =
-    `<rect x="${round(node.x)}" y="${round(node.y)}" width="${round(node.width)}" ` +
-    `height="${round(node.height)}" rx="${BOUNDARY_RADIUS}" ry="${BOUNDARY_RADIUS}" ` +
-    `fill="${BOUNDARY_FILL}" stroke="${BOUNDARY_STROKE}" stroke-width="2" ` +
-    `stroke-dasharray="6 4"/>` +
+    toMarkup(boundaryPrims(node.data, node)) +
     // Only the label links, never the whole area: a click on empty space
     // inside a boundary is too easy to make by accident.
-    linked(
-      node.data.href,
-      node.data.label ?? "",
-      `<text x="${round(node.x + 12)}" y="${round(node.y + node.height - 9)}" ` +
-        `font-family="${FONT}" font-size="${BOUNDARY_LABEL_SIZE}" font-weight="600" ` +
-        `fill="${BOUNDARY_LABEL_COLOUR}">${label}${type}</text>`,
-    );
+    linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node)));
   return hooked("c4-boundary", { id: node.id }, fade ? `<g${fade}>${markup}</g>` : markup);
 }
 
@@ -884,12 +866,8 @@ function legendSwatch(entry: LegendEntry, x: number, y: number): string {
       : ` stroke="${NODE_STROKE}" stroke-width="1"`;
   switch (entry.shape) {
     case "Boundary":
-      // The one entry that explains an outline rather than a fill.
-      return (
-        `<rect x="${round(x)}" y="${round(y)}" width="${size}" height="${size}" ` +
-        `rx="3" fill="none" stroke="${BOUNDARY_STROKE}" stroke-width="1.5" ` +
-        `stroke-dasharray="3 2"/>`
-      );
+      // The one entry that explains an outline as much as a fill.
+      return toMarkup(boundarySwatchPrims(entry, x, y, size));
     case "Person":
     case "Robot":
       return (

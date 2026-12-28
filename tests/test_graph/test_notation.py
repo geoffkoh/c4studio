@@ -135,3 +135,138 @@ def test_a_fraction_in_the_standard_keyword_is_reported(written: str) -> None:
     # What follows on the next line is still read.
     assert _node(workspace)["background"] == "#ffffff"
     assert _edge(workspace)["color"] == "#111111"
+
+
+def _boundaries(styles: str, view: str = "container shop V") -> dict[str, Any]:
+    """The boundaries of a view of one shop, by label, and its legend."""
+    workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        properties {{
+            "structurizr.groupSeparator" "/"
+        }}
+        enterprise "Bank" {{
+            shop = softwareSystem "Shop" "s" {{
+                tags "Mine"
+                group "Net" {{
+                    group "Inner" {{
+                        web = container "Web" "w" "React" {{
+                            part = component "Part" "p" "TS"
+                        }}
+                    }}
+                }}
+                db = container "Orders" "o" "SQL"
+            }}
+        }}
+        web -> db "Reads"
+        live = deploymentEnvironment "Live" {{
+            deploymentNode "Host" "h" "Linux" "Machine" {{
+                containerInstance web
+            }}
+        }}
+    }}
+    views {{
+        {view} {{
+            include *
+        }}
+        styles {{
+            {styles}
+        }}
+    }}
+}}
+""")
+    graph = react_flow_graph(workspace, next(iter(workspace.views)))
+    found = {
+        n["data"]["label"]: n["data"]
+        for n in graph["nodes"]
+        if n["data"]["kind"] == "boundary"
+    }
+    return {**found, "legend": graph["legend"], "lint": lint(workspace)}
+
+
+def test_box_rules_never_reach_a_boundary() -> None:
+    drawn = _boundaries("""
+        element "Element" { background #111111 }
+        element "Software System" { stroke #222222 }
+    """)
+    assert "background" not in drawn["Shop"]
+    assert "stroke" not in drawn["Shop"]
+    assert [e["label"] for e in drawn["legend"] if e.get("shape") == "Boundary"] == [
+        "Boundary"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("tag", "styled", "view"),
+    [
+        ("Boundary", {"Shop"}, "container shop V"),
+        ("Boundary:SoftwareSystem", {"Shop"}, "container shop V"),
+        ("Boundary:Container", {"Web"}, "component web V"),
+        ("Boundary:Enterprise", {"Bank"}, "systemLandscape V"),
+        ("Mine", {"Shop"}, "container shop V"),
+        ("Group", {"Net", "Inner"}, "container shop V"),
+        ("Group:Inner", {"Inner"}, "container shop V"),
+        ("Group:Net/Inner", {"Inner"}, "container shop V"),
+        ("Machine", {"Host"}, 'deployment shop "Live" V'),
+    ],
+)
+def test_a_boundary_is_styled_by_its_tags(
+    tag: str, styled: set[str], view: str
+) -> None:
+    drawn = _boundaries(f'element "{tag}" {{ stroke #123456 }}', view)
+    boundaries = {k: v for k, v in drawn.items() if k not in ("legend", "lint")}
+    assert {k for k, v in boundaries.items() if v.get("stroke") == "#123456"} == styled
+    rows = [e for e in drawn["legend"] if e.get("shape") == "Boundary"]
+    assert {"stroke": "#123456", "label": tag}.items() <= next(
+        r for r in rows if r["label"] == tag
+    ).items()
+    assert not [d for d in drawn["lint"] if d.code == "unused-style"]
+
+
+def test_a_boundarys_rules_go_from_its_tags_to_its_type() -> None:
+    drawn = _boundaries("""
+        element "Boundary:SoftwareSystem" { stroke #333333 }
+        element "Boundary" { stroke #222222
+            background #eeeeee
+        }
+        element "Mine" { stroke #111111
+            color #444444
+        }
+    """)["Shop"]
+    assert (drawn["stroke"], drawn["background"]) == ("#333333", "#eeeeee")
+    assert drawn["textColor"] == "#444444"
+
+
+def test_fill_opacity_and_label_position() -> None:
+    drawn = _boundaries("""
+        element "Boundary" {
+            properties {
+                "c4studio.fill.opacity" "0.3"
+                "c4studio.boundary.label" "Top-Left"
+            }
+        }
+    """)
+    assert drawn["Shop"]["notation"] == {
+        "fillOpacity": 0.3,
+        "boundaryLabel": "top-left",
+    }
+
+
+@pytest.mark.parametrize("written", ["1.1", "-0.1", "30%", "faint"])
+def test_a_fill_opacity_it_cannot_use(written: str) -> None:
+    workspace = _workspace(
+        f'properties {{\n"c4studio.fill.opacity" "{written}"\n'
+        '"c4studio.boundary.label" "middle"\n}'
+    )
+    assert "notation" not in _node(workspace)
+    assert [
+        "fill.opacity" in m or "boundary.label" in m for m in _found(workspace)
+    ] == [
+        True,
+        True,
+    ]
+
+
+def test_an_unused_boundary_tag_is_still_reported() -> None:
+    drawn = _boundaries('element "Group:Nowhere" { stroke #123456 }')
+    assert [d.code for d in drawn["lint"] if d.code == "unused-style"]

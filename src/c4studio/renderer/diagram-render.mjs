@@ -9373,6 +9373,63 @@ function edgeGeometry(input) {
 	};
 	return bezier(s, sideOf(source, s), t, sideOf(target, t));
 }
+// src/drawing.ts
+var prim = (tag, attrs, text) => ({
+	tag,
+	attrs,
+	...text === void 0 ? {} : { text }
+});
+/** The Studio's font stack; the headless document names the same one. */
+var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+/** One line of text. */
+function textPrim(content, x, y, size, fill, more = {}) {
+	return prim("text", {
+		x,
+		y,
+		fontFamily: FONT,
+		fontSize: size,
+		...more,
+		fill
+	}, content);
+}
+/** SVG attributes that really are camelCase; the rest are hyphenated. */
+var CAMEL = /* @__PURE__ */ new Set([
+	"clipPathUnits",
+	"markerHeight",
+	"markerUnits",
+	"markerWidth",
+	"patternContentUnits",
+	"patternTransform",
+	"patternUnits",
+	"preserveAspectRatio",
+	"refX",
+	"refY",
+	"viewBox"
+]);
+var attributeName = (name) => CAMEL.has(name) ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+var round = (n) => Math.round(n * 100) / 100;
+function escapeXml(text) {
+	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+/** The elements as SVG markup. */
+function toMarkup(prims) {
+	return prims.map(({ tag, attrs, text, children }) => {
+		const written = Object.entries(attrs).filter(([, value]) => value !== void 0).map(([name, value]) => ` ${attributeName(name)}="${escapeXml(String(typeof value === "number" ? round(value) : value))}"`).join("");
+		const inner = (text === void 0 ? "" : escapeXml(text)) + toMarkup(children ?? []);
+		return inner ? `<${tag}${written}>${inner}</${tag}>` : `<${tag}${written}/>`;
+	}).join("");
+}
+/**
+* Dash pattern for a Structurizr `border` or line style, scaled to the
+* width so a thick dashed line does not read as solid.
+*/
+function dashes(style, width) {
+	switch (style?.toLowerCase()) {
+		case "dashed": return `${round(width * 5)} ${round(width * 3)}`;
+		case "dotted": return `${round(width)} ${round(width * 2.5)}`;
+		default: return;
+	}
+}
 // src/glyphWidths.ts
 var GLYPH_CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~–—‘’“”…·•×é";
 var GLYPH_WIDTHS = {
@@ -10256,6 +10313,155 @@ function edgeLabelBox(text) {
 		height: lines.length * 12 + 4
 	};
 }
+// src/boundary.ts
+var STROKE = "#90a4ae";
+var LABEL_COLOUR = "#546e7a";
+var RADIUS = 10;
+/** The grey wash of a boundary with no colour of its own. */
+var PLAIN_OPACITY = .07;
+/** A boundary's own colour, unless a style says how strong: full strength
+would bury the elements inside it. */
+var WASH_OPACITY = .16;
+var INSET = 12;
+var SECOND_LINE_SIZE = 10;
+/** Whether any style draws this boundary's box. */
+function isStyledBoundary(data) {
+	return Boolean(data.background || data.stroke || data.border || data.strokeWidth !== void 0 || data.notation?.fillOpacity !== void 0);
+}
+var labelAtTop = (data) => data.notation?.boundaryLabel === "top-left";
+/** Room between a boundary's edge and what is inside it. The label's end
+has the most. */
+function boundaryPads(data) {
+	return labelAtTop(data) ? {
+		top: 56,
+		bottom: 28
+	} : {
+		top: 28,
+		bottom: 56
+	};
+}
+function paintOf$1(data) {
+	return {
+		fill: data.background || STROKE,
+		fillOpacity: data.notation?.fillOpacity ?? (data.background ? WASH_OPACITY : PLAIN_OPACITY),
+		stroke: data.stroke || STROKE,
+		strokeWidth: data.strokeWidth ?? 2,
+		border: data.border || "Solid"
+	};
+}
+/** The boundary's box. */
+function boundaryPrims(data, { x, y, width, height }) {
+	const box = {
+		x,
+		y,
+		width,
+		height,
+		rx: RADIUS,
+		ry: RADIUS
+	};
+	if (!isStyledBoundary(data)) return [prim("rect", {
+		...box,
+		fill: "rgba(144,164,174,0.07)",
+		stroke: STROKE,
+		strokeWidth: 2,
+		strokeDasharray: "6 4"
+	})];
+	const { border, ...paint } = paintOf$1(data);
+	return [prim("rect", {
+		...box,
+		...paint,
+		strokeDasharray: dashes(border, paint.strokeWidth)
+	})];
+}
+var channels = (hex) => {
+	const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1];
+	if (!digits) return null;
+	const full = digits.length === 3 ? [...digits].map((c) => c + c).join("") : digits;
+	return [
+		0,
+		2,
+		4
+	].map((i) => parseInt(full.slice(i, i + 2), 16));
+};
+var luminance = (rgb) => {
+	const [r, g, b] = rgb.map((value) => {
+		const v = value / 255;
+		return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+	});
+	return .2126 * r + .7152 * g + .0722 * b;
+};
+/** The label's colour: the style's, unless it cannot be read on the wash.
+White text chosen for a solid blue box is the usual case. */
+function boundaryLabelColour(data) {
+	const { fill, fillOpacity } = paintOf$1(data);
+	const on = channels(fill)?.map((c) => 255 + (c - 255) * fillOpacity);
+	const readable = (colour) => {
+		const rgb = colour ? channels(colour) : null;
+		if (!rgb || !on) return Boolean(colour);
+		const [light, dark] = [luminance(rgb), luminance(on)].sort((a, b) => b - a);
+		return (light + .05) / (dark + .05) >= 4.5;
+	};
+	return [data.textColor, isStyledBoundary(data) ? data.stroke : void 0].find(readable) ?? LABEL_COLOUR;
+}
+/** The label's two lines when it sits at the top left: the name, then the
+type and the description, cut to the boundary's width. */
+function topLabel(data, width) {
+	const meta = boundaryMeta(data);
+	const about = [meta ? `[${meta}]` : "", data.description ?? ""].filter(Boolean).join(" ");
+	return {
+		name: data.label ?? "",
+		about: about ? wrap(about, width - 24, SECOND_LINE_SIZE, 1)[0] ?? "" : ""
+	};
+}
+/** The boundary's label. */
+function boundaryLabelPrims(data, { x, y, width, height }) {
+	const colour = boundaryLabelColour(data);
+	if (labelAtTop(data)) {
+		const { name, about } = topLabel(data, width);
+		return [textPrim(name, x + INSET, y + 20, 12, colour, { fontWeight: 600 }), ...about ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, colour, { opacity: .85 })] : []];
+	}
+	const meta = boundaryMeta(data);
+	return [{
+		...textPrim(data.label ?? "", x + INSET, y + height - 9, 12, colour, { fontWeight: 600 }),
+		children: meta ? [prim("tspan", {
+			fontWeight: 400,
+			fontStyle: "italic",
+			opacity: "0.85"
+		}, ` [${meta}]`)] : []
+	}];
+}
+/** What the legend shows for a boundary: `size` square, at `x`,`y`. */
+function boundarySwatchPrims(entry, x, y, size) {
+	const data = {
+		...entry,
+		background: entry.colour
+	};
+	const box = {
+		x,
+		y,
+		width: size,
+		height: size,
+		rx: 3
+	};
+	if (!data.stroke) return [prim("rect", {
+		...box,
+		fill: "none",
+		stroke: STROKE,
+		strokeWidth: 1.5,
+		strokeDasharray: "3 2"
+	})];
+	const { border, ...paint } = paintOf$1(data);
+	const dash = {
+		Dashed: "3 2",
+		Dotted: "1 2"
+	}[border];
+	return [prim("rect", {
+		...box,
+		...paint,
+		strokeWidth: Math.min(paint.strokeWidth, 2),
+		strokeDasharray: dash
+	})];
+}
 // src/layoutElk.ts
 var ELK_DIRECTIONS = {
 	TB: "DOWN",
@@ -10277,7 +10483,7 @@ var ELK_DIRECTIONS = {
 * out level by level in its own direction, as the dagre engine lays out
 * every boundary.
 */
-async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
+async function elkPlacement(nodes, edges, direction, spacing, sidePadding, elk) {
 	const childrenOf = /* @__PURE__ */ new Map();
 	const parentOf = /* @__PURE__ */ new Map();
 	for (const node of nodes) {
@@ -10347,6 +10553,7 @@ async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
 		}
 		const own = separate.has(node.id) ? hintOf(node.id) ?? around : around;
 		const labelWidth = boundaryLabelWidth(node.data ?? {});
+		const pads = boundaryPads(node.data ?? {});
 		const swapped = !separate.has(node.id) && (own === "TB" || own === "BT");
 		const group = {
 			id: node.id,
@@ -10356,7 +10563,7 @@ async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
 					"elk.hierarchyHandling": "SEPARATE_CHILDREN",
 					"elk.direction": ELK_DIRECTIONS[own]
 				} : spacingOptions,
-				"elk.padding": `[top=${padding.top},left=${padding.side},bottom=${padding.bottom},right=${padding.side}]`,
+				"elk.padding": `[top=${pads.top},left=${sidePadding},bottom=${pads.bottom},right=${sidePadding}]`,
 				"elk.nodeSize.constraints": "MINIMUM_SIZE",
 				"elk.nodeSize.minimum": swapped ? `(0,${labelWidth})` : `(${labelWidth},0)`,
 				"elk.contentAlignment": "H_CENTER V_TOP"
@@ -10461,8 +10668,6 @@ async function elkPlacement(nodes, edges, direction, spacing, padding, elk) {
 }
 // src/layout.ts
 var BOUNDARY_PAD_X = 28;
-var BOUNDARY_PAD_TOP = 28;
-var BOUNDARY_PAD_BOTTOM = 56;
 var DEFAULT_RANK_SEPARATION = 90;
 var DEFAULT_NODE_SEPARATION = 60;
 var TITLE_OFFSET = 64;
@@ -10628,11 +10833,7 @@ async function layoutWithElk(nodes, edges, direction, options) {
 		placement = await elkPlacement(nodes, edges, direction, {
 			rankSeparation: options.rankSeparation ?? DEFAULT_RANK_SEPARATION,
 			nodeSeparation: options.nodeSeparation ?? DEFAULT_NODE_SEPARATION
-		}, {
-			top: BOUNDARY_PAD_TOP,
-			bottom: BOUNDARY_PAD_BOTTOM,
-			side: BOUNDARY_PAD_X
-		}, await options.loadElk());
+		}, BOUNDARY_PAD_X, await options.loadElk());
 	} catch (error) {
 		console.warn(`c4studio: ELK layout failed (${error instanceof Error ? error.message : String(error)}); using dagre`);
 		return null;
@@ -10711,7 +10912,8 @@ async function layoutWithDagre(nodes, edges, direction, spacing) {
 		const content = maxX - minX + 56;
 		const width = Math.max(content, labelWidthOf(parentId));
 		const offsetX = parentId === void 0 ? 0 : BOUNDARY_PAD_X - minX + (width - content) / 2;
-		const offsetY = parentId === void 0 ? 0 : BOUNDARY_PAD_TOP - minY;
+		const pads = boundaryPads(parentId && byId.get(parentId)?.data || {});
+		const offsetY = parentId === void 0 ? 0 : pads.top - minY;
 		for (const child of children) {
 			const pos = laidOut.get(child.id);
 			positions.set(child.id, {
@@ -10721,7 +10923,7 @@ async function layoutWithDagre(nodes, edges, direction, spacing) {
 		}
 		return {
 			width,
-			height: maxY - minY + BOUNDARY_PAD_TOP + BOUNDARY_PAD_BOTTOM
+			height: maxY - minY + pads.top + pads.bottom
 		};
 	}
 	layoutLevel(void 0);
@@ -10862,14 +11064,15 @@ async function normalizeStoredPositions(nodes, edges) {
 		if (!Number.isFinite(minX)) continue;
 		const content = maxX - minX + 56;
 		const width = Math.max(content, boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0);
+		const pads = boundaryPads(boundary?.data ?? {});
 		boxes.set(parentId, {
 			position: {
 				x: minX - BOUNDARY_PAD_X - (width - content) / 2,
-				y: minY - BOUNDARY_PAD_TOP
+				y: minY - pads.top
 			},
 			size: {
 				width,
-				height: maxY - minY + BOUNDARY_PAD_TOP + BOUNDARY_PAD_BOTTOM
+				height: maxY - minY + pads.top + pads.bottom
 			}
 		});
 	}
@@ -11092,60 +11295,20 @@ function applyPerspective(payload, name) {
 		legend: entries
 	};
 }
-// src/drawing.ts
-var prim = (tag, attrs, text) => ({
-	tag,
-	attrs,
-	...text === void 0 ? {} : { text }
-});
-/** SVG attributes that really are camelCase; the rest are hyphenated. */
-var CAMEL = /* @__PURE__ */ new Set([
-	"clipPathUnits",
-	"markerHeight",
-	"markerUnits",
-	"markerWidth",
-	"patternContentUnits",
-	"patternTransform",
-	"patternUnits",
-	"preserveAspectRatio",
-	"refX",
-	"refY",
-	"viewBox"
-]);
-var attributeName = (name) => CAMEL.has(name) ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-var round = (n) => Math.round(n * 100) / 100;
-function escapeXml(text) {
-	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-/** The elements as SVG markup. */
-function toMarkup(prims) {
-	return prims.map(({ tag, attrs, text, children }) => {
-		const written = Object.entries(attrs).filter(([, value]) => value !== void 0).map(([name, value]) => ` ${attributeName(name)}="${escapeXml(String(typeof value === "number" ? round(value) : value))}"`).join("");
-		const inner = (text === void 0 ? "" : escapeXml(text)) + toMarkup(children ?? []);
-		return inner ? `<${tag}${written}>${inner}</${tag}>` : `<${tag}${written}/>`;
-	}).join("");
-}
-/**
-* Dash pattern for a Structurizr `border` or line style, scaled to the
-* width so a thick dashed line does not read as solid.
-*/
-function dashes(style, width) {
-	switch (style?.toLowerCase()) {
-		case "dashed": return `${round(width * 5)} ${round(width * 3)}`;
-		case "dotted": return `${round(width)} ${round(width * 2.5)}`;
-		default: return;
-	}
-}
 // src/shapes.ts
 var NODE_RADIUS = 8;
 var PERSON_RADIUS = 18;
 /** An unstyled box's faint outline. */
 var NODE_STROKE = "rgba(0,0,0,0.12)";
+var fillPaint = (data, fill) => ({
+	fill,
+	fillOpacity: data.notation?.fillOpacity
+});
 /** Fill and outline attributes for a node, honouring its element style. */
 function paintOf(data, fill) {
 	const width = data.strokeWidth ?? 1;
 	return {
-		fill,
+		...fillPaint(data, fill),
 		stroke: data.stroke || "rgba(0,0,0,0.12)",
 		strokeWidth: width,
 		strokeDasharray: dashes(data.border, width)
@@ -11203,7 +11366,7 @@ function shapePrims(data, box, fill) {
 					[x + inset, y + height],
 					[x, y + height / 2]
 				].map(([px, py]) => `${round(px)},${round(py)}`).join(" "),
-				...outlined ? paint : { fill }
+				...outlined ? paint : fillPaint(data, fill)
 			})];
 		}
 		case "Cylinder":
@@ -11236,7 +11399,7 @@ function shapePrims(data, box, fill) {
 					[6, 6],
 					[6, 6]
 				])),
-				path(`${tab} Z`, { fill }),
+				path(`${tab} Z`, fillPaint(data, fill)),
 				path(tab, {
 					...paint,
 					fill: "none"
@@ -11307,14 +11470,8 @@ function nodeShapePrims(data, box, fill) {
 	}), ...body];
 }
 // src/svg.ts
-var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 var FALLBACK_FILL = "#78909c";
 var TEXT_COLOUR = "#ffffff";
-var BOUNDARY_STROKE = "#90a4ae";
-var BOUNDARY_FILL = "rgba(144,164,174,0.07)";
-var BOUNDARY_RADIUS = 10;
-var BOUNDARY_LABEL_SIZE = 12;
-var BOUNDARY_LABEL_COLOUR = "#546e7a";
 var TITLE_SIZE = 18;
 var TITLE_COLOUR = "#172b4d";
 var TITLE_GAP = 20;
@@ -11529,12 +11686,9 @@ function paintNode(node) {
 	return hooked("c4-node", { id: node.id }, linked(node.data.href, node.data.label ?? "", markup));
 }
 function paintBoundary(node) {
-	const label = escapeXml(node.data.label ?? "");
 	const opacity = node.data.opacity;
 	const fade = opacity !== void 0 && opacity < 100 ? ` opacity="${round(Math.max(0, opacity) / 100)}"` : "";
-	const meta = boundaryMeta(node.data);
-	const type = meta ? `<tspan font-weight="400" font-style="italic" opacity="0.85"> [${escapeXml(meta)}]</tspan>` : "";
-	const markup = `<rect x="${round(node.x)}" y="${round(node.y)}" width="${round(node.width)}" height="${round(node.height)}" rx="${BOUNDARY_RADIUS}" ry="${BOUNDARY_RADIUS}" fill="${BOUNDARY_FILL}" stroke="${BOUNDARY_STROKE}" stroke-width="2" stroke-dasharray="6 4"/>` + linked(node.data.href, node.data.label ?? "", `<text x="${round(node.x + 12)}" y="${round(node.y + node.height - 9)}" font-family="${FONT}" font-size="${BOUNDARY_LABEL_SIZE}" font-weight="600" fill="${BOUNDARY_LABEL_COLOUR}">${label}${type}</text>`);
+	const markup = toMarkup(boundaryPrims(node.data, node)) + linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node)));
 	return hooked("c4-boundary", { id: node.id }, fade ? `<g${fade}>${markup}</g>` : markup);
 }
 /** One tint filter per icon colour (PP-234). */
@@ -11674,7 +11828,7 @@ function legendSwatch(entry, x, y) {
 	const fill = entry.colour || FALLBACK_FILL;
 	const stroke = entry.border === "Dashed" || entry.border === "Dotted" ? ` stroke="${LEGEND_LABEL_COLOUR}" stroke-width="1.25"` + (entry.border === "Dashed" ? " stroke-dasharray=\"3 2\"" : " stroke-dasharray=\"1 2\"") : ` stroke="${NODE_STROKE}" stroke-width="1"`;
 	switch (entry.shape) {
-		case "Boundary": return `<rect x="${round(x)}" y="${round(y)}" width="${size}" height="${size}" rx="3" fill="none" stroke="${BOUNDARY_STROKE}" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+		case "Boundary": return toMarkup(boundarySwatchPrims(entry, x, y, size));
 		case "Person":
 		case "Robot": return `<circle cx="${round(x + half)}" cy="${round(y + 4)}" r="3.5" fill="${fill}"${stroke}/><rect x="${round(x)}" y="${round(y + 6)}" width="${size}" height="8" rx="3" fill="${fill}"${stroke}/>`;
 		case "Cylinder":

@@ -998,6 +998,28 @@ button {
   pointer-events: none;
 }
 
+/* A styled boundary is an <svg>, the one `c4 render` draws (PP-364). */
+.boundary.boundary--drawn {
+  border: none;
+  background: none;
+}
+
+.boundary__shape {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.boundary__label.boundary__label--top {
+  top: 6px;
+  right: 40px;
+  bottom: auto;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+}
+
 .boundary__hit {
   position: absolute;
   pointer-events: all;
@@ -3917,6 +3939,12 @@ button {
 .legend__swatch--boundary {
   background: none;
   border: 1.5px dashed #90a4ae;
+}
+
+/* Drawn as SVG, outline and all. */
+.legend__swatch--drawn {
+  border: none;
+  overflow: visible;
 }
 
 /* A relationship row draws its line, so the box styling is all off. */

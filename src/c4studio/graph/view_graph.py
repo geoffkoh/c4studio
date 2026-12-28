@@ -21,6 +21,7 @@ from typing import Any
 
 from c4studio.graph.notation import (
     ELEMENT_STYLE,
+    NOTATION,
     RELATIONSHIP_STYLE,
     apply_style,
 )
@@ -507,6 +508,78 @@ def implicit_tag(kind: str) -> str | None:
     return _IMPLICIT_TAGS.get(kind)
 
 
+def boundary_tags(data: Mapping[str, Any]) -> list[str]:
+    """The tags whose rules style a boundary, weakest first (PP-364).
+
+    Structurizr's own names: ``Group`` and ``Group:<name>`` for a group,
+    ``Boundary`` and ``Boundary:<type>`` for the rest, over the element's
+    own written tags, as ``createBoundary`` in its diagram code has it. A
+    deployment node, which Structurizr styles as an element, has only its
+    own tags. Unlike upstream, ``Element`` and a kind's rules are left out:
+    they are written for boxes, and would fill every boundary with a box's
+    colour.
+    """
+    kind = str(data.get("boundaryLabel", ""))
+    if kind == "Group":
+        names = dict.fromkeys([str(data["label"]), str(data.get("groupPath", ""))])
+        return ["Group", *(f"Group:{name}" for name in names if name)]
+    written = [str(tag) for tag in data.get("tags", [])]
+    if kind == "Deployment Node":
+        return written
+    return [*written, "Boundary", f"Boundary:{kind.replace(' ', '')}"]
+
+
+def _apply_boundary_styles(
+    data: dict[str, Any],
+    by_tag: Mapping[str, list[tuple[int, ElementStyle]]],
+    themes: int,
+) -> None:
+    """Style one boundary, in place; one no rule reaches is left alone."""
+    drawn: dict[str, Any] = {}
+    label = ""
+    matched: list[str] = []
+    origins: dict[str, dict[str, Any]] = {}
+    for tag in boundary_tags(data):
+        for index, style in by_tag.get(tag, ()):
+            before = dict(drawn)
+            given = {
+                "background": style.background,
+                "textColor": style.color,
+                "stroke": style.stroke,
+                "border": style.border.value if style.border else None,
+                "strokeWidth": style.stroke_width,
+                "opacity": style.opacity,
+            }
+            drawn.update({k: v for k, v in given.items() if v not in (None, "")})
+            apply_style(
+                drawn,
+                ELEMENT_STYLE,
+                style.properties,
+                {"strokeWidth": style.stroke_width},
+            )
+            if drawn == before:
+                continue
+            matched.append(tag)
+            label = style.properties.get(LEGEND_LABEL_PROPERTY, "") or label
+            origin = {"tag": tag, "theme": index < themes}
+            for prop, value in (
+                ("background", style.background),
+                ("color", style.color),
+                ("stroke", style.stroke),
+            ):
+                if value:
+                    origins[prop] = origin
+    if not matched:
+        return
+    data.update(drawn)
+    data["matchedStyles"] = list(dict.fromkeys(matched))
+    data["styleTag"] = matched[-1]
+    if label:
+        data["styleLabel"] = label
+    if origins:
+        data["styleOrigins"] = origins
+
+
 def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
     """Overlay tag-based element styles onto node data, in place.
 
@@ -542,6 +615,9 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
             by_tag.setdefault(style.tag, []).append((index, style))
     for node in nodes:
         data = node["data"]
+        if data.get("kind") == "boundary":
+            _apply_boundary_styles(data, by_tag, len(themed))
+            continue
         implicit = _IMPLICIT_TAGS.get(data.get("kind", ""))
         if implicit is None:
             continue
@@ -712,12 +788,14 @@ def legend_entries(
     """
     entries: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str, str]] = set()
-    has_boundary = False
+    boundaries: list[dict[str, Any]] = []
     for node in nodes:
         data = node["data"]
         kind = str(data.get("kind", ""))
         if kind == "boundary":
-            has_boundary = True
+            entry = _boundary_legend_entry(data)
+            if entry not in boundaries:
+                boundaries.append(entry)
             continue
         if kind not in _KIND_NAMES:
             continue
@@ -743,10 +821,26 @@ def legend_entries(
                 "border": border,
             }
         )
-    if has_boundary:
-        entries.append({"kind": "element", **BOUNDARY_LEGEND})
+    entries.extend(boundaries)
     entries.extend(_relationship_legend_entries(edges or []))
     return entries
+
+
+def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
+    """The row for one boundary: ``Boundary``, or the style that draws it."""
+    if not (data.get("stroke") or data.get("background") or data.get("border")):
+        return {"kind": "element", **BOUNDARY_LEGEND}
+    entry: dict[str, Any] = {
+        "kind": "element",
+        "label": str(data.get("styleLabel") or data.get("styleTag")),
+        "colour": str(data.get("background") or ""),
+        "shape": "Boundary",
+        "border": str(data.get("border") or "Solid"),
+        "stroke": str(data.get("stroke") or KIND_COLOURS["boundary"]),
+    }
+    if NOTATION in data:
+        entry[NOTATION] = data[NOTATION]
+    return entry
 
 
 def _relationship_legend_entries(edges: list[GraphEdge]) -> list[dict[str, Any]]:

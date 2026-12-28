@@ -78,3 +78,26 @@ test("a line has its fractional width", async ({ page }) => {
     .evaluateAll((paths) => paths.map((p) => (p as SVGPathElement).style.strokeWidth));
   expect(widths.sort()).toEqual(["1.5", "3", "3", "3"]);
 });
+
+test("a boundary has its tint, its outline and its label at the top", async ({ page }) => {
+  await open(page, "Containers");
+  const hub = node(page, "hub");
+  const box = hub.locator(".boundary__shape > rect");
+  await expect(box).toHaveAttribute("fill", "#93abee");
+  await expect(box).toHaveAttribute("fill-opacity", "0.16");
+  await expect(box).toHaveAttribute("stroke-width", "4");
+  await expect(hub.locator(".boundary__shape text")).toHaveText([
+    "Payments hub",
+    "[Software System] Accepts, checks and routes every payment.",
+  ]);
+  // Nothing inside covers the label.
+  const bottom = await hub
+    .locator(".boundary__shape text")
+    .last()
+    .evaluate((el) => el.getBoundingClientRect().bottom);
+  const tops = await page
+    .locator('.react-flow__node:not([data-id="hub"]):not(.react-flow__node-chrome)')
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  const left = (await hub.boundingBox())!;
+  expect(Math.min(...tops.filter((t) => t > left.y))).toBeGreaterThan(bottom);
+});
