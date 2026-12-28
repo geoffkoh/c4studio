@@ -409,3 +409,31 @@ def test_the_badge_colour_is_a_style() -> None:
     assert _edge(workspace)["notation"] == {"badgesColor": "#abcdef"}
     wrong = _properties(**{"badges.color": "red"})
     assert len(_found(_workspace(wrong, wrong))) == 2
+
+
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [
+        ("?", {"state": "?"}),
+        ("Hourglass", {"state": "hourglass"}),
+        ("~", {"change": "~"}),
+        ("+, cross", {"change": "+", "state": "cross"}),
+    ],
+)
+def test_a_glyph_goes_in_its_corner(written: str, read: dict[str, str]) -> None:
+    workspace = _marked(f'"c4studio.glyph" "{written}"')
+    web = next(
+        n
+        for n in _graph(workspace, "Containers")["nodes"]
+        if n["data"]["label"] == "Web"
+    )
+    assert web["data"]["marks"] == {"glyph": read}
+    assert not _found(workspace)
+
+
+@pytest.mark.parametrize("written", ["star", "", "+, -", "?, star"])
+def test_a_glyph_it_does_not_know_is_reported(written: str) -> None:
+    workspace = _marked(f'"c4studio.glyph" "{written}"')
+    nodes = _graph(workspace, "Containers")["nodes"]
+    assert not [n for n in nodes if "marks" in n["data"]]
+    assert "Web: c4studio.glyph" in _found(workspace)[0]

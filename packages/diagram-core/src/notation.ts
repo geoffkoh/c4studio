@@ -17,9 +17,18 @@ export interface ElementNotation {
   badgesColor?: string;
 }
 
+/** `c4studio.glyph`: at most one sign of each kind (PP-368). */
+export interface GlyphMarks {
+  /** "?" | "hourglass" | "cross": a disc, top right. */
+  state?: string;
+  /** "+" | "~" | "-": a square, top left. */
+  change?: string;
+}
+
 /** What an element's own `c4studio.*` properties put on its box. */
 export interface ElementMarks {
   badges?: string[];
+  glyph?: GlyphMarks;
 }
 
 /** What a relationship's own `c4studio.*` properties put on its line. */

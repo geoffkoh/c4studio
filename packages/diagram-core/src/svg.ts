@@ -26,7 +26,7 @@ import type {
   RelationshipMarks,
   RelationshipNotation,
 } from "./notation";
-import { boundaryMarkPrims, markPrims } from "./marks";
+import { boundaryMarkPrims, markPrims, perspectiveInset } from "./marks";
 import { edgeLabelLayout, hasLabel } from "./edgeLabel";
 import {
   EDGE_COLOUR,
@@ -61,21 +61,18 @@ import { NODE_STROKE, nodeShapePrims, } from "./shapes";
 import {
   EDGE_LABEL_LEADING,
   EDGE_LABEL_SIZE,
-  DESC_MAX_LINES,
   ICON_ALLOWANCE,
   EDGE_LABEL_INSET_X,
   ICON_MARGIN_BOTTOM,
   ICON_MARGIN_TOP,
   ICON_SIZE,
-  LABEL_MAX_LINES,
-  META_MAX_LINES,
   NODE_PAD_TOP,
   NODE_WIDTH,
   PERSON_PAD_TOP,
   isPersonNode,
   measureText,
-  metaLine,
   nodeDrawnBox,
+  nodeTextLines,
   nodeTypography,
   textWidth,
   wrap,
@@ -468,16 +465,15 @@ function paintNode(node: Placed): string {
   const centreX = node.x + node.width / 2;
   const innerWidth = textWidth(node.data, node.width);
   const type = nodeTypography(node.data);
-  const labelLines = wrap(node.data.label ?? "", innerWidth, type.label, LABEL_MAX_LINES, true);
-  const meta = metaLine(node.data);
-  const metaLines = meta ? wrap(meta, innerWidth, type.meta, META_MAX_LINES) : [];
-  // The box was measured to fit these lines, so the description gets its
-  // full allowance. It used to be handed whatever vertical room a long
-  // name had left over, which is how a three-line name silently cost the
-  // description two of its own.
-  const descriptionLines = node.data.description
-    ? wrap(node.data.description, innerWidth, type.description, DESC_MAX_LINES)
-    : [];
+  // The box was measured to fit these lines, so each field gets its full
+  // allowance. The description used to be handed whatever vertical room a
+  // long name had left over, which is how a three-line name silently cost
+  // it two of its own.
+  const {
+    label: labelLines,
+    meta: metaLines,
+    description: descriptionLines,
+  } = nodeTextLines(node.data, innerWidth);
 
   const padTop = node.isPerson ? PERSON_PAD_TOP : NODE_PAD_TOP;
   // The baselines below were tuned from the padding's edge, inside the
@@ -559,7 +555,7 @@ function paintNode(node: Placed): string {
   const badge = node.data.perspectiveBadge;
   if (badge) {
     const badgeWidth = measureText(badge, BADGE_SIZE) + 10;
-    const badgeX = node.x + 8;
+    const badgeX = node.x + perspectiveInset(node.data);
     const badgeY = node.y - BADGE_HEIGHT / 2;
     parts.push(
       `<rect x="${round(badgeX)}" y="${round(badgeY)}" width="${round(badgeWidth)}" ` +
@@ -578,7 +574,7 @@ function paintNode(node: Placed): string {
   }
 
   parts.push(
-    toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + 8 : 0)),
+    toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + perspectiveInset(node.data) : 0)),
   );
 
   // Structurizr's opacity is a percentage over the whole element, so it

@@ -8,6 +8,7 @@
 // description of lines until it fitted. Both failure modes come from the
 // same missing number, so it is computed once, here.
 //
+import type { ElementMarks } from "./notation";
 import { GLYPH_CHARS, GLYPH_WIDTHS } from "./glyphWidths";
 
 // The constants mirror `.node` and its children in the web app's
@@ -155,7 +156,18 @@ export interface NodeTextData {
   /** Structurizr's base text size, for an element a workspace JSON layout
       placed (PP-228); absent, the node uses c4studio's own type. */
   fontSize?: number;
+  marks?: ElementMarks;
 }
+
+/** What a glyph in a top corner takes from the name's column, on each side
+    so the name stays centred (PP-368). */
+const GLYPH_ROOM = 9;
+/** Shapes that have it beside the text instead (`glyphCentre`). */
+const GLYPH_AT_SIDE = new Set(["Circle", "Ellipse", "Hexagon"]);
+
+/** How far in from the text column a node's name is set, at each side. */
+export const labelInset = (data: NodeTextData): number =>
+  data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? GLYPH_ROOM : 0;
 
 /** The sizes a node's three text fields are drawn at, and the space
     between them. */
@@ -349,7 +361,13 @@ export function nodeTextLines(
   const meta = metaLine(data);
   const type = nodeTypography(data);
   return {
-    label: wrap(data.label ?? "", inner, type.label, LABEL_MAX_LINES, true),
+    label: wrap(
+      data.label ?? "",
+      inner - 2 * labelInset(data),
+      type.label,
+      LABEL_MAX_LINES,
+      true,
+    ),
     meta: meta ? wrap(meta, inner, type.meta, META_MAX_LINES) : [],
     description: data.description
       ? wrap(data.description, inner, type.description, DESC_MAX_LINES)

@@ -1019,6 +1019,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.boundary.label` | In an **element** style's `properties` | Where a boundary's label sits: `bottom-left` (the default) or `top-left`, which adds the description. |
 | `c4studio.boundary.style` | In an **element** style's `properties` | `zone` draws a boundary as a place: a thin line, and the name in capitals on a tab. `outline` is the ordinary one. |
 | `c4studio.badges` | On an element or a relationship | Short texts, comma separated, drawn as pills on the box's top right edge or after the line's label. Three or more show as `FIRST +n`. |
+| `c4studio.glyph` | On an element | A sign in a top corner: `?`, `hourglass` or `cross` in a disc on the right, `+`, `~` or `-` in a square on the left, or one of each, comma separated. |
 | `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. |
 
 ```dsl

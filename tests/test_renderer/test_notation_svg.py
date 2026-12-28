@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from c4studio.languages.structurizr.dsl import parse_dsl_file
+from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
 from c4studio.render import RenderError, node_executable, render_view
 
 SAMPLES = Path(__file__).parents[2] / "samples" / "structurizr"
@@ -107,3 +107,109 @@ def test_a_lines_badge_follows_its_label() -> None:
     svg = _render("notation_v0.5.dsl", "Containers")
     label = svg.split(">Sends card payments</text>", 1)[1].split("</g></g>", 1)[0]
     assert ">RSK-011</text>" in label
+
+
+SHAPES = [
+    "RoundedBox",
+    "Box",
+    "Person",
+    "Robot",
+    "Circle",
+    "Ellipse",
+    "Hexagon",
+    "Cylinder",
+    "Bucket",
+    "Pipe",
+    "Folder",
+    "WebBrowser",
+    "Window",
+    "MobileDevicePortrait",
+    "MobileDeviceLandscape",
+]
+
+
+@cache
+def _shapes_with_marks() -> str:
+    elements = "\n".join(
+        f"""s{i} = softwareSystem "{shape} named at some length" "Words." "{shape}" {{
+            properties {{
+                "c4studio.glyph" "+, ?"
+                "c4studio.badges" "OPN-1"
+            }}
+        }}"""
+        for i, shape in enumerate(SHAPES)
+    )
+    rules = "\n".join(f'element "{s}" {{ shape {s} }}' for s in SHAPES)
+    workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        {elements}
+    }}
+    views {{
+        systemLandscape All {{
+            include *
+        }}
+        styles {{
+            {rules}
+        }}
+    }}
+}}
+""")
+    return render_view(workspace, next(iter(workspace.views)), show_legend=False)
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+def test_glyphs_and_badges_keep_clear_of_each_other_and_the_name(shape: str) -> None:
+    node = _node(_shapes_with_marks(), f"s{SHAPES.index(shape)}")
+    glyphs = re.findall(
+        r'class="c4-glyph" transform="translate\(([-\d.]+) ([-\d.]+)', node
+    )
+    (left, y), (right, y2) = [(float(gx), float(gy)) for gx, gy in glyphs]
+    assert y == y2 and 150 < right - left < 200
+    # The name's lines, centred between the two.
+    centre = (left + right) / 2
+    names = re.findall(
+        r'<text x="([-\d.]+)" y="([-\d.]+)"[^>]*font-size="13"[^>]*>([^<]+)<', node
+    )
+    assert names
+    for nx, ny, text in names:
+        assert float(nx) == pytest.approx(centre, abs=0.6)
+        if abs(float(ny) - 4.5 - y) < 8 + 5:  # beside the glyphs
+            half = len(text) * 13 * 0.55 / 2
+            assert left + 8 < centre - half and centre + half < right - 8, text
+    # The badge ends short of the disc, or is well above it.
+    pill = re.search(
+        r'<rect x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="14" rx="7"', node
+    )
+    assert pill
+    x, top, width = map(float, pill.groups())
+    assert x + width <= right - 8 or top + 14 <= y - 8
+
+
+def test_a_boundarys_glyph_is_on_its_edge_beside_its_badges() -> None:
+    """Its corners hold the label, and the Studio's collapse control."""
+    workspace = parse_dsl("""
+workspace {
+    model {
+        shop = softwareSystem "Shop" {
+            properties {
+                "c4studio.glyph" "hourglass, ~"
+                "c4studio.badges" "OPN-1"
+            }
+            container "Web"
+        }
+    }
+    views {
+        container shop V {
+            include *
+        }
+    }
+}
+""")
+    svg = render_view(workspace, next(iter(workspace.views)))
+    boundary = svg.split('<g class="c4-boundary"', 1)[1].split("c4-node", 1)[0]
+    edge = re.search(r'<rect x="[-\d.]+" y="([-\d.]+)" width="[-\d.]+"', boundary)
+    assert edge
+    places = re.findall(r"translate\(([-\d.]+) ([-\d.]+)", boundary)
+    assert [float(y) for _, y in places] == [float(edge[1])] * 2
+    assert "OPN-1" in boundary

@@ -219,3 +219,32 @@ test("a line's badges follow the first line of its label", async ({ page }) => {
   expect(pill.y).toBeGreaterThan(plate.y);
   expect(pill.y + pill.height).toBeLessThan(plate.y + plate.height);
 });
+
+test("glyphs sit inside the outline, clear of the name and the controls", async ({ page }) => {
+  await open(page, "Containers");
+  const archive = page.locator(".react-flow__node", { hasText: "Statement files" }).last();
+  const disc = archive.locator(".c4-glyph circle").first();
+  await expect(archive.locator(".c4-glyph title")).toHaveText("Interim");
+  const [box, sign, name, pill] = await Promise.all([
+    archive.boundingBox(),
+    disc.boundingBox(),
+    archive.locator(".node__label").evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().toJSON() as DOMRect;
+    }),
+    archive.locator(".c4-badges rect").boundingBox(),
+  ]);
+  expect(sign!.x + sign!.width).toBeLessThan(box!.x + box!.width);
+  expect(sign!.y).toBeGreaterThan(box!.y);
+  expect(name.right).toBeLessThan(sign!.x);
+  expect(pill!.x + pill!.width).toBeLessThan(sign!.x);
+  // A change sign is a square on the other side.
+  const router = page.locator(".react-flow__node", { hasText: "Payment router" }).last();
+  await expect(router.locator(".c4-glyph rect")).toHaveCount(1);
+  const [square, whole] = [
+    (await router.locator(".c4-glyph rect").boundingBox())!,
+    (await router.boundingBox())!,
+  ];
+  expect(square.x + square.width).toBeLessThan(whole.x + whole.width / 2);
+});
