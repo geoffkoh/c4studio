@@ -58,3 +58,60 @@ workspace "Weights" {
 ```
 
 Styles apply in the usual order, so the later rule wins whichever way it is written: here the shop's outline is 4 pixels.
+
+## Boundaries
+
+A boundary is what c4studio draws around things: a software system around its containers, a group, a deployment node, the enterprise. Unless a style says otherwise it is a dashed grey line. Style one with a rule for a tag it goes by:
+
+| Tag | Which boundaries |
+| --- | --- |
+| `Boundary` | Every system, container and enterprise boundary. |
+| `Boundary:SoftwareSystem`, `Boundary:Container`, `Boundary:Enterprise` | Those of one type. |
+| `Group` | Every group. |
+| `Group:Payments` | The group named Payments. For a group inside another, its path works too, such as `Group:Bank/Payments`. |
+| A tag you gave the element | That system's, container's or deployment node's boundary. |
+
+The names are Structurizr's own. Rules for `Element` and for a type, such as `Software System`, are written for boxes and do not reach boundaries.
+
+The usual style settings apply: `background`, `stroke`, `strokeWidth`, `border`, `color` for the label, and `opacity`. An outline is solid unless `border` says dashed or dotted. Two properties go further:
+
+| Property | Goes in | What it does |
+| --- | --- | --- |
+| `c4studio.fill.opacity` | Element style | How strong the fill is, from `0` for none to `1` for solid. A boundary's background is drawn at `0.16` unless you set this, so that what is inside stays readable. It works on ordinary elements too, and fades only the fill, never the text. |
+| `c4studio.boundary.label` | Element style | `bottom-left`, the default, or `top-left`, which also shows the description on a second line. |
+
+```dsl
+workspace "Boundaries" {
+    model {
+        shop = softwareSystem "Shop" "Sells things." {
+            group "Office network" {
+                web = container "Web" "The storefront." "React"
+            }
+            db = container "Orders" "Every order." "PostgreSQL"
+        }
+        web -> db "Reads"
+    }
+    views {
+        container shop Containers {
+            include *
+        }
+        styles {
+            element "Boundary" {
+                background #93abee
+                stroke #2443aa
+                strokeWidth 4
+                color #2443aa
+                properties {
+                    "c4studio.fill.opacity" "0.16"
+                    "c4studio.boundary.label" "top-left"
+                }
+            }
+            element "Group" {
+                stroke #9aa3b2
+            }
+        }
+    }
+}
+```
+
+A label colour that could not be read on the boundary's fill, such as white chosen for a solid box, is replaced with one that can. The legend has a row for each style of boundary in the view, named by its tag or its [`c4studio.legend`](extensions.html#legend-labels-c4studiolegend) label.

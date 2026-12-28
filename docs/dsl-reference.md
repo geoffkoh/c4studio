@@ -302,7 +302,13 @@ s = softwareSystem "Platform" {
 ### Groups
 
 `group <name> { … }` wraps elements in a named boundary. Groups nest by
-writing a path, and appear in the diagram as a dashed boundary.
+writing a path, and appear in the diagram as a dashed boundary. Style it
+with `element "Group"` or `element "Group:<name>"`, and the boundary of a
+system, container or enterprise with `element "Boundary"`,
+`"Boundary:SoftwareSystem"`, `"Boundary:Container"`,
+`"Boundary:Enterprise"` or a tag written on the element itself. A
+deployment node's boundary takes its own written tags. Rules for `Element`
+and for a kind (`Container`…) do not reach boundaries.
 
 ```dsl
 // in: model
@@ -1008,6 +1014,8 @@ not know. Nothing here changes the grammar.
 | `c4studio.iconTint` | In an **element** style's `properties` | Draws the style's icon in one colour, keeping its shape: `true` for the element's text colour, `#rgb`/`#rrggbb` for that colour, `false` to turn off a broader style's tint. For one-colour glyphs; a multi-colour icon would become a silhouette, so it is never applied unasked, except to an SVG that paints only in `currentColor` (Tabler, Lucide, Feather), which is tinted to the text colour unless the property says `false`. Anything else is ignored and reported by `c4 lint` (`invalid-icon-tint`). |
 | `c4studio.strokeWidth` | In an **element** style's `properties` | The outline's width, which may be a fraction (`1.5`). Wins over the same rule's `strokeWidth`, the whole number Structurizr draws. |
 | `c4studio.thickness` | In a **relationship** style's `properties` | The line's width, likewise. |
+| `c4studio.fill.opacity` | In an **element** style's `properties` | How strong the fill is, `0` to `1`; the text keeps its full strength. A styled boundary's fill is `0.16` without it. |
+| `c4studio.boundary.label` | In an **element** style's `properties` | Where a boundary's label sits: `bottom-left` (the default) or `top-left`, which adds the description. |
 
 ```dsl
 workspace "Extensions" {

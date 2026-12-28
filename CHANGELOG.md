@@ -22,6 +22,11 @@ extension is versioned and released separately.
   `c4studio.strokeWidth` and `c4studio.thickness` in a style's properties.
   A fraction in `strokeWidth` or `thickness` itself, which was cut down to a
   whole number, is now reported.
+- Boundaries can be styled: by `Boundary`, `Boundary:SoftwareSystem` and the
+  like, `Group`, `Group:<name>`, or a tag on the system, container or
+  deployment node. `c4studio.fill.opacity` sets how strong the fill is, and
+  `c4studio.boundary.label` moves the label to the top. A style that already
+  named such a tag was ignored on boundaries and is now drawn.
 
 ## 0.9.1 (2026-12-25)
 

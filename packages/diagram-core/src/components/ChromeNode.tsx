@@ -7,8 +7,11 @@ import {
   EDGE_WIDTH,
   type EdgeLineStyle,
 } from "../edgeDefaults";
+import { boundarySwatchPrims } from "../boundary";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "../logo";
 import { noteLine, noteMarker, type MergedNote } from "../notes";
+import type { ElementNotation } from "../shapes";
+import { Drawing } from "./Drawing";
 
 /**
  * The diagram's own title and legend, rendered *inside* the React Flow
@@ -37,6 +40,10 @@ export interface LegendEntryData {
   colour?: string;
   /** Element rows only. */
   shape?: string;
+  /** A styled boundary's outline (PP-364). */
+  stroke?: string;
+  border?: string;
+  notation?: ElementNotation;
   /** Relationship rows only; absent fields fall back to the line defaults. */
   lineStyle?: string;
   thickness?: number;
@@ -114,7 +121,12 @@ function Swatch({ entry }: { entry: LegendEntryData }) {
     return <LineSwatch entry={entry} />;
   }
   if (shape === "Boundary") {
-    return <span className="legend__swatch legend__swatch--boundary" />;
+    if (!entry.stroke) return <span className="legend__swatch legend__swatch--boundary" />;
+    return (
+      <svg className="legend__swatch legend__swatch--drawn" width="14" height="14" aria-hidden="true">
+        <Drawing prims={boundarySwatchPrims(entry, 0, 0, 14)} />
+      </svg>
+    );
   }
   const modifier =
     shape === "Person" || shape === "Robot"

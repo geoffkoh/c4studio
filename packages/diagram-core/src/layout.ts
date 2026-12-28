@@ -13,6 +13,7 @@ import type { Edge, Node } from "reactflow";
 
 import { edgeGeometry, type EdgeRouting } from "./edgePath";
 import { elkPlacement, type ElkLoader, type ElkPlacement } from "./layoutElk";
+import { boundaryPads } from "./boundary";
 import {
   boundaryLabelWidth,
   edgeLabelBox,
@@ -32,8 +33,6 @@ export { ICON_ALLOWANCE };
 // Space between a boundary edge and its children; the bottom pad leaves
 // room for the boundary label.
 const BOUNDARY_PAD_X = 28;
-const BOUNDARY_PAD_TOP = 28;
-const BOUNDARY_PAD_BOTTOM = 56;
 
 // Used when a caller passes no spacing. A view that declares `autoLayout`
 // carries its own; these keep everything else looking as it always has.
@@ -342,7 +341,7 @@ async function layoutWithElk(
         rankSeparation: options.rankSeparation ?? DEFAULT_RANK_SEPARATION,
         nodeSeparation: options.nodeSeparation ?? DEFAULT_NODE_SEPARATION,
       },
-      { top: BOUNDARY_PAD_TOP, bottom: BOUNDARY_PAD_BOTTOM, side: BOUNDARY_PAD_X },
+      BOUNDARY_PAD_X,
       await options.loadElk(),
     );
   } catch (error) {
@@ -453,7 +452,8 @@ async function layoutWithDagre(
     // parent's padded interior.
     const offsetX =
       parentId === undefined ? 0 : BOUNDARY_PAD_X - minX + (width - content) / 2;
-    const offsetY = parentId === undefined ? 0 : BOUNDARY_PAD_TOP - minY;
+    const pads = boundaryPads((parentId && byId.get(parentId)?.data) || {});
+    const offsetY = parentId === undefined ? 0 : pads.top - minY;
     for (const child of children) {
       const pos = laidOut.get(child.id)!;
       positions.set(child.id, { x: pos.x + offsetX, y: pos.y + offsetY });
@@ -461,7 +461,7 @@ async function layoutWithDagre(
 
     return {
       width,
-      height: maxY - minY + BOUNDARY_PAD_TOP + BOUNDARY_PAD_BOTTOM,
+      height: maxY - minY + pads.top + pads.bottom,
     };
   }
 
@@ -603,14 +603,15 @@ export async function normalizeStoredPositions(
     // At least as wide as its label (PP-273), the children centred.
     const content = maxX - minX + 2 * BOUNDARY_PAD_X;
     const width = Math.max(content, boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0);
+    const pads = boundaryPads(boundary?.data ?? {});
     boxes.set(parentId, {
       position: {
         x: minX - BOUNDARY_PAD_X - (width - content) / 2,
-        y: minY - BOUNDARY_PAD_TOP,
+        y: minY - pads.top,
       },
       size: {
         width,
-        height: maxY - minY + BOUNDARY_PAD_TOP + BOUNDARY_PAD_BOTTOM,
+        height: maxY - minY + pads.top + pads.bottom,
       },
     });
   }

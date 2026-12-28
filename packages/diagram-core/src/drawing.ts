@@ -28,6 +28,22 @@ export const group = (attrs: Prim["attrs"], children: Prim[]): Prim => ({
   children,
 });
 
+/** The Studio's font stack; the headless document names the same one. */
+export const FONT =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+/** One line of text. */
+export function textPrim(
+  content: string,
+  x: number,
+  y: number,
+  size: number,
+  fill: string,
+  more: Prim["attrs"] = {},
+): Prim {
+  return prim("text", { x, y, fontFamily: FONT, fontSize: size, ...more, fill }, content);
+}
+
 /** SVG attributes that really are camelCase; the rest are hyphenated. */
 const CAMEL = new Set([
   "clipPathUnits",

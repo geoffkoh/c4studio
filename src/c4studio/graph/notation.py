@@ -57,6 +57,25 @@ def _width(value: str) -> float | int | None:
     return int(number) if number.is_integer() else number
 
 
+def _fraction(value: str) -> float | int | None:
+    if not _NUMBER.fullmatch(value):
+        return None
+    number = float(value)
+    if number > 1:
+        return None
+    return int(number) if number.is_integer() else number
+
+
+def _one_of(*allowed: str) -> tuple[Callable[[str], Any], str]:
+    """A reader for one of a few words, any case, and how to say so."""
+
+    def read(value: str) -> str | None:
+        word = value.lower()
+        return word if word in allowed else None
+
+    return read, "one of " + ", ".join(allowed)
+
+
 _WIDTH_EXPECTS = f"a width in pixels, such as 1.5 (at most {_MAX_WIDTH})"
 
 ELEMENT_STYLE: tuple[Setting, ...] = (
@@ -66,6 +85,17 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
         _width,
         _WIDTH_EXPECTS,
         replaces="strokeWidth",
+    ),
+    Setting(
+        "c4studio.fill.opacity",
+        "fillOpacity",
+        _fraction,
+        "a number from 0 (no fill) to 1",
+    ),
+    Setting(
+        "c4studio.boundary.label",
+        "boundaryLabel",
+        *_one_of("top-left", "bottom-left"),
     ),
 )
 

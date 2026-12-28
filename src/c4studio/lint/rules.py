@@ -301,6 +301,26 @@ class DuplicateRelationship:
             seen.add(key)
 
 
+def _boundary_tags(workspace: Workspace) -> set[str]:
+    """Every tag a boundary in some view could be styled by."""
+    tags: set[str] = set()
+    if workspace.enterprise is not None:
+        tags |= {"Boundary", "Boundary:Enterprise"}
+    systems = workspace.model.software_systems
+    if any(system.containers for system in systems):
+        tags |= {"Boundary", "Boundary:SoftwareSystem"}
+    containers = [c for system in systems for c in system.containers]
+    if any(container.components for container in containers):
+        tags |= {"Boundary", "Boundary:Container"}
+    for element in elements(workspace):
+        found = workspace.find_element(element.id)
+        path = str(getattr(found, "group", "") or "")
+        names = path.split("/") if path else []
+        for depth, name in enumerate(names, start=1):
+            tags |= {"Group", f"Group:{name}", f"Group:{'/'.join(names[:depth])}"}
+    return tags
+
+
 class UnusedStyle:
     """A style whose tag nothing carries.
 
@@ -342,6 +362,9 @@ class UnusedStyle:
                 element_tags.update(container_instance.tags)
                 element_tags.add("Container Instance")
             nodes.extend(node.children)
+
+        # And what boundaries go by (PP-364).
+        element_tags.update(_boundary_tags(workspace))
 
         relationship_tags: set[str] = {"Relationship"}
         for relationship in workspace.relationships:
