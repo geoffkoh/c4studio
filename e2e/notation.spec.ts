@@ -332,3 +332,15 @@ test("tags take their room in the box, under the type", async ({ page }) => {
   expect(desc!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
   await expectSameHeights(page, "Containers");
 });
+
+test("an identifier is above the name, inside the box", async ({ page }) => {
+  await open(page, "Traceability");
+  const box = page.locator(".react-flow__node", { hasText: "Same-day clearing" }).last();
+  await expect(box.locator(".node__id")).toHaveText("REQ-014");
+  const [id, name] = [
+    (await box.locator(".node__id").boundingBox())!,
+    (await box.locator(".node__label").boundingBox())!,
+  ];
+  expect(id.y + id.height).toBeLessThanOrEqual(name.y + 0.5);
+  await expectSameHeights(page, "Traceability");
+});

@@ -202,10 +202,35 @@ def _tags(value: str) -> list[str] | None:
     return tags if 0 < len(tags) <= _MAX_TAGS else None
 
 
+#: Prints an identifier above the name. `with_identifier` says whose.
+LABEL_ID = "c4studio.label.id"
+
+
+def _identifier(value: str) -> str | None:
+    return "" if value.lower() == "false" else value or None
+
+
+def with_identifier(properties: Mapping[str, str], own: str) -> Mapping[str, str]:
+    """``properties``, with ``own`` where they ask for the element's own id.
+
+    Done for each element before an instance's properties are laid over its
+    element's, so an instance shows the identifier of whichever asked.
+    """
+    if properties.get(LABEL_ID, "").strip().lower() != "true":
+        return properties
+    return {**properties, LABEL_ID: own}
+
+
 #: Written on an element itself, not in a style.
 ELEMENT_MARKS: tuple[Setting, ...] = (
     _BADGES,
     _GLYPH,
+    Setting(
+        LABEL_ID,
+        "labelId",
+        _identifier,
+        '"true" for the element\'s own identifier, "false", or the text to show',
+    ),
     Setting(
         "c4studio.tags.show",
         "tags",

@@ -294,6 +294,35 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## An identifier above the name: `c4studio.label.id`
+
+`true` prints the element's own identifier in small fixed-width letters above its name: the one the DSL gives it, or a CALM node's `unique-id`. Any other text is printed as you wrote it, for an identifier that lives in another system:
+
+```dsl
+workspace "Identifiers" {
+    model {
+        ledger = softwareSystem "Ledger" "Every payment and its state." {
+            properties {
+                "c4studio.label.id" "true"
+            }
+        }
+        cutoff = softwareSystem "Same-day clearing" "Every payment is cleared the day it arrives." {
+            properties {
+                "c4studio.label.id" "REQ-014"
+            }
+        }
+        ledger -> cutoff "Meets"
+    }
+    views {
+        systemLandscape Traced {
+            include *
+        }
+    }
+}
+```
+
+An element written without an identifier in the DSL is given one from its name, and that is what `true` prints. A container in a deployment view prints its container's. A boundary drawn around its parts prints none.
+
 ## Tags in the box: `c4studio.tags.show`
 
 One or two short facts, drawn as outlined pills under the element's type:

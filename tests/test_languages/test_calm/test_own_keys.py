@@ -105,3 +105,28 @@ def test_own_keys_survive_an_export() -> None:
     exported = export_calm(workspace).document
     node = next(n for n in exported["nodes"] if n["unique-id"] == "api")
     assert node["metadata"]["c4studio.tags"] == "Zone"
+
+
+def test_a_calm_node_prints_its_unique_id(tmp_path: Path) -> None:
+    document = {
+        "nodes": [
+            {
+                "unique-id": "payments-hub",
+                "node-type": "system",
+                "name": "Payments hub",
+                "description": "Routes payments.",
+                "metadata": {"c4studio.label.id": "true"},
+            }
+        ],
+        "relationships": [],
+    }
+    path = tmp_path / "a.calm.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    workspace = load_workspace(path)
+    printed = {
+        n["data"].get("marks", {}).get("labelId")
+        for view in workspace.views
+        for n in build_view_graph(workspace, view)["nodes"]
+        if n["data"]["label"] == "Payments hub"
+    }
+    assert printed == {"payments-hub"}

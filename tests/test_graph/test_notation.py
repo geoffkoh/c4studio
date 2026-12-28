@@ -528,3 +528,58 @@ def test_the_tags_to_show_are_one_or_two() -> None:
     assert web["data"]["marks"] == {"tags": ["SaaS", "on-prem"]}
     assert not _found(workspace)
     assert "one or two" in _found(_marked('"c4studio.tags.show" "a, b, c"'))[0]
+
+
+@pytest.mark.parametrize(
+    ("written", "shown"),
+    [("true", "web"), ("REQ-014", "REQ-014"), ("false", None)],
+)
+def test_the_identifier_to_print(written: str, shown: str | None) -> None:
+    workspace = _marked(f'"c4studio.label.id" "{written}"')
+    data = next(
+        n["data"]
+        for n in _graph(workspace, "Containers")["nodes"]
+        if n["data"]["label"] == "Web"
+    )
+    assert data.get("marks", {}).get("labelId") == shown
+    assert not _found(workspace)
+
+
+def test_an_instance_prints_its_containers_identifier() -> None:
+    """Not its own, which nobody wrote: unless it is the one that asks."""
+    workspace = parse_dsl("""
+workspace {
+    model {
+        shop = softwareSystem "Shop" {
+            web = container "Web" {
+                properties {
+                    "c4studio.label.id" "true"
+                }
+            }
+        }
+        deploymentEnvironment "Live" {
+            deploymentNode "One" {
+                containerInstance web
+            }
+            deploymentNode "Two" {
+                second = containerInstance web {
+                    properties {
+                        "c4studio.label.id" "true"
+                    }
+                }
+            }
+        }
+    }
+    views {
+        deployment shop "Live" D {
+            include *
+        }
+    }
+}
+""")
+    printed = [
+        n["data"]["marks"]["labelId"]
+        for n in _graph(workspace, "D")["nodes"]
+        if n["data"]["label"] == "Web"
+    ]
+    assert sorted(printed) == ["second", "web"]
