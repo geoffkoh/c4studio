@@ -500,6 +500,20 @@ button {
 /* An element failing a model check: a ring outside the box, so it never
    changes the box's own border or size, and a marker in the bottom-left
    corner, the one no other control uses. Both export-hidden. */
+/* What an element's properties put on its outline (PP-367). Clicks go to
+   the node; only the tooltip needs the pointer. */
+.node__marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.node__marks .c4-badges {
+  pointer-events: all;
+}
+
 .model-finding__ring {
   position: absolute;
   inset: -5px;
@@ -910,6 +924,18 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* A label's own rows, when something is drawn after the first (PP-367). */
+.edge-label__line {
+  display: block;
+  height: 12px;
+  line-height: 12px;
+}
+
+.edge-label__after {
+  vertical-align: top;
+  overflow: visible;
 }
 
 .edge-label__perspective {
@@ -2687,6 +2713,21 @@ button {
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 10px;
+}
+
+.details__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+
+.details__badge {
+  border-radius: 9px;
+  padding: 2px 8px;
+  font: 700 11px/14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .details__tag {

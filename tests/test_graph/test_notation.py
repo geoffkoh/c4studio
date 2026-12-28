@@ -309,3 +309,103 @@ def test_an_unknown_arrowhead_is_reported() -> None:
     workspace = _workspace(line_style=_properties(arrowhead="diamond"))
     assert "notation" not in _edge(workspace)
     assert "one of filled, open, hollow, none" in _found(workspace)[0]
+
+
+def _marked(element: str = "", line: str = "") -> Workspace:
+    """``user -> shop.web``, with the bodies of web's and the line's properties."""
+    return parse_dsl(f"""
+workspace {{
+    model {{
+        user = person "User" "u"
+        shop = softwareSystem "Shop" "s" {{
+            group "Net" {{
+                web = container "Web" "w" "React" {{
+                    properties {{
+                        {element}
+                    }}
+                }}
+            }}
+        }}
+        user -> web "Orders from" {{
+            properties {{
+                {line}
+            }}
+        }}
+        live = deploymentEnvironment "Live" {{
+            deploymentNode "Host" "h" "Linux" {{
+                one = containerInstance web
+                two = containerInstance web {{
+                    properties {{
+                        "c4studio.badges" "MINE-1"
+                    }}
+                }}
+            }}
+        }}
+    }}
+    views {{
+        container shop Containers {{
+            include *
+        }}
+        systemContext shop Context {{
+            include *
+        }}
+        deployment shop "Live" Live {{
+            include *
+        }}
+    }}
+}}
+""")
+
+
+def _graph(
+    workspace: Workspace, key: str, collapse: set[str] | None = None
+) -> dict[str, Any]:
+    view = next(v for v in workspace.views if v.key == key)
+    return react_flow_graph(workspace, view, collapse=collapse)
+
+
+def test_badges_reach_the_box_and_the_line() -> None:
+    workspace = _marked(
+        '"c4studio.badges" " OPN-1, , ASM-2,OPN-1 "', '"c4studio.badges" "RSK-3"'
+    )
+    graph = _graph(workspace, "Containers")
+    web = next(n for n in graph["nodes"] if n["data"]["label"] == "Web")
+    assert web["data"]["marks"] == {"badges": ["OPN-1", "ASM-2"]}
+    assert graph["edges"][0]["marks"] == {"badges": ["RSK-3"]}
+    assert not _found(workspace)
+    # A drawing setting, so not among the facts the details card lists.
+    assert "properties" not in web["data"]
+
+
+def test_a_line_that_stands_for_others_has_no_badges() -> None:
+    workspace = _marked(line='"c4studio.badges" "RSK-3"')
+    assert "marks" not in _graph(workspace, "Context")["edges"][0]
+    graph = _graph(workspace, "Containers")
+    group = next(n["id"] for n in graph["nodes"] if n["data"]["label"] == "Net")
+    collapsed = _graph(workspace, "Containers", {group})
+    assert "marks" not in collapsed["edges"][0]
+
+
+def test_an_instance_shows_its_containers_badges_or_its_own() -> None:
+    graph = _graph(_marked('"c4studio.badges" "OPN-1"'), "Live")
+    badges = [
+        n["data"]["marks"]["badges"] for n in graph["nodes"] if "marks" in n["data"]
+    ]
+    assert sorted(badges) == [["MINE-1"], ["OPN-1"]]
+
+
+def test_empty_badges_are_reported_where_they_are() -> None:
+    workspace = _marked('"c4studio.badges" " , "', '"c4studio.badges" ""')
+    found = [d for d in lint(workspace) if d.code == "invalid-notation"]
+    assert len(found) == 2
+    assert found[0].message.startswith("Web: c4studio.badges ' , '")
+    assert "user -> web: c4studio.badges ''" in found[1].message
+
+
+def test_the_badge_colour_is_a_style() -> None:
+    prop = _properties(**{"badges.color": "#ABCDEF"})
+    workspace = _workspace(prop, prop)
+    assert _node(workspace)["notation"] == {"badgesColor": "#abcdef"}
+    assert _edge(workspace)["notation"] == {"badgesColor": "#abcdef"}
+    wrong = _properties(**{"badges.color": "red"})
+    assert len(_found(_workspace(wrong, wrong))) == 2

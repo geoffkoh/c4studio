@@ -15,6 +15,8 @@ traps, for whoever is about to change the module.
 
 **Arrowheads** (PP-366): `arrowheads.ts` draws the head a style names, one marker per kind, colour and weight; a line whose style names none keeps each renderer's own triangle, so those drawings do not change. In the Studio each edge carries its own `<marker>`, because its colour follows the hover and the shown perspective.
 
+**Marks** (PP-367): what an element's or a relationship's *own* properties draw travels as `data["marks"]`, apart from what styles set (`notation`). An instance shows its element's, its own winning; a line lifted onto a boundary or merged by collapsing a group stands for several relationships and has none, like perspectives. `marks.ts` draws them on the outline (`topCorner` in `shapes.ts` says where a shape's edge is), and `edgeLabel.ts` lays out a line's label with them, for both renderers and both layout engines.
+
 ## `src/c4studio/languages/`
 
 One package per input language (PP-358): `structurizr` (DSL and workspace JSON) and `calm`. Everything that knows a language's syntax is inside its package, reading and writing alike, so a change to a format is made in one place. All of them read into `models/`. `shared/` is for what two languages use and neither owns. `themes.py` stays at the top level: Structurizr's theme format is c4studio's own, and CALM architectures are styled by it too.

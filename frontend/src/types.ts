@@ -2,7 +2,12 @@
 // The backend (src/c4studio/webapp/server.py + graph.py) is the source
 // of truth; keep these shapes in sync with it.
 
-import type { ElementNotation, RelationshipNotation } from "@c4studio/diagram-core";
+import type {
+  ElementMarks,
+  ElementNotation,
+  RelationshipMarks,
+  RelationshipNotation,
+} from "@c4studio/diagram-core";
 
 /** One entry from GET /api/views. */
 export interface ViewInfo {
@@ -82,6 +87,10 @@ export interface GNode {
     expandable?: boolean;
     /** On boundary nodes produced by expanding a container. */
     expanded?: boolean;
+    /** What a style's `c4studio.*` drawing properties set (PP-363). */
+    notation?: ElementNotation;
+    /** What its own `c4studio.*` properties put on the box (PP-367). */
+    marks?: ElementMarks;
     /** The element's perspectives, own then inherited (instances). */
     perspectives?: GPerspective[];
     /** `properties`, without `c4studio.*` settings; absent when none
@@ -217,6 +226,8 @@ export interface GEdge {
       (dashed, per upstream Structurizr). */
   /** What a style's `c4studio.*` drawing properties set (PP-363). */
   notation?: RelationshipNotation;
+  /** What its own `c4studio.*` properties add to the line (PP-367). */
+  marks?: RelationshipMarks;
   color?: string;
   lineStyle?: string;
   thickness?: number;

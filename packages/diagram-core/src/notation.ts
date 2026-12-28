@@ -13,6 +13,18 @@ export interface ElementNotation {
   boundaryLabel?: string;
   /** "zone" for a place: a wash, a thin line and a tab with the name. */
   boundaryStyle?: string;
+  /** `c4studio.badges.color` (PP-367). */
+  badgesColor?: string;
+}
+
+/** What an element's own `c4studio.*` properties put on its box. */
+export interface ElementMarks {
+  badges?: string[];
+}
+
+/** What a relationship's own `c4studio.*` properties put on its line. */
+export interface RelationshipMarks {
+  badges?: string[];
 }
 
 /** The drawing settings a relationship style can carry. */
@@ -20,4 +32,6 @@ export interface RelationshipNotation {
   thickness?: number;
   /** "filled" | "open" | "hollow" | "none" (PP-366). */
   arrowhead?: string;
+  /** `c4studio.badges.color` (PP-367). */
+  badgesColor?: string;
 }

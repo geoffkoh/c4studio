@@ -8,7 +8,7 @@ import {
   useStoreApi,
   type NodeProps,
 } from "reactflow";
-import type { ElementNotation } from "../notation";
+import type { ElementMarks, ElementNotation } from "../notation";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
@@ -21,6 +21,7 @@ import {
 } from "../boundary";
 import { boundaryMeta } from "../nodeMetrics";
 import { Drawing } from "./Drawing";
+import { NodeMarks } from "./NodeMarks";
 
 // A resized boundary must always enclose its children (plus breathing room
 // and label space) and never collapse below a sensible floor.
@@ -55,6 +56,8 @@ export interface BoundaryNodeData {
   /** Lacks the shown perspective: the node fades by class, its box by this. */
   faded?: boolean;
   notation?: ElementNotation;
+  /** What the element's own `c4studio.*` properties add. */
+  marks?: ElementMarks;
   /** What the boundary is: "Software System", "Container", "Deployment Node". */
   boundaryLabel?: string;
   /** Fallback used when the backend sends no boundaryLabel. */
@@ -248,6 +251,7 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
         isConnectable={false}
         style={HIDDEN_HANDLE}
       />
+      <NodeMarks id={id} data={data} boundary />
       <FindingsMark findings={data.findings} boundary />
       {collapsible ? (
         <button

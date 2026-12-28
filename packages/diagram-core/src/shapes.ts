@@ -225,6 +225,39 @@ export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
   }
 }
 
+/**
+ * Where a shape's top edge meets its corners: how far in from the side, and
+ * how far below the box's top. What sits on the outline goes there, so it
+ * touches the shape rather than the rectangle round it.
+ */
+export function topCorner(data: ShapeData, box: Box): { inset: number; drop: number } {
+  const { width, height } = box;
+  switch (data.shape) {
+    case "Circle":
+    case "Ellipse": {
+      // A point 45 degrees round.
+      const share = (1 - Math.SQRT1_2) / 2;
+      return { inset: width * share, drop: height * share };
+    }
+    case "Hexagon":
+      return { inset: width * 0.25, drop: 0 };
+    case "Cylinder":
+    case "Bucket": {
+      // On the cap's far edge, a little way in.
+      const inset = 16;
+      const across = 1 - inset / (width / 2);
+      return { inset, drop: 2 - 13 * Math.sqrt(Math.max(0, 1 - across * across)) };
+    }
+    case "WebBrowser":
+    case "Window":
+      return { inset: 8, drop: -13 };
+    case "Pipe":
+      return { inset: 18, drop: 0 };
+    default:
+      return { inset: isPersonNode(data) ? PERSON_RADIUS : NODE_RADIUS, drop: 0 };
+  }
+}
+
 /** The whole node: a person's head behind the box, then the box. `box` is
     the box alone, below the head. */
 export function nodeShapePrims(data: ShapeData, box: Box, fill: string): Prim[] {

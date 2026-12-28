@@ -9,9 +9,9 @@
 
 import type { Edge, Node } from "reactflow";
 
+import { edgeLabelLayout, hasLabel, type EdgeLabelData } from "./edgeLabel";
 import { boundaryMinWidth, boundaryPads } from "./boundary";
 import {
-  edgeLabelBox,
   NODE_WIDTH,
   nodeDrawnBox,
   type NodeTextData,
@@ -279,14 +279,16 @@ export async function elkPlacement(
     if (source === target) continue;
     if (source !== edge.source || target !== edge.target) lifted.add(edge.id);
 
-    const text = (edge.data as { label?: string } | undefined)?.label;
-    const box = text ? edgeLabelBox(text) : undefined;
+    const label = (edge.data ?? {}) as EdgeLabelData;
+    const box = hasLabel(label) ? edgeLabelLayout(label) : undefined;
     const container = run === undefined ? graph : elkNodes.get(run)!;
     (container.edges ??= []).push({
       id: edge.id,
       sources: [source],
       targets: [target],
-      ...(text && box ? { labels: [{ text, width: box.width, height: box.height }] } : {}),
+      ...(box
+        ? { labels: [{ text: label.label ?? "", width: box.width, height: box.height }] }
+        : {}),
     });
   }
 
