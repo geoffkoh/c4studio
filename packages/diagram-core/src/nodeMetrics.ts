@@ -186,9 +186,25 @@ const GLYPH_AT_SIDE = new Set(["Circle", "Ellipse", "Hexagon", "Pill"]);
 
 /** How far in from the text column a node's name is set, at each side. */
 export const labelInset = (data: NodeTextData): number =>
-  data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "")
+  // A document's name keeps off its fold.
+  data.shape === "Document" && !data.marks?.glyph
+    ? 5
+    : data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "")
     ? (SHAPE_GLYPH_ROOM[data.shape ?? ""] ?? GLYPH_ROOM)
     : 0;
+
+/** A small ring after a name (`c4studio.proposed`, PP-377), and the gap
+    before it. It never starts a line of its own: the last word wraps with it. */
+export const RING_SIZE = 7;
+export const RING_GAP = 4;
+const ringRoom = (data: NodeTextData): number =>
+  data.marks?.proposed ? RING_GAP + RING_SIZE : 0;
+
+/** A name's last word, or part of one, which keeps its ring beside it. */
+export function lastPiece(name: string): [before: string, last: string] {
+  const last = /(?:[^\s-]+-*|-+)\s*$/.exec(name)?.[0] ?? "";
+  return [name.slice(0, name.length - last.length), last.trimEnd()];
+}
 
 /** The identifier above a name (`c4studio.label.id`, PP-376). */
 export const ID_SIZE = 9;
@@ -325,8 +341,10 @@ export function wrap(
   fontSize: number,
   maxLines: number,
   bold = false,
+  tail = 0,
 ): string[] {
-  const fits = (line: string) => measureText(line, fontSize, bold) <= maxWidth;
+  const fits = (line: string, after = 0) =>
+    measureText(line, fontSize, bold) + after <= maxWidth;
   // As much of `line` as fits with an ellipsis after it.
   const clip = (line: string) => {
     let kept = line;
@@ -343,9 +361,9 @@ export function wrap(
   }
   const lines: string[] = [];
   let current = "";
-  for (const piece of pieces) {
+  for (const [index, piece] of pieces.entries()) {
     const candidate = current ? `${current}${piece.glue}${piece.text}` : piece.text;
-    if (fits(candidate)) {
+    if (fits(candidate, index === pieces.length - 1 ? tail : 0)) {
       current = candidate;
       continue;
     }
@@ -384,7 +402,9 @@ const GROWING = new Set(["Pill"]);
 export function nodeWidth(data: NodeTextData): number {
   if (!GROWING.has(data.shape ?? "")) return NODE_WIDTH;
   const beside = NODE_WIDTH - textWidth(data, NODE_WIDTH);
-  const name = measureText(data.label ?? "", nodeTypography(data).label, true) * MEASURE_MARGIN;
+  const name =
+    measureText(data.label ?? "", nodeTypography(data).label, true) * MEASURE_MARGIN +
+    ringRoom(data);
   return Math.min(NODE_MAX_WIDTH, Math.max(NODE_WIDTH, Math.ceil(name + beside)));
 }
 
@@ -414,6 +434,7 @@ export function nodeTextLines(
       type.label,
       LABEL_MAX_LINES,
       true,
+      ringRoom(data),
     ),
     meta: meta ? wrap(meta, inner, type.meta, META_MAX_LINES) : [],
     description: data.description

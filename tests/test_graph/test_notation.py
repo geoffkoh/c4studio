@@ -583,3 +583,15 @@ workspace {
         if n["data"]["label"] == "Web"
     ]
     assert sorted(printed) == ["second", "web"]
+
+
+def test_proposed_is_true_or_false() -> None:
+    def marks(written: str) -> Any:
+        workspace = _marked(f'"c4studio.proposed" "{written}"')
+        nodes = _graph(workspace, "Containers")["nodes"]
+        data = next(n["data"] for n in nodes if n["data"]["label"] == "Web")
+        return data.get("marks"), _found(workspace)
+
+    assert marks("True") == ({"proposed": True}, [])
+    assert marks("false") == (None, [])
+    assert "true or false" in marks("maybe")[1][0]

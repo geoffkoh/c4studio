@@ -202,6 +202,10 @@ def _tags(value: str) -> list[str] | None:
     return tags if 0 < len(tags) <= _MAX_TAGS else None
 
 
+def _switch(value: str) -> bool | None:
+    return {"true": True, "false": False}.get(value.lower())
+
+
 #: Prints an identifier above the name. `with_identifier` says whose.
 LABEL_ID = "c4studio.label.id"
 
@@ -231,6 +235,7 @@ ELEMENT_MARKS: tuple[Setting, ...] = (
         _identifier,
         '"true" for the element\'s own identifier, "false", or the text to show',
     ),
+    Setting("c4studio.proposed", "proposed", _switch, "true or false"),
     Setting(
         "c4studio.tags.show",
         "tags",

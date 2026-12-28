@@ -58,6 +58,7 @@ import { arrowheadId, arrowheadMarker, asArrowhead, legendHeadPrims } from "./ar
 import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./boundary";
 import { escapeXml, FONT, round, textPrim, toMarkup } from "./drawing";
 import { fitMono, MONO } from "./badges";
+import { ringPrim } from "./ring";
 import { tagRowPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { endRect, outlineOf } from "./outlines";
@@ -80,6 +81,8 @@ import {
   nodeTypography,
   nodeWidth,
   ID_LEADING,
+  RING_GAP,
+  RING_SIZE,
   ID_SIZE,
   labelInset,
   TAG_GAP,
@@ -489,6 +492,16 @@ function paintNode(node: Placed): string {
   const paintTags = (top: number) =>
     parts.push(toMarkup(tagRowPrims(tags, centreX, top, innerWidth)));
 
+  // A line of the name; the last has the ring beside it, both centred.
+  const paintName = (line: string, baseline: number) => {
+    const ringed = node.data.marks?.proposed && line === labelLines[labelLines.length - 1];
+    const shift = ringed ? (RING_GAP + RING_SIZE) / 2 : 0;
+    parts.push(textLine(line, centreX - shift, baseline, type.label, colour, 1, 600));
+    if (!ringed) return;
+    const end = centreX - shift + measureText(line, type.label, true) / 2;
+    parts.push(toMarkup([ringPrim(end + RING_GAP, baseline - type.label * 0.35, colour)]));
+  };
+
   const padTop = node.isPerson ? PERSON_PAD_TOP : NODE_PAD_TOP;
   // The baselines below were tuned from the padding's edge, inside the
   // 1px border the Studio's text also sits within.
@@ -554,7 +567,8 @@ function paintNode(node: Placed): string {
       cursor += gap;
       for (const line of lines) {
         const baseline = cursor + leading / 2 + LINE_BOX_BASELINE * size;
-        parts.push(textLine(line, centreX, baseline, size, colour, opacity, weight));
+        if (lines === labelLines) paintName(line, baseline);
+        else parts.push(textLine(line, centreX, baseline, size, colour, opacity, weight));
         cursor += leading;
       }
     }
@@ -562,7 +576,7 @@ function paintNode(node: Placed): string {
     cursor += type.label;
 
     for (const line of labelLines) {
-      parts.push(textLine(line, centreX, cursor, type.label, colour, 1, 600));
+      paintName(line, cursor);
       cursor += type.labelLeading;
     }
 

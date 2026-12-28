@@ -14,12 +14,16 @@ import { NodeMarks } from "./NodeMarks";
 import { perspectiveInset } from "../marks";
 import { fitMono, MONO } from "../badges";
 import { outlineOf } from "../outlines";
+import { ringPrim } from "../ring";
 import { tagRowPrims } from "../tags";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
   nodeWidth,
   ID_SIZE,
+  lastPiece,
+  RING_GAP,
+  RING_SIZE,
   TAG_GAP,
   TAG_HEIGHT,
   PERSON_HEAD_DROP,
@@ -175,6 +179,22 @@ function DrawnShape({
     <svg className="node__shape" width={box.width} height={box.height} aria-hidden="true">
       <Drawing prims={nodeShapePrims(data, { x: 0, y: 0, ...box }, fill)} />
     </svg>
+  );
+}
+
+/** The name with a ring after it, which wraps with its last word. */
+function ProposedName({ name }: { name: string }) {
+  const [before, last] = lastPiece(name);
+  return (
+    <>
+      {before}
+      <span className="node__proposed">
+        {last}
+        <svg width={RING_SIZE} height={RING_SIZE} style={{ marginLeft: RING_GAP }}>
+          <Drawing prims={[ringPrim(0, RING_SIZE / 2, "currentColor")]} />
+        </svg>
+      </span>
+    </>
   );
 }
 
@@ -363,7 +383,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         className="node__label"
         style={{ ...typeStyle(type?.label), paddingInline: labelInset(data) || undefined }}
       >
-        {data.label}
+        {data.marks?.proposed ? <ProposedName name={data.label} /> : data.label}
       </div>
       {metaLine(data) ? (
         <div className="node__kind" style={typeStyle(type?.meta, type?.metaGap)}>

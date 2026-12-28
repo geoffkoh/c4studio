@@ -1223,7 +1223,8 @@ var GLYPH_AT_SIDE = /* @__PURE__ */ new Set([
 	"Pill"
 ]);
 /** How far in from the text column a node's name is set, at each side. */
-var labelInset = (data) => data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? SHAPE_GLYPH_ROOM[data.shape ?? ""] ?? GLYPH_ROOM : 0;
+var labelInset = (data) => data.shape === "Document" && !data.marks?.glyph ? 5 : data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? SHAPE_GLYPH_ROOM[data.shape ?? ""] ?? GLYPH_ROOM : 0;
+var ringRoom = (data) => data.marks?.proposed ? 11 : 0;
 var idRoom = (data) => data.marks?.labelId ? 12 : 0;
 var tagRoom = (data) => data.marks?.tags?.length ? 18 : 0;
 /** c4studio's own type, as `.node` and its children set it. */
@@ -1310,8 +1311,8 @@ function boundaryLabelWidth(data) {
 * Split `text` into at most `maxLines` lines that fit `maxWidth`, marking
 * a clipped final line with an ellipsis as the CSS line clamp does.
 */
-function wrap(text, maxWidth, fontSize, maxLines, bold = false) {
-	const fits = (line) => measureText(line, fontSize, bold) <= maxWidth;
+function wrap(text, maxWidth, fontSize, maxLines, bold = false, tail = 0) {
+	const fits = (line, after = 0) => measureText(line, fontSize, bold) + after <= maxWidth;
 	const clip = (line) => {
 		let kept = line;
 		while (kept && !fits(`${kept}…`)) kept = kept.slice(0, -1);
@@ -1324,9 +1325,9 @@ function wrap(text, maxWidth, fontSize, maxLines, bold = false) {
 	}));
 	const lines = [];
 	let current = "";
-	for (const piece of pieces) {
+	for (const [index, piece] of pieces.entries()) {
 		const candidate = current ? `${current}${piece.glue}${piece.text}` : piece.text;
-		if (fits(candidate)) {
+		if (fits(candidate, index === pieces.length - 1 ? tail : 0)) {
 			current = candidate;
 			continue;
 		}
@@ -1355,7 +1356,7 @@ var GROWING = /* @__PURE__ */ new Set(["Pill"]);
 function nodeWidth(data) {
 	if (!GROWING.has(data.shape ?? "")) return 200;
 	const beside = 200 - textWidth(data, 200);
-	const name = measureText(data.label ?? "", nodeTypography(data).label, true) * MEASURE_MARGIN;
+	const name = measureText(data.label ?? "", nodeTypography(data).label, true) * MEASURE_MARGIN + ringRoom(data);
 	return Math.min(320, Math.max(200, Math.ceil(name + beside)));
 }
 /** Width of the text column inside a node of the given shape: `.node`'s
@@ -1369,7 +1370,7 @@ function nodeTextLines(data, inner = textWidth(data)) {
 	const meta = metaLine(data);
 	const type = nodeTypography(data);
 	return {
-		label: wrap(data.label ?? "", inner - 2 * labelInset(data), type.label, 4, true),
+		label: wrap(data.label ?? "", inner - 2 * labelInset(data), type.label, 4, true, ringRoom(data)),
 		meta: meta ? wrap(meta, inner, type.meta, 2) : [],
 		description: data.description ? wrap(data.description, inner, type.description, 4) : []
 	};
@@ -11323,6 +11324,21 @@ function edgeGeometry(input) {
 	if (to !== t) curve.path += ` L${to.x},${to.y}`;
 	return curve;
 }
+// src/ring.ts
+var LINE = 1.5;
+/** The ring, its left edge at `x` and its middle on `y`. */
+var ringPrim = (x, y, colour) => ({
+	...prim("circle", {
+		className: "c4-proposed",
+		cx: x + 3.5,
+		cy: y,
+		r: (7 - LINE) / 2,
+		fill: "none",
+		stroke: colour,
+		strokeWidth: LINE
+	}),
+	children: [prim("title", {}, "Proposed")]
+});
 // src/boundary.ts
 var STROKE = "#90a4ae";
 var LABEL_COLOUR = "#546e7a";
@@ -11456,7 +11472,7 @@ function aboutLine(data, width) {
 	return about && width > 0 ? wrap(about, width, SECOND_LINE_SIZE, 1)[0] ?? "" : "";
 }
 var zoneName = (data) => (data.label ?? "").toUpperCase();
-var tabWidth = (data) => measureText(zoneName(data), TAB_SIZE, true) + 20;
+var tabWidth = (data) => measureText(zoneName(data), TAB_SIZE, true) + 20 + (data.marks?.proposed ? 11 : 0);
 /** The narrowest a boundary can be and hold its label. */
 function boundaryMinWidth(data) {
 	return isZone(data) ? Math.ceil(tabWidth(data)) + 40 : boundaryLabelWidth(data);
@@ -11477,6 +11493,7 @@ function zoneLabel(data, { x, y, width }) {
 			fill: stroke
 		}),
 		textPrim(zoneName(data), x + TAB_PAD, y + 14, TAB_SIZE, inkOn(stroke), { fontWeight: 600 }),
+		...data.marks?.proposed ? [ringPrim(right - TAB_PAD - 7, y + 14 - TAB_SIZE * .36, inkOn(stroke))] : [],
 		...about ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, boundaryLabelColour(data), { opacity: .85 })] : []
 	];
 }
@@ -11490,17 +11507,24 @@ function boundaryLabelPrims(data, box) {
 		width,
 		height
 	});
+	const nameEnd = x + INSET + measureText(data.label ?? "", 12, true);
+	const ring = (baseline) => data.marks?.proposed ? [ringPrim(nameEnd + 4, baseline - 12 * .35, colour)] : [];
 	if (labelAtTop(data)) {
 		const about = aboutLine(data, width - 24);
-		return [textPrim(data.label ?? "", x + INSET, y + 20, 12, colour, { fontWeight: 600 }), ...about ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, colour, { opacity: .85 })] : []];
+		return [
+			...ring(y + 20),
+			textPrim(data.label ?? "", x + INSET, y + 20, 12, colour, { fontWeight: 600 }),
+			...about ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, colour, { opacity: .85 })] : []
+		];
 	}
 	const meta = boundaryMeta(data);
-	return [{
+	return [...ring(y + height - 9), {
 		...textPrim(data.label ?? "", x + INSET, y + height - 9, 12, colour, { fontWeight: 600 }),
 		children: meta ? [prim("tspan", {
 			fontWeight: 400,
 			fontStyle: "italic",
-			opacity: "0.85"
+			opacity: "0.85",
+			dx: data.marks?.proposed ? 11 : void 0
 		}, ` [${meta}]`)] : []
 	}];
 }
@@ -12618,6 +12642,14 @@ function paintNode(node) {
 	const { label: labelLines, meta: metaLines, description: descriptionLines } = nodeTextLines(node.data, innerWidth);
 	const tags = node.data.marks?.tags;
 	const paintTags = (top) => parts.push(toMarkup(tagRowPrims(tags, centreX, top, innerWidth)));
+	const paintName = (line, baseline) => {
+		const ringed = node.data.marks?.proposed && line === labelLines[labelLines.length - 1];
+		const shift = ringed ? 5.5 : 0;
+		parts.push(textLine(line, centreX - shift, baseline, type.label, colour, 1, 600));
+		if (!ringed) return;
+		const end = centreX - shift + measureText(line, type.label, true) / 2;
+		parts.push(toMarkup([ringPrim(end + 4, baseline - type.label * .35, colour)]));
+	};
 	const padTop = node.isPerson ? 20 : 10;
 	let cursor = node.textTop !== void 0 ? node.y + node.textTop - 1 : body.y + padTop;
 	if (node.data.fontSize) {
@@ -12676,14 +12708,15 @@ function paintNode(node) {
 			cursor += gap;
 			for (const line of lines) {
 				const baseline = cursor + leading / 2 + LINE_BOX_BASELINE * size;
-				parts.push(textLine(line, centreX, baseline, size, colour, opacity, weight));
+				if (lines === labelLines) paintName(line, baseline);
+				else parts.push(textLine(line, centreX, baseline, size, colour, opacity, weight));
 				cursor += leading;
 			}
 		}
 	} else {
 		cursor += type.label;
 		for (const line of labelLines) {
-			parts.push(textLine(line, centreX, cursor, type.label, colour, 1, 600));
+			paintName(line, cursor);
 			cursor += type.labelLeading;
 		}
 		if (metaLines.length) {

@@ -38,6 +38,7 @@ extension is versioned and released separately.
 - `c4studio.tags.show` on an element draws one or two small tags under its
   type.
 - `c4studio.label.id` on an element prints its identifier above its name.
+- `c4studio.proposed: true` on an element draws a small ring after its name.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as

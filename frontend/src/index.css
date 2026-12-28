@@ -632,6 +632,16 @@ button {
   overflow: hidden;
 }
 
+.node__proposed {
+  white-space: nowrap;
+}
+
+/* On the middle of the small letters, and no taller than the line. */
+.node__proposed svg {
+  display: inline-block;
+  vertical-align: 0.08em;
+}
+
 .node__kind {
   font-size: 10px;
   opacity: 0.85;
