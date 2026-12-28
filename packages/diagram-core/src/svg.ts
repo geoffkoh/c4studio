@@ -57,7 +57,8 @@ import { applyPerspective, type Perspective } from "./perspective";
 import { arrowheadId, arrowheadMarker, asArrowhead, legendHeadPrims } from "./arrowheads";
 import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./boundary";
 import { escapeXml, FONT, round, toMarkup } from "./drawing";
-import { NODE_STROKE, nodeShapePrims, } from "./shapes";
+import { endRect, outlineOf } from "./outlines";
+import { NODE_STROKE, nodeShapePrims, shapeSwatchPrims } from "./shapes";
 import {
   EDGE_LABEL_LEADING,
   EDGE_LABEL_SIZE,
@@ -74,6 +75,7 @@ import {
   nodeDrawnBox,
   nodeTextLines,
   nodeTypography,
+  nodeWidth,
   textWidth,
   wrap,
 } from "./nodeMetrics";
@@ -416,7 +418,7 @@ function place(nodes: Node[]): Map<string, Placed> {
     const data = (node.data ?? {}) as GraphPayloadNode["data"];
     const isBoundary = node.type === "boundary";
     const isPerson = !isBoundary && isPersonNode(data);
-    const width = Number(node.style?.width ?? NODE_WIDTH);
+    const width = Number(node.style?.width ?? (isBoundary ? NODE_WIDTH : nodeWidth(data)));
     // A box with no size of its own is drawn as the Studio draws it: as
     // tall as its text, at the top of the slot dagre reserved (PP-257).
     const drawn = isBoundary || node.style?.height ? undefined : nodeDrawnBox(data, width);
@@ -555,7 +557,7 @@ function paintNode(node: Placed): string {
   const badge = node.data.perspectiveBadge;
   if (badge) {
     const badgeWidth = measureText(badge, BADGE_SIZE) + 10;
-    const badgeX = node.x + perspectiveInset(node.data);
+    const badgeX = node.x + perspectiveInset(node.data, body);
     const badgeY = node.y - BADGE_HEIGHT / 2;
     parts.push(
       `<rect x="${round(badgeX)}" y="${round(badgeY)}" width="${round(badgeWidth)}" ` +
@@ -574,7 +576,7 @@ function paintNode(node: Placed): string {
   }
 
   parts.push(
-    toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + perspectiveInset(node.data) : 0)),
+    toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + perspectiveInset(node.data, body) : 0)),
   );
 
   // Structurizr's opacity is a percentage over the whole element, so it
@@ -668,9 +670,10 @@ function paintEdge(
 
   // The canvas's own geometry (PP-222): the same line style, the same
   // offset between parallel lines, the same label point.
+  const end = (node: Placed) => endRect(node, node.isBoundary ? undefined : node.data.shape);
   const geometry = edgeGeometry({
-    source,
-    target,
+    source: end(source),
+    target: end(target),
     lineStyle,
     waypoints: edge.waypoints,
     curveOffset,
@@ -924,6 +927,7 @@ function legendSwatch(entry: LegendEntry, x: number, y: number): string {
     case "Box":
       return `<rect x="${round(x)}" y="${round(y)}" width="${size}" height="${size}" fill="${fill}"${stroke}/>`;
     default:
+      if (outlineOf(entry.shape)) return toMarkup(shapeSwatchPrims(entry, x, y, size));
       return (
         `<rect x="${round(x)}" y="${round(y)}" width="${size}" height="${size}" ` +
         `rx="3" fill="${fill}"${stroke}/>`

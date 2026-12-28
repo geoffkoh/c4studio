@@ -126,6 +126,9 @@ SHAPES = [
     "MobileDevicePortrait",
     "MobileDeviceLandscape",
 ]
+#: Named by `c4studio.shape`, as Structurizr has no keyword for them.
+OWN_SHAPES = ["Pill"]
+ALL_SHAPES = SHAPES + OWN_SHAPES
 
 
 @cache
@@ -137,9 +140,13 @@ def _shapes_with_marks() -> str:
                 "c4studio.badges" "OPN-1"
             }}
         }}"""
-        for i, shape in enumerate(SHAPES)
+        for i, shape in enumerate(ALL_SHAPES)
     )
     rules = "\n".join(f'element "{s}" {{ shape {s} }}' for s in SHAPES)
+    rules += "\n".join(
+        f'element "{s}" {{ properties {{\n"c4studio.shape" "{s}"\n}} }}'
+        for s in OWN_SHAPES
+    )
     workspace = parse_dsl(f"""
 workspace {{
     model {{
@@ -158,9 +165,9 @@ workspace {{
     return render_view(workspace, next(iter(workspace.views)), show_legend=False)
 
 
-@pytest.mark.parametrize("shape", SHAPES)
+@pytest.mark.parametrize("shape", ALL_SHAPES)
 def test_glyphs_and_badges_keep_clear_of_each_other_and_the_name(shape: str) -> None:
-    node = _node(_shapes_with_marks(), f"s{SHAPES.index(shape)}")
+    node = _node(_shapes_with_marks(), f"s{ALL_SHAPES.index(shape)}")
     glyphs = re.findall(
         r'class="c4-glyph" transform="translate\(([-\d.]+) ([-\d.]+)', node
     )
@@ -213,3 +220,65 @@ workspace {
     places = re.findall(r"translate\(([-\d.]+) ([-\d.]+)", boundary)
     assert [float(y) for _, y in places] == [float(edge[1])] * 2
     assert "OPN-1" in boundary
+
+
+def _own_shape(shape: str, name: str, extra: str = "") -> str:
+    """``a -> b``, both drawn in ``shape``; ``a`` is called ``name``."""
+    workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        a = softwareSystem "{name}"
+        b = softwareSystem "B"
+        a -> b "Uses"
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+            autoLayout lr
+        }}
+        styles {{
+            element "Element" {{
+                {extra}
+                properties {{
+                    "c4studio.shape" "{shape}"
+                }}
+            }}
+        }}
+    }}
+}}
+""")
+    return render_view(workspace, next(iter(workspace.views)), show_legend=False)
+
+
+def _outline(svg: str, element: str) -> tuple[str, list[tuple[float, float]]]:
+    """An element's outline: its path, and the points it goes through."""
+    path = re.search(r'<path d="([^"]+)"', _node(svg, element))
+    assert path
+    points = [p.split()[-2:] for p in re.findall(r"[MLA] ([-\d. ]+)", path[1])]
+    return path[1], [(float(x), float(y)) for x, y in points]
+
+
+@pytest.mark.parametrize(
+    ("name", "width"), [("Short", 200), ("A pill with a name this long", None)]
+)
+def test_a_pill_has_round_ends_and_grows_for_its_name(
+    name: str, width: int | None
+) -> None:
+    svg = _own_shape("Pill", name)
+    path, points = _outline(svg, "a")
+    radius = float(re.findall(r"A ([\d.]+)", path)[0])
+    xs, ys = [x for x, _ in points], [y for _, y in points]
+    assert radius == pytest.approx((max(ys) - min(ys)) / 2, abs=0.05)
+    drawn = max(xs) - min(xs) + 2 * radius
+    if width:
+        assert drawn == pytest.approx(width, abs=0.1)
+    else:
+        assert 200 < drawn <= 320
+    assert f">{name}</text>" in _node(svg, "a")  # on one line
+
+
+def test_an_own_shape_takes_the_styles_outline() -> None:
+    svg = _own_shape("Pill", "A", "border dashed\nstroke #2443aa\nstrokeWidth 3")
+    path = re.search(r"<path [^>]+>", _node(svg, "a"))
+    assert path
+    assert 'stroke="#2443aa" stroke-width="3" stroke-dasharray=' in path[0]

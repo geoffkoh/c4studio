@@ -18,6 +18,8 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from c4studio.models import Shape
+
 #: Where the renderers find what the styles set.
 NOTATION = "notation"
 
@@ -86,6 +88,16 @@ def _colour(value: str) -> str | None:
     return value.lower() if _HEX.fullmatch(value) else None
 
 
+#: Shapes c4studio draws that Structurizr has no keyword for.
+OWN_SHAPES = ("Pill",)
+
+_SHAPES = {name.lower(): name for name in (*(s.value for s in Shape), *OWN_SHAPES)}
+
+
+def _shape(value: str) -> str | None:
+    return _SHAPES.get(value.lower())
+
+
 def _texts(value: str) -> list[str] | None:
     """Comma-separated texts, blanks and repeats dropped."""
     return list(dict.fromkeys(t for t in map(str.strip, value.split(",")) if t)) or None
@@ -114,7 +126,16 @@ def _glyph(value: str) -> dict[str, str] | None:
 _COLOUR_EXPECTS = "a #rgb or #rrggbb colour"
 _WIDTH_EXPECTS = f"a width in pixels, such as 1.5 (at most {_MAX_WIDTH})"
 
+SHAPE = Setting(
+    "c4studio.shape",
+    "shape",
+    _shape,
+    f"{', '.join(OWN_SHAPES)} or a shape Structurizr has",
+    replaces="shape",
+)
+
 ELEMENT_STYLE: tuple[Setting, ...] = (
+    SHAPE,
     Setting(
         "c4studio.strokeWidth",
         "strokeWidth",

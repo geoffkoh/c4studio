@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { nodeDrawnBox } from "../packages/diagram-core/src/nodeMetrics";
+import { edgeGeometry, LINE_STYLES } from "../packages/diagram-core/src/edgePath";
+import { endRect, outlineOf } from "../packages/diagram-core/src/outlines";
+import { nodeDrawnBox, nodeWidth } from "../packages/diagram-core/src/nodeMetrics";
 import type { GraphPayload } from "../packages/diagram-core/src/svg";
 
 import { openFile, settled } from "./helpers";
@@ -248,3 +250,49 @@ test("glyphs sit inside the outline, clear of the name and the controls", async 
   ];
   expect(square.x + square.width).toBeLessThan(whole.x + whole.width / 2);
 });
+
+/** Shapes `c4studio.shape` adds; each is held to the same promises. */
+const OWN_SHAPES = ["Pill"];
+
+test("a shape of our own is the size c4 render draws it", async ({ page }) => {
+  await open(page, "Traceability");
+  const graph = await (await page.request.get("/api/views/Traceability/graph")).json();
+  const own = graph.nodes.filter((n: { data: { shape?: string } }) =>
+    OWN_SHAPES.includes(n.data.shape ?? ""),
+  );
+  expect(own.length).toBeGreaterThan(0);
+  for (const { id, data } of own) {
+    await expect(node(page, id).locator(".node__shape path").first()).toBeVisible();
+    const drawn = await sizeOf(page, id);
+    expect(Math.abs(drawn.width - nodeWidth(data)), data.label).toBeLessThan(0.1);
+    expect(Math.abs(drawn.height - nodeDrawnBox(data).height), data.label).toBeLessThan(0.1);
+  }
+});
+
+for (const shape of OWN_SHAPES) {
+  test(`a line ends on a ${shape}'s outline, whatever its style`, () => {
+    const box = { x: 300, y: 200, width: 220, height: 90 };
+    const outline = outlineOf(shape)!;
+    const target = endRect(box, shape);
+    // From every side, and well off centre, where a round end is furthest in.
+    const places = [[0, 0], [0, 230], [0, 420], [330, 0], [640, 160], [640, 420], [400, 500]];
+    for (const [x, y] of places) {
+      const source = { x, y, width: 200, height: 80 };
+      for (const lineStyle of LINE_STYLES) {
+        for (const curveOffset of [0, 48]) {
+          const { path } = edgeGeometry({ source, target, lineStyle, curveOffset });
+          const [ex, ey] = path.match(/-?[\d.]+/g)!.slice(-2).map(Number);
+          const [dx, dy] = [ex - box.x, ey - box.y];
+          // On the outline: some side's gap is exactly how far in it is.
+          const off = Math.min(
+            Math.abs(dx - outline.gap("left", dy, box)),
+            Math.abs(box.width - dx - outline.gap("right", dy, box)),
+            Math.abs(dy - outline.gap("top", dx, box)),
+            Math.abs(box.height - dy - outline.gap("bottom", dx, box)),
+          );
+          expect(off, `${lineStyle} ${curveOffset} from ${x},${y}: ${path}`).toBeLessThan(0.3);
+        }
+      }
+    }
+  });
+}

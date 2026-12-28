@@ -12,10 +12,11 @@ import { isDrawn, nodeShapePrims, } from "../shapes";
 import { Drawing } from "./Drawing";
 import { NodeMarks } from "./NodeMarks";
 import { perspectiveInset } from "../marks";
+import { outlineOf } from "../outlines";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
-  NODE_WIDTH,
+  nodeWidth,
   PERSON_HEAD_DROP,
   metaLine,
   nodeContentHeight,
@@ -151,7 +152,7 @@ function useMeasured(id: string, data: ElementNodeData, wanted: boolean) {
   const { above } = nodeInsets(data);
   const [width, height] = key
     ? key.split("x").map(Number)
-    : [NODE_WIDTH, nodeDrawnBox(data).height];
+    : [nodeWidth(data), nodeDrawnBox(data).height];
   return { width, height: height - above };
 }
 
@@ -177,10 +178,15 @@ function DrawnShape({
 function drawnStyle(data: ElementNodeData, width: number, isPerson: boolean): CSSProperties {
   const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
   const side = (width - textWidth(data, width)) / 2;
+  const controls = outlineOf(data.shape)?.controls;
   return {
     width,
     padding: `${border + padTop}px ${side}px ${border + padBottom}px`,
     ...(isPerson ? {} : { marginTop: above }),
+    // What the corner buttons keep clear of (`index.css`).
+    ...(controls
+      ? { "--corner-left": `${controls.left}px`, "--corner-right": `${controls.right}px` }
+      : {}),
     ...(minHeight
       ? { minHeight, display: "flex", flexDirection: "column", justifyContent: "center" }
       : {}),
@@ -297,7 +303,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       }
       style={{
         ...(drawn
-          ? drawnStyle(data, size?.width ?? NODE_WIDTH, isPerson)
+          ? drawnStyle(data, size?.width ?? nodeWidth(data), isPerson)
           : { background }),
         color: data.textColor || undefined,
         ...outline,
@@ -356,7 +362,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       {data.perspective ? (
         // Absolutely placed on the border, so it never changes the size
         // the layout measured the box at.
-        <div className="node__perspective" style={{ left: perspectiveInset(data) }}>
+        <div className="node__perspective" style={{ left: perspectiveInset(data, measured ?? undefined) }}>
           {data.perspective.value || data.perspective.name}
         </div>
       ) : null}
@@ -432,7 +438,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
     <NodeResizer
       isVisible={selected}
       minWidth={MIN_ELEMENT_WIDTH}
-      minHeight={textFloor(size?.width ?? NODE_WIDTH)}
+      minHeight={textFloor(size?.width ?? nodeWidth(data))}
       onResize={handleResize}
       lineClassName="node-resize__line"
       handleClassName="node-resize__handle"

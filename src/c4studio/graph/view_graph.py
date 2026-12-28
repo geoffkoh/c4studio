@@ -559,7 +559,7 @@ def _apply_boundary_styles(
                 drawn,
                 ELEMENT_STYLE,
                 style.properties,
-                {"strokeWidth": style.stroke_width},
+                {"strokeWidth": style.stroke_width, "shape": style.shape},
             )
             if drawn == before:
                 continue

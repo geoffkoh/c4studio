@@ -12,7 +12,7 @@ import type { Edge, Node } from "reactflow";
 import { edgeLabelLayout, hasLabel, type EdgeLabelData } from "./edgeLabel";
 import { boundaryMinWidth, boundaryPads } from "./boundary";
 import {
-  NODE_WIDTH,
+  nodeWidth,
   nodeDrawnBox,
   type NodeTextData,
 } from "./nodeMetrics";
@@ -192,7 +192,7 @@ export async function elkPlacement(
   // reserves. ELK routes a line to the box it was given, so a line into
   // the slot's middle would miss the middle of the box on screen (PP-278).
   const leafSize = (node: Node): { width: number; height: number } => {
-    const width = Number(node.style?.width) || NODE_WIDTH;
+    const width = Number(node.style?.width) || nodeWidth((node.data ?? {}) as NodeTextData);
     const height =
       Number(node.style?.height) ||
       nodeDrawnBox((node.data ?? {}) as NodeTextData, width).height;
