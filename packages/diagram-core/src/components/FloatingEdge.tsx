@@ -13,8 +13,12 @@ import {
   type Node,
 } from "reactflow";
 
+import type { RelationshipNotation } from "../notation";
 import { edgeGeometry, type EdgeRouting, type LineStyle } from "../edgePath";
 import { EDGE_LABEL_MAX_WIDTH } from "../nodeMetrics";
+import { arrowheadMarker, asArrowhead } from "../arrowheads";
+import { EDGE_COLOUR, EDGE_WIDTH } from "../edgeDefaults";
+import { Drawing } from "./Drawing";
 import { EDGE_HOVER_COLOUR, EDGE_HOVER_WIDTH } from "../edgePaint";
 import {
   dragRun,
@@ -31,6 +35,8 @@ import {
 import { perspectiveHint, type PerspectiveBadge } from "./ElementNode";
 
 export interface FloatingEdgeData {
+  /** What a relationship style's `c4studio.*` properties set. */
+  notation?: RelationshipNotation;
   /** Dragged offset from the label's computed place, in flow units. */
   labelOffset?: [number, number];
   /** Live drag updates; absent when labels are not draggable. */
@@ -432,6 +438,13 @@ export function FloatingEdge({
             { opacity: 0.1 }
           : {};
   const edgeStyle = { ...style, ...emphasis };
+  // A head the style chose replaces React Flow's own, and takes whatever
+  // colour the line has now: a style's, a perspective's or the hover's.
+  const kind = asArrowhead(data?.notation?.arrowhead);
+  const colour = String(edgeStyle.stroke ?? EDGE_COLOUR);
+  const weight = Number(style?.strokeWidth ?? EDGE_WIDTH);
+  const head = kind ? arrowheadMarker(kind, colour, weight) : null;
+  const end = kind ? (head ? `url(#${String(head.attrs.id)})` : undefined) : markerEnd;
 
   /**
    * Start dragging one run of the route. Moves are measured from where
@@ -521,7 +534,12 @@ export function FloatingEdge({
 
   return (
     <>
-      <BaseEdge id={id} path={path} markerEnd={markerEnd} style={edgeStyle} />
+      {head ? (
+        <defs>
+          <Drawing prims={[head]} />
+        </defs>
+      ) : null}
+      <BaseEdge id={id} path={path} markerEnd={end} style={edgeStyle} />
       {orthogonal && data?.onSegmentDrag
         ? segmentRuns(route).map((run, index) => {
             const a = route[run.start];

@@ -5,6 +5,7 @@
 // the bottom left. What a style sets comes from `_apply_boundary_styles`
 // in `graph/view_graph.py`; both renderers draw it from here.
 
+import type { ElementNotation } from "./notation";
 import { dashes, prim, round, textPrim, type Prim } from "./drawing";
 import { inkOn, readableOn } from "./colour";
 import {
@@ -14,7 +15,6 @@ import {
   measureText,
   wrap,
 } from "./nodeMetrics";
-import type { ElementNotation } from "./shapes";
 
 const STROKE = "#90a4ae";
 const LABEL_COLOUR = "#546e7a";

@@ -13,6 +13,8 @@ traps, for whoever is about to change the module.
 
 **Boundaries** (PP-364) are styled by `boundary_tags` in `view_graph.py`: Structurizr's `Group`/`Boundary` names plus written tags, never `Element` or a kind's rule, which would fill every boundary with a box's colour. `boundary.ts` draws one, its label and its legend swatch, and says how much room the label needs (`boundaryPads`, read by both layout engines). One no rule reaches is drawn exactly as before. In the Studio the drawn box sits in a layer **below the lines** (`BoundaryBox`), because React Flow puts every node above every line and a solid fill hid the lines inside it; the node keeps its controls above them. The box is therefore outside its node: whatever fades or hides a boundary's node must reach the box too.
 
+**Arrowheads** (PP-366): `arrowheads.ts` draws the head a style names, one marker per kind, colour and weight; a line whose style names none keeps each renderer's own triangle, so those drawings do not change. In the Studio each edge carries its own `<marker>`, because its colour follows the hover and the shown perspective.
+
 ## `src/c4studio/languages/`
 
 One package per input language (PP-358): `structurizr` (DSL and workspace JSON) and `calm`. Everything that knows a language's syntax is inside its package, reading and writing alike, so a change to a format is made in one place. All of them read into `models/`. `shared/` is for what two languages use and neither owns. `themes.py` stays at the top level: Structurizr's theme format is c4studio's own, and CALM architectures are styled by it too.

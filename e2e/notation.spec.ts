@@ -164,3 +164,22 @@ test("a styled boundary fades with everything else a perspective leaves out", as
   await page.locator("#perspective-picker").selectOption("Security");
   await expect(box).toHaveCSS("opacity", "0.1");
 });
+
+test("a line ends in the head its style names", async ({ page }) => {
+  await open(page, "Traceability");
+  const heads = await page.locator(".react-flow__edge").evaluateAll((edges) =>
+    edges.map((edge) => {
+      const end = edge.querySelector(".react-flow__edge-path")!.getAttribute("marker-end");
+      const id = end ? /#([^)"']+)/.exec(end)![1] : null;
+      // The marker a line names has to be on the page, or it draws nothing.
+      const marker = id ? document.getElementById(id) : null;
+      return id ? `${id.split("-")[1]}:${marker?.querySelector("path")?.getAttribute("fill")}` : "none";
+    }),
+  );
+  expect(heads.sort()).toEqual(["hollow:#ffffff", "hollow:#ffffff", "hollow:#ffffff", "none", "none"]);
+  // The legend's rows end the same way.
+  const rows = page.locator(".legend__swatch--line");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().locator("path")).toHaveCount(2);
+  await expect(rows.last().locator("path")).toHaveCount(1);
+});

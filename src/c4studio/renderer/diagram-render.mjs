@@ -9379,6 +9379,11 @@ var prim = (tag, attrs, text) => ({
 	attrs,
 	...text === void 0 ? {} : { text }
 });
+var group = (attrs, children) => ({
+	tag: "g",
+	attrs,
+	children
+});
 /** The Studio's font stack; the headless document names the same one. */
 var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 /** One line of text. */
@@ -11351,6 +11356,71 @@ function applyPerspective(payload, name) {
 		legend: entries
 	};
 }
+// src/arrowheads.ts
+var ARROWHEADS = [
+	"filled",
+	"open",
+	"hollow",
+	"none"
+];
+var asArrowhead = (value) => ARROWHEADS.find((kind) => kind === value);
+var SIZE = 12;
+var HALF = SIZE / 2;
+/** The strokes of an open or hollow head: as heavy as the line, within
+what still reads as a head. */
+var headStroke = (width) => Math.min(Math.max(width, 1.5), 3);
+/** One marker per kind, colour and weight, so heads match their lines. */
+var arrowheadId = (kind, colour, width) => `arrow-${kind}-${colour.replace(/[^A-Za-z0-9]/g, "")}-${String(round(headStroke(width))).replace(".", "_")}`;
+/** The `<marker>` for a head, or null for a line with none. Its tip is on
+the box, whatever the line's weight. */
+function arrowheadMarker(kind, colour, width) {
+	if (kind === "none") return null;
+	const [shape, tip] = headShape(kind, colour, headStroke(width));
+	return {
+		tag: "marker",
+		attrs: {
+			id: arrowheadId(kind, colour, width),
+			viewBox: `0 0 16 ${SIZE}`,
+			refX: tip,
+			refY: HALF,
+			markerWidth: 16,
+			markerHeight: SIZE,
+			markerUnits: "userSpaceOnUse",
+			orient: "auto-start-reverse"
+		},
+		children: [shape]
+	};
+}
+/** The head pointing right in a 12px-high box, and where its tip is. */
+function headShape(kind, colour, stroke) {
+	if (kind === "filled") return [prim("path", {
+		d: "M 1 1 L 11 6 L 1 11 z",
+		fill: colour
+	}), 10];
+	const line = {
+		stroke: colour,
+		strokeWidth: stroke,
+		strokeLinejoin: "round"
+	};
+	return kind === "open" ? [prim("path", {
+		d: "M 3 2 L 11 6 L 3 10",
+		fill: "none",
+		strokeLinecap: "round",
+		...line
+	}), 11 + stroke / 2] : [prim("path", {
+		d: "M 2 1.5 L 11 6 L 2 10.5 z",
+		fill: "#ffffff",
+		...line,
+		strokeWidth: 1.5
+	}), 11.75];
+}
+/** The head at the end of a legend row's line, at `x`,`y`: the row is 18
+by 12, its line on y + 6. */
+function legendHeadPrims(kind, colour, x, y) {
+	if (kind === "none") return [];
+	const [shape] = headShape(kind, colour, 1.5);
+	return [group({ transform: `translate(${round(x + 7.6)} ${round(y + 1.2)}) scale(0.8)` }, [shape])];
+}
 // src/shapes.ts
 var NODE_RADIUS = 8;
 var PERSON_RADIUS = 18;
@@ -11767,8 +11837,15 @@ function arrowMarkerId(colour) {
 }
 function arrowMarkerDefs(edges) {
 	const colours = /* @__PURE__ */ new Set([EDGE_COLOUR]);
-	for (const edge of edges) if (edge.color) colours.add(edge.color);
-	return [...colours].map((colour) => `<marker id="${arrowMarkerId(colour)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${ARROW}" markerHeight="${ARROW}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${colour}"/></marker>`).join("");
+	const chosen = /* @__PURE__ */ new Map();
+	for (const edge of edges) {
+		const kind = asArrowhead(edge.notation?.arrowhead);
+		if (kind) {
+			const marker = arrowheadMarker(kind, edge.color || "#707070", edge.thickness ?? 2);
+			if (marker) chosen.set(String(marker.attrs.id), toMarkup([marker]));
+		} else if (edge.color) colours.add(edge.color);
+	}
+	return [...colours].map((colour) => `<marker id="${arrowMarkerId(colour)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${ARROW}" markerHeight="${ARROW}" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${colour}"/></marker>`).join("") + [...chosen.values()].join("");
 }
 function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const source = placed.get(edge.source);
@@ -11794,12 +11871,14 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const lineStyleOfStroke = edge.lineStyle === "solid" || edge.lineStyle === "dashed" || edge.lineStyle === "dotted" ? edge.lineStyle : EDGE_LINE_STYLE;
 	const dash = lineStyleOfStroke === "dashed" ? ` stroke-dasharray="${round(strokeWidth * 5)} ${round(strokeWidth * 3)}"` : lineStyleOfStroke === "dotted" ? ` stroke-dasharray="${round(strokeWidth)} ${round(strokeWidth * 2.5)}"` : "";
 	const opacity = edge.opacity !== void 0 ? ` opacity="${edge.opacity / 100}"` : "";
+	const kind = asArrowhead(edge.notation?.arrowhead);
+	const marker = kind ? arrowheadId(kind, colour, strokeWidth) : arrowMarkerId(colour);
 	const path = hooked("c4-edge", {
 		id: edge.id,
 		source: edge.source,
 		target: edge.target,
 		order: edge.order
-	}, `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${dash}${opacity} marker-end="url(#${arrowMarkerId(colour)})"/>`);
+	}, `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${dash}${opacity}` + (kind === "none" ? "/>" : ` marker-end="url(#${marker})"/>`));
 	const reach = ARROW / 2 + strokeWidth;
 	const extent = pathPoints(geometry.path).map(([x, y]) => ({
 		x: x - reach,
@@ -11874,6 +11953,8 @@ function legendLineSwatch(entry, x, y) {
 	const colour = entry.colour || "#707070";
 	const width = Math.min(entry.thickness ?? 2, LEGEND_LINE_MAX_WIDTH);
 	const dash = LEGEND_LINE_DASH[entry.lineStyle === "solid" || entry.lineStyle === "dashed" || entry.lineStyle === "dotted" ? entry.lineStyle : EDGE_LINE_STYLE];
+	const kind = asArrowhead(entry.notation?.arrowhead);
+	if (kind) return `<path d="M${round(x)} ${round(y + 6)} H${round(x + (kind === "none" ? 18 : 14))}" fill="none" stroke="${colour}" stroke-width="${width}"${dash}/>` + toMarkup(legendHeadPrims(kind, colour, x, y));
 	return `<path d="M${round(x)} ${round(y + 6)} H${round(x + 11)}" fill="none" stroke="${colour}" stroke-width="${width}"${dash}/><path d="M${round(x + 10)} ${round(y + 2.5)} L${round(x + 17)} ${round(y + 6)} L${round(x + 10)} ${round(y + 9.5)} Z" fill="${colour}"/>`;
 }
 /** A miniature of the node shape, so the swatch reads as what it explains. */

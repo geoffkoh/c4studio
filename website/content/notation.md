@@ -149,3 +149,48 @@ workspace "Zones" {
 ```
 
 A label colour that could not be read on the boundary's fill, such as white chosen for a solid box, is replaced with one that can. The legend has a row for each style of boundary in the view, named by its tag or its [`c4studio.legend`](extensions.html#legend-labels-c4studiolegend) label.
+
+## Arrowheads: `c4studio.arrowhead`
+
+Set `c4studio.arrowhead` in a relationship style to choose how its lines end:
+
+| Value | What is drawn |
+| --- | --- |
+| `filled` | A solid triangle, much like the one a line has when nothing is set. |
+| `open` | An unfilled V. |
+| `hollow` | A white triangle with an outline, as UML draws a realisation. |
+| `none` | No head. |
+
+```dsl
+workspace "Arrowheads" {
+    model {
+        shop = softwareSystem "Shop" "Sells things."
+        ledger = softwareSystem "Ledger" "Records sales."
+        rule = element "Every sale is recorded" "Requirement" "From the auditors."
+        shop -> ledger "Records sales in" "" "Data flow"
+        ledger -> rule "Meets" "" "Realises"
+    }
+    views {
+        systemLandscape Heads {
+            include *
+        }
+        styles {
+            relationship "Data flow" {
+                style solid
+                properties {
+                    "c4studio.arrowhead" "filled"
+                }
+            }
+            relationship "Realises" {
+                style solid
+                thickness 1
+                properties {
+                    "c4studio.arrowhead" "hollow"
+                }
+            }
+        }
+    }
+}
+```
+
+The head takes the line's colour, and the legend's row shows it.
