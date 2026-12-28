@@ -13,10 +13,13 @@ import { Drawing } from "./Drawing";
 import { NodeMarks } from "./NodeMarks";
 import { perspectiveInset } from "../marks";
 import { outlineOf } from "../outlines";
+import { tagRowPrims } from "../tags";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
   nodeWidth,
+  TAG_GAP,
+  TAG_HEIGHT,
   PERSON_HEAD_DROP,
   metaLine,
   nodeContentHeight,
@@ -276,6 +279,8 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
   // An element Structurizr placed is drawn in its type, centred in the
   // box, as Structurizr draws it (PP-228); the rest keep the stylesheet's.
   const type = data.fontSize ? nodeTypography(data) : null;
+  // The width its text has, for what is drawn among it.
+  const column = textWidth(data, size?.width ?? nodeWidth(data));
   const typeStyle = (fontSize?: number, marginTop?: number): CSSProperties | undefined =>
     type ? { fontSize, marginTop } : undefined;
 
@@ -353,6 +358,11 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         <div className="node__kind" style={typeStyle(type?.meta, type?.metaGap)}>
           {metaLine(data)}
         </div>
+      ) : null}
+      {data.marks?.tags ? (
+        <svg className="node__tags" width={column} height={TAG_HEIGHT} style={{ marginTop: TAG_GAP }}>
+          <Drawing prims={tagRowPrims(data.marks.tags, column / 2, 0, column)} />
+        </svg>
       ) : null}
       {data.description ? (
         <div

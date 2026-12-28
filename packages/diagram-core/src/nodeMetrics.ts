@@ -190,6 +190,12 @@ export const labelInset = (data: NodeTextData): number =>
     ? (SHAPE_GLYPH_ROOM[data.shape ?? ""] ?? GLYPH_ROOM)
     : 0;
 
+/** A row of tags under the type line (`c4studio.tags.show`, PP-375). */
+export const TAG_HEIGHT = 14;
+export const TAG_GAP = 4;
+const tagRoom = (data: NodeTextData): number =>
+  data.marks?.tags?.length ? TAG_GAP + TAG_HEIGHT : 0;
+
 /** The sizes a node's three text fields are drawn at, and the space
     between them. */
 export interface NodeTypography {
@@ -429,6 +435,7 @@ export function nodeContentHeight(data: NodeTextData, width: number = nodeWidth(
   if (lines.description.length) {
     height += type.descriptionGap + lines.description.length * type.descriptionLeading;
   }
+  height += tagRoom(data);
   height += SHAPE_EXTRA_HEIGHT[data.shape ?? ""] ?? 0;
   height += HEIGHT_SLACK;
   return Math.ceil(height);
@@ -516,6 +523,8 @@ export function nodeDrawnBox(
   if (lines.description.length) {
     text += type.descriptionGap + lines.description.length * type.description * 1.35;
   }
+
+  text += tagRoom(data);
 
   const natural = 2 * border + padTop + padBottom + text;
   const box = Math.max(natural, minHeight);

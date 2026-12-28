@@ -35,6 +35,8 @@ extension is versioned and released separately.
   `Node`, a box with depth that also draws a deployment node round its parts.
 - `c4studio.fill.pattern: hatch` in an element style lays slanted lines over a
   box's colour.
+- `c4studio.tags.show` on an element draws one or two small tags under its
+  type.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as

@@ -19,6 +19,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.fill.pattern` | Element style property | `hatch` draws [thin slanted lines](notation.html#a-hatched-fill-c4studiofillpattern) over the fill; `none` takes them off. |
 | `c4studio.shape` | Element style property | Draws a [shape Structurizr does not have](notation.html#more-shapes-c4studioshape): `Pill`, `Chevron`, `Document`, `Parallelogram`, `Card` or `Node`. |
 | `c4studio.arrowhead` | Relationship style property | Which [arrowhead](notation.html#arrowheads-c4studioarrowhead) a line ends in: `filled`, `open`, `hollow` or `none`. |
+| `c4studio.tags.show` | Element property | One or two [tags to show in the box](notation.html#tags-in-the-box-c4studiotagsshow), under its type, such as `SaaS, on-prem`. |
 | `c4studio.badges` | Element or relationship property | Short texts, such as record ids, drawn as [badges](notation.html#badges-c4studiobadges). |
 | `c4studio.glyph` | Element property | A [small sign](notation.html#signs-in-the-corners-c4studioglyph) for an element's state or change: `?`, `hourglass`, `cross`, `+`, `~` or `-`. |
 | `c4studio.badges.color` | Style property | The colour of those badges. |

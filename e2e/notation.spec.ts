@@ -265,6 +265,7 @@ test("a shape of our own is the size c4 render draws it", async ({ page }) => {
     await expect(node(page, id).locator(".node__shape path").first()).toBeVisible();
     const drawn = await sizeOf(page, id);
     expect(Math.abs(drawn.width - nodeWidth(data)), data.label).toBeLessThan(0.1);
+    if (process.platform !== "darwin") continue; // the glyph table is the macOS font
     expect(Math.abs(drawn.height - nodeDrawnBox(data).height), data.label).toBeLessThan(0.1);
   }
 });
@@ -304,4 +305,30 @@ test("a hatch is one pattern for the whole canvas, and in an exported image", as
   await expect(page.locator("pattern#c4-hatch")).toHaveCount(1);
   // Inside what an export copies, or the lines would be missing from it.
   await expect(page.locator(".react-flow__viewport pattern#c4-hatch")).toHaveCount(1);
+});
+
+/** Every box with text of its own, against the height `c4 render` gives it. */
+async function expectSameHeights(page: Page, viewKey: string) {
+  // Another platform's font breaks lines in other places.
+  if (process.platform !== "darwin") return;
+  const graph = await (await page.request.get(`/api/views/${viewKey}/graph`)).json();
+  for (const { id, data } of graph.nodes.filter((n: { data: { kind: string } }) => n.data.kind !== "boundary")) {
+    const { height } = await sizeOf(page, id);
+    expect(Math.abs(height - nodeDrawnBox(data).height), data.label).toBeLessThan(0.15);
+  }
+}
+
+test("tags take their room in the box, under the type", async ({ page }) => {
+  await open(page, "Containers");
+  const tags = page.locator(".node__tags");
+  expect(await tags.count()).toBeGreaterThan(0);
+  const box = page.locator(".react-flow__node", { has: page.locator(".node__tags") }).last();
+  const [kind, row, desc] = await Promise.all([
+    box.locator(".node__kind").boundingBox(),
+    box.locator(".node__tags").boundingBox(),
+    box.locator(".node__desc").boundingBox(),
+  ]);
+  expect(row!.y).toBeGreaterThanOrEqual(kind!.y + kind!.height);
+  expect(desc!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
+  await expectSameHeights(page, "Containers");
 });

@@ -32,6 +32,8 @@ export interface GlyphMarks {
 /** What an element's own `c4studio.*` properties put on its box. */
 export interface ElementMarks {
   badges?: string[];
+  /** `c4studio.tags.show`: one or two, under the type line. */
+  tags?: string[];
   glyph?: GlyphMarks;
 }
 

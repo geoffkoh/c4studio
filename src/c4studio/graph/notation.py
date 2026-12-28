@@ -193,8 +193,26 @@ _GLYPH = Setting(
     'one of ?, hourglass, cross, or of +, ~, -, or one of each such as "+, hourglass"',
 )
 
+#: As many tags as fit beside each other in a box.
+_MAX_TAGS = 2
+
+
+def _tags(value: str) -> list[str] | None:
+    tags = _texts(value) or []
+    return tags if 0 < len(tags) <= _MAX_TAGS else None
+
+
 #: Written on an element itself, not in a style.
-ELEMENT_MARKS: tuple[Setting, ...] = (_BADGES, _GLYPH)
+ELEMENT_MARKS: tuple[Setting, ...] = (
+    _BADGES,
+    _GLYPH,
+    Setting(
+        "c4studio.tags.show",
+        "tags",
+        _tags,
+        'one or two short texts, such as "SaaS, on-prem"',
+    ),
+)
 
 #: Written on a relationship itself.
 RELATIONSHIP_MARKS: tuple[Setting, ...] = (_BADGES,)

@@ -636,6 +636,14 @@ button {
   overflow: hidden;
 }
 
+/* Drawn, so the pills are the same in an export; the gap above is inline. */
+.node__tags {
+  display: block;
+  flex: none;
+  margin-inline: auto;
+  overflow: visible;
+}
+
 .node__desc {
   font-size: 10px;
   opacity: 0.8;
