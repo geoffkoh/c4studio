@@ -27,6 +27,8 @@ extension is versioned and released separately.
   deployment node. `c4studio.fill.opacity` sets how strong the fill is, and
   `c4studio.boundary.label` moves the label to the top. A style that already
   named such a tag was ignored on boundaries and is now drawn.
+- `c4studio.boundary.style` `zone` draws a boundary as a place, such as a
+  network or an account: a thin line, and its name on a filled tab.
 
 ## 0.9.1 (2026-12-25)
 

@@ -828,7 +828,8 @@ def legend_entries(
 
 def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
     """The row for one boundary: ``Boundary``, or the style that draws it."""
-    if not (data.get("stroke") or data.get("background") or data.get("border")):
+    drawn = ("stroke", "background", "border", "strokeWidth", NOTATION)
+    if not any(data.get(field) for field in drawn):
         return {"kind": "element", **BOUNDARY_LEGEND}
     entry: dict[str, Any] = {
         "kind": "element",
@@ -838,8 +839,9 @@ def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
         "border": str(data.get("border") or "Solid"),
         "stroke": str(data.get("stroke") or KIND_COLOURS["boundary"]),
     }
-    if NOTATION in data:
-        entry[NOTATION] = data[NOTATION]
+    for field in ("strokeWidth", NOTATION):
+        if field in data:
+            entry[field] = data[field]
     return entry
 
 

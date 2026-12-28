@@ -9,9 +9,8 @@
 
 import type { Edge, Node } from "reactflow";
 
-import { boundaryPads } from "./boundary";
+import { boundaryMinWidth, boundaryPads } from "./boundary";
 import {
-  boundaryLabelWidth,
   edgeLabelBox,
   NODE_WIDTH,
   nodeDrawnBox,
@@ -213,7 +212,7 @@ export async function elkPlacement(
     // INCLUDE_CHILDREN run laid out vertically, ELK applies a compound
     // node's minimum size with its axes swapped (probed against elkjs
     // 0.12.2: `(500,0)` gave a box 500 tall), so the width goes second there.
-    const labelWidth = boundaryLabelWidth(node.data ?? {});
+    const labelWidth = boundaryMinWidth(node.data ?? {});
     const pads = boundaryPads(node.data ?? {});
     const swapped = !separate.has(node.id) && (own === "TB" || own === "BT");
     const group: ElkGraphNode = {

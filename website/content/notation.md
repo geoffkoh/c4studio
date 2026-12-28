@@ -114,4 +114,38 @@ workspace "Boundaries" {
 }
 ```
 
+### Zones: `c4studio.boundary.style`
+
+Set `c4studio.boundary.style` to `zone` for a boundary that is a place rather than a part: a network segment, a security zone, a cloud account. It is drawn with a thin solid line and its name in capitals on a filled tab at the top left, with its type and description beside it. The tab takes the outline's colour, with white or dark letters, whichever can be read. `outline` is the ordinary boundary, for a rule that has to undo another's.
+
+```dsl
+workspace "Zones" {
+    model {
+        shop = softwareSystem "Shop" "Sells things." {
+            web = container "Web" "The storefront." "React"
+        }
+        live = deploymentEnvironment "Live" {
+            deploymentNode "Payments account" "Where it runs." "Cloud account" "Zone" {
+                containerInstance web
+            }
+        }
+    }
+    views {
+        deployment shop "Live" Live {
+            include *
+        }
+        styles {
+            element "Zone" {
+                stroke #9aa3b2
+                background #f3f4f6
+                properties {
+                    "c4studio.boundary.style" "zone"
+                    "c4studio.fill.opacity" "1"
+                }
+            }
+        }
+    }
+}
+```
+
 A label colour that could not be read on the boundary's fill, such as white chosen for a solid box, is replaced with one that can. The legend has a row for each style of boundary in the view, named by its tag or its [`c4studio.legend`](extensions.html#legend-labels-c4studiolegend) label.

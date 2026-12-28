@@ -97,6 +97,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
         "boundaryLabel",
         *_one_of("top-left", "bottom-left"),
     ),
+    Setting("c4studio.boundary.style", "boundaryStyle", *_one_of("zone", "outline")),
 )
 
 RELATIONSHIP_STYLE: tuple[Setting, ...] = (

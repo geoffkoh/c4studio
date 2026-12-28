@@ -11,7 +11,7 @@ traps, for whoever is about to change the module.
 
 **Drawing it once.** `packages/diagram-core/src/drawing.ts` describes SVG as data (`Prim`); `toMarkup` writes it into `c4 render`'s document and `components/Drawing.tsx` hands it to React. `shapes.ts` draws every element shape that way. The Studio still draws Structurizr's shapes in CSS, but where `isDrawn` says CSS cannot do what a style asks (a 1.5px border is cut to 1px), it puts the shared drawing behind the text (`node--drawn`), padded from `nodeInsets`. A new visual feature goes in `drawing`/`shapes` once, never in both renderers.
 
-**Boundaries** (PP-364) are styled by `boundary_tags` in `view_graph.py`: Structurizr's `Group`/`Boundary` names plus written tags, never `Element` or a kind's rule, which would fill every boundary with a box's colour. `boundary.ts` draws one, its label and its legend swatch, and says how much room the label needs (`boundaryPads`, read by both layout engines). One no rule reaches is drawn exactly as before.
+**Boundaries** (PP-364) are styled by `boundary_tags` in `view_graph.py`: Structurizr's `Group`/`Boundary` names plus written tags, never `Element` or a kind's rule, which would fill every boundary with a box's colour. `boundary.ts` draws one, its label and its legend swatch, and says how much room the label needs (`boundaryPads`, read by both layout engines). One no rule reaches is drawn exactly as before. In the Studio the drawn box sits in a layer **below the lines** (`BoundaryBox`), because React Flow puts every node above every line and a solid fill hid the lines inside it; the node keeps its controls above them. The box is therefore outside its node: whatever fades or hides a boundary's node must reach the box too.
 
 ## `src/c4studio/languages/`
 

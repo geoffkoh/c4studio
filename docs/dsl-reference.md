@@ -1016,6 +1016,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.thickness` | In a **relationship** style's `properties` | The line's width, likewise. |
 | `c4studio.fill.opacity` | In an **element** style's `properties` | How strong the fill is, `0` to `1`; the text keeps its full strength. A styled boundary's fill is `0.16` without it. |
 | `c4studio.boundary.label` | In an **element** style's `properties` | Where a boundary's label sits: `bottom-left` (the default) or `top-left`, which adds the description. |
+| `c4studio.boundary.style` | In an **element** style's `properties` | `zone` draws a boundary as a place: a thin line, and the name in capitals on a tab. `outline` is the ordinary one. |
 
 ```dsl
 workspace "Extensions" {

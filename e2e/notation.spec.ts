@@ -81,18 +81,18 @@ test("a line has its fractional width", async ({ page }) => {
 
 test("a boundary has its tint, its outline and its label at the top", async ({ page }) => {
   await open(page, "Containers");
-  const hub = node(page, "hub");
-  const box = hub.locator(".boundary__shape > rect");
+  const hub = page.locator('.boundary__shape[data-boundary="hub"]');
+  const box = hub.locator("> rect");
   await expect(box).toHaveAttribute("fill", "#93abee");
   await expect(box).toHaveAttribute("fill-opacity", "0.16");
   await expect(box).toHaveAttribute("stroke-width", "4");
-  await expect(hub.locator(".boundary__shape text")).toHaveText([
+  await expect(hub.locator("text")).toHaveText([
     "Payments hub",
     "[Software System] Accepts, checks and routes every payment.",
   ]);
   // Nothing inside covers the label.
   const bottom = await hub
-    .locator(".boundary__shape text")
+    .locator("text")
     .last()
     .evaluate((el) => el.getBoundingClientRect().bottom);
   const tops = await page
@@ -100,4 +100,67 @@ test("a boundary has its tint, its outline and its label at the top", async ({ p
     .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
   const left = (await hub.boundingBox())!;
   expect(Math.min(...tops.filter((t) => t > left.y))).toBeGreaterThan(bottom);
+});
+
+test("a deployment node tagged Zone is drawn as a tabbed zone", async ({ page }) => {
+  await open(page, "Deployment");
+  const zone = page.locator(".boundary__shape", { hasText: "PAYMENTS ACCOUNT" });
+  await expect(zone).toHaveCount(1);
+  await expect(zone.locator("rect")).toHaveAttribute("stroke-width", "1");
+  await expect(zone.locator("path")).toHaveAttribute("fill", "#9aa3b2");
+  await expect(zone.locator("text").first()).toHaveText("PAYMENTS ACCOUNT");
+  // The name fits its tab, in the browser's own font.
+  const [tab, name] = await Promise.all([
+    zone.locator("path").boundingBox(),
+    zone.locator("text").first().boundingBox(),
+  ]);
+  expect(name!.x).toBeGreaterThan(tab!.x);
+  expect(name!.x + name!.width).toBeLessThan(tab!.x + tab!.width);
+});
+
+test("a boundary's fill never covers the lines inside it", async ({ page }) => {
+  await open(page, "Containers");
+  const z = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).zIndex) || 0));
+  const below = async () =>
+    Math.max(...(await z(".boundary__shape"))) < Math.min(...(await z(".react-flow__edges")));
+  expect(await below()).toBe(true);
+  // A group inside the hub is painted over it, not under.
+  const depth = async (id: string) => (await z(`.boundary__shape[data-boundary="${id}"]`))[0];
+  const groups = await page
+    .locator('.boundary__shape:not([data-boundary="hub"])')
+    .evaluateAll((els) => els.map((el) => el.getAttribute("data-boundary")!));
+  expect(groups).toHaveLength(2);
+  for (const id of groups) expect(await depth(id)).toBeGreaterThan(await depth("hub"));
+  // Selecting one raises its node, never its fill.
+  await node(page, "hub").locator(".boundary__label").click();
+  expect(await below()).toBe(true);
+  // And the box is where the node is.
+  const [box, drawn] = [
+    (await node(page, "hub").boundingBox())!,
+    (await page.locator('.boundary__shape[data-boundary="hub"]').boundingBox())!,
+  ];
+  for (const side of ["x", "y", "width", "height"] as const) {
+    expect(Math.abs(box[side] - drawn[side])).toBeLessThan(0.5);
+  }
+});
+
+test("a styled boundary fades with everything else a perspective leaves out", async ({ page }) => {
+  // The sample has no perspectives: answer the view with one on a single box.
+  await page.route(/\/api\/views\/Containers\/graph/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.perspectives = ["Security"];
+    body.nodes.find((n: { data: { label: string } }) => n.data.label === "Payment router")!.data.perspectives = [
+      { name: "Security", description: "Checked", value: "High" },
+    ];
+    await route.fulfill({ response, json: body });
+  });
+  await open(page, "Containers");
+  const box = page.locator('.boundary__shape[data-boundary="hub"]');
+  await expect(box).toHaveCSS("opacity", "1");
+  await page.locator("#perspective-picker").selectOption("Security");
+  await expect(box).toHaveCSS("opacity", "0.1");
 });

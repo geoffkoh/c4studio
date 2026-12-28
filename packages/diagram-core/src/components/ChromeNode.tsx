@@ -42,6 +42,7 @@ export interface LegendEntryData {
   shape?: string;
   /** A styled boundary's outline (PP-364). */
   stroke?: string;
+  strokeWidth?: number;
   border?: string;
   notation?: ElementNotation;
   /** Relationship rows only; absent fields fall back to the line defaults. */

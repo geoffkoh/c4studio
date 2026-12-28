@@ -32,6 +32,8 @@ export interface ElementNotation {
   fillOpacity?: number;
   /** Where a boundary's label sits; the bottom left when absent. */
   boundaryLabel?: string;
+  /** "zone" for a place: a wash, a thin line and a tab with the name. */
+  boundaryStyle?: string;
 }
 
 interface Box {

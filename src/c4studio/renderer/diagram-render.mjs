@@ -9430,6 +9430,41 @@ function dashes(style, width) {
 		default: return;
 	}
 }
+// src/colour.ts
+var channels = (hex) => {
+	const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1];
+	if (!digits) return null;
+	const full = digits.length === 3 ? [...digits].map((c) => c + c).join("") : digits;
+	return [
+		0,
+		2,
+		4
+	].map((i) => parseInt(full.slice(i, i + 2), 16));
+};
+var luminance = (rgb) => {
+	const [r, g, b] = rgb.map((value) => {
+		const v = value / 255;
+		return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+	});
+	return .2126 * r + .7152 * g + .0722 * b;
+};
+/** The WCAG contrast between two colours, from 1 to 21. */
+function contrast(a, b) {
+	const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+	return (light + .05) / (dark + .05);
+}
+/** Whether `colour` is legible as small text on `fill`, itself drawn on
+white at `opacity`. */
+function readableOn(colour, fill, opacity = 1) {
+	const text = channels(colour);
+	const on = channels(fill)?.map((c) => 255 + (c - 255) * opacity);
+	return !text || !on || contrast(text, on) >= 4.5;
+}
+var INK = "#111827";
+/** White or near-black, whichever reads better on `fill`. */
+function inkOn(fill) {
+	return readableOn("#ffffff", fill) ? "#ffffff" : INK;
+}
 // src/glyphWidths.ts
 var GLYPH_CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~–—‘’“”…·•×é";
 var GLYPH_WIDTHS = {
@@ -10324,14 +10359,25 @@ would bury the elements inside it. */
 var WASH_OPACITY = .16;
 var INSET = 12;
 var SECOND_LINE_SIZE = 10;
+var ZONE_RADIUS = 4;
+var TAB_HEIGHT = 20;
+var TAB_PAD = 10;
+var TAB_SIZE = 10.5;
+/** A place rather than a part: a network, an account, a security zone
+(`c4studio.boundary.style`, PP-365). */
+var isZone = (data) => data.notation?.boundaryStyle === "zone";
 /** Whether any style draws this boundary's box. */
 function isStyledBoundary(data) {
-	return Boolean(data.background || data.stroke || data.border || data.strokeWidth !== void 0 || data.notation?.fillOpacity !== void 0);
+	return Boolean(data.background || data.stroke || data.border || data.strokeWidth !== void 0 || data.notation?.fillOpacity !== void 0 || isZone(data));
 }
-var labelAtTop = (data) => data.notation?.boundaryLabel === "top-left";
+var labelAtTop = (data) => isZone(data) || data.notation?.boundaryLabel === "top-left";
 /** Room between a boundary's edge and what is inside it. The label's end
 has the most. */
 function boundaryPads(data) {
+	if (isZone(data)) return {
+		top: 44,
+		bottom: 28
+	};
 	return labelAtTop(data) ? {
 		top: 56,
 		bottom: 28
@@ -10345,19 +10391,20 @@ function paintOf$1(data) {
 		fill: data.background || STROKE,
 		fillOpacity: data.notation?.fillOpacity ?? (data.background ? WASH_OPACITY : PLAIN_OPACITY),
 		stroke: data.stroke || STROKE,
-		strokeWidth: data.strokeWidth ?? 2,
+		strokeWidth: data.strokeWidth ?? (isZone(data) ? 1 : 2),
 		border: data.border || "Solid"
 	};
 }
 /** The boundary's box. */
 function boundaryPrims(data, { x, y, width, height }) {
+	const radius = isZone(data) ? ZONE_RADIUS : RADIUS;
 	const box = {
 		x,
 		y,
 		width,
 		height,
-		rx: RADIUS,
-		ry: RADIUS
+		rx: radius,
+		ry: radius
 	};
 	if (!isStyledBoundary(data)) return [prim("rect", {
 		...box,
@@ -10373,52 +10420,55 @@ function boundaryPrims(data, { x, y, width, height }) {
 		strokeDasharray: dashes(border, paint.strokeWidth)
 	})];
 }
-var channels = (hex) => {
-	const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1];
-	if (!digits) return null;
-	const full = digits.length === 3 ? [...digits].map((c) => c + c).join("") : digits;
-	return [
-		0,
-		2,
-		4
-	].map((i) => parseInt(full.slice(i, i + 2), 16));
-};
-var luminance = (rgb) => {
-	const [r, g, b] = rgb.map((value) => {
-		const v = value / 255;
-		return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-	});
-	return .2126 * r + .7152 * g + .0722 * b;
-};
 /** The label's colour: the style's, unless it cannot be read on the wash.
 White text chosen for a solid blue box is the usual case. */
 function boundaryLabelColour(data) {
 	const { fill, fillOpacity } = paintOf$1(data);
-	const on = channels(fill)?.map((c) => 255 + (c - 255) * fillOpacity);
-	const readable = (colour) => {
-		const rgb = colour ? channels(colour) : null;
-		if (!rgb || !on) return Boolean(colour);
-		const [light, dark] = [luminance(rgb), luminance(on)].sort((a, b) => b - a);
-		return (light + .05) / (dark + .05) >= 4.5;
-	};
-	return [data.textColor, isStyledBoundary(data) ? data.stroke : void 0].find(readable) ?? LABEL_COLOUR;
+	return [data.textColor, isStyledBoundary(data) ? data.stroke : void 0].find((colour) => Boolean(colour) && readableOn(colour, fill, fillOpacity)) ?? LABEL_COLOUR;
 }
-/** The label's two lines when it sits at the top left: the name, then the
-type and the description, cut to the boundary's width. */
-function topLabel(data, width) {
+/** The boundary's type and description, cut to `width`. */
+function aboutLine(data, width) {
 	const meta = boundaryMeta(data);
 	const about = [meta ? `[${meta}]` : "", data.description ?? ""].filter(Boolean).join(" ");
-	return {
-		name: data.label ?? "",
-		about: about ? wrap(about, width - 24, SECOND_LINE_SIZE, 1)[0] ?? "" : ""
-	};
+	return about && width > 0 ? wrap(about, width, SECOND_LINE_SIZE, 1)[0] ?? "" : "";
+}
+var zoneName = (data) => (data.label ?? "").toUpperCase();
+var tabWidth = (data) => measureText(zoneName(data), TAB_SIZE, true) + 20;
+/** The narrowest a boundary can be and hold its label. */
+function boundaryMinWidth(data) {
+	return isZone(data) ? Math.ceil(tabWidth(data)) + 40 : boundaryLabelWidth(data);
+}
+/** A zone's tab, and its type and description beside it. */
+function zoneLabel(data, { x, y, width }) {
+	const { stroke } = paintOf$1(data);
+	const tab = tabWidth(data);
+	const about = aboutLine(data, width - tab - TAB_PAD - 40);
+	const [right, bottom, r] = [
+		x + tab,
+		y + TAB_HEIGHT,
+		ZONE_RADIUS
+	];
+	return [
+		prim("path", {
+			d: `M ${round(x)} ${round(bottom)} V ${round(y + r)} Q ${round(x)} ${round(y)} ${round(x + r)} ${round(y)} H ${round(right)} V ${round(bottom - r)} Q ${round(right)} ${round(bottom)} ${round(right - r)} ${round(bottom)} Z`,
+			fill: stroke
+		}),
+		textPrim(zoneName(data), x + TAB_PAD, y + 14, TAB_SIZE, inkOn(stroke), { fontWeight: 600 }),
+		...about ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, boundaryLabelColour(data), { opacity: .85 })] : []
+	];
 }
 /** The boundary's label. */
 function boundaryLabelPrims(data, { x, y, width, height }) {
 	const colour = boundaryLabelColour(data);
+	if (isZone(data)) return zoneLabel(data, {
+		x,
+		y,
+		width,
+		height
+	});
 	if (labelAtTop(data)) {
-		const { name, about } = topLabel(data, width);
-		return [textPrim(name, x + INSET, y + 20, 12, colour, { fontWeight: 600 }), ...about ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, colour, { opacity: .85 })] : []];
+		const about = aboutLine(data, width - 24);
+		return [textPrim(data.label ?? "", x + INSET, y + 20, 12, colour, { fontWeight: 600 }), ...about ? [textPrim(about, x + INSET, y + 35, SECOND_LINE_SIZE, colour, { opacity: .85 })] : []];
 	}
 	const meta = boundaryMeta(data);
 	return [{
@@ -10455,7 +10505,13 @@ function boundarySwatchPrims(entry, x, y, size) {
 		Dashed: "3 2",
 		Dotted: "1 2"
 	}[border];
-	return [prim("rect", {
+	return [...isZone(data) ? [prim("rect", {
+		x,
+		y,
+		width: size * .6,
+		height: size * .35,
+		fill: paint.stroke
+	})] : [], prim("rect", {
 		...box,
 		...paint,
 		strokeWidth: Math.min(paint.strokeWidth, 2),
@@ -10552,7 +10608,7 @@ async function elkPlacement(nodes, edges, direction, spacing, sidePadding, elk) 
 			return leaf;
 		}
 		const own = separate.has(node.id) ? hintOf(node.id) ?? around : around;
-		const labelWidth = boundaryLabelWidth(node.data ?? {});
+		const labelWidth = boundaryMinWidth(node.data ?? {});
 		const pads = boundaryPads(node.data ?? {});
 		const swapped = !separate.has(node.id) && (own === "TB" || own === "BT");
 		const group = {
@@ -10864,7 +10920,7 @@ async function layoutWithDagre(nodes, edges, direction, spacing) {
 	const sizeOf = (node) => groupSizes.get(node.id) ?? nodeSize(node);
 	const labelWidthOf = (id) => {
 		const boundary = id === void 0 ? void 0 : byId.get(id);
-		return boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0;
+		return boundary ? boundaryMinWidth(boundary.data ?? {}) : 0;
 	};
 	function levelDirection(parentId) {
 		if (parentId === void 0) return direction;
@@ -11063,7 +11119,7 @@ async function normalizeStoredPositions(nodes, edges) {
 		}
 		if (!Number.isFinite(minX)) continue;
 		const content = maxX - minX + 56;
-		const width = Math.max(content, boundary ? boundaryLabelWidth(boundary.data ?? {}) : 0);
+		const width = Math.max(content, boundary ? boundaryMinWidth(boundary.data ?? {}) : 0);
 		const pads = boundaryPads(boundary?.data ?? {});
 		boxes.set(parentId, {
 			position: {

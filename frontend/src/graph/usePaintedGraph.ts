@@ -307,6 +307,8 @@ export function usePaintedGraph({
           };
         } else if (node.type === "element" || anyFaded) {
           classes.push("perspective-faded");
+          // A styled boundary's box is drawn outside its node (PP-365).
+          if (node.type === "boundary") data = { ...node.data, faded: true };
         }
       }
       return {
