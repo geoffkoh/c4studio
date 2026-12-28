@@ -8,6 +8,7 @@ import {
   useStoreApi,
   type NodeProps,
 } from "reactflow";
+import type { ElementNotation } from "../notation";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
@@ -19,7 +20,6 @@ import {
   labelAtTop,
 } from "../boundary";
 import { boundaryMeta } from "../nodeMetrics";
-import type { ElementNotation } from "../shapes";
 import { Drawing } from "./Drawing";
 
 // A resized boundary must always enclose its children (plus breathing room

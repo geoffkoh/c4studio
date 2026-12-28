@@ -29,6 +29,8 @@ extension is versioned and released separately.
   named such a tag was ignored on boundaries and is now drawn.
 - `c4studio.boundary.style` `zone` draws a boundary as a place, such as a
   network or an account: a thin line, and its name on a filled tab.
+- `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
+  `open` or `hollow` head, or none.
 
 ## 0.9.1 (2026-12-25)
 

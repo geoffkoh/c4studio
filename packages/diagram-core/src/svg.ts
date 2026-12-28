@@ -20,6 +20,7 @@
 
 import type { Edge, Node } from "reactflow";
 
+import type { ElementNotation, RelationshipNotation } from "./notation";
 import {
   EDGE_COLOUR,
   EDGE_LINE_STYLE,
@@ -46,9 +47,10 @@ import {
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "./logo";
 import { noteLine, noteMarker, type MergedNote } from "./notes";
 import { applyPerspective, type Perspective } from "./perspective";
+import { arrowheadId, arrowheadMarker, asArrowhead, legendHeadPrims } from "./arrowheads";
 import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./boundary";
 import { escapeXml, FONT, round, toMarkup } from "./drawing";
-import { NODE_STROKE, nodeShapePrims, type ElementNotation } from "./shapes";
+import { NODE_STROKE, nodeShapePrims, } from "./shapes";
 import {
   EDGE_LABEL_LEADING,
   EDGE_LABEL_SIZE,
@@ -145,6 +147,8 @@ export interface GraphPayloadEdge {
   perspectives?: Perspective[];
   lineStyle?: string;
   thickness?: number;
+  /** What a style's `c4studio.*` properties set (PP-363 on). */
+  notation?: RelationshipNotation;
   /** Percentage, as Structurizr spells it (0–100). */
   opacity?: number;
   /** Faded for want of the shown perspective: the label fades too, as
@@ -170,7 +174,7 @@ export interface LegendEntry {
   /** A styled boundary's outline (PP-364). */
   stroke?: string;
   strokeWidth?: number;
-  notation?: ElementNotation;
+  notation?: ElementNotation & RelationshipNotation;
   /** Relationship rows only; absent fields fall back to the line defaults. */
   lineStyle?: string;
   thickness?: number;
@@ -620,10 +624,16 @@ function arrowMarkerId(colour: string): string {
 
 function arrowMarkerDefs(edges: GraphPayloadEdge[]): string {
   const colours = new Set<string>([EDGE_COLOUR]);
+  const chosen = new Map<string, string>();
   for (const edge of edges) {
-    if (edge.color) colours.add(edge.color);
+    const kind = asArrowhead(edge.notation?.arrowhead);
+    if (kind) {
+      const colour = edge.color || EDGE_COLOUR;
+      const marker = arrowheadMarker(kind, colour, edge.thickness ?? EDGE_WIDTH);
+      if (marker) chosen.set(String(marker.attrs.id), toMarkup([marker]));
+    } else if (edge.color) colours.add(edge.color);
   }
-  return [...colours]
+  const own = [...colours]
     .map(
       (colour) =>
         `<marker id="${arrowMarkerId(colour)}" viewBox="0 0 10 10" refX="9" refY="5" ` +
@@ -632,6 +642,7 @@ function arrowMarkerDefs(edges: GraphPayloadEdge[]): string {
         `</marker>`,
     )
     .join("");
+  return own + [...chosen.values()].join("");
 }
 
 function paintEdge(
@@ -676,12 +687,14 @@ function paintEdge(
         : "";
   const opacity =
     edge.opacity !== undefined ? ` opacity="${edge.opacity / 100}"` : "";
+  const kind = asArrowhead(edge.notation?.arrowhead);
+  const marker = kind ? arrowheadId(kind, colour, strokeWidth) : arrowMarkerId(colour);
   const path = hooked(
     "c4-edge",
     { id: edge.id, source: edge.source, target: edge.target, order: edge.order },
     `<path d="${d}" fill="none" stroke="${colour}" ` +
-      `stroke-width="${strokeWidth}"${dash}${opacity} ` +
-      `marker-end="url(#${arrowMarkerId(colour)})"/>`,
+      `stroke-width="${strokeWidth}"${dash}${opacity}` +
+      (kind === "none" ? "/>" : ` marker-end="url(#${marker})"/>`),
   );
 
   // What the line covers, so the document is sized to hold it (PP-312): a
@@ -841,6 +854,14 @@ function legendLineSwatch(entry: LegendEntry, x: number, y: number): string {
   // the one thing the row exists to distinguish. Same patterns the
   // element border swatch uses. The geometry is the Studio's 18x12 SVG.
   const dash = LEGEND_LINE_DASH[lineStyle];
+  const kind = asArrowhead(entry.notation?.arrowhead);
+  if (kind) {
+    return (
+      `<path d="M${round(x)} ${round(y + 6)} H${round(x + (kind === "none" ? 18 : 14))}" fill="none" ` +
+      `stroke="${colour}" stroke-width="${width}"${dash}/>` +
+      toMarkup(legendHeadPrims(kind, colour, x, y))
+    );
+  }
   return (
     `<path d="M${round(x)} ${round(y + 6)} H${round(x + 11)}" fill="none" ` +
     `stroke="${colour}" stroke-width="${width}"${dash}/>` +

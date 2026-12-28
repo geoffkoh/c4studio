@@ -293,3 +293,19 @@ def test_a_zone_is_a_boundary_style_and_has_its_own_legend_row() -> None:
         ("Group", {"boundaryStyle": "zone"}),
         ("Group:Inner", {"boundaryStyle": "outline"}),
     ]
+
+
+@pytest.mark.parametrize("kind", ["filled", "open", "hollow", "none"])
+def test_an_arrowhead_reaches_the_line_and_its_legend_row(kind: str) -> None:
+    workspace = _workspace(line_style=_properties(arrowhead=kind.title()))
+    assert _edge(workspace)["notation"] == {"arrowhead": kind}
+    legend = react_flow_graph(workspace, next(iter(workspace.views)))["legend"]
+    rows = [e for e in legend if e["kind"] == "relationship"]
+    assert [r["notation"] for r in rows] == [{"arrowhead": kind}]
+    assert not _found(workspace)
+
+
+def test_an_unknown_arrowhead_is_reported() -> None:
+    workspace = _workspace(line_style=_properties(arrowhead="diamond"))
+    assert "notation" not in _edge(workspace)
+    assert "one of filled, open, hollow, none" in _found(workspace)[0]

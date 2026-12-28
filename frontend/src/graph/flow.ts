@@ -105,6 +105,7 @@ export async function toFlow(
         sides: e.sides,
         labelOffset: e.labelOffset,
         perspectives: e.perspectives,
+        notation: e.notation,
       },
       // Workspace relationship styles where they matched, the dashed
       // Structurizr-parity defaults everywhere else.

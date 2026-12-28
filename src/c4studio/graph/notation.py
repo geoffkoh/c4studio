@@ -108,6 +108,11 @@ RELATIONSHIP_STYLE: tuple[Setting, ...] = (
         _WIDTH_EXPECTS,
         replaces="thickness",
     ),
+    Setting(
+        "c4studio.arrowhead",
+        "arrowhead",
+        *_one_of("filled", "open", "hollow", "none"),
+    ),
 )
 
 

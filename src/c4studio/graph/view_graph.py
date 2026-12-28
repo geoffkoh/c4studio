@@ -848,7 +848,7 @@ def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
 def _relationship_legend_entries(edges: list[GraphEdge]) -> list[dict[str, Any]]:
     """One row per distinct relationship style drawn, in edge order."""
     entries: list[dict[str, Any]] = []
-    seen: set[tuple[str, str, str, int | None]] = set()
+    seen: set[tuple[str, ...]] = set()
     for edge in edges:
         data = edge.get("data", {})
         label = str(
@@ -857,7 +857,8 @@ def _relationship_legend_entries(edges: list[GraphEdge]) -> list[dict[str, Any]]
         colour = str(data.get("color", ""))
         line_style = str(data.get("lineStyle", ""))
         thickness = data.get("thickness")
-        key = (label, colour, line_style, thickness)
+        notation = data.get(NOTATION)
+        key = (label, colour, line_style, str(thickness), str(notation))
         if key in seen:
             continue
         seen.add(key)
@@ -868,6 +869,8 @@ def _relationship_legend_entries(edges: list[GraphEdge]) -> list[dict[str, Any]]
             entry["lineStyle"] = line_style
         if thickness is not None:
             entry["thickness"] = thickness
+        if notation:
+            entry[NOTATION] = notation
         entries.append(entry)
     return entries
 

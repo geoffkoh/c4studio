@@ -2,6 +2,8 @@
 // The backend (src/c4studio/webapp/server.py + graph.py) is the source
 // of truth; keep these shapes in sync with it.
 
+import type { ElementNotation, RelationshipNotation } from "@c4studio/diagram-core";
+
 /** One entry from GET /api/views. */
 export interface ViewInfo {
   key: string;
@@ -124,6 +126,7 @@ export interface GLegendEntry {
   /** A styled boundary's outline (PP-364). */
   stroke?: string;
   strokeWidth?: number;
+  notation?: ElementNotation & RelationshipNotation;
   lineStyle?: string;
   thickness?: number;
 }
@@ -212,6 +215,8 @@ export interface GEdge {
   labelOffset?: [number, number];
   /** Resolved relationship-style paint; absent fields use the defaults
       (dashed, per upstream Structurizr). */
+  /** What a style's `c4studio.*` drawing properties set (PP-363). */
+  notation?: RelationshipNotation;
   color?: string;
   lineStyle?: string;
   thickness?: number;

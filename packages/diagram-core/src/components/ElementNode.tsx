@@ -7,7 +7,8 @@ import {
   useStoreApi,
   type NodeProps,
 } from "reactflow";
-import { isDrawn, nodeShapePrims, type ElementNotation } from "../shapes";
+import type { ElementNotation } from "../notation";
+import { isDrawn, nodeShapePrims, } from "../shapes";
 import { Drawing } from "./Drawing";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 

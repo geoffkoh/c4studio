@@ -26,16 +26,16 @@ workspace "Line Styles" "Relationship colours, dashes, thickness, routing, paral
         ops -> store "Investigates breaks in" "SQL" "Manual"
 
         oms -> risk "Checks every order with, before anything leaves the building, and waits for an answer" "gRPC" "Sync,Critical"
-        risk -> oms "Rejects breaching orders back to" "gRPC" "Async"
+        risk -> oms "Rejects breaching orders back to" "gRPC" "Async,Open head"
         oms -> router "Sends parent orders to" "gRPC" "Sync"
         router -> fix "Sends child orders to" "Aeron" "Sync,Critical"
         fix -> venue "Sends orders to" "FIX 4.4" "Sync,Critical"
         venue -> fix "Reports fills to" "FIX 4.4" "Async"
         fix -> oms "Passes fills to" "Aeron" "Async"
-        oms -> store "Writes orders and fills to" "JDBC" "Sync"
+        oms -> store "Writes orders and fills to" "JDBC" "Sync,Filled head"
         oms -> audit "Publishes every state change to" "Kafka" "Async,Faint"
-        risk -> audit "Publishes every decision to" "Kafka" "Async,Faint"
-        store -> settlement "Sends the day's trades to" "SFTP, end of day" "Batch"
+        risk -> audit "Publishes every decision to" "Kafka" "Async,Faint,No head"
+        store -> settlement "Sends the day's trades to" "SFTP, end of day" "Batch,Hollow head"
     }
 
     views {
@@ -109,6 +109,26 @@ workspace "Line Styles" "Relationship colours, dashes, thickness, routing, paral
                 style dotted
                 color #b9770e
                 routing Orthogonal
+            }
+            relationship "Filled head" {
+                properties {
+                    "c4studio.arrowhead" "filled"
+                }
+            }
+            relationship "Open head" {
+                properties {
+                    "c4studio.arrowhead" "open"
+                }
+            }
+            relationship "Hollow head" {
+                properties {
+                    "c4studio.arrowhead" "hollow"
+                }
+            }
+            relationship "No head" {
+                properties {
+                    "c4studio.arrowhead" "none"
+                }
             }
         }
     }

@@ -1,16 +1,17 @@
 import { memo } from "react";
 import type { NodeProps } from "reactflow";
 
+import type { ElementNotation, RelationshipNotation } from "../notation";
 import {
   EDGE_COLOUR,
   EDGE_LINE_STYLE,
   EDGE_WIDTH,
   type EdgeLineStyle,
 } from "../edgeDefaults";
+import { asArrowhead, legendHeadPrims } from "../arrowheads";
 import { boundarySwatchPrims } from "../boundary";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "../logo";
 import { noteLine, noteMarker, type MergedNote } from "../notes";
-import type { ElementNotation } from "../shapes";
 import { Drawing } from "./Drawing";
 
 /**
@@ -44,7 +45,7 @@ export interface LegendEntryData {
   stroke?: string;
   strokeWidth?: number;
   border?: string;
-  notation?: ElementNotation;
+  notation?: ElementNotation & RelationshipNotation;
   /** Relationship rows only; absent fields fall back to the line defaults. */
   lineStyle?: string;
   thickness?: number;
@@ -95,6 +96,7 @@ function LineSwatch({ entry }: { entry: LegendEntryData }) {
     entry.lineStyle === "dotted"
       ? entry.lineStyle
       : EDGE_LINE_STYLE;
+  const kind = asArrowhead(entry.notation?.arrowhead);
   return (
     <svg
       className="legend__swatch legend__swatch--line"
@@ -104,13 +106,17 @@ function LineSwatch({ entry }: { entry: LegendEntryData }) {
       aria-hidden="true"
     >
       <path
-        d="M0 6 H11"
+        d={kind === undefined ? "M0 6 H11" : kind === "none" ? "M0 6 H18" : "M0 6 H14"}
         fill="none"
         stroke={colour}
         strokeWidth={width}
         strokeDasharray={LEGEND_LINE_DASH[lineStyle]}
       />
-      <path d="M10 2.5 L17 6 L10 9.5 Z" fill={colour} />
+      {kind ? (
+        <Drawing prims={legendHeadPrims(kind, colour, 0, 0)} />
+      ) : (
+        <path d="M10 2.5 L17 6 L10 9.5 Z" fill={colour} />
+      )}
     </svg>
   );
 }

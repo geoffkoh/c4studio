@@ -1,0 +1,23 @@
+// What a style's `c4studio.*` drawing properties set, as the server sends it
+// (`graph/notation.py` holds the keys and reads their values).
+
+/** What `c4studio.*` keys in an element's styles ask for
+    (`graph/notation.py`); absent when no rule sets one. */
+export interface ElementNotation {
+  /** Set by `c4studio.strokeWidth`, which may be a fraction; `strokeWidth`
+      holds the same number. */
+  strokeWidth?: number;
+  /** How strong the fill is, from 0 (none) to 1 (`c4studio.fill.opacity`). */
+  fillOpacity?: number;
+  /** Where a boundary's label sits; the bottom left when absent. */
+  boundaryLabel?: string;
+  /** "zone" for a place: a wash, a thin line and a tab with the name. */
+  boundaryStyle?: string;
+}
+
+/** The drawing settings a relationship style can carry. */
+export interface RelationshipNotation {
+  thickness?: number;
+  /** "filled" | "open" | "hollow" | "none" (PP-366). */
+  arrowhead?: string;
+}
