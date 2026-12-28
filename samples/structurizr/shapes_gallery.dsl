@@ -33,8 +33,8 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
         // Shapes c4studio adds with `c4studio.shape`; Structurizr draws the
         // plain shape each style names first.
         board = softwareSystem "Drawing Board" "Shapes c4studio draws beyond the DSL's own" {
-            term = container "Stock Level" "What the shop says it has" "" "Pill"
-            longTerm = container "Expected Delivery Window" "A longer name makes a wider pill" "" "Pill"
+            term = container "Stock Level" "What the shop says it has" "Data concept" "Pill"
+            longTerm = container "Expected Delivery Window" "A longer name makes a wider pill" "Data concept" "Pill"
         }
         longTerm -> term "Raises"
 
