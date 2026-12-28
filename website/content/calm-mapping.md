@@ -120,6 +120,26 @@ The theme is the same JSON file a Structurizr workspace names with `theme <file>
 - A theme file that is missing or is not a valid theme is a warning from `c4 check`, at its line, and the diagrams draw without it.
 - The Studio reloads when the theme file changes, and `c4 diff` reads the theme as it was at the older revision.
 
+### Tags and settings of your own: `c4studio.tags`
+
+CALM has no tags, so a rule above reaches every node of a type or under a control. To style one node or relationship differently, give it tags in its `metadata`, and write a theme rule for the tag:
+
+```json
+{
+  "unique-id": "payments-gateway",
+  "node-type": "service",
+  "name": "Payments gateway",
+  "description": "Takes card payments",
+  "metadata": {
+    "c4studio.tags": ["Third party", "Critical"]
+  }
+}
+```
+
+A list or comma-separated text both work. The tags follow the ones in the table, so a rule for one of yours wins over `CALM:service`.
+
+Any other [`c4studio.*` property](extensions.html) a DSL workspace can give an element or a relationship goes in `metadata` the same way, under its own name. `{"c4studio": {"tags": "Critical"}}` means the same as `{"c4studio.tags": "Critical"}`.
+
 ### Recolouring from the Studio
 
 The details card's **Edit style** writes to the theme, never to the architecture: CALM tools reject fields they do not know. Pick an element and change its background, text, border or icon, and the change applies to every element of its node type (`CALM:service`) or to the rule that already paints it. The rule goes in the last theme file that has one for that tag, or else the last theme file named. With no theme named, the Studio creates `<name>.theme.json` beside the architecture and adds `c4studio.calm.theme` to its `metadata`.

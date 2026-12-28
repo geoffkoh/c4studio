@@ -469,11 +469,11 @@ class _Projector:
         tags += [f"CALM:control:{cid}" for cid in node.controls]
         if element.external and element.kind in ("container", "component"):
             tags.append("External")
-        return tags
+        return [*tags, *_own_tags(node.metadata)]
 
     def properties(self, node: CalmNode, element: _Element) -> dict[str, str]:
         props = {"calm.node-type": node.node_type}
-        props.update(_flatten("calm.metadata", _metadata(node.metadata)))
+        props.update(_metadata_properties(node.metadata))
         for interface in node.interfaces:
             iid = interface.get("unique-id")
             if isinstance(iid, str):
@@ -677,7 +677,10 @@ class _Projector:
                     destination_id=dst,
                     description=rel.description,
                     technology=rel.protocol or _technology(rel.metadata),
-                    tags=[f"CALM:control:{cid}" for cid in rel.controls],
+                    tags=[
+                        *(f"CALM:control:{cid}" for cid in rel.controls),
+                        *_own_tags(rel.metadata),
+                    ],
                     properties=self.relationship_properties(rel),
                     perspectives=_perspectives(rel.controls),
                 )
@@ -703,7 +706,7 @@ class _Projector:
         ]
         if interfaces:
             props["calm.interfaces"] = ", ".join(interfaces)
-        props.update(_flatten("calm.metadata", _metadata(rel.metadata)))
+        props.update(_metadata_properties(rel.metadata))
         props.update(_control_properties(rel.controls))
         return props
 
@@ -712,11 +715,7 @@ class _Projector:
         (schema, layout engine) work in a CALM document as in DSL."""
         props = self.workspace.properties
         # Top-level keys as written: `c4studio.layout.engine` must stay that.
-        for key, value in _merged(self.doc.metadata).items():
-            if isinstance(value, Mapping | list):
-                props.update(_flatten(key, value))
-            else:
-                props[key] = _scalar(value)
+        props.update(_as_written(_merged(self.doc.metadata)))
         props.update(_control_properties(self.doc.controls))
         for i, adr in enumerate(self.doc.adrs):
             props[f"calm.adr.{i}"] = adr
@@ -749,6 +748,61 @@ def _merged(metadata: Any) -> dict[str, Any]:
 def _metadata(metadata: Any) -> dict[str, str]:
     """CALM metadata as scalar strings under dotted keys."""
     return _flatten("", _merged(metadata))
+
+
+#: Metadata keys that are settings for c4studio, not facts about the model.
+OWN_PREFIX = "c4studio."
+
+#: Tags to give one node or relationship, for a theme's rules to match
+#: (PP-362). CALM has no tags of its own.
+TAGS_KEY = "c4studio.tags"
+
+
+def _as_written(metadata: Mapping[str, Any]) -> dict[str, str]:
+    """Metadata as properties, its top-level keys kept as they are written."""
+    out: dict[str, str] = {}
+    for key, value in metadata.items():
+        if isinstance(value, Mapping | list):
+            out.update(_flatten(key, value))
+        else:
+            out[key] = _scalar(value)
+    return out
+
+
+def _own_properties(metadata: Any) -> dict[str, str]:
+    """The ``c4studio.*`` keys in a node's or relationship's metadata.
+
+    Written dotted (``"c4studio.tags"``) or nested (``"c4studio":
+    {"tags": …}``); a list becomes comma-separated text (PP-362).
+    """
+    return {
+        key: value
+        for key, value in _as_written(_merged(metadata)).items()
+        if key.startswith(OWN_PREFIX)
+    }
+
+
+def _own_tags(metadata: Any) -> list[str]:
+    """The tags ``c4studio.tags`` names, in order."""
+    written = _own_properties(metadata).get(TAGS_KEY, "")
+    return [tag for part in written.split(",") if (tag := part.strip())]
+
+
+def _metadata_properties(metadata: Any) -> dict[str, str]:
+    """Metadata as an element's or relationship's properties.
+
+    What the architecture says goes under ``calm.metadata``; c4studio's own
+    keys keep their names, so they mean what they mean in DSL.
+    """
+    facts = {
+        key: value
+        for key, value in _merged(metadata).items()
+        if key != OWN_PREFIX[:-1] and not key.startswith(OWN_PREFIX)
+    }
+    return {
+        **_flatten("calm.metadata", _metadata(facts)),
+        **_own_properties(metadata),
+    }
 
 
 def _technology(metadata: Any) -> str:

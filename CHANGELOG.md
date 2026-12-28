@@ -13,6 +13,11 @@ extension is versioned and released separately.
 - The arrow keys move a clicked element by 1px, or 10px with Shift, as
   documented. They moved it by 5px or 20px. With Ctrl, Alt or ⌘ held they
   no longer move it without saving.
+- Moving a box while the diagram is still animating keeps the move. It was
+  undone, and every box was saved half way to its place.
+- In a FINOS CALM architecture, `c4studio.*` keys in a node's or
+  relationship's `metadata` work as the same properties do in DSL, and
+  `c4studio.tags` gives it tags for a theme's rules to match.
 
 ## 0.9.1 (2026-12-25)
 
