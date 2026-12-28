@@ -23,7 +23,7 @@ SAMPLES = Path(__file__).parent.parent.parent / "samples" / "structurizr"
 
 # A node declaration is an id followed by its shape delimiters; a subgraph
 # declares its id too. Both make the id referenceable by an edge.
-_NODE = re.compile(r"^\s*(\w+)(?:\[|\(|\{)")
+_NODE = re.compile(r"^\s*(\w+)(?:\[|\(|\{|>)")
 _SUBGRAPH = re.compile(r"^\s*subgraph (\w+)\[")
 _EDGE = re.compile(r"^\s*(\w+) -->(?:\|\"(.*)\"\|)? (\w+)$")
 

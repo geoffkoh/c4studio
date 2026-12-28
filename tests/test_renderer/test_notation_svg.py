@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import cache
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -127,7 +128,7 @@ SHAPES = [
     "MobileDeviceLandscape",
 ]
 #: Named by `c4studio.shape`, as Structurizr has no keyword for them.
-OWN_SHAPES = ["Pill"]
+OWN_SHAPES = ["Pill", "Chevron"]
 ALL_SHAPES = SHAPES + OWN_SHAPES
 
 
@@ -180,7 +181,8 @@ def test_glyphs_and_badges_keep_clear_of_each_other_and_the_name(shape: str) -> 
     )
     assert names
     for nx, ny, text in names:
-        assert float(nx) == pytest.approx(centre, abs=0.6)
+        # A chevron's right-hand glyph is a little further in than its left.
+        assert float(nx) == pytest.approx(centre, abs=5)
         if abs(float(ny) - 4.5 - y) < 8 + 5:  # beside the glyphs
             half = len(text) * 13 * 0.55 / 2
             assert left + 8 < centre - half and centre + half < right - 8, text
@@ -282,3 +284,31 @@ def test_an_own_shape_takes_the_styles_outline() -> None:
     path = re.search(r"<path [^>]+>", _node(svg, "a"))
     assert path
     assert 'stroke="#2443aa" stroke-width="3" stroke-dasharray=' in path[0]
+
+
+def _side_gaps(points: list[tuple[float, float]], y: float) -> tuple[float, float]:
+    """The leftmost and rightmost x the outline crosses at height ``y``."""
+    crossings = []
+    for (x1, y1), (x2, y2) in pairwise([*points, points[0]]):
+        if min(y1, y2) <= y <= max(y1, y2) and y1 != y2:
+            crossings.append(x1 + (x2 - x1) * (y - y1) / (y2 - y1))
+    return min(crossings), max(crossings)
+
+
+def test_a_chevron_points_right_and_its_text_stays_off_the_points() -> None:
+    svg = _own_shape("Chevron", "Receive the payment instruction and check it")
+    points = _outline(svg, "a")[1]
+    left = min(x for x, _ in points)
+    top, bottom = min(y for _, y in points), max(y for _, y in points)
+    middle = (top + bottom) / 2
+    # Halfway down, the notch and the point.
+    assert [round(x - left) for x, y in points if abs(y - middle) < 0.02] == [200, 16]
+    texts = re.findall(
+        r'<text x="([\d.]+)" y="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]+)<',
+        _node(svg, "a"),
+    )
+    assert len(texts) >= 2
+    for x, y, size, text in texts:
+        half = len(text) * float(size) * 0.5 / 2
+        start, end = _side_gaps(points, float(y))
+        assert start < float(x) - half and float(x) + half < end, text

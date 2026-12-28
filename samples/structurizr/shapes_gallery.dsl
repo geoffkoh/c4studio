@@ -35,8 +35,10 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
         board = softwareSystem "Drawing Board" "Shapes c4studio draws beyond the DSL's own" {
             term = container "Stock Level" "What the shop says it has" "Data concept" "Pill"
             longTerm = container "Expected Delivery Window" "A longer name makes a wider pill" "Data concept" "Pill"
+            step = container "Pick Order" "One step of a process, pointing at the next" "Process step" "Chevron"
         }
         longTerm -> term "Raises"
+        term -> step "Checked before"
 
         visitor -> web "Browses and buys from" "HTTPS"
         visitor -> mobile "Reorders from" "HTTPS"
@@ -160,6 +162,13 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
                 background #0e7c66
                 properties {
                     "c4studio.shape" "Pill"
+                }
+            }
+            element "Chevron" {
+                shape Box
+                background #a04000
+                properties {
+                    "c4studio.shape" "Chevron"
                 }
             }
             element "Component" {

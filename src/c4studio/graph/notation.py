@@ -89,7 +89,7 @@ def _colour(value: str) -> str | None:
 
 
 #: Shapes c4studio draws that Structurizr has no keyword for.
-OWN_SHAPES = ("Pill",)
+OWN_SHAPES = ("Pill", "Chevron")
 
 _SHAPES = {name.lower(): name for name in (*(s.value for s in Shape), *OWN_SHAPES)}
 

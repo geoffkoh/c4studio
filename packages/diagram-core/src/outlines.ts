@@ -65,7 +65,45 @@ const pill: Outline = {
   swatch: 0.6,
 };
 
-const OUTLINES: Record<string, Outline> = { Pill: pill };
+/** A closed path through `points`. */
+const polygon = (points: [number, number][]): string =>
+  `M ${points.map(([px, py]) => `${r(px)} ${r(py)}`).join(" L ")} Z`;
+
+/** How far a chevron's point sticks out, and its notch goes in. */
+const NOTCH = 16;
+
+const chevron: Outline = {
+  path({ x, y, width, height }, scale = 1) {
+    const [notch, middle] = [NOTCH * scale, y + height / 2];
+    return polygon([
+      [x, y],
+      [x + width - notch, y],
+      [x + width, middle],
+      [x + width - notch, y + height],
+      [x, y + height],
+      [x + notch, middle],
+    ]);
+  },
+  gap(side: Side, at, { width, height }) {
+    // 0 in the middle, 1 at the top and bottom edges.
+    const fromMiddle = Math.min(1, Math.abs(at - height / 2) / (height / 2));
+    if (side === "left") return NOTCH * (1 - fromMiddle);
+    if (side === "right") return NOTCH * fromMiddle;
+    return Math.max(0, (at - (width - NOTCH)) / NOTCH) * (height / 2);
+  },
+  top: () => ({ left: 8, right: NOTCH }),
+  // Clear of the notch as far down as the glyph goes, and of the slant at
+  // its top.
+  glyph: ({ height }, half) => ({
+    left: 3 + half + (NOTCH * (3 + 2 * half)) / (height / 2),
+    right: 2 + half + NOTCH * (1 - 3 / (height / 2)),
+    dy: half + 3,
+  }),
+  controls: { left: 6, right: 14 },
+  swatch: 0.7,
+};
+
+const OUTLINES: Record<string, Outline> = { Chevron: chevron, Pill: pill };
 
 /** The drawing for one of these shapes; undefined for Structurizr's own. */
 export const outlineOf = (shape: string | undefined): Outline | undefined =>

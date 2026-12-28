@@ -65,6 +65,7 @@ _STYLE_SHAPES: dict[str, _Delimiters] = {
     Shape.ROUNDED_BOX.value: ("(", ")"),
     # c4studio's own, as the nearest Mermaid has.
     "Pill": ("([", "])"),
+    "Chevron": (">", "]"),
     Shape.PERSON.value: ("([", "])"),
     Shape.ROBOT.value: ("([", "])"),
     Shape.FOLDER.value: ("[[", "]]"),
