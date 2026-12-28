@@ -134,6 +134,11 @@ var MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', mo
 /** A fixed-width character per pixel of font size; the widest of those. */
 var MONO_WIDTH = .61;
 var monoWidth = (text, size) => text.length * size * MONO_WIDTH;
+/** `text`, cut to `room` with an ellipsis. */
+function fitMono(text, size, room) {
+	const letters = Math.floor(room / (size * MONO_WIDTH));
+	return text.length <= letters ? text : `${text.slice(0, Math.max(1, letters - 1))}…`;
+}
 var GAP$2 = 4;
 var BOX_PILL = {
 	font: 9,
@@ -1219,6 +1224,7 @@ var GLYPH_AT_SIDE = /* @__PURE__ */ new Set([
 ]);
 /** How far in from the text column a node's name is set, at each side. */
 var labelInset = (data) => data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? SHAPE_GLYPH_ROOM[data.shape ?? ""] ?? GLYPH_ROOM : 0;
+var idRoom = (data) => data.marks?.labelId ? 12 : 0;
 var tagRoom = (data) => data.marks?.tags?.length ? 18 : 0;
 /** c4studio's own type, as `.node` and its children set it. */
 var DEFAULT_TYPOGRAPHY = {
@@ -1381,7 +1387,7 @@ function nodeContentHeight(data, width = nodeWidth(data)) {
 	height += lines.label.length * type.labelLeading;
 	if (lines.meta.length) height += type.metaGap + lines.meta.length * type.metaLeading;
 	if (lines.description.length) height += type.descriptionGap + lines.description.length * type.descriptionLeading;
-	height += tagRoom(data);
+	height += tagRoom(data) + idRoom(data);
 	height += SHAPE_EXTRA_HEIGHT[data.shape ?? ""] ?? 0;
 	height += HEIGHT_SLACK;
 	return Math.ceil(height);
@@ -1458,7 +1464,7 @@ function nodeDrawnBox(data, width = nodeWidth(data)) {
 	text += lines.label.length * type.label * 1.25;
 	if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
 	if (lines.description.length) text += type.descriptionGap + lines.description.length * type.description * 1.35;
-	text += tagRoom(data);
+	text += tagRoom(data) + idRoom(data);
 	const natural = 2 * border + padTop + padBottom + text;
 	const box = Math.max(natural, minHeight);
 	const textTop = border + padTop + (box - natural) / 2;
@@ -12615,7 +12621,7 @@ function paintNode(node) {
 	const padTop = node.isPerson ? 20 : 10;
 	let cursor = node.textTop !== void 0 ? node.y + node.textTop - 1 : body.y + padTop;
 	if (node.data.fontSize) {
-		const text = (node.data.icon?.startsWith("data:") ? 36 : 0) + labelLines.length * type.labelLeading + (metaLines.length ? type.metaGap + metaLines.length * type.metaLeading : 0) + (descriptionLines.length ? type.descriptionGap + descriptionLines.length * type.descriptionLeading : 0) + (tags ? 18 : 0);
+		const text = (node.data.icon?.startsWith("data:") ? 36 : 0) + labelLines.length * type.labelLeading + (metaLines.length ? type.metaGap + metaLines.length * type.metaLeading : 0) + (descriptionLines.length ? type.descriptionGap + descriptionLines.length * type.descriptionLeading : 0) + (tags ? 18 : 0) + (node.data.marks?.labelId ? 12 : 0);
 		cursor = body.y + Math.max(padTop, (body.height - text) / 2);
 	}
 	const icon = node.data.icon;
@@ -12623,6 +12629,16 @@ function paintNode(node) {
 		const tint = node.data.iconTint ? ` filter="url(#${tintFilterId(node.data.iconTint)})"` : "";
 		parts.push(`<image x="${round(centreX - 15)}" y="${round(cursor + 2)}" width="30" height="30" preserveAspectRatio="xMidYMid meet" href="${escapeXml(icon)}"${tint}/>`);
 		cursor += 36;
+	}
+	const { labelId } = node.data.marks ?? {};
+	if (labelId) {
+		const id = fitMono(labelId, 9, innerWidth - 2 * labelInset(node.data));
+		parts.push(toMarkup([textPrim(id, centreX, cursor + 9, 9, colour, {
+			fontFamily: MONO,
+			textAnchor: "middle",
+			fillOpacity: .85
+		})]));
+		cursor += 12;
 	}
 	if (node.data.fontSize) {
 		const fields = [

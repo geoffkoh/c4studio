@@ -56,7 +56,8 @@ import { noteLine, noteMarker, type MergedNote } from "./notes";
 import { applyPerspective, type Perspective } from "./perspective";
 import { arrowheadId, arrowheadMarker, asArrowhead, legendHeadPrims } from "./arrowheads";
 import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./boundary";
-import { escapeXml, FONT, round, toMarkup } from "./drawing";
+import { escapeXml, FONT, round, textPrim, toMarkup } from "./drawing";
+import { fitMono, MONO } from "./badges";
 import { tagRowPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { endRect, outlineOf } from "./outlines";
@@ -78,6 +79,9 @@ import {
   nodeTextLines,
   nodeTypography,
   nodeWidth,
+  ID_LEADING,
+  ID_SIZE,
+  labelInset,
   TAG_GAP,
   TAG_HEIGHT,
   textWidth,
@@ -500,7 +504,8 @@ function paintNode(node: Placed): string {
       (descriptionLines.length
         ? type.descriptionGap + descriptionLines.length * type.descriptionLeading
         : 0) +
-      (tags ? TAG_GAP + TAG_HEIGHT : 0);
+      (tags ? TAG_GAP + TAG_HEIGHT : 0) +
+      (node.data.marks?.labelId ? ID_LEADING : 0);
     cursor = body.y + Math.max(padTop, (body.height - text) / 2);
   }
 
@@ -515,6 +520,20 @@ function paintNode(node: Placed): string {
         `href="${escapeXml(icon)}"${tint}/>`,
     );
     cursor += ICON_MARGIN_TOP + ICON_SIZE + ICON_MARGIN_BOTTOM;
+  }
+  const { labelId } = node.data.marks ?? {};
+  if (labelId) {
+    const id = fitMono(labelId, ID_SIZE, innerWidth - 2 * labelInset(node.data));
+    parts.push(
+      toMarkup([
+        textPrim(id, centreX, cursor + ID_SIZE, ID_SIZE, colour, {
+          fontFamily: MONO,
+          textAnchor: "middle",
+          fillOpacity: 0.85,
+        }),
+      ]),
+    );
+    cursor += ID_LEADING;
   }
   if (node.data.fontSize) {
     // A box Structurizr sized lays its lines out as CSS does, in line

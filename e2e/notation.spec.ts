@@ -201,7 +201,7 @@ test("badges sit on the box's edge, cost it no room, and are listed in its detai
   expect(text.x + text.width).toBeLessThan(pill.x + pill.width);
   // Same height as `c4 render` gives it, badges or not.
   const data = payload.nodes.find((n) => n.id === "hub")!.data;
-  expect(nodeDrawnBox({ ...data, marks: undefined } as typeof data).height).toBe(nodeDrawnBox(data).height);
+  expect(nodeDrawnBox({ ...data, marks: { ...data.marks, badges: undefined } } as typeof data).height).toBe(nodeDrawnBox(data).height);
 
   await hub.click({ position: { x: 20, y: 60 } });
   await page.getByRole("button", { name: "Details", exact: true }).click();
@@ -331,4 +331,16 @@ test("tags take their room in the box, under the type", async ({ page }) => {
   expect(row!.y).toBeGreaterThanOrEqual(kind!.y + kind!.height);
   expect(desc!.y).toBeGreaterThanOrEqual(row!.y + row!.height);
   await expectSameHeights(page, "Containers");
+});
+
+test("an identifier is above the name, inside the box", async ({ page }) => {
+  await open(page, "Traceability");
+  const box = page.locator(".react-flow__node", { hasText: "Same-day clearing" }).last();
+  await expect(box.locator(".node__id")).toHaveText("REQ-014");
+  const [id, name] = [
+    (await box.locator(".node__id").boundingBox())!,
+    (await box.locator(".node__label").boundingBox())!,
+  ];
+  expect(id.y + id.height).toBeLessThanOrEqual(name.y + 0.5);
+  await expectSameHeights(page, "Traceability");
 });

@@ -531,3 +531,18 @@ def test_tags_too_long_for_the_box_are_cut() -> None:
     ):
         assert centre - 88 < float(x) and float(x) + float(width) < centre + 88
     assert f"<title>{long}</title>" in node
+
+
+def test_an_identifier_is_above_the_name_and_costs_one_line() -> None:
+    plain, node = _marked_box(""), _marked_box('"c4studio.label.id" "REQ-014"')
+    lines = _texts_in(node)
+    assert [text for _, _, text in lines[:2]] == ["REQ-014", "Ledger"]
+    assert re.search(r'font-family="ui-monospace[^>]*font-size="9"[^>]*>REQ-014', node)
+    assert _box_height(node) == pytest.approx(_box_height(plain) + 12, abs=0.1)
+    assert lines[1][1] == pytest.approx(_texts_in(plain)[0][1] + 12, abs=0.1)
+
+
+def test_a_long_identifier_is_cut_to_the_box() -> None:
+    node = _marked_box(f'"c4studio.label.id" "{"long-" * 20}"')
+    text = _texts_in(node)[0][2]
+    assert text.endswith("…") and len(text) * 9 * 0.61 <= 174

@@ -612,6 +612,15 @@ button {
    dagre reserved for it and lands on the rank below; with a tighter one
    it would clip text the box already has room for. Change a clamp here
    and change its *_MAX_LINES there in the same edit. */
+/* The font is inline: `nodeMetrics.ts` and `badges.ts` own its size. */
+.node__id {
+  font-size: 9px;
+  line-height: 12px;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
 .node__label {
   font-size: 13px;
   font-weight: 600;

@@ -12,6 +12,12 @@ export const MONO =
 const MONO_WIDTH = 0.61;
 export const monoWidth = (text: string, size: number): number => text.length * size * MONO_WIDTH;
 
+/** `text`, cut to `room` with an ellipsis. */
+export function fitMono(text: string, size: number, room: number): string {
+  const letters = Math.floor(room / (size * MONO_WIDTH));
+  return text.length <= letters ? text : `${text.slice(0, Math.max(1, letters - 1))}…`;
+}
+
 const GAP = 4;
 
 /** The size of a pill's text, its height and its padding at each side. */

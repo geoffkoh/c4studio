@@ -29,6 +29,7 @@ from c4studio.graph.notation import (
     RELATIONSHIP_STYLE,
     apply_style,
     read_settings,
+    with_identifier,
 )
 from c4studio.icons.images import paints_in_current_color
 from c4studio.models import (
@@ -1232,27 +1233,35 @@ def _properties_by_element(workspace: Workspace) -> dict[str, Mapping[str, str]]
     model = workspace.model
     index: dict[str, Mapping[str, str]] = {}
     for person in model.people:
-        index[person.id] = person.properties
+        index[person.id] = with_identifier(person.properties, person.id)
     for custom in model.custom_elements:
-        index[custom.id] = custom.properties
+        index[custom.id] = with_identifier(custom.properties, custom.id)
     for system in model.software_systems:
-        index[system.id] = system.properties
+        index[system.id] = with_identifier(system.properties, system.id)
         for container in system.containers:
-            index[container.id] = container.properties
+            index[container.id] = with_identifier(container.properties, container.id)
             for component in container.components:
-                index[component.id] = component.properties
+                index[component.id] = with_identifier(
+                    component.properties, component.id
+                )
 
     nodes = list(model.deployment_nodes)
     while nodes:
         node = nodes.pop()
         nodes.extend(node.children)
-        index[node.id] = node.properties
+        index[node.id] = with_identifier(node.properties, node.id)
         for infra in node.infrastructure_nodes:
-            index[infra.id] = infra.properties
+            index[infra.id] = with_identifier(infra.properties, infra.id)
         for ssi in node.software_system_instances:
-            index[ssi.id] = {**index.get(ssi.software_system_id, {}), **ssi.properties}
+            index[ssi.id] = {
+                **index.get(ssi.software_system_id, {}),
+                **with_identifier(ssi.properties, ssi.id),
+            }
         for ci in node.container_instances:
-            index[ci.id] = {**index.get(ci.container_id, {}), **ci.properties}
+            index[ci.id] = {
+                **index.get(ci.container_id, {}),
+                **with_identifier(ci.properties, ci.id),
+            }
     return index
 
 
@@ -1263,7 +1272,9 @@ def _attach_marks(workspace: Workspace, nodes: list[GraphNode]) -> None:
     """
     index = _properties_by_element(workspace)
     for node in nodes:
-        marks = read_settings(ELEMENT_MARKS, index.get(node["id"], {}))
+        found = read_settings(ELEMENT_MARKS, index.get(node["id"], {}))
+        # What is switched off is not there.
+        marks = {field: value for field, value in found.items() if value}
         if marks:
             node["data"][MARKS] = marks
 

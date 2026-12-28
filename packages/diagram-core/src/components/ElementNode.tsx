@@ -12,12 +12,14 @@ import { isDrawn, nodeShapePrims, } from "../shapes";
 import { Drawing } from "./Drawing";
 import { NodeMarks } from "./NodeMarks";
 import { perspectiveInset } from "../marks";
+import { fitMono, MONO } from "../badges";
 import { outlineOf } from "../outlines";
 import { tagRowPrims } from "../tags";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
   nodeWidth,
+  ID_SIZE,
   TAG_GAP,
   TAG_HEIGHT,
   PERSON_HEAD_DROP,
@@ -347,6 +349,15 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         />
       ) : data.icon ? (
         <img className="node__icon" src={data.icon} alt="" loading="lazy" />
+      ) : null}
+      {data.marks?.labelId ? (
+        <div
+          className="node__id"
+          style={{ fontFamily: MONO, paddingInline: labelInset(data) || undefined }}
+          title={data.marks.labelId}
+        >
+          {fitMono(data.marks.labelId, ID_SIZE, column - 2 * labelInset(data))}
+        </div>
       ) : null}
       <div
         className="node__label"
