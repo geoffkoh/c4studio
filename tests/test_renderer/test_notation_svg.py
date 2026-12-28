@@ -128,7 +128,7 @@ SHAPES = [
     "MobileDeviceLandscape",
 ]
 #: Named by `c4studio.shape`, as Structurizr has no keyword for them.
-OWN_SHAPES = ["Pill", "Chevron"]
+OWN_SHAPES = ["Pill", "Chevron", "Document"]
 ALL_SHAPES = SHAPES + OWN_SHAPES
 
 
@@ -173,7 +173,9 @@ def test_glyphs_and_badges_keep_clear_of_each_other_and_the_name(shape: str) -> 
         r'class="c4-glyph" transform="translate\(([-\d.]+) ([-\d.]+)', node
     )
     (left, y), (right, y2) = [(float(gx), float(gy)) for gx, gy in glyphs]
-    assert y == y2 and 150 < right - left < 200
+    # A document's right-hand glyph is under its fold.
+    assert y == y2 or shape == "Document"
+    assert 150 < right - left < 200
     # The name's lines, centred between the two.
     centre = (left + right) / 2
     names = re.findall(
@@ -312,3 +314,18 @@ def test_a_chevron_points_right_and_its_text_stays_off_the_points() -> None:
         half = len(text) * float(size) * 0.5 / 2
         start, end = _side_gaps(points, float(y))
         assert start < float(x) - half and float(x) + half < end, text
+
+
+def test_a_document_has_a_folded_corner_with_its_fold_drawn() -> None:
+    svg = _own_shape("Document", "A", "stroke #2443aa\nstrokeWidth 2")
+    points = _outline(svg, "a")[1]
+    right, top = max(x for x, _ in points), min(y for _, y in points)
+    assert (right - 16, top) in points
+    assert (right, top + 16) in points
+    assert (right, top) not in points
+    fold = re.findall(r'<path d="([^"]+)" fill="none" stroke="#2443aa"', svg)
+    assert fold[0].split() == [
+        *("M", f"{right - 16:g}", f"{top:g}"),
+        *("L", f"{right - 16:g}", f"{top + 16:g}"),
+        *("L", f"{right:g}", f"{top + 16:g}"),
+    ]

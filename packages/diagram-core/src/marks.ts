@@ -38,9 +38,9 @@ export function perspectiveInset(data: MarkedData, box?: { width: number; height
 export function markPrims(data: MarkedData, box: Box, taken = 0): Prim[] {
   const corner = topCorner(data, box);
   const glyph = data.marks?.glyph;
-  const { left, right, dy } = glyphCentre(data, box, HALF);
+  const { left, right, dy, dyRight = dy } = glyphCentre(data, box, HALF);
   // Badges stop short of a glyph in the same corner.
-  const disc = glyph?.state && dy < box.height / 2 ? right + HALF + GAP : 0;
+  const disc = glyph?.state && dyRight < box.height / 2 ? right + HALF + GAP : 0;
   const end = box.x + box.width - Math.max(corner.right, 8, disc);
   const row = badgeRow(
     data.marks?.badges,
@@ -50,7 +50,7 @@ export function markPrims(data: MarkedData, box: Box, taken = 0): Prim[] {
   );
   return [
     ...changeGlyph(glyph, box.x + left, box.y + dy),
-    ...stateGlyph(glyph, box.x + box.width - right, box.y + dy),
+    ...stateGlyph(glyph, box.x + box.width - right, box.y + dyRight),
     ...row.prims(
       corner.centred ? box.x + (box.width - row.width) / 2 : end - row.width,
       box.y + corner.drop,

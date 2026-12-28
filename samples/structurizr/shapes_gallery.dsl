@@ -36,8 +36,10 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
             term = container "Stock Level" "What the shop says it has" "Data concept" "Pill"
             longTerm = container "Expected Delivery Window" "A longer name makes a wider pill" "Data concept" "Pill"
             step = container "Pick Order" "One step of a process, pointing at the next" "Process step" "Chevron"
+            contract = container "Order Feed Contract" "Fields, owner and freshness" "Data contract" "Document"
         }
         longTerm -> term "Raises"
+        contract -> step "Agreed for"
         term -> step "Checked before"
 
         visitor -> web "Browses and buys from" "HTTPS"
@@ -169,6 +171,14 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
                 background #a04000
                 properties {
                     "c4studio.shape" "Chevron"
+                }
+            }
+            element "Document" {
+                shape Folder
+                background #f4d03f
+                color #333333
+                properties {
+                    "c4studio.shape" "Document"
                 }
             }
             element "Component" {

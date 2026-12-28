@@ -13,7 +13,7 @@ c4 export architecture.dsl --format calm --environment Production
 | --- | --- |
 | Person | `actor` node |
 | Software system | `system` node |
-| Container, component | `service` node, or `database` or `webclient` when its shape says so |
+| Container, component | `service` node, or `database`, `webclient` or `data-asset` when its shape says so |
 | Containment | `composed-of` |
 | Relationship from a person | `interacts` |
 | Any other relationship | `connects`, with the technology in metadata |

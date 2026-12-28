@@ -66,6 +66,7 @@ _STYLE_SHAPES: dict[str, _Delimiters] = {
     # c4studio's own, as the nearest Mermaid has.
     "Pill": ("([", "])"),
     "Chevron": (">", "]"),
+    "Document": ("[[", "]]"),
     Shape.PERSON.value: ("([", "])"),
     Shape.ROBOT.value: ("([", "])"),
     Shape.FOLDER.value: ("[[", "]]"),
