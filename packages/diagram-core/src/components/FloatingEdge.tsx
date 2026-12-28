@@ -13,9 +13,10 @@ import {
   type Node,
 } from "reactflow";
 
-import type { RelationshipNotation } from "../notation";
+import type { RelationshipMarks, RelationshipNotation } from "../notation";
+import { edgeLabelLayout, hasLabel, type EdgeLabelData } from "../edgeLabel";
 import { edgeGeometry, type EdgeRouting, type LineStyle } from "../edgePath";
-import { EDGE_LABEL_MAX_WIDTH } from "../nodeMetrics";
+import { EDGE_LABEL_LEADING, EDGE_LABEL_MAX_WIDTH } from "../nodeMetrics";
 import { arrowheadMarker, asArrowhead } from "../arrowheads";
 import { EDGE_COLOUR, EDGE_WIDTH } from "../edgeDefaults";
 import { Drawing } from "./Drawing";
@@ -37,6 +38,8 @@ import { perspectiveHint, type PerspectiveBadge } from "./ElementNode";
 export interface FloatingEdgeData {
   /** What a relationship style's `c4studio.*` properties set. */
   notation?: RelationshipNotation;
+  /** What the relationship's own `c4studio.*` properties add. */
+  marks?: RelationshipMarks;
   /** Dragged offset from the label's computed place, in flow units. */
   labelOffset?: [number, number];
   /** Live drag updates; absent when labels are not draggable. */
@@ -222,7 +225,7 @@ function WaypointHandle({
  */
 interface EdgeLabelProps {
   id: string;
-  text: string;
+  label: EdgeLabelData;
   x: number;
   y: number;
   offset?: [number, number];
@@ -251,9 +254,35 @@ interface EdgeLabelProps {
  * style (0-100 along the line); a free 2-D offset is ours, and lives in
  * the layout sidecar as per-user UI state.
  */
+
+const layoutMarked = (label: EdgeLabelData): boolean => edgeLabelLayout(label).marked;
+
+/**
+ * The label's words, wrapped by the browser as it always has; or, when a
+ * relationship's properties add something, the rows `c4 render` draws,
+ * so what follows the first line follows it here too (PP-367).
+ */
+function LabelText({ label }: { label: EdgeLabelData }) {
+  const layout = edgeLabelLayout(label);
+  if (!layout.marked) return <>{label.label}</>;
+  return (
+    <>
+      {layout.lines.map((line, index) => (
+        <span key={index} className="edge-label__line">
+          {line}
+          {index === 0 ? (
+            <svg className="edge-label__after" width={layout.after} height={EDGE_LABEL_LEADING}>
+              <Drawing prims={layout.afterPrims(0, EDGE_LABEL_LEADING / 2)} />
+            </svg>
+          ) : null}
+        </span>
+      ))}
+    </>
+  );
+}
 function EdgeLabel({
   id,
-  text,
+  label,
   x,
   y,
   offset,
@@ -299,7 +328,11 @@ function EdgeLabel({
         pointerEvents: "all",
         zIndex: hovered ? 1000 : undefined,
         // Shared with `c4 render`, which wraps at the same width (PP-222).
-        maxWidth: EDGE_LABEL_MAX_WIDTH,
+        // Rows of their own are already broken, and what follows the first
+        // may be wider.
+        ...(layoutMarked(label)
+          ? { whiteSpace: "nowrap" as const }
+          : { maxWidth: EDGE_LABEL_MAX_WIDTH }),
       }}
       onMouseEnter={() => onHoverChange?.(id)}
       onMouseLeave={() => onHoverChange?.(null)}
@@ -346,7 +379,7 @@ function EdgeLabel({
           .join("\n\n") || undefined
       }
     >
-      {text}
+      <LabelText label={label} />
       {perspective ? (
         <span className="edge-label__perspective">
           {perspective.value || perspective.name}
@@ -551,7 +584,7 @@ export function FloatingEdge({
               a,
               b,
               run,
-              data.label && labelSize
+              hasLabel(data) && labelSize
                 ? {
                     x: labelX + (data.labelOffset?.[0] ?? 0),
                     y: labelY + (data.labelOffset?.[1] ?? 0),
@@ -628,11 +661,11 @@ export function FloatingEdge({
             />
           ))
         : null}
-      {data?.label ? (
+      {data && hasLabel(data) ? (
         <EdgeLabelRenderer>
           <EdgeLabel
             id={id}
-            text={data.label}
+            label={data}
             x={labelX + (data.labelOffset?.[0] ?? 0)}
             y={labelY + (data.labelOffset?.[1] ?? 0)}
             offset={data.labelOffset}

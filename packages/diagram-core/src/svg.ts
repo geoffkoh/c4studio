@@ -20,7 +20,14 @@
 
 import type { Edge, Node } from "reactflow";
 
-import type { ElementNotation, RelationshipNotation } from "./notation";
+import type {
+  ElementMarks,
+  ElementNotation,
+  RelationshipMarks,
+  RelationshipNotation,
+} from "./notation";
+import { boundaryMarkPrims, markPrims } from "./marks";
+import { edgeLabelLayout, hasLabel } from "./edgeLabel";
 import {
   EDGE_COLOUR,
   EDGE_LINE_STYLE,
@@ -54,7 +61,6 @@ import { NODE_STROKE, nodeShapePrims, } from "./shapes";
 import {
   EDGE_LABEL_LEADING,
   EDGE_LABEL_SIZE,
-  edgeLabelBox,
   DESC_MAX_LINES,
   ICON_ALLOWANCE,
   EDGE_LABEL_INSET_X,
@@ -109,6 +115,8 @@ export interface GraphPayloadNode {
     opacity?: number;
     /** What `c4studio.*` keys in the element's styles ask for (PP-363). */
     notation?: ElementNotation;
+    /** What the element's own `c4studio.*` properties add (PP-367 on). */
+    marks?: ElementMarks;
     /** Perspectives the element carries, with any `Perspective:` style
         already resolved by the server. */
     perspectives?: Perspective[];
@@ -149,6 +157,8 @@ export interface GraphPayloadEdge {
   thickness?: number;
   /** What a style's `c4studio.*` properties set (PP-363 on). */
   notation?: RelationshipNotation;
+  /** What its own `c4studio.*` properties add (PP-367 on). */
+  marks?: RelationshipMarks;
   /** Percentage, as Structurizr spells it (0–100). */
   opacity?: number;
   /** Faded for want of the shown perspective: the label fades too, as
@@ -567,6 +577,10 @@ function paintNode(node: Placed): string {
     );
   }
 
+  parts.push(
+    toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + 8 : 0)),
+  );
+
   // Structurizr's opacity is a percentage over the whole element, so it
   // wraps the finished node — the label must fade with its box, not stay
   // crisp on top of a washed-out shape.
@@ -588,7 +602,8 @@ function paintBoundary(node: Placed): string {
     toMarkup(boundaryPrims(node.data, node)) +
     // Only the label links, never the whole area: a click on empty space
     // inside a boundary is too easy to make by accident.
-    linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node)));
+    linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node))) +
+    toMarkup(boundaryMarkPrims(node.data, node));
   return hooked("c4-boundary", { id: node.id }, fade ? `<g${fade}>${markup}</g>` : markup);
 }
 
@@ -709,7 +724,7 @@ function paintEdge(
     height: 2 * reach,
   }));
 
-  if (!edge.label) return { line: path, label: "", extent };
+  if (!hasLabel(edge)) return { line: path, label: "", extent };
 
   // The offset is stored relative to the computed point, not absolutely,
   // so a label dragged clear of a crossing line stays clear of it after a
@@ -717,7 +732,7 @@ function paintEdge(
   const cx = geometry.labelX + (edge.labelOffset?.[0] ?? 0);
   const cy = geometry.labelY + (edge.labelOffset?.[1] ?? 0);
   // Wrapped as the canvas wraps it, never cut (PP-222).
-  const box = edgeLabelBox(edge.label);
+  const box = edgeLabelLayout(edge);
   const { lines, height } = box;
   // The perspective badge follows the last line, as the canvas's inline
   // pill does, widening the box when that row is the widest (PP-272).
@@ -726,51 +741,47 @@ function paintEdge(
     ? measureText(badge, EDGE_LABEL_SIZE, true) + 2 * EDGE_BADGE_PAD
     : 0;
   const last = lines.length - 1;
-  const lastWidth = measureText(lines[last], EDGE_LABEL_SIZE);
-  const rowWidth = lastWidth + (badge ? EDGE_BADGE_GAP + badgeWidth : 0);
-  const width = Math.max(box.width, rowWidth + 2 * EDGE_LABEL_INSET_X);
+  const rows = lines.map((line, i) => {
+    const text = measureText(line, EDGE_LABEL_SIZE);
+    // The relationship's own badges follow its first line (PP-367).
+    const after = i === 0 ? box.after : 0;
+    const pill = badge && i === last ? EDGE_BADGE_GAP + badgeWidth : 0;
+    return { line, text, after, pill, width: text + after + pill };
+  });
+  const width = Math.max(
+    box.width,
+    ...rows.map((row) => row.width + 2 * EDGE_LABEL_INSET_X),
+  );
   const top = cy - height / 2;
-  const baseline = (i: number): number =>
-    top + 2 + EDGE_LABEL_LEADING * i + EDGE_LABEL_LEADING / 2 + 3.5;
-  const pill = badge
-    ? (() => {
-        const x = cx - rowWidth / 2 + lastWidth + EDGE_BADGE_GAP;
-        const y = top + 2 + EDGE_LABEL_LEADING * last;
-        return (
-          `<rect x="${round(x)}" y="${round(y)}" width="${round(badgeWidth)}" ` +
-          `height="${EDGE_LABEL_LEADING}" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` +
-          textLine(
-            badge,
-            x + badgeWidth / 2,
-            baseline(last),
-            EDGE_LABEL_SIZE,
-            EDGE_BADGE_COLOUR,
-            1,
-            600,
-          )
-        );
-      })()
-    : "";
+  const middle = (i: number): number =>
+    top + 2 + EDGE_LABEL_LEADING * i + EDGE_LABEL_LEADING / 2;
+  const baseline = (i: number): number => middle(i) + 3.5;
   const label =
     `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" ` +
     `height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` +
-    lines
-      .map((line, i) =>
-        badge && i === last
-          ? textLine(
-              line,
-              cx - rowWidth / 2,
-              baseline(i),
-              EDGE_LABEL_SIZE,
-              EDGE_LABEL_COLOUR,
-              1,
-              400,
-              "start",
-            )
-          : textLine(line, cx, baseline(i), EDGE_LABEL_SIZE, EDGE_LABEL_COLOUR),
-      )
+    rows
+      .map((row, i) => {
+        if (!row.after && !row.pill) {
+          return textLine(row.line, cx, baseline(i), EDGE_LABEL_SIZE, EDGE_LABEL_COLOUR);
+        }
+        const left = cx - row.width / 2;
+        return row.line
+          ? textLine(row.line, left, baseline(i), EDGE_LABEL_SIZE, EDGE_LABEL_COLOUR, 1, 400, "start")
+          : "";
+      })
       .join("") +
-    pill;
+    toMarkup(box.afterPrims(cx - rows[0].width / 2 + rows[0].text, middle(0))) +
+    (badge
+      ? (() => {
+          const row = rows[last];
+          const x = cx - row.width / 2 + row.text + row.after + EDGE_BADGE_GAP;
+          return (
+            `<rect x="${round(x)}" y="${round(top + 2 + EDGE_LABEL_LEADING * last)}" width="${round(badgeWidth)}" ` +
+            `height="${EDGE_LABEL_LEADING}" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` +
+            textLine(badge, x + badgeWidth / 2, baseline(last), EDGE_LABEL_SIZE, EDGE_BADGE_COLOUR, 1, 600)
+          );
+        })()
+      : "");
   // A style's opacity fades the line and leaves its label readable, as on
   // the canvas (PP-262). A dimmed edge's label fades with it: crisp over a
   // faded line, it would read as belonging to something the perspective
@@ -1117,7 +1128,7 @@ function toFlow(payload: GraphPayload): { nodes: Node[]; edges: Edge[] } {
     source: e.source,
     target: e.target,
     // The ELK engine reserves room for labels between ranks.
-    data: { label: e.label },
+    data: { label: e.label, marks: e.marks, notation: e.notation },
   }));
   return { nodes, edges };
 }

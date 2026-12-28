@@ -194,3 +194,34 @@ workspace "Arrowheads" {
 ```
 
 The head takes the line's colour, and the legend's row shows it.
+
+## Badges: `c4studio.badges`
+
+Give an element or a relationship short texts to carry, such as the ids of open questions, risks or decisions:
+
+```dsl
+workspace "Badges" {
+    model {
+        user = person "User" "Orders things."
+        shop = softwareSystem "Shop" "Sells things." {
+            properties {
+                "c4studio.badges" "OPN-002, ASM-008"
+            }
+        }
+        user -> shop "Orders from" {
+            properties {
+                "c4studio.badges" "RSK-011"
+            }
+        }
+    }
+    views {
+        systemContext shop Context {
+            include *
+        }
+    }
+}
+```
+
+On a box they are pills on the top right edge, so they never take room from its text. On a line they follow the first line of the label, or stand alone where there is none. Three or more are drawn as the first and a count, such as `OPN-002 +2`; the tooltip and the Studio's details card list them all. Exported images include them. An instance in a deployment diagram shows its container's badges unless it has its own, and a line drawn for several relationships shows none.
+
+They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.

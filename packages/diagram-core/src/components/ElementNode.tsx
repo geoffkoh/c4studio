@@ -10,6 +10,7 @@ import {
 import type { ElementNotation } from "../notation";
 import { isDrawn, nodeShapePrims, } from "../shapes";
 import { Drawing } from "./Drawing";
+import { NodeMarks } from "./NodeMarks";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
@@ -432,7 +433,12 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
 
   // Beside the box, not in it: a shape drawn with a clip-path (the
   // hexagon) would clip anything inside, the mark included (PP-282).
-  const mark = <FindingsMark findings={data.findings} />;
+  const mark = (
+    <>
+      <NodeMarks id={id} data={data} />
+      <FindingsMark findings={data.findings} />
+    </>
+  );
 
   if (!isPerson) {
     return (

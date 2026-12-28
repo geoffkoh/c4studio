@@ -13,9 +13,9 @@ import type { Edge, Node } from "reactflow";
 
 import { edgeGeometry, type EdgeRouting } from "./edgePath";
 import { elkPlacement, type ElkLoader, type ElkPlacement } from "./layoutElk";
+import { edgeLabelLayout, hasLabel, type EdgeLabelData } from "./edgeLabel";
 import { boundaryMinWidth, boundaryPads } from "./boundary";
 import {
-  edgeLabelBox,
   ICON_ALLOWANCE,
   NODE_MIN_HEIGHT,
   NODE_WIDTH,
@@ -303,9 +303,9 @@ function elkRoutes(placement: ElkPlacement, edges: Edge[]): Map<string, EdgeRout
       (p) => [Math.round(p.x), Math.round(p.y)] as [number, number],
     );
     let labelOffset: [number, number] | undefined;
-    const text = (edge.data as { label?: string } | undefined)?.label;
-    if (drawn.label && text) {
-      const box = edgeLabelBox(text);
+    const label = (edge.data ?? {}) as EdgeLabelData;
+    if (drawn.label && hasLabel(label)) {
+      const box = edgeLabelLayout(label);
       const at = edgeGeometry({ source, target, waypoints, routing: "elk" });
       const dx = Math.round(drawn.label.x + box.width / 2 - at.labelX);
       const dy = Math.round(drawn.label.y + box.height / 2 - at.labelY);

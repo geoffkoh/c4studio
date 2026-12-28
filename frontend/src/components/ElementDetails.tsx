@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { BADGE_COLOUR, inkOn } from "@c4studio/diagram-core";
+
 import { PropertyList } from "./PropertyList";
 
 /** Human label per element kind, for search results and the details panel. */
@@ -41,6 +43,8 @@ interface ElementDetailsProps {
   parent?: string;
   description?: string;
   tags?: string[];
+  /** Its `c4studio.badges`, in full, where the drawing may say `+n`. */
+  badges?: { texts: string[]; colour?: string };
   properties?: Record<string, string>;
   relationships?: DetailsRelationship[];
   views?: DetailsView[];
@@ -66,6 +70,7 @@ export function ElementDetails({
   parent,
   description,
   tags = [],
+  badges,
   properties = {},
   relationships = [],
   views = [],
@@ -94,6 +99,23 @@ export function ElementDetails({
             </span>
           ))}
         </div>
+      ) : null}
+
+      {badges && badges.texts.length > 0 ? (
+        <ul className="details__badges" aria-label={`Badges of ${name}`}>
+          {badges.texts.map((text, index) => (
+            <li
+              key={index}
+              className="details__badge"
+              style={{
+                background: badges.colour ?? BADGE_COLOUR,
+                color: inkOn(badges.colour ?? BADGE_COLOUR),
+              }}
+            >
+              {text}
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {lead}

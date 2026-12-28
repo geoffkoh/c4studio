@@ -6,7 +6,8 @@ value and how to say what it expects, so the graph, which ignores what it
 cannot use, and ``c4 lint``, which reports it, cannot disagree about which
 values are good (PP-363; plan in ``docs/notation-plan.md``).
 
-What a style sets reaches the renderers as ``data["notation"]``, present
+An element's or a relationship's own properties reach them as
+``data["marks"]``. What a style sets reaches the renderers as ``data["notation"]``, present
 only when some rule set something.
 """
 
@@ -20,7 +21,12 @@ from typing import Any
 #: Where the renderers find what the styles set.
 NOTATION = "notation"
 
+#: And what an element's or relationship's own properties set (PP-367).
+MARKS = "marks"
+
 _NUMBER = re.compile(r"\d+(?:\.\d+)?|\.\d+")
+
+_HEX = re.compile(r"#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})")
 
 #: The widest line worth drawing; Structurizr stops at 10.
 _MAX_WIDTH = 20
@@ -76,6 +82,16 @@ def _one_of(*allowed: str) -> tuple[Callable[[str], Any], str]:
     return read, "one of " + ", ".join(allowed)
 
 
+def _colour(value: str) -> str | None:
+    return value.lower() if _HEX.fullmatch(value) else None
+
+
+def _texts(value: str) -> list[str] | None:
+    """Comma-separated texts, blanks and repeats dropped."""
+    return list(dict.fromkeys(t for t in map(str.strip, value.split(",")) if t)) or None
+
+
+_COLOUR_EXPECTS = "a #rgb or #rrggbb colour"
 _WIDTH_EXPECTS = f"a width in pixels, such as 1.5 (at most {_MAX_WIDTH})"
 
 ELEMENT_STYLE: tuple[Setting, ...] = (
@@ -97,6 +113,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
         "boundaryLabel",
         *_one_of("top-left", "bottom-left"),
     ),
+    Setting("c4studio.badges.color", "badgesColor", _colour, _COLOUR_EXPECTS),
     Setting("c4studio.boundary.style", "boundaryStyle", *_one_of("zone", "outline")),
 )
 
@@ -113,7 +130,21 @@ RELATIONSHIP_STYLE: tuple[Setting, ...] = (
         "arrowhead",
         *_one_of("filled", "open", "hollow", "none"),
     ),
+    Setting("c4studio.badges.color", "badgesColor", _colour, _COLOUR_EXPECTS),
 )
+
+_BADGES = Setting(
+    "c4studio.badges",
+    "badges",
+    _texts,
+    'a list of short texts, such as "OPN-002, ASM-008"',
+)
+
+#: Written on an element itself, not in a style.
+ELEMENT_MARKS: tuple[Setting, ...] = (_BADGES,)
+
+#: Written on a relationship itself.
+RELATIONSHIP_MARKS: tuple[Setting, ...] = (_BADGES,)
 
 
 def read_settings(

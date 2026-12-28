@@ -60,7 +60,7 @@ const CAMEL = new Set([
 ]);
 
 const attributeName = (name: string): string =>
-  CAMEL.has(name) ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  name === "className" ? "class" : CAMEL.has(name) ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 export const round = (n: number): number => Math.round(n * 100) / 100;
 

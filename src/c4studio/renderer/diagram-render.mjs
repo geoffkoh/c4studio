@@ -30,6 +30,1304 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
 	if (typeof require !== "undefined") return require.apply(this, arguments);
 	throw Error("Calling `require` for \"" + x + "\" in an environment that doesn't expose the `require` function. See https://rolldown.rs/in-depth/bundling-cjs#require-external-modules for more details.");
 });
+// src/colour.ts
+var channels = (hex) => {
+	const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1];
+	if (!digits) return null;
+	const full = digits.length === 3 ? [...digits].map((c) => c + c).join("") : digits;
+	return [
+		0,
+		2,
+		4
+	].map((i) => parseInt(full.slice(i, i + 2), 16));
+};
+var luminance = (rgb) => {
+	const [r, g, b] = rgb.map((value) => {
+		const v = value / 255;
+		return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+	});
+	return .2126 * r + .7152 * g + .0722 * b;
+};
+/** The WCAG contrast between two colours, from 1 to 21. */
+function contrast(a, b) {
+	const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+	return (light + .05) / (dark + .05);
+}
+/** Whether `colour` is legible as small text on `fill`, itself drawn on
+white at `opacity`. */
+function readableOn(colour, fill, opacity = 1) {
+	const text = channels(colour);
+	const on = channels(fill)?.map((c) => 255 + (c - 255) * opacity);
+	return !text || !on || contrast(text, on) >= 4.5;
+}
+var INK = "#111827";
+/** White or near-black, whichever reads better on `fill`. */
+function inkOn(fill) {
+	return readableOn("#ffffff", fill) ? "#ffffff" : INK;
+}
+// src/drawing.ts
+var prim = (tag, attrs, text) => ({
+	tag,
+	attrs,
+	...text === void 0 ? {} : { text }
+});
+var group = (attrs, children) => ({
+	tag: "g",
+	attrs,
+	children
+});
+/** The Studio's font stack; the headless document names the same one. */
+var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+/** One line of text. */
+function textPrim(content, x, y, size, fill, more = {}) {
+	return prim("text", {
+		x,
+		y,
+		fontFamily: FONT,
+		fontSize: size,
+		...more,
+		fill
+	}, content);
+}
+/** SVG attributes that really are camelCase; the rest are hyphenated. */
+var CAMEL = /* @__PURE__ */ new Set([
+	"clipPathUnits",
+	"markerHeight",
+	"markerUnits",
+	"markerWidth",
+	"patternContentUnits",
+	"patternTransform",
+	"patternUnits",
+	"preserveAspectRatio",
+	"refX",
+	"refY",
+	"viewBox"
+]);
+var attributeName = (name) => name === "className" ? "class" : CAMEL.has(name) ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+var round = (n) => Math.round(n * 100) / 100;
+function escapeXml(text) {
+	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+/** The elements as SVG markup. */
+function toMarkup(prims) {
+	return prims.map(({ tag, attrs, text, children }) => {
+		const written = Object.entries(attrs).filter(([, value]) => value !== void 0).map(([name, value]) => ` ${attributeName(name)}="${escapeXml(String(typeof value === "number" ? round(value) : value))}"`).join("");
+		const inner = (text === void 0 ? "" : escapeXml(text)) + toMarkup(children ?? []);
+		return inner ? `<${tag}${written}>${inner}</${tag}>` : `<${tag}${written}/>`;
+	}).join("");
+}
+/**
+* Dash pattern for a Structurizr `border` or line style, scaled to the
+* width so a thick dashed line does not read as solid.
+*/
+function dashes(style, width) {
+	switch (style?.toLowerCase()) {
+		case "dashed": return `${round(width * 5)} ${round(width * 3)}`;
+		case "dotted": return `${round(width)} ${round(width * 2.5)}`;
+		default: return;
+	}
+}
+// src/badges.ts
+var BADGE_COLOUR = "#b3261e";
+/** Every platform's own fixed-width font, so one width fits them all. */
+var MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
+/** A fixed-width character per pixel of font size; the widest of those. */
+var MONO_WIDTH = .61;
+var monoWidth = (text, size) => text.length * size * MONO_WIDTH;
+var GAP = 4;
+var BOX_PILL = {
+	font: 9,
+	height: 14,
+	pad: 5
+};
+var LINE_PILL = {
+	font: 8,
+	height: 11,
+	pad: 4
+};
+var pillWidth = (text, { font, pad }) => monoWidth(text, font) + 2 * pad;
+var rowWidth = (pills, size) => pills.reduce((sum, text) => sum + pillWidth(text, size) + GAP, -4);
+/** The pills to draw: each badge up to two, `FIRST +n` for more or when
+they do not fit in `room`. */
+function badgePills(badges, size, room = Number.POSITIVE_INFINITY) {
+	if (badges.length === 0) return [];
+	if (badges.length <= 2 && rowWidth(badges, size) <= room) return [...badges];
+	const rest = badges.length > 1 ? ` +${badges.length - 1}` : "";
+	const letters = Math.floor((room - 2 * size.pad) / (size.font * MONO_WIDTH)) - rest.length;
+	const [first] = badges;
+	return [(first.length <= letters ? first : `${first.slice(0, Math.max(1, letters - 1))}…`) + rest];
+}
+/** Pills in a row from `x`, their middle on `y`, with every badge in full
+as the tooltip; and how wide the row is. */
+function badgeRow(badges, size, colour = BADGE_COLOUR, room) {
+	const pills = badgePills(badges ?? [], size, room);
+	if (pills.length === 0) return {
+		width: 0,
+		prims: () => []
+	};
+	return {
+		width: rowWidth(pills, size),
+		prims: (x, y) => {
+			let at = x;
+			return [group({ className: "c4-badges" }, [prim("title", {}, (badges ?? []).join(", ")), ...pills.flatMap((text) => {
+				const width = pillWidth(text, size);
+				const left = at;
+				at += width + GAP;
+				return [prim("rect", {
+					x: left,
+					y: y - size.height / 2,
+					width,
+					height: size.height,
+					rx: size.height / 2,
+					fill: colour
+				}), textPrim(text, left + width / 2, y + size.font * .35, size.font, inkOn(colour), {
+					fontFamily: MONO,
+					fontWeight: 700,
+					textAnchor: "middle"
+				})];
+			})])];
+		}
+	};
+}
+// src/glyphWidths.ts
+var GLYPH_CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~–—‘’“”…·•×é";
+var GLYPH_WIDTHS = {
+	"10/400": [
+		.293,
+		.3228,
+		.4893,
+		.6416,
+		.6416,
+		.937,
+		.7232,
+		.3086,
+		.3936,
+		.3936,
+		.4834,
+		.6416,
+		.3086,
+		.4834,
+		.3086,
+		.3164,
+		.6416,
+		.4756,
+		.6152,
+		.6387,
+		.6553,
+		.6299,
+		.6484,
+		.6001,
+		.6504,
+		.6484,
+		.3086,
+		.3086,
+		.6416,
+		.6416,
+		.6416,
+		.5244,
+		.9297,
+		.6855,
+		.6689,
+		.7275,
+		.7383,
+		.6074,
+		.584,
+		.7583,
+		.7539,
+		.2793,
+		.5498,
+		.6704,
+		.5796,
+		.8857,
+		.7539,
+		.7832,
+		.647,
+		.7832,
+		.665,
+		.6489,
+		.6455,
+		.749,
+		.6855,
+		.9795,
+		.6904,
+		.667,
+		.6734,
+		.3936,
+		.3164,
+		.3936,
+		.6416,
+		.5571,
+		.5117,
+		.5635,
+		.626,
+		.5713,
+		.626,
+		.583,
+		.3736,
+		.6211,
+		.6001,
+		.2588,
+		.2583,
+		.5547,
+		.2646,
+		.8818,
+		.5952,
+		.6025,
+		.6221,
+		.6211,
+		.4021,
+		.5257,
+		.375,
+		.5952,
+		.5537,
+		.7861,
+		.5361,
+		.5547,
+		.5508,
+		.3936,
+		.2705,
+		.3936,
+		.6416,
+		.5952,
+		.8781,
+		.3086,
+		.3086,
+		.4707,
+		.4707,
+		.8164,
+		.3086,
+		.4834,
+		.6416,
+		.583
+	],
+	"11/400": [
+		.2871,
+		.3169,
+		.4834,
+		.6358,
+		.6358,
+		.9312,
+		.7173,
+		.3027,
+		.3877,
+		.3877,
+		.4776,
+		.6358,
+		.3027,
+		.4776,
+		.3027,
+		.3105,
+		.6358,
+		.4697,
+		.6094,
+		.6328,
+		.6494,
+		.624,
+		.6426,
+		.5942,
+		.6445,
+		.6426,
+		.3027,
+		.3027,
+		.6358,
+		.6358,
+		.6358,
+		.5186,
+		.9238,
+		.6797,
+		.6631,
+		.7217,
+		.7324,
+		.6016,
+		.5781,
+		.7525,
+		.748,
+		.2734,
+		.544,
+		.6646,
+		.5738,
+		.8799,
+		.748,
+		.7773,
+		.6411,
+		.7773,
+		.6592,
+		.6431,
+		.6397,
+		.7432,
+		.6797,
+		.9737,
+		.6846,
+		.6612,
+		.6675,
+		.3877,
+		.3105,
+		.3877,
+		.6358,
+		.5513,
+		.5059,
+		.5576,
+		.6201,
+		.5654,
+		.6201,
+		.5772,
+		.3677,
+		.6152,
+		.5942,
+		.2529,
+		.2525,
+		.5488,
+		.2588,
+		.876,
+		.5894,
+		.5967,
+		.6162,
+		.6152,
+		.3963,
+		.5198,
+		.3691,
+		.5894,
+		.5479,
+		.7803,
+		.5303,
+		.5488,
+		.5449,
+		.3877,
+		.2647,
+		.3877,
+		.6358,
+		.5894,
+		.8761,
+		.3027,
+		.3027,
+		.4648,
+		.4648,
+		.8105,
+		.3027,
+		.4776,
+		.6358,
+		.5772
+	],
+	"12/600": [
+		.2656,
+		.3413,
+		.5386,
+		.6577,
+		.6577,
+		.999,
+		.7334,
+		.3306,
+		.4131,
+		.4131,
+		.48,
+		.6577,
+		.3306,
+		.48,
+		.3306,
+		.3247,
+		.6665,
+		.4956,
+		.6299,
+		.6548,
+		.6724,
+		.6484,
+		.668,
+		.6118,
+		.6753,
+		.668,
+		.3306,
+		.3306,
+		.6577,
+		.6577,
+		.6577,
+		.5425,
+		.9238,
+		.7129,
+		.6812,
+		.7329,
+		.7402,
+		.6133,
+		.5889,
+		.7559,
+		.7695,
+		.3013,
+		.5801,
+		.6924,
+		.5859,
+		.8955,
+		.7593,
+		.7813,
+		.6606,
+		.7813,
+		.6807,
+		.6626,
+		.6514,
+		.7524,
+		.7056,
+		.9956,
+		.7124,
+		.6904,
+		.6709,
+		.4131,
+		.3247,
+		.4131,
+		.6577,
+		.5747,
+		.5,
+		.5771,
+		.6392,
+		.5781,
+		.6392,
+		.5908,
+		.3958,
+		.6333,
+		.6177,
+		.2739,
+		.2734,
+		.582,
+		.2808,
+		.9116,
+		.6128,
+		.6099,
+		.6348,
+		.6348,
+		.4233,
+		.5427,
+		.3992,
+		.6128,
+		.5693,
+		.8228,
+		.562,
+		.5791,
+		.5571,
+		.4131,
+		.2856,
+		.4131,
+		.6577,
+		.6128,
+		.8957,
+		.3306,
+		.3306,
+		.522,
+		.522,
+		.9043,
+		.3306,
+		.48,
+		.6577,
+		.5908
+	],
+	"13/600": [
+		.2598,
+		.3355,
+		.5327,
+		.6519,
+		.6519,
+		.9932,
+		.7276,
+		.3247,
+		.4072,
+		.4072,
+		.4741,
+		.6519,
+		.3247,
+		.4741,
+		.3247,
+		.3189,
+		.6607,
+		.4898,
+		.624,
+		.6489,
+		.6665,
+		.6426,
+		.6621,
+		.606,
+		.6694,
+		.6621,
+		.3247,
+		.3247,
+		.6519,
+		.6519,
+		.6519,
+		.5366,
+		.918,
+		.707,
+		.6753,
+		.7271,
+		.7344,
+		.6074,
+		.583,
+		.75,
+		.7637,
+		.2954,
+		.5742,
+		.6865,
+		.5801,
+		.8897,
+		.7534,
+		.7754,
+		.6548,
+		.7754,
+		.6748,
+		.6568,
+		.6455,
+		.7466,
+		.6997,
+		.9898,
+		.7066,
+		.6846,
+		.6651,
+		.4072,
+		.3189,
+		.4072,
+		.6519,
+		.5689,
+		.4941,
+		.5713,
+		.6333,
+		.5723,
+		.6333,
+		.585,
+		.3899,
+		.6275,
+		.6118,
+		.2681,
+		.2676,
+		.5762,
+		.2749,
+		.9058,
+		.6069,
+		.604,
+		.6289,
+		.6289,
+		.4175,
+		.5369,
+		.3933,
+		.6069,
+		.5635,
+		.8169,
+		.5562,
+		.5733,
+		.5513,
+		.4072,
+		.2798,
+		.4072,
+		.6519,
+		.6069,
+		.8936,
+		.3247,
+		.3247,
+		.5161,
+		.5161,
+		.8984,
+		.3247,
+		.4741,
+		.6519,
+		.585
+	],
+	"18/600": [
+		.2383,
+		.315,
+		.5095,
+		.6318,
+		.6318,
+		.9683,
+		.707,
+		.3035,
+		.3862,
+		.3862,
+		.4541,
+		.6318,
+		.3018,
+		.4536,
+		.3018,
+		.2988,
+		.6406,
+		.4702,
+		.6035,
+		.6289,
+		.6465,
+		.6221,
+		.6421,
+		.5851,
+		.6489,
+		.6421,
+		.3018,
+		.3018,
+		.6318,
+		.6318,
+		.6318,
+		.5166,
+		.898,
+		.6865,
+		.6543,
+		.707,
+		.7139,
+		.5864,
+		.5625,
+		.7295,
+		.7427,
+		.2749,
+		.5537,
+		.6655,
+		.5591,
+		.8691,
+		.7329,
+		.7554,
+		.6338,
+		.7554,
+		.6538,
+		.6362,
+		.6245,
+		.7261,
+		.6792,
+		.9692,
+		.686,
+		.6641,
+		.6445,
+		.3862,
+		.2988,
+		.3862,
+		.6323,
+		.5489,
+		.4756,
+		.5503,
+		.6118,
+		.5518,
+		.6118,
+		.5645,
+		.3688,
+		.6064,
+		.5908,
+		.2476,
+		.2471,
+		.5547,
+		.2544,
+		.8838,
+		.5859,
+		.5835,
+		.6079,
+		.6079,
+		.3952,
+		.5163,
+		.3722,
+		.5859,
+		.5422,
+		.7959,
+		.5352,
+		.5525,
+		.5298,
+		.3862,
+		.2588,
+		.3862,
+		.6318,
+		.5859,
+		.8852,
+		.3009,
+		.3009,
+		.4913,
+		.4913,
+		.8682,
+		.3018,
+		.4536,
+		.6318,
+		.5645
+	]
+};
+/**
+* Character width as a fraction of font size, for a character the glyph
+* table does not hold. Erring high keeps text inside the box rather than
+* overflowing it.
+*/
+var CHAR_RATIO = .55;
+var BOLD_CHAR_RATIO = .58;
+/**
+* Headroom when measuring how tall a box must be. The glyph table is one
+* machine's font; another platform resolves the stack to a slightly wider
+* one, and a line measured as fitting that the browser then wraps is a box
+* drawn too short. Only heights pay it — the text itself is broken where
+* the browser breaks it.
+*/
+var MEASURE_MARGIN = 1.02;
+var GLYPH_INDEX = new Map([...GLYPH_CHARS].map((ch, i) => [ch, i]));
+/** The table for a size and weight, or the nearest size of that weight. */
+function glyphTable(fontSize, bold) {
+	const weight = bold ? 600 : 400;
+	const exact = GLYPH_WIDTHS[`${fontSize}/${weight}`];
+	if (exact) return exact;
+	let best;
+	for (const [key, table] of Object.entries(GLYPH_WIDTHS)) {
+		const [size, w] = key.split("/").map(Number);
+		if (w !== weight) continue;
+		if (!best || Math.abs(size - fontSize) < Math.abs(best[0] - fontSize)) best = [size, table];
+	}
+	return best?.[1];
+}
+/**
+* How wide `text` draws in the Studio's font, without a DOM (PP-223).
+*
+* Summed from widths measured in the browser, per size, so the headless
+* renderer breaks lines where the canvas does. It used to assume a flat
+* 0.55em per character, which runs 8–26% wide.
+*/
+function measureText(text, fontSize, bold = false) {
+	const table = glyphTable(fontSize, bold);
+	const fallback = bold ? BOLD_CHAR_RATIO : CHAR_RATIO;
+	let em = 0;
+	for (const ch of text) {
+		const index = GLYPH_INDEX.get(ch);
+		em += index !== void 0 && table ? table[index] : fallback;
+	}
+	return em * fontSize;
+}
+/**
+* Slack added to every measured height.
+*
+* The leading constants above are whole pixels while the CSS line-heights
+* are fractional (13px × 1.25 = 16.25 against a 16px leading, 10px × 1.35
+* = 13.5 against 13), so a fully-wrapped box renders a couple of pixels
+* taller than the arithmetic here suggests. Being under is the dangerous
+* direction — that is an overlap — so the difference is paid back with
+* interest and rounded up.
+*/
+var HEIGHT_SLACK = 10;
+/** Extra vertical padding some shapes add on top of `.node`'s own. */
+var SHAPE_EXTRA_HEIGHT = {
+	Circle: 16,
+	Ellipse: 16,
+	Cylinder: 18,
+	Bucket: 18,
+	Folder: 12,
+	WebBrowser: 14,
+	Window: 14,
+	MobileDevicePortrait: 8,
+	MobileDeviceLandscape: 8
+};
+/** Horizontal padding some shapes add, which narrows the text column. */
+var SHAPE_EXTRA_PAD_X = {
+	Circle: 8,
+	Ellipse: 8,
+	Pipe: 12,
+	Hexagon: 22,
+	MobileDevicePortrait: 6,
+	MobileDeviceLandscape: 8
+};
+/** c4studio's own type, as `.node` and its children set it. */
+var DEFAULT_TYPOGRAPHY = {
+	label: 13,
+	labelLeading: 16,
+	meta: 10,
+	metaLeading: 13,
+	description: 10,
+	descriptionLeading: 13,
+	metaGap: 3,
+	descriptionGap: 5
+};
+/**
+* The type a node is drawn in (PP-228).
+*
+* An element Structurizr placed is drawn as `structurizr-diagram.js` draws
+* it: the description at `fontSize`, the name at 1.4 times it and the
+* metadata at 0.7. Leadings are the CSS line-heights; the gaps grow in
+* proportion to c4studio's own at its 10px base.
+*/
+function nodeTypography(data) {
+	const base = data.fontSize;
+	if (!base) return DEFAULT_TYPOGRAPHY;
+	const label = Math.round(base * 14) / 10;
+	const meta = Math.round(base * 7) / 10;
+	return {
+		label,
+		labelLeading: label * 1.25,
+		meta,
+		metaLeading: meta * 1.3,
+		description: base,
+		descriptionLeading: base * 1.35,
+		metaGap: 3 * base / 10,
+		descriptionGap: 5 * base / 10
+	};
+}
+/** C4 metadata label per element kind, shown as `[Container: Java]`. */
+var KIND_LABELS = {
+	person: "Person",
+	"person-external": "Person",
+	system: "Software System",
+	"system-external": "Software System",
+	container: "Container",
+	component: "Component",
+	infrastructure: "Infrastructure Node",
+	"container-instance": "Container",
+	"system-instance": "Software System",
+	group: "Group"
+};
+/**
+* The `[Kind: technology]` line, or null when an element style declares
+* `metadata false`. The backend blanks the technology in that case but the
+* kind is composed here, so the whole line has to be dropped explicitly.
+*/
+function metaLine(data) {
+	if (data.showMetadata === false) return null;
+	const kindLabel = KIND_LABELS[data.kind ?? ""] ?? data.kind ?? "";
+	if (!kindLabel) return null;
+	return data.technology ? `[${kindLabel}: ${data.technology}]` : `[${kindLabel}]`;
+}
+/**
+* The bracketed part of a boundary's label: what it is, and its
+* technology when it has one, as `[Deployment Node: Pod]` (PP-260).
+*/
+function boundaryMeta(data) {
+	const type = data.boundaryLabel ?? data.boundaryType ?? "";
+	return data.technology ? `${type}: ${data.technology}` : type;
+}
+/**
+* The narrowest a boundary can be and still hold its label on one line:
+* the bold name, then ` [Kind: technology]` in the regular weight, inset
+* on both sides. The label never wraps (`white-space: nowrap` on the
+* canvas), so a boundary narrower than this lets it run into whatever
+* sits beside it (PP-273).
+*/
+function boundaryLabelWidth(data) {
+	const meta = boundaryMeta(data);
+	const name = measureText(data.label ?? "", 12, true);
+	const type = meta ? measureText(` [${meta}]`, 12) : 0;
+	return Math.ceil(name + type + 24);
+}
+/**
+* Split `text` into at most `maxLines` lines that fit `maxWidth`, marking
+* a clipped final line with an ellipsis as the CSS line clamp does.
+*/
+function wrap(text, maxWidth, fontSize, maxLines, bold = false) {
+	const fits = (line) => measureText(line, fontSize, bold) <= maxWidth;
+	const clip = (line) => {
+		let kept = line;
+		while (kept && !fits(`${kept}…`)) kept = kept.slice(0, -1);
+		return `${kept.trimEnd()}…`;
+	};
+	const pieces = [];
+	for (const word of text.split(/\s+/).filter(Boolean)) (word.match(/[^-]+-+|[^-]+$|-+/g) ?? [word]).forEach((part, i) => pieces.push({
+		text: part,
+		glue: i === 0 ? " " : ""
+	}));
+	const lines = [];
+	let current = "";
+	for (const piece of pieces) {
+		const candidate = current ? `${current}${piece.glue}${piece.text}` : piece.text;
+		if (fits(candidate)) {
+			current = candidate;
+			continue;
+		}
+		if (current) lines.push(current);
+		current = fits(piece.text) ? piece.text : clip(piece.text);
+		if (lines.length === maxLines) break;
+	}
+	if (current && lines.length < maxLines) lines.push(current);
+	if (lines.length > maxLines) lines.length = maxLines;
+	const visible = (line) => line.replace(/\s+/g, "");
+	if (visible(lines.join("")).replace(/…$/, "").length < visible(text).length && lines.length) {
+		const last = lines[lines.length - 1];
+		if (!last.endsWith("…")) lines[lines.length - 1] = clip(last);
+	}
+	return lines;
+}
+/** Whether a node renders as the C4 person silhouette. */
+function isPersonNode(data) {
+	return data.shape === "Person" || data.shape === "Robot" || data.shape === void 0 && (data.kind ?? "").startsWith("person");
+}
+/** Width of the text column inside a node of the given shape: `.node`'s
+width less its padding and border, as `box-sizing: border-box` has it. */
+function textWidth(data, width = 200) {
+	return width - 2 * (13 + (SHAPE_EXTRA_PAD_X[data.shape ?? ""] ?? 0));
+}
+/** The wrapped lines a node will show, each already capped and ellipsised,
+in a column `inner` wide. */
+function nodeTextLines(data, inner = textWidth(data)) {
+	const meta = metaLine(data);
+	const type = nodeTypography(data);
+	return {
+		label: wrap(data.label ?? "", inner, type.label, 4, true),
+		meta: meta ? wrap(meta, inner, type.meta, 2) : [],
+		description: data.description ? wrap(data.description, inner, type.description, 4) : []
+	};
+}
+/**
+* How tall a node's own text is, in a box `width` wide: the least a box can
+* be resized to (PP-224) without clipping it.
+*/
+function nodeContentHeight(data, width = 200) {
+	const lines = nodeTextLines(data, textWidth(data, width) / MEASURE_MARGIN);
+	const person = isPersonNode(data);
+	const type = nodeTypography(data);
+	let height = (person ? 20 : 10) + 10;
+	if (data.icon) height += 36;
+	height += lines.label.length * type.labelLeading;
+	if (lines.meta.length) height += type.metaGap + lines.meta.length * type.metaLeading;
+	if (lines.description.length) height += type.descriptionGap + lines.description.length * type.descriptionLeading;
+	height += SHAPE_EXTRA_HEIGHT[data.shape ?? ""] ?? 0;
+	height += HEIGHT_SLACK;
+	return Math.ceil(height);
+}
+/**
+* What `index.css` gives `.node` per shape, beyond its 10px padding and
+* 1px border: the room above the box that a cap, tab or title bar is
+* drawn in, and the padding and border that differ.
+*/
+var SHAPE_CSS = {
+	Cylinder: {
+		above: 12,
+		padTop: 16
+	},
+	Bucket: {
+		above: 12,
+		padTop: 16
+	},
+	Folder: { above: 12 },
+	WebBrowser: { above: 14 },
+	Window: { above: 14 },
+	Circle: {
+		padTop: 18,
+		padBottom: 18,
+		minHeight: 130
+	},
+	Ellipse: {
+		padTop: 18,
+		padBottom: 18,
+		minHeight: 130
+	},
+	Hexagon: { border: 0 },
+	MobileDevicePortrait: {
+		padTop: 14,
+		padBottom: 14
+	},
+	MobileDeviceLandscape: { border: 7 }
+};
+/** The room around a node's text: its border, its padding above and below,
+what is drawn above the box, and the least height its shape takes. */
+function nodeInsets(data) {
+	const person = isPersonNode(data);
+	const css = !person && SHAPE_CSS[data.shape ?? ""] || {};
+	return {
+		border: data.border || data.stroke || data.strokeWidth !== void 0 ? data.strokeWidth ?? 1 : css.border ?? 1,
+		padTop: person ? 20 : css.padTop ?? 10,
+		padBottom: css.padBottom ?? 10,
+		above: person ? 22 : css.above ?? 0,
+		minHeight: css.minHeight ?? 0
+	};
+}
+/**
+* The node exactly as the Studio's CSS draws it, for an element with no
+* size of its own (PP-257).
+*
+* `nodeHeight` is the slot dagre reserves, with a floor and some slack so
+* text can never overlap the rank below; the Studio draws a box only as
+* tall as its text, at the top of that slot. This is that box, worked out
+* the way the browser lays it out: `border-box` sizing, each field's lines
+* at its CSS line-height, the shape's own padding, border and margin. So
+* `c4 render` draws what the Studio shows, and lines end where they do
+* there.
+*/
+function nodeDrawnBox(data, width = 200) {
+	const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
+	const lines = nodeTextLines(data, textWidth(data, width));
+	const type = nodeTypography(data);
+	let text = data.icon ? 36 : 0;
+	text += lines.label.length * type.label * 1.25;
+	if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
+	if (lines.description.length) text += type.descriptionGap + lines.description.length * type.description * 1.35;
+	const natural = 2 * border + padTop + padBottom + text;
+	const box = Math.max(natural, minHeight);
+	const textTop = border + padTop + (box - natural) / 2;
+	return {
+		height: above + box,
+		bodyTop: above,
+		textTop
+	};
+}
+/**
+* How tall a node must be to show its text without clipping it.
+*
+* Never smaller than the kind's floor, so short-labelled nodes keep the
+* proportions the diagram is used to; taller whenever the content needs
+* it, which is the whole point.
+*/
+function nodeHeight(data, width = 200) {
+	const floor = (isPersonNode(data) ? 150 : 110) + (data.icon ? 36 : 0);
+	return Math.max(floor, nodeContentHeight(data, width));
+}
+/** The full box a node occupies in the layout. */
+function nodeBox(data) {
+	return {
+		width: 200,
+		height: nodeHeight(data)
+	};
+}
+/**
+* The plate an edge label draws as: wrapped as the canvas wraps it, plus
+* padding. `c4 render` paints exactly this box, and the ELK layout engine
+* reserves it between ranks so labels have somewhere to go (PP-277).
+*/
+function edgeLabelBox(text) {
+	const lines = wrap(text, 148, 10, Number.POSITIVE_INFINITY);
+	return {
+		lines,
+		width: Math.max(...lines.map((line) => measureText(line, 10))) + 12,
+		height: lines.length * 12 + 4
+	};
+}
+// src/shapes.ts
+var NODE_RADIUS = 8;
+var PERSON_RADIUS = 18;
+/** An unstyled box's faint outline. */
+var NODE_STROKE = "rgba(0,0,0,0.12)";
+var fillPaint = (data, fill) => ({
+	fill,
+	fillOpacity: data.notation?.fillOpacity
+});
+/** Fill and outline attributes for a node, honouring its element style. */
+function paintOf$1(data, fill) {
+	const width = data.strokeWidth ?? 1;
+	return {
+		...fillPaint(data, fill),
+		stroke: data.stroke || "rgba(0,0,0,0.12)",
+		strokeWidth: width,
+		strokeDasharray: dashes(data.border, width)
+	};
+}
+/** A rectangle with its own radius at each corner, clockwise from the
+top left, as CSS's `border-radius` takes them; `[rx, ry]` per corner. */
+function roundedRect(x, y, width, height, [tl, tr, br, bl]) {
+	const r = round;
+	return `M ${r(x + tl[0])} ${r(y)} L ${r(x + width - tr[0])} ${r(y)} A ${r(tr[0])} ${r(tr[1])} 0 0 1 ${r(x + width)} ${r(y + tr[1])} L ${r(x + width)} ${r(y + height - br[1])} A ${r(br[0])} ${r(br[1])} 0 0 1 ${r(x + width - br[0])} ${r(y + height)} L ${r(x + bl[0])} ${r(y + height)} A ${r(bl[0])} ${r(bl[1])} 0 0 1 ${r(x)} ${r(y + height - bl[1])} L ${r(x)} ${r(y + tl[1])} A ${r(tl[0])} ${r(tl[1])} 0 0 1 ${r(x + tl[0])} ${r(y)} Z`;
+}
+var corners = (rx, ry) => Array(4).fill([rx, ry]);
+/** `.node--mobile-*`'s thick sides, 7px of translucent black. */
+var DEVICE_FRAME = 7;
+/**
+* The box outline, drawn as the Studio's CSS draws each shape. `box` is the
+* box itself; a cap, tab or title bar goes in the room above it. The
+* pseudo-elements that draw those are `content-box` (the global
+* `border-box` rule does not reach `::before`), so their 1px borders add to
+* the heights the CSS gives them.
+*/
+function shapePrims(data, box, fill) {
+	const { x, y, width, height } = box;
+	const paint = paintOf$1(data, fill);
+	const outlined = Boolean(data.border || data.stroke || data.strokeWidth !== void 0);
+	const path = (d, attrs = paint) => prim("path", {
+		d,
+		...attrs
+	});
+	const rect = (radius) => prim("rect", {
+		x,
+		y,
+		width,
+		height,
+		...radius,
+		...paint
+	});
+	switch (data.shape) {
+		case "Circle":
+		case "Ellipse": return [prim("ellipse", {
+			cx: x + width / 2,
+			cy: y + height / 2,
+			rx: width / 2,
+			ry: height / 2,
+			...paint
+		})];
+		case "Hexagon": {
+			const inset = width * .25;
+			return [prim("polygon", {
+				points: [
+					[x + inset, y],
+					[x + width - inset, y],
+					[x + width, y + height / 2],
+					[x + width - inset, y + height],
+					[x + inset, y + height],
+					[x, y + height / 2]
+				].map(([px, py]) => `${round(px)},${round(py)}`).join(" "),
+				...outlined ? paint : fillPaint(data, fill)
+			})];
+		}
+		case "Cylinder":
+		case "Bucket": {
+			const rx = Math.min(55, width / 2);
+			return [path(roundedRect(x, y, width, height, [
+				[0, 0],
+				[0, 0],
+				[rx, 14],
+				[rx, 14]
+			])), prim("ellipse", {
+				cx: x + width / 2,
+				cy: y + 2,
+				rx: width / 2,
+				ry: 13,
+				...paint
+			})];
+		}
+		case "Pipe": return [rect({
+			rx: 18,
+			ry: height / 2
+		})];
+		case "Folder": {
+			const tabWidth = .42 * (width - 2) + 2;
+			const tab = `M ${round(x)} ${round(y + 3)} L ${round(x)} ${round(y - 4)} A 6 6 0 0 1 ${round(x + 6)} ${round(y - 10)} L ${round(x + tabWidth - 6)} ${round(y - 10)} A 6 6 0 0 1 ${round(x + tabWidth)} ${round(y - 4)} L ${round(x + tabWidth)} ${round(y + 3)}`;
+			return [
+				path(roundedRect(x, y, width, height, [
+					[0, 0],
+					[6, 6],
+					[6, 6],
+					[6, 6]
+				])),
+				path(`${tab} Z`, fillPaint(data, fill)),
+				path(tab, {
+					...paint,
+					fill: "none"
+				})
+			];
+		}
+		case "WebBrowser":
+		case "Window": {
+			const bar = roundedRect(x, y - 13, width, 14, [
+				[6, 6],
+				[6, 6],
+				[0, 0],
+				[0, 0]
+			]);
+			return [
+				rect({
+					rx: 6,
+					ry: 6
+				}),
+				path(bar, {
+					fill: "#000000",
+					fillOpacity: "0.22"
+				}),
+				prim("text", {
+					x: x + 8,
+					y: y - 3.5,
+					fontSize: 7,
+					fill: "#ffffff",
+					fillOpacity: "0.85"
+				}, "• • •")
+			];
+		}
+		case "MobileDevicePortrait":
+		case "MobileDeviceLandscape": {
+			const outer = rect({
+				rx: 16,
+				ry: 16
+			});
+			if (outlined) return [outer];
+			const [sx, sy] = data.shape === "MobileDevicePortrait" ? [DEVICE_FRAME, 1] : [1, DEVICE_FRAME];
+			const inner = roundedRect(x + sx, y + sy, width - 2 * sx, height - 2 * sy, corners(16 - sx, 16 - sy));
+			return [outer, path(`${roundedRect(x, y, width, height, corners(16, 16))} ${inner}`, {
+				fill: "#000000",
+				fillOpacity: "0.28",
+				fillRule: "evenodd"
+			})];
+		}
+		case "Box": return [rect()];
+		default: {
+			const radius = isPersonNode(data) ? PERSON_RADIUS : NODE_RADIUS;
+			return [rect({
+				rx: radius,
+				ry: radius
+			})];
+		}
+	}
+}
+/**
+* Where a shape's top edge meets its corners: how far in from the side, and
+* how far below the box's top. What sits on the outline goes there, so it
+* touches the shape rather than the rectangle round it.
+*/
+function topCorner(data, box) {
+	const { width, height } = box;
+	switch (data.shape) {
+		case "Circle":
+		case "Ellipse": {
+			const share = (1 - Math.SQRT1_2) / 2;
+			return {
+				inset: width * share,
+				drop: height * share
+			};
+		}
+		case "Hexagon": return {
+			inset: width * .25,
+			drop: 0
+		};
+		case "Cylinder":
+		case "Bucket": {
+			const inset = 16;
+			const across = 1 - inset / (width / 2);
+			return {
+				inset,
+				drop: 2 - 13 * Math.sqrt(Math.max(0, 1 - across * across))
+			};
+		}
+		case "WebBrowser":
+		case "Window": return {
+			inset: 8,
+			drop: -13
+		};
+		case "Pipe": return {
+			inset: 18,
+			drop: 0
+		};
+		default: return {
+			inset: isPersonNode(data) ? PERSON_RADIUS : NODE_RADIUS,
+			drop: 0
+		};
+	}
+}
+/** The whole node: a person's head behind the box, then the box. `box` is
+the box alone, below the head. */
+function nodeShapePrims(data, box, fill) {
+	const body = shapePrims(data, box, fill);
+	if (!isPersonNode(data)) return body;
+	return [prim("circle", {
+		cx: box.x + box.width / 2,
+		cy: box.y - 22 + 19,
+		r: 19,
+		...paintOf$1(data, fill)
+	}), ...body];
+}
+// src/marks.ts
+/**
+* The marks on a box. `box` is the box itself, without a person's head.
+* `taken` is how much of the top edge a perspective's badge already uses,
+* from the left.
+*/
+function markPrims(data, box, taken = 0) {
+	const { inset, drop } = topCorner(data, box);
+	const right = box.x + box.width - Math.max(inset, 8);
+	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, right - box.x - Math.max(inset, 8) - taken);
+	return row.prims(right - row.width, box.y + drop);
+}
+/** A boundary's badges, on its top edge. */
+function boundaryMarkPrims(data, box) {
+	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, box.width / 2);
+	return row.prims(box.x + box.width - 14 - row.width, box.y);
+}
+/** Whether the line has a label to draw, words or not. */
+var hasLabel = (data) => Boolean(data.label || data.marks?.badges?.length);
+function edgeLabelLayout(data) {
+	const box = data.label ? edgeLabelBox(data.label) : {
+		lines: [""],
+		width: 12,
+		height: 16
+	};
+	const row = badgeRow(data.marks?.badges, LINE_PILL, data.notation?.badgesColor);
+	const gap = row.width && data.label ? 6 : 0;
+	const after = row.width + gap;
+	const first = measureText(box.lines[0], 10) + after;
+	return {
+		marked: after > 0,
+		lines: box.lines,
+		after,
+		afterPrims: (x, y) => after ? [group({}, row.prims(x + gap, y))] : [],
+		width: Math.max(box.width, first + 12),
+		height: box.height
+	};
+}
 // src/edgeDefaults.ts
 /**
 * Relationship line colour.
@@ -9373,986 +10671,6 @@ function edgeGeometry(input) {
 	};
 	return bezier(s, sideOf(source, s), t, sideOf(target, t));
 }
-// src/drawing.ts
-var prim = (tag, attrs, text) => ({
-	tag,
-	attrs,
-	...text === void 0 ? {} : { text }
-});
-var group = (attrs, children) => ({
-	tag: "g",
-	attrs,
-	children
-});
-/** The Studio's font stack; the headless document names the same one. */
-var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-/** One line of text. */
-function textPrim(content, x, y, size, fill, more = {}) {
-	return prim("text", {
-		x,
-		y,
-		fontFamily: FONT,
-		fontSize: size,
-		...more,
-		fill
-	}, content);
-}
-/** SVG attributes that really are camelCase; the rest are hyphenated. */
-var CAMEL = /* @__PURE__ */ new Set([
-	"clipPathUnits",
-	"markerHeight",
-	"markerUnits",
-	"markerWidth",
-	"patternContentUnits",
-	"patternTransform",
-	"patternUnits",
-	"preserveAspectRatio",
-	"refX",
-	"refY",
-	"viewBox"
-]);
-var attributeName = (name) => CAMEL.has(name) ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-var round = (n) => Math.round(n * 100) / 100;
-function escapeXml(text) {
-	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-/** The elements as SVG markup. */
-function toMarkup(prims) {
-	return prims.map(({ tag, attrs, text, children }) => {
-		const written = Object.entries(attrs).filter(([, value]) => value !== void 0).map(([name, value]) => ` ${attributeName(name)}="${escapeXml(String(typeof value === "number" ? round(value) : value))}"`).join("");
-		const inner = (text === void 0 ? "" : escapeXml(text)) + toMarkup(children ?? []);
-		return inner ? `<${tag}${written}>${inner}</${tag}>` : `<${tag}${written}/>`;
-	}).join("");
-}
-/**
-* Dash pattern for a Structurizr `border` or line style, scaled to the
-* width so a thick dashed line does not read as solid.
-*/
-function dashes(style, width) {
-	switch (style?.toLowerCase()) {
-		case "dashed": return `${round(width * 5)} ${round(width * 3)}`;
-		case "dotted": return `${round(width)} ${round(width * 2.5)}`;
-		default: return;
-	}
-}
-// src/colour.ts
-var channels = (hex) => {
-	const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1];
-	if (!digits) return null;
-	const full = digits.length === 3 ? [...digits].map((c) => c + c).join("") : digits;
-	return [
-		0,
-		2,
-		4
-	].map((i) => parseInt(full.slice(i, i + 2), 16));
-};
-var luminance = (rgb) => {
-	const [r, g, b] = rgb.map((value) => {
-		const v = value / 255;
-		return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-	});
-	return .2126 * r + .7152 * g + .0722 * b;
-};
-/** The WCAG contrast between two colours, from 1 to 21. */
-function contrast(a, b) {
-	const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-	return (light + .05) / (dark + .05);
-}
-/** Whether `colour` is legible as small text on `fill`, itself drawn on
-white at `opacity`. */
-function readableOn(colour, fill, opacity = 1) {
-	const text = channels(colour);
-	const on = channels(fill)?.map((c) => 255 + (c - 255) * opacity);
-	return !text || !on || contrast(text, on) >= 4.5;
-}
-var INK = "#111827";
-/** White or near-black, whichever reads better on `fill`. */
-function inkOn(fill) {
-	return readableOn("#ffffff", fill) ? "#ffffff" : INK;
-}
-// src/glyphWidths.ts
-var GLYPH_CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~–—‘’“”…·•×é";
-var GLYPH_WIDTHS = {
-	"10/400": [
-		.293,
-		.3228,
-		.4893,
-		.6416,
-		.6416,
-		.937,
-		.7232,
-		.3086,
-		.3936,
-		.3936,
-		.4834,
-		.6416,
-		.3086,
-		.4834,
-		.3086,
-		.3164,
-		.6416,
-		.4756,
-		.6152,
-		.6387,
-		.6553,
-		.6299,
-		.6484,
-		.6001,
-		.6504,
-		.6484,
-		.3086,
-		.3086,
-		.6416,
-		.6416,
-		.6416,
-		.5244,
-		.9297,
-		.6855,
-		.6689,
-		.7275,
-		.7383,
-		.6074,
-		.584,
-		.7583,
-		.7539,
-		.2793,
-		.5498,
-		.6704,
-		.5796,
-		.8857,
-		.7539,
-		.7832,
-		.647,
-		.7832,
-		.665,
-		.6489,
-		.6455,
-		.749,
-		.6855,
-		.9795,
-		.6904,
-		.667,
-		.6734,
-		.3936,
-		.3164,
-		.3936,
-		.6416,
-		.5571,
-		.5117,
-		.5635,
-		.626,
-		.5713,
-		.626,
-		.583,
-		.3736,
-		.6211,
-		.6001,
-		.2588,
-		.2583,
-		.5547,
-		.2646,
-		.8818,
-		.5952,
-		.6025,
-		.6221,
-		.6211,
-		.4021,
-		.5257,
-		.375,
-		.5952,
-		.5537,
-		.7861,
-		.5361,
-		.5547,
-		.5508,
-		.3936,
-		.2705,
-		.3936,
-		.6416,
-		.5952,
-		.8781,
-		.3086,
-		.3086,
-		.4707,
-		.4707,
-		.8164,
-		.3086,
-		.4834,
-		.6416,
-		.583
-	],
-	"11/400": [
-		.2871,
-		.3169,
-		.4834,
-		.6358,
-		.6358,
-		.9312,
-		.7173,
-		.3027,
-		.3877,
-		.3877,
-		.4776,
-		.6358,
-		.3027,
-		.4776,
-		.3027,
-		.3105,
-		.6358,
-		.4697,
-		.6094,
-		.6328,
-		.6494,
-		.624,
-		.6426,
-		.5942,
-		.6445,
-		.6426,
-		.3027,
-		.3027,
-		.6358,
-		.6358,
-		.6358,
-		.5186,
-		.9238,
-		.6797,
-		.6631,
-		.7217,
-		.7324,
-		.6016,
-		.5781,
-		.7525,
-		.748,
-		.2734,
-		.544,
-		.6646,
-		.5738,
-		.8799,
-		.748,
-		.7773,
-		.6411,
-		.7773,
-		.6592,
-		.6431,
-		.6397,
-		.7432,
-		.6797,
-		.9737,
-		.6846,
-		.6612,
-		.6675,
-		.3877,
-		.3105,
-		.3877,
-		.6358,
-		.5513,
-		.5059,
-		.5576,
-		.6201,
-		.5654,
-		.6201,
-		.5772,
-		.3677,
-		.6152,
-		.5942,
-		.2529,
-		.2525,
-		.5488,
-		.2588,
-		.876,
-		.5894,
-		.5967,
-		.6162,
-		.6152,
-		.3963,
-		.5198,
-		.3691,
-		.5894,
-		.5479,
-		.7803,
-		.5303,
-		.5488,
-		.5449,
-		.3877,
-		.2647,
-		.3877,
-		.6358,
-		.5894,
-		.8761,
-		.3027,
-		.3027,
-		.4648,
-		.4648,
-		.8105,
-		.3027,
-		.4776,
-		.6358,
-		.5772
-	],
-	"12/600": [
-		.2656,
-		.3413,
-		.5386,
-		.6577,
-		.6577,
-		.999,
-		.7334,
-		.3306,
-		.4131,
-		.4131,
-		.48,
-		.6577,
-		.3306,
-		.48,
-		.3306,
-		.3247,
-		.6665,
-		.4956,
-		.6299,
-		.6548,
-		.6724,
-		.6484,
-		.668,
-		.6118,
-		.6753,
-		.668,
-		.3306,
-		.3306,
-		.6577,
-		.6577,
-		.6577,
-		.5425,
-		.9238,
-		.7129,
-		.6812,
-		.7329,
-		.7402,
-		.6133,
-		.5889,
-		.7559,
-		.7695,
-		.3013,
-		.5801,
-		.6924,
-		.5859,
-		.8955,
-		.7593,
-		.7813,
-		.6606,
-		.7813,
-		.6807,
-		.6626,
-		.6514,
-		.7524,
-		.7056,
-		.9956,
-		.7124,
-		.6904,
-		.6709,
-		.4131,
-		.3247,
-		.4131,
-		.6577,
-		.5747,
-		.5,
-		.5771,
-		.6392,
-		.5781,
-		.6392,
-		.5908,
-		.3958,
-		.6333,
-		.6177,
-		.2739,
-		.2734,
-		.582,
-		.2808,
-		.9116,
-		.6128,
-		.6099,
-		.6348,
-		.6348,
-		.4233,
-		.5427,
-		.3992,
-		.6128,
-		.5693,
-		.8228,
-		.562,
-		.5791,
-		.5571,
-		.4131,
-		.2856,
-		.4131,
-		.6577,
-		.6128,
-		.8957,
-		.3306,
-		.3306,
-		.522,
-		.522,
-		.9043,
-		.3306,
-		.48,
-		.6577,
-		.5908
-	],
-	"13/600": [
-		.2598,
-		.3355,
-		.5327,
-		.6519,
-		.6519,
-		.9932,
-		.7276,
-		.3247,
-		.4072,
-		.4072,
-		.4741,
-		.6519,
-		.3247,
-		.4741,
-		.3247,
-		.3189,
-		.6607,
-		.4898,
-		.624,
-		.6489,
-		.6665,
-		.6426,
-		.6621,
-		.606,
-		.6694,
-		.6621,
-		.3247,
-		.3247,
-		.6519,
-		.6519,
-		.6519,
-		.5366,
-		.918,
-		.707,
-		.6753,
-		.7271,
-		.7344,
-		.6074,
-		.583,
-		.75,
-		.7637,
-		.2954,
-		.5742,
-		.6865,
-		.5801,
-		.8897,
-		.7534,
-		.7754,
-		.6548,
-		.7754,
-		.6748,
-		.6568,
-		.6455,
-		.7466,
-		.6997,
-		.9898,
-		.7066,
-		.6846,
-		.6651,
-		.4072,
-		.3189,
-		.4072,
-		.6519,
-		.5689,
-		.4941,
-		.5713,
-		.6333,
-		.5723,
-		.6333,
-		.585,
-		.3899,
-		.6275,
-		.6118,
-		.2681,
-		.2676,
-		.5762,
-		.2749,
-		.9058,
-		.6069,
-		.604,
-		.6289,
-		.6289,
-		.4175,
-		.5369,
-		.3933,
-		.6069,
-		.5635,
-		.8169,
-		.5562,
-		.5733,
-		.5513,
-		.4072,
-		.2798,
-		.4072,
-		.6519,
-		.6069,
-		.8936,
-		.3247,
-		.3247,
-		.5161,
-		.5161,
-		.8984,
-		.3247,
-		.4741,
-		.6519,
-		.585
-	],
-	"18/600": [
-		.2383,
-		.315,
-		.5095,
-		.6318,
-		.6318,
-		.9683,
-		.707,
-		.3035,
-		.3862,
-		.3862,
-		.4541,
-		.6318,
-		.3018,
-		.4536,
-		.3018,
-		.2988,
-		.6406,
-		.4702,
-		.6035,
-		.6289,
-		.6465,
-		.6221,
-		.6421,
-		.5851,
-		.6489,
-		.6421,
-		.3018,
-		.3018,
-		.6318,
-		.6318,
-		.6318,
-		.5166,
-		.898,
-		.6865,
-		.6543,
-		.707,
-		.7139,
-		.5864,
-		.5625,
-		.7295,
-		.7427,
-		.2749,
-		.5537,
-		.6655,
-		.5591,
-		.8691,
-		.7329,
-		.7554,
-		.6338,
-		.7554,
-		.6538,
-		.6362,
-		.6245,
-		.7261,
-		.6792,
-		.9692,
-		.686,
-		.6641,
-		.6445,
-		.3862,
-		.2988,
-		.3862,
-		.6323,
-		.5489,
-		.4756,
-		.5503,
-		.6118,
-		.5518,
-		.6118,
-		.5645,
-		.3688,
-		.6064,
-		.5908,
-		.2476,
-		.2471,
-		.5547,
-		.2544,
-		.8838,
-		.5859,
-		.5835,
-		.6079,
-		.6079,
-		.3952,
-		.5163,
-		.3722,
-		.5859,
-		.5422,
-		.7959,
-		.5352,
-		.5525,
-		.5298,
-		.3862,
-		.2588,
-		.3862,
-		.6318,
-		.5859,
-		.8852,
-		.3009,
-		.3009,
-		.4913,
-		.4913,
-		.8682,
-		.3018,
-		.4536,
-		.6318,
-		.5645
-	]
-};
-/**
-* Character width as a fraction of font size, for a character the glyph
-* table does not hold. Erring high keeps text inside the box rather than
-* overflowing it.
-*/
-var CHAR_RATIO = .55;
-var BOLD_CHAR_RATIO = .58;
-/**
-* Headroom when measuring how tall a box must be. The glyph table is one
-* machine's font; another platform resolves the stack to a slightly wider
-* one, and a line measured as fitting that the browser then wraps is a box
-* drawn too short. Only heights pay it — the text itself is broken where
-* the browser breaks it.
-*/
-var MEASURE_MARGIN = 1.02;
-var GLYPH_INDEX = new Map([...GLYPH_CHARS].map((ch, i) => [ch, i]));
-/** The table for a size and weight, or the nearest size of that weight. */
-function glyphTable(fontSize, bold) {
-	const weight = bold ? 600 : 400;
-	const exact = GLYPH_WIDTHS[`${fontSize}/${weight}`];
-	if (exact) return exact;
-	let best;
-	for (const [key, table] of Object.entries(GLYPH_WIDTHS)) {
-		const [size, w] = key.split("/").map(Number);
-		if (w !== weight) continue;
-		if (!best || Math.abs(size - fontSize) < Math.abs(best[0] - fontSize)) best = [size, table];
-	}
-	return best?.[1];
-}
-/**
-* How wide `text` draws in the Studio's font, without a DOM (PP-223).
-*
-* Summed from widths measured in the browser, per size, so the headless
-* renderer breaks lines where the canvas does. It used to assume a flat
-* 0.55em per character, which runs 8–26% wide.
-*/
-function measureText(text, fontSize, bold = false) {
-	const table = glyphTable(fontSize, bold);
-	const fallback = bold ? BOLD_CHAR_RATIO : CHAR_RATIO;
-	let em = 0;
-	for (const ch of text) {
-		const index = GLYPH_INDEX.get(ch);
-		em += index !== void 0 && table ? table[index] : fallback;
-	}
-	return em * fontSize;
-}
-/**
-* Slack added to every measured height.
-*
-* The leading constants above are whole pixels while the CSS line-heights
-* are fractional (13px × 1.25 = 16.25 against a 16px leading, 10px × 1.35
-* = 13.5 against 13), so a fully-wrapped box renders a couple of pixels
-* taller than the arithmetic here suggests. Being under is the dangerous
-* direction — that is an overlap — so the difference is paid back with
-* interest and rounded up.
-*/
-var HEIGHT_SLACK = 10;
-/** Extra vertical padding some shapes add on top of `.node`'s own. */
-var SHAPE_EXTRA_HEIGHT = {
-	Circle: 16,
-	Ellipse: 16,
-	Cylinder: 18,
-	Bucket: 18,
-	Folder: 12,
-	WebBrowser: 14,
-	Window: 14,
-	MobileDevicePortrait: 8,
-	MobileDeviceLandscape: 8
-};
-/** Horizontal padding some shapes add, which narrows the text column. */
-var SHAPE_EXTRA_PAD_X = {
-	Circle: 8,
-	Ellipse: 8,
-	Pipe: 12,
-	Hexagon: 22,
-	MobileDevicePortrait: 6,
-	MobileDeviceLandscape: 8
-};
-/** c4studio's own type, as `.node` and its children set it. */
-var DEFAULT_TYPOGRAPHY = {
-	label: 13,
-	labelLeading: 16,
-	meta: 10,
-	metaLeading: 13,
-	description: 10,
-	descriptionLeading: 13,
-	metaGap: 3,
-	descriptionGap: 5
-};
-/**
-* The type a node is drawn in (PP-228).
-*
-* An element Structurizr placed is drawn as `structurizr-diagram.js` draws
-* it: the description at `fontSize`, the name at 1.4 times it and the
-* metadata at 0.7. Leadings are the CSS line-heights; the gaps grow in
-* proportion to c4studio's own at its 10px base.
-*/
-function nodeTypography(data) {
-	const base = data.fontSize;
-	if (!base) return DEFAULT_TYPOGRAPHY;
-	const label = Math.round(base * 14) / 10;
-	const meta = Math.round(base * 7) / 10;
-	return {
-		label,
-		labelLeading: label * 1.25,
-		meta,
-		metaLeading: meta * 1.3,
-		description: base,
-		descriptionLeading: base * 1.35,
-		metaGap: 3 * base / 10,
-		descriptionGap: 5 * base / 10
-	};
-}
-/** C4 metadata label per element kind, shown as `[Container: Java]`. */
-var KIND_LABELS = {
-	person: "Person",
-	"person-external": "Person",
-	system: "Software System",
-	"system-external": "Software System",
-	container: "Container",
-	component: "Component",
-	infrastructure: "Infrastructure Node",
-	"container-instance": "Container",
-	"system-instance": "Software System",
-	group: "Group"
-};
-/**
-* The `[Kind: technology]` line, or null when an element style declares
-* `metadata false`. The backend blanks the technology in that case but the
-* kind is composed here, so the whole line has to be dropped explicitly.
-*/
-function metaLine(data) {
-	if (data.showMetadata === false) return null;
-	const kindLabel = KIND_LABELS[data.kind ?? ""] ?? data.kind ?? "";
-	if (!kindLabel) return null;
-	return data.technology ? `[${kindLabel}: ${data.technology}]` : `[${kindLabel}]`;
-}
-/**
-* The bracketed part of a boundary's label: what it is, and its
-* technology when it has one, as `[Deployment Node: Pod]` (PP-260).
-*/
-function boundaryMeta(data) {
-	const type = data.boundaryLabel ?? data.boundaryType ?? "";
-	return data.technology ? `${type}: ${data.technology}` : type;
-}
-/**
-* The narrowest a boundary can be and still hold its label on one line:
-* the bold name, then ` [Kind: technology]` in the regular weight, inset
-* on both sides. The label never wraps (`white-space: nowrap` on the
-* canvas), so a boundary narrower than this lets it run into whatever
-* sits beside it (PP-273).
-*/
-function boundaryLabelWidth(data) {
-	const meta = boundaryMeta(data);
-	const name = measureText(data.label ?? "", 12, true);
-	const type = meta ? measureText(` [${meta}]`, 12) : 0;
-	return Math.ceil(name + type + 24);
-}
-/**
-* Split `text` into at most `maxLines` lines that fit `maxWidth`, marking
-* a clipped final line with an ellipsis as the CSS line clamp does.
-*/
-function wrap(text, maxWidth, fontSize, maxLines, bold = false) {
-	const fits = (line) => measureText(line, fontSize, bold) <= maxWidth;
-	const clip = (line) => {
-		let kept = line;
-		while (kept && !fits(`${kept}…`)) kept = kept.slice(0, -1);
-		return `${kept.trimEnd()}…`;
-	};
-	const pieces = [];
-	for (const word of text.split(/\s+/).filter(Boolean)) (word.match(/[^-]+-+|[^-]+$|-+/g) ?? [word]).forEach((part, i) => pieces.push({
-		text: part,
-		glue: i === 0 ? " " : ""
-	}));
-	const lines = [];
-	let current = "";
-	for (const piece of pieces) {
-		const candidate = current ? `${current}${piece.glue}${piece.text}` : piece.text;
-		if (fits(candidate)) {
-			current = candidate;
-			continue;
-		}
-		if (current) lines.push(current);
-		current = fits(piece.text) ? piece.text : clip(piece.text);
-		if (lines.length === maxLines) break;
-	}
-	if (current && lines.length < maxLines) lines.push(current);
-	if (lines.length > maxLines) lines.length = maxLines;
-	const visible = (line) => line.replace(/\s+/g, "");
-	if (visible(lines.join("")).replace(/…$/, "").length < visible(text).length && lines.length) {
-		const last = lines[lines.length - 1];
-		if (!last.endsWith("…")) lines[lines.length - 1] = clip(last);
-	}
-	return lines;
-}
-/** Whether a node renders as the C4 person silhouette. */
-function isPersonNode(data) {
-	return data.shape === "Person" || data.shape === "Robot" || data.shape === void 0 && (data.kind ?? "").startsWith("person");
-}
-/** Width of the text column inside a node of the given shape: `.node`'s
-width less its padding and border, as `box-sizing: border-box` has it. */
-function textWidth(data, width = 200) {
-	return width - 2 * (13 + (SHAPE_EXTRA_PAD_X[data.shape ?? ""] ?? 0));
-}
-/** The wrapped lines a node will show, each already capped and ellipsised,
-in a column `inner` wide. */
-function nodeTextLines(data, inner = textWidth(data)) {
-	const meta = metaLine(data);
-	const type = nodeTypography(data);
-	return {
-		label: wrap(data.label ?? "", inner, type.label, 4, true),
-		meta: meta ? wrap(meta, inner, type.meta, 2) : [],
-		description: data.description ? wrap(data.description, inner, type.description, 4) : []
-	};
-}
-/**
-* How tall a node's own text is, in a box `width` wide: the least a box can
-* be resized to (PP-224) without clipping it.
-*/
-function nodeContentHeight(data, width = 200) {
-	const lines = nodeTextLines(data, textWidth(data, width) / MEASURE_MARGIN);
-	const person = isPersonNode(data);
-	const type = nodeTypography(data);
-	let height = (person ? 20 : 10) + 10;
-	if (data.icon) height += 36;
-	height += lines.label.length * type.labelLeading;
-	if (lines.meta.length) height += type.metaGap + lines.meta.length * type.metaLeading;
-	if (lines.description.length) height += type.descriptionGap + lines.description.length * type.descriptionLeading;
-	height += SHAPE_EXTRA_HEIGHT[data.shape ?? ""] ?? 0;
-	height += HEIGHT_SLACK;
-	return Math.ceil(height);
-}
-/**
-* What `index.css` gives `.node` per shape, beyond its 10px padding and
-* 1px border: the room above the box that a cap, tab or title bar is
-* drawn in, and the padding and border that differ.
-*/
-var SHAPE_CSS = {
-	Cylinder: {
-		above: 12,
-		padTop: 16
-	},
-	Bucket: {
-		above: 12,
-		padTop: 16
-	},
-	Folder: { above: 12 },
-	WebBrowser: { above: 14 },
-	Window: { above: 14 },
-	Circle: {
-		padTop: 18,
-		padBottom: 18,
-		minHeight: 130
-	},
-	Ellipse: {
-		padTop: 18,
-		padBottom: 18,
-		minHeight: 130
-	},
-	Hexagon: { border: 0 },
-	MobileDevicePortrait: {
-		padTop: 14,
-		padBottom: 14
-	},
-	MobileDeviceLandscape: { border: 7 }
-};
-/** The room around a node's text: its border, its padding above and below,
-what is drawn above the box, and the least height its shape takes. */
-function nodeInsets(data) {
-	const person = isPersonNode(data);
-	const css = !person && SHAPE_CSS[data.shape ?? ""] || {};
-	return {
-		border: data.border || data.stroke || data.strokeWidth !== void 0 ? data.strokeWidth ?? 1 : css.border ?? 1,
-		padTop: person ? 20 : css.padTop ?? 10,
-		padBottom: css.padBottom ?? 10,
-		above: person ? 22 : css.above ?? 0,
-		minHeight: css.minHeight ?? 0
-	};
-}
-/**
-* The node exactly as the Studio's CSS draws it, for an element with no
-* size of its own (PP-257).
-*
-* `nodeHeight` is the slot dagre reserves, with a floor and some slack so
-* text can never overlap the rank below; the Studio draws a box only as
-* tall as its text, at the top of that slot. This is that box, worked out
-* the way the browser lays it out: `border-box` sizing, each field's lines
-* at its CSS line-height, the shape's own padding, border and margin. So
-* `c4 render` draws what the Studio shows, and lines end where they do
-* there.
-*/
-function nodeDrawnBox(data, width = 200) {
-	const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
-	const lines = nodeTextLines(data, textWidth(data, width));
-	const type = nodeTypography(data);
-	let text = data.icon ? 36 : 0;
-	text += lines.label.length * type.label * 1.25;
-	if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
-	if (lines.description.length) text += type.descriptionGap + lines.description.length * type.description * 1.35;
-	const natural = 2 * border + padTop + padBottom + text;
-	const box = Math.max(natural, minHeight);
-	const textTop = border + padTop + (box - natural) / 2;
-	return {
-		height: above + box,
-		bodyTop: above,
-		textTop
-	};
-}
-/**
-* How tall a node must be to show its text without clipping it.
-*
-* Never smaller than the kind's floor, so short-labelled nodes keep the
-* proportions the diagram is used to; taller whenever the content needs
-* it, which is the whole point.
-*/
-function nodeHeight(data, width = 200) {
-	const floor = (isPersonNode(data) ? 150 : 110) + (data.icon ? 36 : 0);
-	return Math.max(floor, nodeContentHeight(data, width));
-}
-/** The full box a node occupies in the layout. */
-function nodeBox(data) {
-	return {
-		width: 200,
-		height: nodeHeight(data)
-	};
-}
-/**
-* The plate an edge label draws as: wrapped as the canvas wraps it, plus
-* padding. `c4 render` paints exactly this box, and the ELK layout engine
-* reserves it between ranks so labels have somewhere to go (PP-277).
-*/
-function edgeLabelBox(text) {
-	const lines = wrap(text, 148, 10, Number.POSITIVE_INFINITY);
-	return {
-		lines,
-		width: Math.max(...lines.map((line) => measureText(line, 10))) + 12,
-		height: lines.length * 12 + 4
-	};
-}
 // src/boundary.ts
 var STROKE = "#90a4ae";
 var LABEL_COLOUR = "#546e7a";
@@ -10391,7 +10709,7 @@ function boundaryPads(data) {
 		bottom: 56
 	};
 }
-function paintOf$1(data) {
+function paintOf(data) {
 	return {
 		fill: data.background || STROKE,
 		fillOpacity: data.notation?.fillOpacity ?? (data.background ? WASH_OPACITY : PLAIN_OPACITY),
@@ -10418,7 +10736,7 @@ function boundaryPrims(data, { x, y, width, height }) {
 		strokeWidth: 2,
 		strokeDasharray: "6 4"
 	})];
-	const { border, ...paint } = paintOf$1(data);
+	const { border, ...paint } = paintOf(data);
 	return [prim("rect", {
 		...box,
 		...paint,
@@ -10428,7 +10746,7 @@ function boundaryPrims(data, { x, y, width, height }) {
 /** The label's colour: the style's, unless it cannot be read on the wash.
 White text chosen for a solid blue box is the usual case. */
 function boundaryLabelColour(data) {
-	const { fill, fillOpacity } = paintOf$1(data);
+	const { fill, fillOpacity } = paintOf(data);
 	return [data.textColor, isStyledBoundary(data) ? data.stroke : void 0].find((colour) => Boolean(colour) && readableOn(colour, fill, fillOpacity)) ?? LABEL_COLOUR;
 }
 /** The boundary's type and description, cut to `width`. */
@@ -10445,7 +10763,7 @@ function boundaryMinWidth(data) {
 }
 /** A zone's tab, and its type and description beside it. */
 function zoneLabel(data, { x, y, width }) {
-	const { stroke } = paintOf$1(data);
+	const { stroke } = paintOf(data);
 	const tab = tabWidth(data);
 	const about = aboutLine(data, width - tab - TAB_PAD - 40);
 	const [right, bottom, r] = [
@@ -10505,7 +10823,7 @@ function boundarySwatchPrims(entry, x, y, size) {
 		strokeWidth: 1.5,
 		strokeDasharray: "3 2"
 	})];
-	const { border, ...paint } = paintOf$1(data);
+	const { border, ...paint } = paintOf(data);
 	const dash = {
 		Dashed: "3 2",
 		Dotted: "1 2"
@@ -10663,15 +10981,15 @@ async function elkPlacement(nodes, edges, direction, spacing, sidePadding, elk) 
 		const target = lift(edge.target, targetUp);
 		if (source === target) continue;
 		if (source !== edge.source || target !== edge.target) lifted.add(edge.id);
-		const text = edge.data?.label;
-		const box = text ? edgeLabelBox(text) : void 0;
+		const label = edge.data ?? {};
+		const box = hasLabel(label) ? edgeLabelLayout(label) : void 0;
 		const container = run === void 0 ? graph : elkNodes.get(run);
 		(container.edges ??= []).push({
 			id: edge.id,
 			sources: [source],
 			targets: [target],
-			...text && box ? { labels: [{
-				text,
+			...box ? { labels: [{
+				text: label.label ?? "",
 				width: box.width,
 				height: box.height
 			}] } : {}
@@ -10860,9 +11178,9 @@ function elkRoutes(placement, edges) {
 			y: (points[0].y + points[1].y) / 2
 		}]).map((p) => [Math.round(p.x), Math.round(p.y)]);
 		let labelOffset;
-		const text = edge.data?.label;
-		if (drawn.label && text) {
-			const box = edgeLabelBox(text);
+		const label = edge.data ?? {};
+		if (drawn.label && hasLabel(label)) {
+			const box = edgeLabelLayout(label);
 			const at = edgeGeometry({
 				source,
 				target,
@@ -11421,180 +11739,6 @@ function legendHeadPrims(kind, colour, x, y) {
 	const [shape] = headShape(kind, colour, 1.5);
 	return [group({ transform: `translate(${round(x + 7.6)} ${round(y + 1.2)}) scale(0.8)` }, [shape])];
 }
-// src/shapes.ts
-var NODE_RADIUS = 8;
-var PERSON_RADIUS = 18;
-/** An unstyled box's faint outline. */
-var NODE_STROKE = "rgba(0,0,0,0.12)";
-var fillPaint = (data, fill) => ({
-	fill,
-	fillOpacity: data.notation?.fillOpacity
-});
-/** Fill and outline attributes for a node, honouring its element style. */
-function paintOf(data, fill) {
-	const width = data.strokeWidth ?? 1;
-	return {
-		...fillPaint(data, fill),
-		stroke: data.stroke || "rgba(0,0,0,0.12)",
-		strokeWidth: width,
-		strokeDasharray: dashes(data.border, width)
-	};
-}
-/** A rectangle with its own radius at each corner, clockwise from the
-top left, as CSS's `border-radius` takes them; `[rx, ry]` per corner. */
-function roundedRect(x, y, width, height, [tl, tr, br, bl]) {
-	const r = round;
-	return `M ${r(x + tl[0])} ${r(y)} L ${r(x + width - tr[0])} ${r(y)} A ${r(tr[0])} ${r(tr[1])} 0 0 1 ${r(x + width)} ${r(y + tr[1])} L ${r(x + width)} ${r(y + height - br[1])} A ${r(br[0])} ${r(br[1])} 0 0 1 ${r(x + width - br[0])} ${r(y + height)} L ${r(x + bl[0])} ${r(y + height)} A ${r(bl[0])} ${r(bl[1])} 0 0 1 ${r(x)} ${r(y + height - bl[1])} L ${r(x)} ${r(y + tl[1])} A ${r(tl[0])} ${r(tl[1])} 0 0 1 ${r(x + tl[0])} ${r(y)} Z`;
-}
-var corners = (rx, ry) => Array(4).fill([rx, ry]);
-/** `.node--mobile-*`'s thick sides, 7px of translucent black. */
-var DEVICE_FRAME = 7;
-/**
-* The box outline, drawn as the Studio's CSS draws each shape. `box` is the
-* box itself; a cap, tab or title bar goes in the room above it. The
-* pseudo-elements that draw those are `content-box` (the global
-* `border-box` rule does not reach `::before`), so their 1px borders add to
-* the heights the CSS gives them.
-*/
-function shapePrims(data, box, fill) {
-	const { x, y, width, height } = box;
-	const paint = paintOf(data, fill);
-	const outlined = Boolean(data.border || data.stroke || data.strokeWidth !== void 0);
-	const path = (d, attrs = paint) => prim("path", {
-		d,
-		...attrs
-	});
-	const rect = (radius) => prim("rect", {
-		x,
-		y,
-		width,
-		height,
-		...radius,
-		...paint
-	});
-	switch (data.shape) {
-		case "Circle":
-		case "Ellipse": return [prim("ellipse", {
-			cx: x + width / 2,
-			cy: y + height / 2,
-			rx: width / 2,
-			ry: height / 2,
-			...paint
-		})];
-		case "Hexagon": {
-			const inset = width * .25;
-			return [prim("polygon", {
-				points: [
-					[x + inset, y],
-					[x + width - inset, y],
-					[x + width, y + height / 2],
-					[x + width - inset, y + height],
-					[x + inset, y + height],
-					[x, y + height / 2]
-				].map(([px, py]) => `${round(px)},${round(py)}`).join(" "),
-				...outlined ? paint : fillPaint(data, fill)
-			})];
-		}
-		case "Cylinder":
-		case "Bucket": {
-			const rx = Math.min(55, width / 2);
-			return [path(roundedRect(x, y, width, height, [
-				[0, 0],
-				[0, 0],
-				[rx, 14],
-				[rx, 14]
-			])), prim("ellipse", {
-				cx: x + width / 2,
-				cy: y + 2,
-				rx: width / 2,
-				ry: 13,
-				...paint
-			})];
-		}
-		case "Pipe": return [rect({
-			rx: 18,
-			ry: height / 2
-		})];
-		case "Folder": {
-			const tabWidth = .42 * (width - 2) + 2;
-			const tab = `M ${round(x)} ${round(y + 3)} L ${round(x)} ${round(y - 4)} A 6 6 0 0 1 ${round(x + 6)} ${round(y - 10)} L ${round(x + tabWidth - 6)} ${round(y - 10)} A 6 6 0 0 1 ${round(x + tabWidth)} ${round(y - 4)} L ${round(x + tabWidth)} ${round(y + 3)}`;
-			return [
-				path(roundedRect(x, y, width, height, [
-					[0, 0],
-					[6, 6],
-					[6, 6],
-					[6, 6]
-				])),
-				path(`${tab} Z`, fillPaint(data, fill)),
-				path(tab, {
-					...paint,
-					fill: "none"
-				})
-			];
-		}
-		case "WebBrowser":
-		case "Window": {
-			const bar = roundedRect(x, y - 13, width, 14, [
-				[6, 6],
-				[6, 6],
-				[0, 0],
-				[0, 0]
-			]);
-			return [
-				rect({
-					rx: 6,
-					ry: 6
-				}),
-				path(bar, {
-					fill: "#000000",
-					fillOpacity: "0.22"
-				}),
-				prim("text", {
-					x: x + 8,
-					y: y - 3.5,
-					fontSize: 7,
-					fill: "#ffffff",
-					fillOpacity: "0.85"
-				}, "• • •")
-			];
-		}
-		case "MobileDevicePortrait":
-		case "MobileDeviceLandscape": {
-			const outer = rect({
-				rx: 16,
-				ry: 16
-			});
-			if (outlined) return [outer];
-			const [sx, sy] = data.shape === "MobileDevicePortrait" ? [DEVICE_FRAME, 1] : [1, DEVICE_FRAME];
-			const inner = roundedRect(x + sx, y + sy, width - 2 * sx, height - 2 * sy, corners(16 - sx, 16 - sy));
-			return [outer, path(`${roundedRect(x, y, width, height, corners(16, 16))} ${inner}`, {
-				fill: "#000000",
-				fillOpacity: "0.28",
-				fillRule: "evenodd"
-			})];
-		}
-		case "Box": return [rect()];
-		default: {
-			const radius = isPersonNode(data) ? PERSON_RADIUS : NODE_RADIUS;
-			return [rect({
-				rx: radius,
-				ry: radius
-			})];
-		}
-	}
-}
-/** The whole node: a person's head behind the box, then the box. `box` is
-the box alone, below the head. */
-function nodeShapePrims(data, box, fill) {
-	const body = shapePrims(data, box, fill);
-	if (!isPersonNode(data)) return body;
-	return [prim("circle", {
-		cx: box.x + box.width / 2,
-		cy: box.y - 22 + 19,
-		r: 19,
-		...paintOf(data, fill)
-	}), ...body];
-}
 // src/svg.ts
 var FALLBACK_FILL = "#78909c";
 var TEXT_COLOUR = "#ffffff";
@@ -11807,6 +11951,7 @@ function paintNode(node) {
 		const badgeY = node.y - BADGE_HEIGHT / 2;
 		parts.push(`<rect x="${round(badgeX)}" y="${round(badgeY)}" width="${round(badgeWidth)}" height="${BADGE_HEIGHT}" rx="7" ry="7" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + textLine(badge, badgeX + badgeWidth / 2, badgeY + BADGE_HEIGHT - 4, BADGE_SIZE, EDGE_LABEL_COLOUR, 1, 600));
 	}
+	parts.push(toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + 8 : 0)));
 	const opacity = node.data.opacity;
 	const markup = opacity !== void 0 && opacity < 100 ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>` : parts.join("");
 	return hooked("c4-node", { id: node.id }, linked(node.data.href, node.data.label ?? "", markup));
@@ -11814,7 +11959,7 @@ function paintNode(node) {
 function paintBoundary(node) {
 	const opacity = node.data.opacity;
 	const fade = opacity !== void 0 && opacity < 100 ? ` opacity="${round(Math.max(0, opacity) / 100)}"` : "";
-	const markup = toMarkup(boundaryPrims(node.data, node)) + linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node)));
+	const markup = toMarkup(boundaryPrims(node.data, node)) + linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node))) + toMarkup(boundaryMarkPrims(node.data, node));
 	return hooked("c4-boundary", { id: node.id }, fade ? `<g${fade}>${markup}</g>` : markup);
 }
 /** One tint filter per icon colour (PP-234). */
@@ -11886,29 +12031,43 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 		width: 2 * reach,
 		height: 2 * reach
 	}));
-	if (!edge.label) return {
+	if (!hasLabel(edge)) return {
 		line: path,
 		label: "",
 		extent
 	};
 	const cx = geometry.labelX + (edge.labelOffset?.[0] ?? 0);
 	const cy = geometry.labelY + (edge.labelOffset?.[1] ?? 0);
-	const box = edgeLabelBox(edge.label);
+	const box = edgeLabelLayout(edge);
 	const { lines, height } = box;
 	const badge = edge.perspectiveBadge;
 	const badgeWidth = badge ? measureText(badge, 10, true) + 10 : 0;
 	const last = lines.length - 1;
-	const lastWidth = measureText(lines[last], 10);
-	const rowWidth = lastWidth + (badge ? EDGE_BADGE_GAP + badgeWidth : 0);
-	const width = Math.max(box.width, rowWidth + 12);
+	const rows = lines.map((line, i) => {
+		const text = measureText(line, 10);
+		const after = i === 0 ? box.after : 0;
+		const pill = badge && i === last ? EDGE_BADGE_GAP + badgeWidth : 0;
+		return {
+			line,
+			text,
+			after,
+			pill,
+			width: text + after + pill
+		};
+	});
+	const width = Math.max(box.width, ...rows.map((row) => row.width + 12));
 	const top = cy - height / 2;
-	const baseline = (i) => top + 2 + 12 * i + 6 + 3.5;
-	const pill = badge ? (() => {
-		const x = cx - rowWidth / 2 + lastWidth + EDGE_BADGE_GAP;
-		const y = top + 2 + 12 * last;
-		return `<rect x="${round(x)}" y="${round(y)}" width="${round(badgeWidth)}" height="12" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` + textLine(badge, x + badgeWidth / 2, baseline(last), 10, EDGE_BADGE_COLOUR, 1, 600);
-	})() : "";
-	const label = `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + lines.map((line, i) => badge && i === last ? textLine(line, cx - rowWidth / 2, baseline(i), 10, EDGE_LABEL_COLOUR, 1, 400, "start") : textLine(line, cx, baseline(i), 10, EDGE_LABEL_COLOUR)).join("") + pill;
+	const middle = (i) => top + 2 + 12 * i + 6;
+	const baseline = (i) => middle(i) + 3.5;
+	const label = `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + rows.map((row, i) => {
+		if (!row.after && !row.pill) return textLine(row.line, cx, baseline(i), 10, EDGE_LABEL_COLOUR);
+		const left = cx - row.width / 2;
+		return row.line ? textLine(row.line, left, baseline(i), 10, EDGE_LABEL_COLOUR, 1, 400, "start") : "";
+	}).join("") + toMarkup(box.afterPrims(cx - rows[0].width / 2 + rows[0].text, middle(0))) + (badge ? (() => {
+		const row = rows[last];
+		const x = cx - row.width / 2 + row.text + row.after + EDGE_BADGE_GAP;
+		return `<rect x="${round(x)}" y="${round(top + 2 + 12 * last)}" width="${round(badgeWidth)}" height="12" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` + textLine(badge, x + badgeWidth / 2, baseline(last), 10, EDGE_BADGE_COLOUR, 1, 600);
+	})() : "");
 	extent.push({
 		x: cx - width / 2,
 		y: top,
@@ -12089,7 +12248,11 @@ function toFlow(payload) {
 			id: e.id,
 			source: e.source,
 			target: e.target,
-			data: { label: e.label }
+			data: {
+				label: e.label,
+				marks: e.marks,
+				notation: e.notation
+			}
 		}))
 	};
 }

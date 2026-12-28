@@ -183,3 +183,39 @@ test("a line ends in the head its style names", async ({ page }) => {
   await expect(rows.first().locator("path")).toHaveCount(2);
   await expect(rows.last().locator("path")).toHaveCount(1);
 });
+
+test("badges sit on the box's edge, cost it no room, and are listed in its details", async ({ page }) => {
+  const payload = await open(page, "Context");
+  const hub = node(page, "hub");
+  const badges = hub.locator(".c4-badges");
+  await expect(badges.locator("text")).toHaveText("OPN-002 +2");
+  const [box, pill] = [(await hub.boundingBox())!, (await badges.locator("rect").boundingBox())!];
+  expect(pill.y).toBeLessThan(box.y);
+  expect(pill.x + pill.width).toBeLessThanOrEqual(box.x + box.width);
+  expect(pill.x).toBeGreaterThan(box.x + box.width / 2);
+  // The letters fit their pill in the browser's own fixed-width font.
+  const text = (await badges.locator("text").boundingBox())!;
+  expect(text.x).toBeGreaterThan(pill.x);
+  expect(text.x + text.width).toBeLessThan(pill.x + pill.width);
+  // Same height as `c4 render` gives it, badges or not.
+  const data = payload.nodes.find((n) => n.id === "hub")!.data;
+  expect(nodeDrawnBox({ ...data, marks: undefined } as typeof data).height).toBe(nodeDrawnBox(data).height);
+
+  await hub.click({ position: { x: 20, y: 60 } });
+  await page.getByRole("button", { name: "Details", exact: true }).click();
+  await expect(page.locator(".details__badge")).toHaveText(["OPN-002", "ASM-008", "RSK-011"]);
+});
+
+test("a line's badges follow the first line of its label", async ({ page }) => {
+  await open(page, "Containers");
+  const label = page.locator(".edge-label", { hasText: "Sends card payments" });
+  await expect(label.locator(".c4-badges text")).toHaveText("RSK-011");
+  const [plate, pill] = [
+    (await label.boundingBox())!,
+    (await label.locator(".c4-badges rect").boundingBox())!,
+  ];
+  expect(pill.x).toBeGreaterThan(plate.x + plate.width / 2);
+  expect(pill.x + pill.width).toBeLessThan(plate.x + plate.width);
+  expect(pill.y).toBeGreaterThan(plate.y);
+  expect(pill.y + pill.height).toBeLessThan(plate.y + plate.height);
+});

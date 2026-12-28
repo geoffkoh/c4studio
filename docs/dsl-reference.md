@@ -1018,6 +1018,8 @@ not know. Nothing here changes the grammar.
 | `c4studio.fill.opacity` | In an **element** style's `properties` | How strong the fill is, `0` to `1`; the text keeps its full strength. A styled boundary's fill is `0.16` without it. |
 | `c4studio.boundary.label` | In an **element** style's `properties` | Where a boundary's label sits: `bottom-left` (the default) or `top-left`, which adds the description. |
 | `c4studio.boundary.style` | In an **element** style's `properties` | `zone` draws a boundary as a place: a thin line, and the name in capitals on a tab. `outline` is the ordinary one. |
+| `c4studio.badges` | On an element or a relationship | Short texts, comma separated, drawn as pills on the box's top right edge or after the line's label. Three or more show as `FIRST +n`. |
+| `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. |
 
 ```dsl
 workspace "Extensions" {

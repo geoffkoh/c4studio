@@ -20,10 +20,14 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from c4studio.graph.notation import (
+    ELEMENT_MARKS,
     ELEMENT_STYLE,
+    MARKS,
     NOTATION,
+    RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
     apply_style,
+    read_settings,
 )
 from c4studio.icons.images import paints_in_current_color
 from c4studio.models import (
@@ -413,7 +417,7 @@ def _edges(
                     "label": label,
                     "technology": technology,
                     **_edge_paint(styles, rel),
-                    **({} if lifted else _edge_perspectives(rel)),
+                    **({} if lifted else _edge_facts(rel)),
                 },
             }
         )
@@ -1049,8 +1053,8 @@ def _perspective_entries(perspectives: Iterable[Perspective]) -> list[dict[str, 
     return entries
 
 
-def _edge_perspectives(rel: Relationship) -> dict[str, Any]:
-    """Edge data for the relationship's perspectives; empty when it has none.
+def _edge_facts(rel: Relationship) -> dict[str, Any]:
+    """The relationship's perspectives and marks as edge data, if any.
 
     Only for an edge that *is* this relationship (or a deployment replica
     of it). A lifted edge stands for however many relationships were
@@ -1058,7 +1062,11 @@ def _edge_perspectives(rel: Relationship) -> dict[str, Any]:
     relationships are created without perspectives.
     """
     entries = _perspective_entries(rel.perspectives)
-    return {"perspectives": entries} if entries else {}
+    marks = read_settings(RELATIONSHIP_MARKS, rel.properties)
+    return {
+        **({"perspectives": entries} if entries else {}),
+        **({MARKS: marks} if marks else {}),
+    }
 
 
 def perspective_names(workspace: Workspace) -> list[str]:
@@ -1194,6 +1202,47 @@ def _attach_perspectives(workspace: Workspace, data: GraphData) -> None:
             )
             if relationship_style is not None and relationship_style.color:
                 entry["color"] = relationship_style.color
+
+
+def _properties_by_element(workspace: Workspace) -> dict[str, Mapping[str, str]]:
+    """Properties per element id; an instance's are laid over its element's."""
+    model = workspace.model
+    index: dict[str, Mapping[str, str]] = {}
+    for person in model.people:
+        index[person.id] = person.properties
+    for custom in model.custom_elements:
+        index[custom.id] = custom.properties
+    for system in model.software_systems:
+        index[system.id] = system.properties
+        for container in system.containers:
+            index[container.id] = container.properties
+            for component in container.components:
+                index[component.id] = component.properties
+
+    nodes = list(model.deployment_nodes)
+    while nodes:
+        node = nodes.pop()
+        nodes.extend(node.children)
+        index[node.id] = node.properties
+        for infra in node.infrastructure_nodes:
+            index[infra.id] = infra.properties
+        for ssi in node.software_system_instances:
+            index[ssi.id] = {**index.get(ssi.software_system_id, {}), **ssi.properties}
+        for ci in node.container_instances:
+            index[ci.id] = {**index.get(ci.container_id, {}), **ci.properties}
+    return index
+
+
+def _attach_marks(workspace: Workspace, nodes: list[GraphNode]) -> None:
+    """Put what each element's own ``c4studio.*`` properties draw on its node.
+
+    An instance shows its element's, its own winning (PP-367).
+    """
+    index = _properties_by_element(workspace)
+    for node in nodes:
+        marks = read_settings(ELEMENT_MARKS, index.get(node["id"], {}))
+        if marks:
+            node["data"][MARKS] = marks
 
 
 def _edge_text(styles: list[RelationshipStyle], rel: Relationship) -> tuple[str, str]:
@@ -1416,7 +1465,7 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
                     "label": label,
                     "technology": technology,
                     **_edge_paint(rel_styles, rel),
-                    **_edge_perspectives(rel),
+                    **_edge_facts(rel),
                 },
             }
         )
@@ -1527,7 +1576,7 @@ def _dynamic_data(workspace: Workspace, view: View) -> GraphData:
                         if model_rel is not None
                         else {}
                     ),
-                    **(_edge_perspectives(model_rel) if model_rel is not None else {}),
+                    **(_edge_facts(model_rel) if model_rel is not None else {}),
                 },
             }
         )
@@ -1708,6 +1757,7 @@ def build_view_graph(
         _collapse_group_nodes(data, collapse)
         data["legend"] = legend_entries(data["nodes"], data["edges"])
     _attach_perspectives(workspace, data)
+    _attach_marks(workspace, data["nodes"])
     _attach_layout_hints(workspace, view, data)
     return data
 
@@ -1860,8 +1910,9 @@ def _collapse_group_nodes(data: GraphData, collapse: set[str]) -> None:
             continue
         if (source, target) != (edge["source"], edge["target"]):
             # Now a lift onto the group: it stands for its members'
-            # relationships, not one of them (see _edge_perspectives).
+            # relationships, not one of them (see _edge_facts).
             edge["data"].pop("perspectives", None)
+            edge["data"].pop(MARKS, None)
         edge["source"] = source
         edge["target"] = target
         merged[key] = edge

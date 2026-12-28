@@ -28,7 +28,13 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from c4studio.diagnostics import Diagnostic, Severity
-from c4studio.graph.notation import ELEMENT_STYLE, RELATIONSHIP_STYLE, problems
+from c4studio.graph.notation import (
+    ELEMENT_MARKS,
+    ELEMENT_STYLE,
+    RELATIONSHIP_MARKS,
+    RELATIONSHIP_STYLE,
+    problems,
+)
 from c4studio.graph.view_graph import (
     BADGE_COLOUR_PROPERTY,
     HEX_COLOUR,
@@ -38,6 +44,7 @@ from c4studio.graph.view_graph import (
     WORKSPACE_ICON_TAG,
     icon_tint_is_valid,
 )
+from c4studio.lint.model import ModelIndex
 from c4studio.lint.schema import Schema, check_schema
 from c4studio.models import (
     Component,
@@ -482,6 +489,16 @@ class InvalidNotation:
             for line in styles.relationship_styles:
                 for problem in problems(RELATIONSHIP_STYLE, line.properties):
                     yield "", f"relationship style {line.tag!r}: {problem}"
+        model = ModelIndex(workspace)
+        for element in model.elements:
+            for problem in problems(ELEMENT_MARKS, element.properties):
+                yield element.id, f"{element.name}: {problem}"
+        for relationship in model.relationships:
+            if relationship.derived:
+                continue
+            for problem in problems(RELATIONSHIP_MARKS, relationship.properties):
+                ends = f"{relationship.source_id} -> {relationship.destination_id}"
+                yield relationship.source_id, f"{ends}: {problem}"
 
 
 class NamingConvention:

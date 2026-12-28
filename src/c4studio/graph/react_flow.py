@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from c4studio.graph.notation import NOTATION
+from c4studio.graph.notation import MARKS, NOTATION
 from c4studio.graph.tag_counts import element_tag_counts, relationship_tag_counts
 from c4studio.graph.view_graph import (
     KIND_COLOURS,
@@ -284,6 +284,7 @@ def react_flow_graph(
             "opacity",
             "styleRouting",
             NOTATION,
+            MARKS,
         ):
             if field in edge_data:
                 edge[field] = edge_data[field]

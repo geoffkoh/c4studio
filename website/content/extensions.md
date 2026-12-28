@@ -17,6 +17,8 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.strokeWidth`, `c4studio.thickness` | Style property | Outline and line [widths that are not whole numbers](notation.html#widths-that-are-not-whole-numbers). |
 | `c4studio.fill.opacity`, `c4studio.boundary.label`, `c4studio.boundary.style` | Style property | How strong a fill is, where a [boundary](notation.html#boundaries)'s label sits, and whether it is drawn as a zone. |
 | `c4studio.arrowhead` | Relationship style property | Which [arrowhead](notation.html#arrowheads-c4studioarrowhead) a line ends in: `filled`, `open`, `hollow` or `none`. |
+| `c4studio.badges` | Element or relationship property | Short texts, such as record ids, drawn as [badges](notation.html#badges-c4studiobadges). |
+| `c4studio.badges.color` | Style property | The colour of those badges. |
 | Theme files | `theme` with a path | Inlined at parse time, so they work offline. Icons become `data:` URIs. |
 | `c4studio.lint.json` | File beside the workspace | Which built-in checks `c4 lint` runs. See [Linting and model rules](linting.html). |
 | `c4studio.schema` | Workspace property | Names a model schema: your own rules, such as "every firewall rule has an id", checked by `c4 lint` and marked in the Studio. See [Linting and model rules](linting.html#your-own-rules-a-model-schema). |
