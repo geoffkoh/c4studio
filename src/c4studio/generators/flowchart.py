@@ -67,6 +67,8 @@ _STYLE_SHAPES: dict[str, _Delimiters] = {
     "Pill": ("([", "])"),
     "Chevron": (">", "]"),
     "Document": ("[[", "]]"),
+    "Parallelogram": ("[/", "/]"),
+    "Card": ("[", "]"),
     Shape.PERSON.value: ("([", "])"),
     Shape.ROBOT.value: ("([", "])"),
     Shape.FOLDER.value: ("[[", "]]"),

@@ -16,7 +16,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.iconTint` | Element style property | Draws a one-colour icon in the box's text colour, or a colour you name. |
 | `c4studio.strokeWidth`, `c4studio.thickness` | Style property | Outline and line [widths that are not whole numbers](notation.html#widths-that-are-not-whole-numbers). |
 | `c4studio.fill.opacity`, `c4studio.boundary.label`, `c4studio.boundary.style` | Style property | How strong a fill is, where a [boundary](notation.html#boundaries)'s label sits, and whether it is drawn as a zone. |
-| `c4studio.shape` | Element style property | Draws a [shape Structurizr does not have](notation.html#more-shapes-c4studioshape): `Pill`, `Chevron` or `Document`. |
+| `c4studio.shape` | Element style property | Draws a [shape Structurizr does not have](notation.html#more-shapes-c4studioshape): `Pill`, `Chevron`, `Document`, `Parallelogram` or `Card`. |
 | `c4studio.arrowhead` | Relationship style property | Which [arrowhead](notation.html#arrowheads-c4studioarrowhead) a line ends in: `filled`, `open`, `hollow` or `none`. |
 | `c4studio.badges` | Element or relationship property | Short texts, such as record ids, drawn as [badges](notation.html#badges-c4studiobadges). |
 | `c4studio.glyph` | Element property | A [small sign](notation.html#signs-in-the-corners-c4studioglyph) for an element's state or change: `?`, `hourglass`, `cross`, `+`, `~` or `-`. |

@@ -145,7 +145,74 @@ const document: Outline = {
   swatch: 0.95,
 };
 
-const OUTLINES: Record<string, Outline> = { Chevron: chevron, Document: document, Pill: pill };
+/** How far a parallelogram's top edge leans over its bottom one. */
+const SKEW = 12;
+
+const parallelogram: Outline = {
+  path({ x, y, width, height }, scale = 1) {
+    const skew = SKEW * scale;
+    return polygon([
+      [x + skew, y],
+      [x + width, y],
+      [x + width - skew, y + height],
+      [x, y + height],
+    ]);
+  },
+  gap(side: Side, at, { width, height }) {
+    if (side === "left") return SKEW * (1 - at / height);
+    if (side === "right") return (SKEW * at) / height;
+    const over = side === "top" ? SKEW - at : at - (width - SKEW);
+    return (Math.max(0, over) / SKEW) * height;
+  },
+  top: () => ({ left: SKEW, right: 8 }),
+  // Clear of the slant at the glyph's top on the left, its foot on the right.
+  glyph: ({ height }, half) => ({
+    left: 2 + half + SKEW * (1 - 3 / height),
+    right: 3 + half + (SKEW * (3 + 2 * half)) / height,
+    dy: half + 3,
+  }),
+  controls: { left: 10, right: 8 },
+  swatch: 0.7,
+};
+
+/** A card's corners, and how far in its rule is. */
+const CARD_RADIUS = 2;
+const RULE = 7;
+
+const card: Outline = {
+  path({ x, y, width, height }) {
+    const radius = CARD_RADIUS;
+    const turn = `A ${radius} ${radius} 0 0 1`;
+    const [right, bottom] = [x + width, y + height];
+    return (
+      `M ${r(x + radius)} ${r(y)} L ${r(right - radius)} ${r(y)} ${turn} ${r(right)} ${r(y + radius)} ` +
+      `L ${r(right)} ${r(bottom - radius)} ${turn} ${r(right - radius)} ${r(bottom)} ` +
+      `L ${r(x + radius)} ${r(bottom)} ${turn} ${r(x)} ${r(bottom - radius)} ` +
+      `L ${r(x)} ${r(y + radius)} ${turn} ${r(x + radius)} ${r(y)} Z`
+    );
+  },
+  lines({ x, y, height }, scale = 1) {
+    // Never so close to a swatch's edge that the two read as one line.
+    const at = x + Math.max(3.5, RULE * scale);
+    return `M ${r(at)} ${r(y)} L ${r(at)} ${r(y + height)}`;
+  },
+  gap(side: Side, at, { width, height }) {
+    const length = side === "left" || side === "right" ? height : width;
+    return arc(CARD_RADIUS, Math.min(at, length - at));
+  },
+  top: () => ({ left: RULE, right: 8 }),
+  glyph: (_box, half) => ({ left: RULE + 3 + half, right: half + 3, dy: half + 3 }),
+  controls: { left: RULE, right: 0 },
+  swatch: 0.8,
+};
+
+const OUTLINES: Record<string, Outline> = {
+  Card: card,
+  Chevron: chevron,
+  Document: document,
+  Parallelogram: parallelogram,
+  Pill: pill,
+};
 
 /** The drawing for one of these shapes; undefined for Structurizr's own. */
 export const outlineOf = (shape: string | undefined): Outline | undefined =>
