@@ -503,6 +503,8 @@ button {
 /* What an element's properties put on its outline (PP-367). Clicks go to
    the node; only the tooltip needs the pointer. */
 .node__marks {
+  /* Over a person's head, which is raised over its box. */
+  z-index: 2;
   position: absolute;
   top: 0;
   left: 0;
@@ -510,7 +512,8 @@ button {
   pointer-events: none;
 }
 
-.node__marks .c4-badges {
+.node__marks .c4-badges,
+.node__marks .c4-glyph {
   pointer-events: all;
 }
 
@@ -672,6 +675,15 @@ button {
   border-radius: 4px;
   cursor: pointer;
   padding: 0;
+}
+
+/* The controls make way for a glyph in their corner (PP-368). */
+.node--glyph-right .node__drill {
+  right: 26px;
+}
+
+.node--glyph-left .node__expand {
+  left: 24px;
 }
 
 /* Properties badge (PP-207): bottom-right, the one free corner — drill

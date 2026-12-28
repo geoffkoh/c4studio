@@ -230,15 +230,16 @@ export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
  * how far below the box's top. What sits on the outline goes there, so it
  * touches the shape rather than the rectangle round it.
  */
-export function topCorner(data: ShapeData, box: Box): { inset: number; drop: number } {
-  const { width, height } = box;
+export function topCorner(
+  data: ShapeData,
+  box: Box,
+): { inset: number; drop: number; centred?: boolean } {
+  const { width } = box;
   switch (data.shape) {
     case "Circle":
-    case "Ellipse": {
-      // A point 45 degrees round.
-      const share = (1 - Math.SQRT1_2) / 2;
-      return { inset: width * share, drop: height * share };
-    }
+    case "Ellipse":
+      // No corner: the middle of the top, the only edge that lies flat.
+      return { inset: 0, drop: 2, centred: true };
     case "Hexagon":
       return { inset: width * 0.25, drop: 0 };
     case "Cylinder":
@@ -255,6 +256,42 @@ export function topCorner(data: ShapeData, box: Box): { inset: number; drop: num
       return { inset: 18, drop: 0 };
     default:
       return { inset: isPersonNode(data) ? PERSON_RADIUS : NODE_RADIUS, drop: 0 };
+  }
+}
+
+/**
+ * Where a glyph's centre goes, from a top corner of the box, for the whole
+ * glyph (`half` its size) to sit inside the outline. A shape with no
+ * corners to speak of has it halfway down, in its side point.
+ */
+export function glyphCentre(data: ShapeData, box: Box, half: number): { dx: number; dy: number } {
+  const near = half + 3;
+  const { width, height } = box;
+  switch (data.shape) {
+    case "Circle":
+    case "Ellipse":
+      return { dx: near + 1, dy: height / 2 };
+    case "Hexagon": {
+      // Far enough from the point for both slanted sides to clear it.
+      const slope = Math.atan2(height / 2, width * 0.25);
+      return { dx: half / Math.sin(slope) + 6, dy: height / 2 };
+    }
+    case "Pipe": {
+      const above = 1 - (near - half) / (height / 2);
+      return { dx: 18 * (1 - Math.sqrt(Math.max(0, 1 - above * above))) + half, dy: near };
+    }
+    case "Cylinder":
+    case "Bucket":
+      // Under the cap.
+      return { dx: near, dy: 15 + half };
+    case "WebBrowser":
+    case "Window":
+      return { dx: near, dy: near + 1 };
+    case "MobileDevicePortrait":
+    case "MobileDeviceLandscape":
+      return { dx: near + DEVICE_FRAME, dy: near + DEVICE_FRAME };
+    default:
+      return isPersonNode(data) ? { dx: near + 3, dy: near + 2 } : { dx: near, dy: near };
   }
 }
 

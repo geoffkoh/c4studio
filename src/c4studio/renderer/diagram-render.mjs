@@ -60,10 +60,10 @@ function readableOn(colour, fill, opacity = 1) {
 	const on = channels(fill)?.map((c) => 255 + (c - 255) * opacity);
 	return !text || !on || contrast(text, on) >= 4.5;
 }
-var INK = "#111827";
+var INK$1 = "#111827";
 /** White or near-black, whichever reads better on `fill`. */
 function inkOn(fill) {
-	return readableOn("#ffffff", fill) ? "#ffffff" : INK;
+	return readableOn("#ffffff", fill) ? "#ffffff" : INK$1;
 }
 // src/drawing.ts
 var prim = (tag, attrs, text) => ({
@@ -134,7 +134,7 @@ var MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', mo
 /** A fixed-width character per pixel of font size; the widest of those. */
 var MONO_WIDTH = .61;
 var monoWidth = (text, size) => text.length * size * MONO_WIDTH;
-var GAP = 4;
+var GAP$1 = 4;
 var BOX_PILL = {
 	font: 9,
 	height: 14,
@@ -146,7 +146,7 @@ var LINE_PILL = {
 	pad: 4
 };
 var pillWidth = (text, { font, pad }) => monoWidth(text, font) + 2 * pad;
-var rowWidth = (pills, size) => pills.reduce((sum, text) => sum + pillWidth(text, size) + GAP, -4);
+var rowWidth = (pills, size) => pills.reduce((sum, text) => sum + pillWidth(text, size) + GAP$1, -4);
 /** The pills to draw: each badge up to two, `FIRST +n` for more or when
 they do not fit in `room`. */
 function badgePills(badges, size, room = Number.POSITIVE_INFINITY) {
@@ -172,7 +172,7 @@ function badgeRow(badges, size, colour = BADGE_COLOUR, room) {
 			return [group({ className: "c4-badges" }, [prim("title", {}, (badges ?? []).join(", ")), ...pills.flatMap((text) => {
 				const width = pillWidth(text, size);
 				const left = at;
-				at += width + GAP;
+				at += width + GAP$1;
 				return [prim("rect", {
 					x: left,
 					y: y - size.height / 2,
@@ -188,6 +188,97 @@ function badgeRow(badges, size, colour = BADGE_COLOUR, room) {
 			})])];
 		}
 	};
+}
+var INK = "#111827";
+/** Each sign round 0,0, and what it says. */
+var STATES = {
+	"?": {
+		title: "Not yet named",
+		d: "M -2.4 -2.1 A 2.4 2.4 0 1 1 0.9 0.1 Q 0 0.6 0 1.7",
+		dot: [0, 4]
+	},
+	hourglass: {
+		title: "Interim",
+		d: "M -3.2 -4.2 H 3.2 M -3.2 4.2 H 3.2 M -2.4 -4.2 C -2.4 -1.4 2.4 1.4 2.4 4.2 M 2.4 -4.2 C 2.4 -1.4 -2.4 1.4 -2.4 4.2"
+	},
+	cross: {
+		title: "Retiring",
+		d: "M -2.8 -2.8 L 2.8 2.8 M 2.8 -2.8 L -2.8 2.8"
+	}
+};
+var CHANGES = {
+	"+": {
+		title: "Added",
+		d: "M -4 0 H 4 M 0 -4 V 4"
+	},
+	"~": {
+		title: "Changed",
+		d: "M -4 1 C -3 -2.2 -1.4 -2.2 0 0 S 3 2.2 4 -1"
+	},
+	"-": {
+		title: "Removed",
+		d: "M -4 0 H 4"
+	}
+};
+var at = (cx, cy) => ({ transform: `translate(${round(cx)} ${round(cy)})` });
+var line = {
+	fill: "none",
+	strokeLinecap: "round",
+	strokeLinejoin: "round"
+};
+/** The state disc, centred on `cx`,`cy`. */
+function stateGlyph(marks, cx, cy) {
+	const sign = STATES[marks?.state ?? ""];
+	if (!sign) return [];
+	return [group({
+		className: "c4-glyph",
+		...at(cx, cy)
+	}, [
+		prim("title", {}, sign.title),
+		prim("circle", {
+			r: 7.5,
+			fill: "#ffffff",
+			stroke: INK,
+			strokeWidth: 1
+		}),
+		prim("path", {
+			d: sign.d,
+			stroke: INK,
+			strokeWidth: 1.4,
+			...line
+		}),
+		...sign.dot ? [prim("circle", {
+			cx: sign.dot[0],
+			cy: sign.dot[1],
+			r: .9,
+			fill: INK
+		})] : []
+	])];
+}
+/** The change square, centred on `cx`,`cy`. */
+function changeGlyph(marks, cx, cy) {
+	const sign = CHANGES[marks?.change ?? ""];
+	if (!sign) return [];
+	return [group({
+		className: "c4-glyph",
+		...at(cx, cy)
+	}, [
+		prim("title", {}, sign.title),
+		prim("rect", {
+			x: -8,
+			y: -8,
+			width: 16,
+			height: 16,
+			rx: 2,
+			fill: INK
+		}),
+		prim("path", {
+			d: sign.d,
+			stroke: "#ffffff",
+			strokeWidth: 1.8,
+			...line
+		})
+	])];
 }
 // src/glyphWidths.ts
 var GLYPH_CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~–—‘’“”…·•×é";
@@ -811,6 +902,17 @@ var SHAPE_EXTRA_PAD_X = {
 	MobileDevicePortrait: 6,
 	MobileDeviceLandscape: 8
 };
+/** What a glyph in a top corner takes from the name's column, on each side
+so the name stays centred (PP-368). */
+var GLYPH_ROOM = 9;
+/** Shapes that have it beside the text instead (`glyphCentre`). */
+var GLYPH_AT_SIDE = /* @__PURE__ */ new Set([
+	"Circle",
+	"Ellipse",
+	"Hexagon"
+]);
+/** How far in from the text column a node's name is set, at each side. */
+var labelInset = (data) => data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? GLYPH_ROOM : 0;
 /** c4studio's own type, as `.node` and its children set it. */
 var DEFAULT_TYPOGRAPHY = {
 	label: 13,
@@ -943,7 +1045,7 @@ function nodeTextLines(data, inner = textWidth(data)) {
 	const meta = metaLine(data);
 	const type = nodeTypography(data);
 	return {
-		label: wrap(data.label ?? "", inner, type.label, 4, true),
+		label: wrap(data.label ?? "", inner - 2 * labelInset(data), type.label, 4, true),
 		meta: meta ? wrap(meta, inner, type.meta, 2) : [],
 		description: data.description ? wrap(data.description, inner, type.description, 4) : []
 	};
@@ -1240,16 +1342,14 @@ function shapePrims(data, box, fill) {
 * touches the shape rather than the rectangle round it.
 */
 function topCorner(data, box) {
-	const { width, height } = box;
+	const { width } = box;
 	switch (data.shape) {
 		case "Circle":
-		case "Ellipse": {
-			const share = (1 - Math.SQRT1_2) / 2;
-			return {
-				inset: width * share,
-				drop: height * share
-			};
-		}
+		case "Ellipse": return {
+			inset: 0,
+			drop: 2,
+			centred: true
+		};
 		case "Hexagon": return {
 			inset: width * .25,
 			drop: 0
@@ -1278,6 +1378,58 @@ function topCorner(data, box) {
 		};
 	}
 }
+/**
+* Where a glyph's centre goes, from a top corner of the box, for the whole
+* glyph (`half` its size) to sit inside the outline. A shape with no
+* corners to speak of has it halfway down, in its side point.
+*/
+function glyphCentre(data, box, half) {
+	const near = half + 3;
+	const { width, height } = box;
+	switch (data.shape) {
+		case "Circle":
+		case "Ellipse": return {
+			dx: near + 1,
+			dy: height / 2
+		};
+		case "Hexagon": {
+			const slope = Math.atan2(height / 2, width * .25);
+			return {
+				dx: half / Math.sin(slope) + 6,
+				dy: height / 2
+			};
+		}
+		case "Pipe": {
+			const above = 1 - (near - half) / (height / 2);
+			return {
+				dx: 18 * (1 - Math.sqrt(Math.max(0, 1 - above * above))) + half,
+				dy: near
+			};
+		}
+		case "Cylinder":
+		case "Bucket": return {
+			dx: near,
+			dy: 15 + half
+		};
+		case "WebBrowser":
+		case "Window": return {
+			dx: near,
+			dy: near + 1
+		};
+		case "MobileDevicePortrait":
+		case "MobileDeviceLandscape": return {
+			dx: near + DEVICE_FRAME,
+			dy: near + DEVICE_FRAME
+		};
+		default: return isPersonNode(data) ? {
+			dx: near + 3,
+			dy: near + 2
+		} : {
+			dx: near,
+			dy: near
+		};
+	}
+}
 /** The whole node: a person's head behind the box, then the box. `box` is
 the box alone, below the head. */
 function nodeShapePrims(data, box, fill) {
@@ -1291,21 +1443,46 @@ function nodeShapePrims(data, box, fill) {
 	}), ...body];
 }
 // src/marks.ts
+var HALF$1 = 8;
+var GAP = 4;
+/** Where a perspective's badge starts on the top edge: past a change
+glyph, which it would otherwise cover. */
+var perspectiveInset = (data) => data.marks?.glyph?.change ? 24 : 8;
 /**
 * The marks on a box. `box` is the box itself, without a person's head.
 * `taken` is how much of the top edge a perspective's badge already uses,
 * from the left.
 */
 function markPrims(data, box, taken = 0) {
-	const { inset, drop } = topCorner(data, box);
-	const right = box.x + box.width - Math.max(inset, 8);
+	const { inset, drop, centred } = topCorner(data, box);
+	const glyph = data.marks?.glyph;
+	const { dx, dy } = glyphCentre(data, box, HALF$1);
+	const discLeft = dx + HALF$1 + GAP;
+	const right = box.x + box.width - Math.max(inset, 8, glyph?.state && dy < box.height / 2 ? discLeft : 0);
 	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, right - box.x - Math.max(inset, 8) - taken);
-	return row.prims(right - row.width, box.y + drop);
+	return [
+		...changeGlyph(glyph, box.x + dx, box.y + dy),
+		...stateGlyph(glyph, box.x + box.width - dx, box.y + dy),
+		...row.prims(centred ? box.x + (box.width - row.width) / 2 : right - row.width, box.y + drop)
+	];
 }
-/** A boundary's badges, on its top edge. */
+/** A boundary's marks, in a row on its top edge: its corners hold its
+label, or the Studio's collapse control. */
 function boundaryMarkPrims(data, box) {
+	const glyph = data.marks?.glyph;
 	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, box.width / 2);
-	return row.prims(box.x + box.width - 14 - row.width, box.y);
+	let at = box.x + box.width - 14;
+	const place = (width) => {
+		at -= width;
+		const left = at;
+		at -= GAP;
+		return left;
+	};
+	return [
+		...glyph?.state ? stateGlyph(glyph, place(16) + HALF$1, box.y) : [],
+		...row.width ? row.prims(place(row.width), box.y) : [],
+		...glyph?.change ? changeGlyph(glyph, place(16) + HALF$1, box.y) : []
+	];
 }
 /** Whether the line has a label to draw, words or not. */
 var hasLabel = (data) => Boolean(data.label || data.marks?.badges?.length);
@@ -11871,10 +12048,7 @@ function paintNode(node) {
 	const centreX = node.x + node.width / 2;
 	const innerWidth = textWidth(node.data, node.width);
 	const type = nodeTypography(node.data);
-	const labelLines = wrap(node.data.label ?? "", innerWidth, type.label, 4, true);
-	const meta = metaLine(node.data);
-	const metaLines = meta ? wrap(meta, innerWidth, type.meta, 2) : [];
-	const descriptionLines = node.data.description ? wrap(node.data.description, innerWidth, type.description, 4) : [];
+	const { label: labelLines, meta: metaLines, description: descriptionLines } = nodeTextLines(node.data, innerWidth);
 	const padTop = node.isPerson ? 20 : 10;
 	let cursor = node.textTop !== void 0 ? node.y + node.textTop - 1 : body.y + padTop;
 	if (node.data.fontSize) {
@@ -11947,11 +12121,11 @@ function paintNode(node) {
 	const badge = node.data.perspectiveBadge;
 	if (badge) {
 		const badgeWidth = measureText(badge, BADGE_SIZE) + 10;
-		const badgeX = node.x + 8;
+		const badgeX = node.x + perspectiveInset(node.data);
 		const badgeY = node.y - BADGE_HEIGHT / 2;
 		parts.push(`<rect x="${round(badgeX)}" y="${round(badgeY)}" width="${round(badgeWidth)}" height="${BADGE_HEIGHT}" rx="7" ry="7" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + textLine(badge, badgeX + badgeWidth / 2, badgeY + BADGE_HEIGHT - 4, BADGE_SIZE, EDGE_LABEL_COLOUR, 1, 600));
 	}
-	parts.push(toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + 8 : 0)));
+	parts.push(toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + perspectiveInset(node.data) : 0)));
 	const opacity = node.data.opacity;
 	const markup = opacity !== void 0 && opacity < 100 ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>` : parts.join("");
 	return hooked("c4-node", { id: node.id }, linked(node.data.href, node.data.label ?? "", markup));

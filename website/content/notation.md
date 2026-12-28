@@ -225,3 +225,41 @@ workspace "Badges" {
 On a box they are pills on the top right edge, so they never take room from its text. On a line they follow the first line of the label, or stand alone where there is none. Three or more are drawn as the first and a count, such as `OPN-002 +2`; the tooltip and the Studio's details card list them all. Exported images include them. An instance in a deployment diagram shows its container's badges unless it has its own, and a line drawn for several relationships shows none.
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
+
+## Signs in the corners: `c4studio.glyph`
+
+An element can carry a small sign for the state it is in, and another for how it changed:
+
+| Value | Where | What it stands for |
+| --- | --- | --- |
+| `?` | Disc, top right | Not yet named. |
+| `hourglass` | Disc, top right | Interim. |
+| `cross` | Disc, top right | Retiring. |
+| `+` | Square, top left | Added. |
+| `~` | Square, top left | Changed. |
+| `-` | Square, top left | Removed. |
+
+```dsl
+workspace "Signs" {
+    model {
+        old = softwareSystem "Nightly batch" "Sends payments once a night." {
+            properties {
+                "c4studio.glyph" "cross"
+            }
+        }
+        new = softwareSystem "Payments hub" "Sends payments as they arrive." {
+            properties {
+                "c4studio.glyph" "+, hourglass"
+            }
+        }
+        old -> new "Hands over to"
+    }
+    views {
+        systemLandscape Change {
+            include *
+        }
+    }
+}
+```
+
+Write one, or one for each corner. They sit inside the outline whatever the shape; an ellipse and a hexagon, which have no corners to hold them, have them at the sides. Badges move over for a sign in the same corner, and a long name wraps a little sooner. An icon stays where it was.

@@ -5,7 +5,8 @@
 import { BOX_PILL, badgeRow } from "./badges";
 import type { Prim } from "./drawing";
 import type { ElementMarks } from "./notation";
-import { topCorner, type ShapeData } from "./shapes";
+import { changeGlyph, GLYPH_SIZE, stateGlyph } from "./glyphs";
+import { glyphCentre, topCorner, type ShapeData } from "./shapes";
 
 export interface MarkedData extends ShapeData {
   marks?: ElementMarks;
@@ -19,7 +20,16 @@ interface Box {
 }
 
 /** Whether there is anything to draw. */
-export const hasMarks = (data: MarkedData): boolean => Boolean(data.marks?.badges?.length);
+export const hasMarks = (data: MarkedData): boolean => 
+  Boolean(data.marks?.badges?.length || data.marks?.glyph);
+
+const HALF = GLYPH_SIZE / 2;
+const GAP = 4;
+
+/** Where a perspective's badge starts on the top edge: past a change
+    glyph, which it would otherwise cover. */
+export const perspectiveInset = (data: MarkedData): number =>
+  data.marks?.glyph?.change ? 8 + GLYPH_SIZE : 8;
 
 /**
  * The marks on a box. `box` is the box itself, without a person's head.
@@ -27,19 +37,43 @@ export const hasMarks = (data: MarkedData): boolean => Boolean(data.marks?.badge
  * from the left.
  */
 export function markPrims(data: MarkedData, box: Box, taken = 0): Prim[] {
-  const { inset, drop } = topCorner(data, box);
-  const right = box.x + box.width - Math.max(inset, 8);
+  const { inset, drop, centred } = topCorner(data, box);
+  const glyph = data.marks?.glyph;
+  const { dx, dy } = glyphCentre(data, box, HALF);
+  const discLeft = dx + HALF + GAP;
+  // Badges stop short of a glyph in the same corner.
+  const right = box.x + box.width - Math.max(inset, 8, glyph?.state && dy < box.height / 2 ? discLeft : 0);
   const row = badgeRow(
     data.marks?.badges,
     BOX_PILL,
     data.notation?.badgesColor,
     right - box.x - Math.max(inset, 8) - taken,
   );
-  return row.prims(right - row.width, box.y + drop);
+  return [
+    ...changeGlyph(glyph, box.x + dx, box.y + dy),
+    ...stateGlyph(glyph, box.x + box.width - dx, box.y + dy),
+    ...row.prims(
+      centred ? box.x + (box.width - row.width) / 2 : right - row.width,
+      box.y + drop,
+    ),
+  ];
 }
 
-/** A boundary's badges, on its top edge. */
+/** A boundary's marks, in a row on its top edge: its corners hold its
+    label, or the Studio's collapse control. */
 export function boundaryMarkPrims(data: MarkedData, box: Box): Prim[] {
+  const glyph = data.marks?.glyph;
   const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, box.width / 2);
-  return row.prims(box.x + box.width - 14 - row.width, box.y);
+  let at = box.x + box.width - 14;
+  const place = (width: number): number => {
+    at -= width;
+    const left = at;
+    at -= GAP;
+    return left;
+  };
+  return [
+    ...(glyph?.state ? stateGlyph(glyph, place(GLYPH_SIZE) + HALF, box.y) : []),
+    ...(row.width ? row.prims(place(row.width), box.y) : []),
+    ...(glyph?.change ? changeGlyph(glyph, place(GLYPH_SIZE) + HALF, box.y) : []),
+  ];
 }

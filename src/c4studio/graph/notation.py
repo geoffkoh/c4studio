@@ -91,6 +91,26 @@ def _texts(value: str) -> list[str] | None:
     return list(dict.fromkeys(t for t in map(str.strip, value.split(",")) if t)) or None
 
 
+#: The signs a glyph can be, by the corner they go in.
+_GLYPHS = {
+    "?": "state",
+    "hourglass": "state",
+    "cross": "state",
+    "+": "change",
+    "~": "change",
+    "-": "change",
+}
+
+
+def _glyph(value: str) -> dict[str, str] | None:
+    """One sign, or one for each corner."""
+    signs = _texts(value.lower()) or []
+    if not signs or any(sign not in _GLYPHS for sign in signs):
+        return None
+    found = {_GLYPHS[sign]: sign for sign in signs}
+    return found if len(found) == len(signs) else None
+
+
 _COLOUR_EXPECTS = "a #rgb or #rrggbb colour"
 _WIDTH_EXPECTS = f"a width in pixels, such as 1.5 (at most {_MAX_WIDTH})"
 
@@ -140,8 +160,15 @@ _BADGES = Setting(
     'a list of short texts, such as "OPN-002, ASM-008"',
 )
 
+_GLYPH = Setting(
+    "c4studio.glyph",
+    "glyph",
+    _glyph,
+    'one of ?, hourglass, cross, or of +, ~, -, or one of each such as "+, hourglass"',
+)
+
 #: Written on an element itself, not in a style.
-ELEMENT_MARKS: tuple[Setting, ...] = (_BADGES,)
+ELEMENT_MARKS: tuple[Setting, ...] = (_BADGES, _GLYPH)
 
 #: Written on a relationship itself.
 RELATIONSHIP_MARKS: tuple[Setting, ...] = (_BADGES,)

@@ -34,6 +34,8 @@ extension is versioned and released separately.
 - `c4studio.badges` on an element or a relationship draws short texts, such as
   record ids, as pills on the box's edge or beside the line's label. The
   details card lists them all.
+- `c4studio.glyph` on an element draws a small sign in a top corner: `?`,
+  `hourglass` or `cross` for its state, `+`, `~` or `-` for a change.
 
 ## 0.9.1 (2026-12-25)
 

@@ -7,10 +7,11 @@ import {
   useStoreApi,
   type NodeProps,
 } from "reactflow";
-import type { ElementNotation } from "../notation";
+import type { ElementMarks, ElementNotation } from "../notation";
 import { isDrawn, nodeShapePrims, } from "../shapes";
 import { Drawing } from "./Drawing";
 import { NodeMarks } from "./NodeMarks";
+import { perspectiveInset } from "../marks";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
@@ -23,6 +24,7 @@ import {
   nodeTooltip,
   nodeTypography,
   textWidth,
+  labelInset,
 } from "../nodeMetrics";
 
 /** The active perspective as it applies to one item (PP-173). */
@@ -59,6 +61,8 @@ export interface ElementNodeData {
   opacity?: number;
   /** What `c4studio.*` keys in the element's styles ask for (PP-363). */
   notation?: ElementNotation;
+  /** What the element's own `c4studio.*` properties add. */
+  marks?: ElementMarks;
   /** Key of the view this node drills into on double-click, if any. */
   drillKey?: string;
   /** Label of the drill target, used for the hover hint. */
@@ -287,7 +291,9 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         "node" +
         (isPerson ? " node--person" : "") +
         (drawn ? " node--drawn" : shapeClass ? ` ${shapeClass}` : "") +
-        (drillable ? " node--drillable" : "")
+        (drillable ? " node--drillable" : "") +
+        (data.marks?.glyph?.state ? " node--glyph-right" : "") +
+        (data.marks?.glyph?.change ? " node--glyph-left" : "")
       }
       style={{
         ...(drawn
@@ -327,7 +333,10 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       ) : data.icon ? (
         <img className="node__icon" src={data.icon} alt="" loading="lazy" />
       ) : null}
-      <div className="node__label" style={typeStyle(type?.label)}>
+      <div
+        className="node__label"
+        style={{ ...typeStyle(type?.label), paddingInline: labelInset(data) || undefined }}
+      >
         {data.label}
       </div>
       {metaLine(data) ? (
@@ -347,7 +356,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       {data.perspective ? (
         // Absolutely placed on the border, so it never changes the size
         // the layout measured the box at.
-        <div className="node__perspective">
+        <div className="node__perspective" style={{ left: perspectiveInset(data) }}>
           {data.perspective.value || data.perspective.name}
         </div>
       ) : null}
