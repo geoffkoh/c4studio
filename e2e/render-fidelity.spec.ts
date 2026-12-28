@@ -31,6 +31,7 @@ const loadElk = async (): Promise<ElkEngine> => {
 const VIEWS: [file: string, key: string][] = [
   ["shapes_gallery.dsl", "Containers"],
   ["shapes_gallery.dsl", "Context"],
+  ["shapes_gallery.dsl", "OwnShapes"],
   ["line_styles.dsl", "Containers"],
   ["icons_and_groups.dsl", "Containers"],
   ["deployment_flow.dsl", "LiveDeployment"],
@@ -75,7 +76,7 @@ async function open(page: Page, file: string, key: string) {
 for (const [file, key] of VIEWS) {
   test(`every box in ${file} ${key} is drawn as tall as the Studio draws it`, async ({ page }) => {
     const nodes = (await open(page, file, key)).nodes.filter((n) => n.data.kind !== "boundary" && !n.size);
-    expect(nodes.length).toBeGreaterThan(2);
+    expect(nodes.length).toBeGreaterThan(1);
     const measured = await page.evaluate(() => {
       // To the fraction of a pixel: `offsetHeight` rounds, which would hide
       // a line-height a few hundredths out.

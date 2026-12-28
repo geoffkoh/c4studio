@@ -280,6 +280,48 @@ function changeGlyph(marks, cx, cy) {
 		})
 	])];
 }
+// src/outlines.ts
+var r = round;
+/** How far a circle's edge has moved in, `along` from where it starts. */
+var arc = (radius, along) => along >= radius ? 0 : radius - Math.sqrt(Math.max(0, radius ** 2 - (radius - along) ** 2));
+var OUTLINES = { Pill: {
+	path({ x, y, width, height }) {
+		const radius = Math.min(height, width) / 2;
+		const turn = `A ${r(radius)} ${r(radius)} 0 0 1`;
+		return `M ${r(x + radius)} ${r(y)} L ${r(x + width - radius)} ${r(y)} ${turn} ${r(x + width - radius)} ${r(y + height)} L ${r(x + radius)} ${r(y + height)} ${turn} ${r(x + radius)} ${r(y)} Z`;
+	},
+	gap(side, at, { width, height }) {
+		return arc(Math.min(height, width) / 2, Math.min(at, (side === "left" || side === "right" ? height : width) - at));
+	},
+	top: ({ width, height }) => {
+		const radius = Math.min(height, width) / 2;
+		return {
+			left: radius,
+			right: radius
+		};
+	},
+	glyph: ({ height }, half) => ({
+		left: half + 4,
+		right: half + 4,
+		dy: height / 2
+	}),
+	controls: {
+		left: 14,
+		right: 14
+	},
+	swatch: .6
+} };
+/** The drawing for one of these shapes; undefined for Structurizr's own. */
+var outlineOf = (shape) => OUTLINES[shape ?? ""];
+/** `box` as a line's end sees it: with its outline, where that is not the
+box itself. */
+function endRect(box, shape) {
+	const outline = outlineOf(shape);
+	return outline ? {
+		...box,
+		gap: outline.gap
+	} : box;
+}
 // src/glyphWidths.ts
 var GLYPH_CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~–—‘’“”…·•×é";
 var GLYPH_WIDTHS = {
@@ -891,7 +933,8 @@ var SHAPE_EXTRA_HEIGHT = {
 	WebBrowser: 14,
 	Window: 14,
 	MobileDevicePortrait: 8,
-	MobileDeviceLandscape: 8
+	MobileDeviceLandscape: 8,
+	Pill: 8
 };
 /** Horizontal padding some shapes add, which narrows the text column. */
 var SHAPE_EXTRA_PAD_X = {
@@ -900,7 +943,8 @@ var SHAPE_EXTRA_PAD_X = {
 	Pipe: 12,
 	Hexagon: 22,
 	MobileDevicePortrait: 6,
-	MobileDeviceLandscape: 8
+	MobileDeviceLandscape: 8,
+	Pill: 9
 };
 /** What a glyph in a top corner takes from the name's column, on each side
 so the name stays centred (PP-368). */
@@ -909,7 +953,8 @@ var GLYPH_ROOM = 9;
 var GLYPH_AT_SIDE = /* @__PURE__ */ new Set([
 	"Circle",
 	"Ellipse",
-	"Hexagon"
+	"Hexagon",
+	"Pill"
 ]);
 /** How far in from the text column a node's name is set, at each side. */
 var labelInset = (data) => data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? GLYPH_ROOM : 0;
@@ -1034,9 +1079,20 @@ function wrap(text, maxWidth, fontSize, maxLines, bold = false) {
 function isPersonNode(data) {
 	return data.shape === "Person" || data.shape === "Robot" || data.shape === void 0 && (data.kind ?? "").startsWith("person");
 }
+var GROWING = /* @__PURE__ */ new Set(["Pill"]);
+/**
+* How wide a node is drawn when nobody has sized it: every box the same,
+* but for a shape that grows to keep its name on one line (PP-369).
+*/
+function nodeWidth(data) {
+	if (!GROWING.has(data.shape ?? "")) return 200;
+	const beside = 200 - textWidth(data, 200);
+	const name = measureText(data.label ?? "", nodeTypography(data).label, true) * MEASURE_MARGIN;
+	return Math.min(320, Math.max(200, Math.ceil(name + beside)));
+}
 /** Width of the text column inside a node of the given shape: `.node`'s
 width less its padding and border, as `box-sizing: border-box` has it. */
-function textWidth(data, width = 200) {
+function textWidth(data, width = nodeWidth(data)) {
 	return width - 2 * (13 + (SHAPE_EXTRA_PAD_X[data.shape ?? ""] ?? 0));
 }
 /** The wrapped lines a node will show, each already capped and ellipsised,
@@ -1054,7 +1110,7 @@ function nodeTextLines(data, inner = textWidth(data)) {
 * How tall a node's own text is, in a box `width` wide: the least a box can
 * be resized to (PP-224) without clipping it.
 */
-function nodeContentHeight(data, width = 200) {
+function nodeContentHeight(data, width = nodeWidth(data)) {
 	const lines = nodeTextLines(data, textWidth(data, width) / MEASURE_MARGIN);
 	const person = isPersonNode(data);
 	const type = nodeTypography(data);
@@ -1099,7 +1155,11 @@ var SHAPE_CSS = {
 		padTop: 14,
 		padBottom: 14
 	},
-	MobileDeviceLandscape: { border: 7 }
+	MobileDeviceLandscape: { border: 7 },
+	Pill: {
+		padTop: 14,
+		padBottom: 14
+	}
 };
 /** The room around a node's text: its border, its padding above and below,
 what is drawn above the box, and the least height its shape takes. */
@@ -1126,7 +1186,7 @@ function nodeInsets(data) {
 * `c4 render` draws what the Studio shows, and lines end where they do
 * there.
 */
-function nodeDrawnBox(data, width = 200) {
+function nodeDrawnBox(data, width = nodeWidth(data)) {
 	const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
 	const lines = nodeTextLines(data, textWidth(data, width));
 	const type = nodeTypography(data);
@@ -1150,14 +1210,14 @@ function nodeDrawnBox(data, width = 200) {
 * proportions the diagram is used to; taller whenever the content needs
 * it, which is the whole point.
 */
-function nodeHeight(data, width = 200) {
+function nodeHeight(data, width = nodeWidth(data)) {
 	const floor = (isPersonNode(data) ? 150 : 110) + (data.icon ? 36 : 0);
 	return Math.max(floor, nodeContentHeight(data, width));
 }
 /** The full box a node occupies in the layout. */
 function nodeBox(data) {
 	return {
-		width: 200,
+		width: nodeWidth(data),
 		height: nodeHeight(data)
 	};
 }
@@ -1225,6 +1285,14 @@ function shapePrims(data, box, fill) {
 		...radius,
 		...paint
 	});
+	const own = outlineOf(data.shape);
+	if (own) {
+		const lines = own.lines?.(box);
+		return [path(own.path(box)), ...lines ? [path(lines, {
+			...paint,
+			fill: "none"
+		})] : []];
+	}
 	switch (data.shape) {
 		case "Circle":
 		case "Ellipse": return [prim("ellipse", {
@@ -1338,11 +1406,24 @@ function shapePrims(data, box, fill) {
 }
 /**
 * Where a shape's top edge meets its corners: how far in from the side, and
-* how far below the box's top. What sits on the outline goes there, so it
+* how far below the box's top (`drop`). What sits on the outline goes there, so it
 * touches the shape rather than the rectangle round it.
 */
 function topCorner(data, box) {
-	const { width } = box;
+	const own = outlineOf(data.shape);
+	if (own) return {
+		...own.top(box),
+		drop: 0
+	};
+	const { inset, ...rest } = evenCorner(data, box);
+	return {
+		left: inset,
+		right: inset,
+		...rest
+	};
+}
+/** The same, for the shapes that are the same on both sides. */
+function evenCorner(data, { width }) {
 	switch (data.shape) {
 		case "Circle":
 		case "Ellipse": return {
@@ -1379,11 +1460,21 @@ function topCorner(data, box) {
 	}
 }
 /**
-* Where a glyph's centre goes, from a top corner of the box, for the whole
+* Where a glyph's centre goes, from each side of the box, for the whole
 * glyph (`half` its size) to sit inside the outline. A shape with no
 * corners to speak of has it halfway down, in its side point.
 */
 function glyphCentre(data, box, half) {
+	const own = outlineOf(data.shape);
+	if (own) return own.glyph(box, half);
+	const { dx, dy } = evenGlyph(data, box, half);
+	return {
+		left: dx,
+		right: dx,
+		dy
+	};
+}
+function evenGlyph(data, box, half) {
 	const near = half + 3;
 	const { width, height } = box;
 	switch (data.shape) {
@@ -1442,28 +1533,68 @@ function nodeShapePrims(data, box, fill) {
 		...paintOf$1(data, fill)
 	}), ...body];
 }
+/** A legend row's swatch for a shape drawn from its outline. */
+function shapeSwatchPrims(entry, x, y, size) {
+	const own = outlineOf(entry.shape);
+	if (!own) return [];
+	const height = round(size * own.swatch);
+	const box = {
+		x,
+		y: y + (size - height) / 2,
+		width: size,
+		height
+	};
+	const scale = size / 70;
+	const patterned = entry.border === "Dashed" || entry.border === "Dotted";
+	const stroke = {
+		stroke: patterned ? "#1c2b4a" : NODE_STROKE,
+		strokeWidth: patterned ? 1.25 : 1,
+		strokeDasharray: patterned ? entry.border === "Dashed" ? "3 2" : "1 2" : void 0
+	};
+	const lines = own.lines?.(box, scale);
+	return [prim("path", {
+		d: own.path(box, scale),
+		fill: entry.colour || "#90a4ae",
+		...stroke
+	}), ...lines ? [prim("path", {
+		d: lines,
+		fill: "none",
+		...stroke
+	})] : []];
+}
 // src/marks.ts
 var HALF$1 = 8;
 var GAP = 4;
-/** Where a perspective's badge starts on the top edge: past a change
-glyph, which it would otherwise cover. */
-var perspectiveInset = (data) => data.marks?.glyph?.change ? 24 : 8;
+/** Where a perspective's badge starts on the top edge: past a round
+corner, and past a change glyph, which it would otherwise cover. */
+function perspectiveInset(data, box) {
+	const own = box && outlineOf(data.shape);
+	if (!own) return data.marks?.glyph?.change ? 24 : 8;
+	const whole = {
+		x: 0,
+		y: 0,
+		...box
+	};
+	const { left, dy } = own.glyph(whole, HALF$1);
+	const beside = data.marks?.glyph?.change && dy < box.height / 2 ? left + HALF$1 : 0;
+	return Math.max(8, own.top(whole).left, beside);
+}
 /**
 * The marks on a box. `box` is the box itself, without a person's head.
 * `taken` is how much of the top edge a perspective's badge already uses,
 * from the left.
 */
 function markPrims(data, box, taken = 0) {
-	const { inset, drop, centred } = topCorner(data, box);
+	const corner = topCorner(data, box);
 	const glyph = data.marks?.glyph;
-	const { dx, dy } = glyphCentre(data, box, HALF$1);
-	const discLeft = dx + HALF$1 + GAP;
-	const right = box.x + box.width - Math.max(inset, 8, glyph?.state && dy < box.height / 2 ? discLeft : 0);
-	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, right - box.x - Math.max(inset, 8) - taken);
+	const { left, right, dy } = glyphCentre(data, box, HALF$1);
+	const disc = glyph?.state && dy < box.height / 2 ? right + HALF$1 + GAP : 0;
+	const end = box.x + box.width - Math.max(corner.right, 8, disc);
+	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, end - box.x - Math.max(corner.left, 8) - taken);
 	return [
-		...changeGlyph(glyph, box.x + dx, box.y + dy),
-		...stateGlyph(glyph, box.x + box.width - dx, box.y + dy),
-		...row.prims(centred ? box.x + (box.width - row.width) / 2 : right - row.width, box.y + drop)
+		...changeGlyph(glyph, box.x + left, box.y + dy),
+		...stateGlyph(glyph, box.x + box.width - right, box.y + dy),
+		...row.prims(corner.centred ? box.x + (box.width - row.width) / 2 : end - row.width, box.y + corner.drop)
 	];
 }
 /** A boundary's marks, in a row on its top edge: its corners hold its
@@ -10313,7 +10444,7 @@ var centre$1 = (r) => ({
 	x: r.x + r.width / 2,
 	y: r.y + r.height / 2
 });
-var within = (value, from, to) => value >= from && value <= to;
+var within$1 = (value, from, to) => value >= from && value <= to;
 /** Midpoint of the gap between two non-overlapping spans. */
 function gapMid(aFrom, aTo, bFrom, bTo) {
 	return aTo <= bFrom ? (aTo + bFrom) / 2 : (bTo + aFrom) / 2;
@@ -10327,8 +10458,8 @@ function gapMid(aFrom, aTo, bFrom, bTo) {
 function connect(r, c) {
 	const right = r.x + r.width;
 	const bottom = r.y + r.height;
-	const besideX = !within(c.x, r.x, right);
-	const besideY = !within(c.y, r.y, bottom);
+	const besideX = !within$1(c.x, r.x, right);
+	const besideY = !within$1(c.y, r.y, bottom);
 	if (besideX && !besideY) return [{
 		x: c.x < r.x ? r.x : right,
 		y: c.y
@@ -10722,6 +10853,48 @@ function sideOf(r, p) {
 	if (p.y <= r.y + 1) return "top";
 	return "bottom";
 }
+/** From a point on `rect`'s border straight in to the outline of a shape
+that does not fill its box; the point itself for one that does. */
+function reach(rect, p) {
+	if (!rect.gap) return p;
+	const side = sideOf(rect, p);
+	const upright = side === "left" || side === "right";
+	const depth = rect.gap(side, upright ? p.y - rect.y : p.x - rect.x, rect);
+	if (!depth) return p;
+	const into = side === "left" || side === "top" ? depth : -depth;
+	return upright ? {
+		x: p.x + into,
+		y: p.y
+	} : {
+		x: p.x,
+		y: p.y + into
+	};
+}
+/** Whether `p` is inside `rect`'s outline. */
+function within(rect, p) {
+	const gap = rect.gap;
+	const [x, y] = [p.x - rect.x, p.y - rect.y];
+	return x >= gap("left", y, rect) && rect.width - x >= gap("right", y, rect) && y >= gap("top", x, rect) && rect.height - y >= gap("bottom", x, rect);
+}
+/** `borderIntersection`, carried on along the same line to the outline. */
+function outlineIntersection(r, aimAt) {
+	const p = borderIntersection(r, aimAt);
+	if (!r.gap || within(r, p)) return p;
+	const c = centre(r);
+	let [outside, inside] = [0, 1];
+	for (let i = 0; i < 12; i += 1) {
+		const t = (outside + inside) / 2;
+		if (within(r, {
+			x: p.x + (c.x - p.x) * t,
+			y: p.y + (c.y - p.y) * t
+		})) inside = t;
+		else outside = t;
+	}
+	return {
+		x: Math.round((p.x + (c.x - p.x) * inside) * 100) / 100,
+		y: Math.round((p.y + (c.y - p.y) * inside) * 100) / 100
+	};
+}
 function controlOffset(distance, curvature) {
 	return distance >= 0 ? .5 * distance : curvature * 25 * Math.sqrt(-distance);
 }
@@ -10775,8 +10948,11 @@ function edgeGeometry(input) {
 	if (asEdgeRouting(input.routing) !== void 0 || input.styleRouting === "orthogonal" || lineStyle === "step" || lineStyle === "smoothstep") {
 		const route = orthogonalRoute(source, target, bends, curveOffset, input.sides ?? {});
 		const at = routeLabelPoint(route);
+		const drawn = [...route];
+		drawn[0] = reach(source, route[0]);
+		drawn[drawn.length - 1] = reach(target, route[route.length - 1]);
 		return {
-			path: orthogonalPath(route, lineStyle === "smoothstep" ? SMOOTH_STEP_RADIUS : 0),
+			path: orthogonalPath(drawn, lineStyle === "smoothstep" ? SMOOTH_STEP_RADIUS : 0),
 			labelX: at.x,
 			labelY: at.y,
 			orthogonal: true,
@@ -10793,12 +10969,12 @@ function edgeGeometry(input) {
 			y: bends[bends.length - 1][1]
 		};
 		const points = [
-			borderIntersection(source, first),
+			outlineIntersection(source, first),
 			...bends.map(([x, y]) => ({
 				x,
 				y
 			})),
-			borderIntersection(target, last)
+			outlineIntersection(target, last)
 		];
 		let longest = 0;
 		let longestLength = -1;
@@ -10827,8 +11003,8 @@ function edgeGeometry(input) {
 			x: (sourceCentre.x + targetCentre.x) / 2 + -dy / length * curveOffset,
 			y: (sourceCentre.y + targetCentre.y) / 2 + dx / length * curveOffset
 		};
-		const s = borderIntersection(source, c);
-		const t = borderIntersection(target, c);
+		const s = outlineIntersection(source, c);
+		const t = outlineIntersection(target, c);
 		return {
 			path: `M ${s.x},${s.y} Q ${c.x},${c.y} ${t.x},${t.y}`,
 			labelX: .25 * s.x + .5 * c.x + .25 * t.x,
@@ -10837,16 +11013,24 @@ function edgeGeometry(input) {
 			route: []
 		};
 	}
+	if (lineStyle === "straight") {
+		const s = outlineIntersection(source, targetCentre);
+		const t = outlineIntersection(target, sourceCentre);
+		return {
+			path: `M ${s.x},${s.y}L ${t.x},${t.y}`,
+			labelX: (s.x + t.x) / 2,
+			labelY: (s.y + t.y) / 2,
+			orthogonal: false,
+			route: []
+		};
+	}
 	const s = borderIntersection(source, targetCentre);
 	const t = borderIntersection(target, sourceCentre);
-	if (lineStyle === "straight") return {
-		path: `M ${s.x},${s.y}L ${t.x},${t.y}`,
-		labelX: (s.x + t.x) / 2,
-		labelY: (s.y + t.y) / 2,
-		orthogonal: false,
-		route: []
-	};
-	return bezier(s, sideOf(source, s), t, sideOf(target, t));
+	const curve = bezier(s, sideOf(source, s), t, sideOf(target, t));
+	const [from, to] = [reach(source, s), reach(target, t)];
+	if (from !== s) curve.path = curve.path.replace("M", `M${from.x},${from.y} L`);
+	if (to !== t) curve.path += ` L${to.x},${to.y}`;
+	return curve;
 }
 // src/boundary.ts
 var STROKE = "#90a4ae";
@@ -11090,7 +11274,7 @@ async function elkPlacement(nodes, edges, direction, spacing, sidePadding, elk) 
 		return chain;
 	};
 	const leafSize = (node) => {
-		const width = Number(node.style?.width) || 200;
+		const width = Number(node.style?.width) || nodeWidth(node.data ?? {});
 		return {
 			width,
 			height: Number(node.style?.height) || nodeDrawnBox(node.data ?? {}, width).height
@@ -12008,7 +12192,7 @@ function place(nodes) {
 		const data = node.data ?? {};
 		const isBoundary = node.type === "boundary";
 		const isPerson = !isBoundary && isPersonNode(data);
-		const width = Number(node.style?.width ?? 200);
+		const width = Number(node.style?.width ?? (isBoundary ? 200 : nodeWidth(data)));
 		const drawn = isBoundary || node.style?.height ? void 0 : nodeDrawnBox(data, width);
 		const bodyTop = isBoundary ? 0 : (drawn ?? nodeDrawnBox(data, width)).bodyTop;
 		placed.set(node.id, {
@@ -12121,11 +12305,11 @@ function paintNode(node) {
 	const badge = node.data.perspectiveBadge;
 	if (badge) {
 		const badgeWidth = measureText(badge, BADGE_SIZE) + 10;
-		const badgeX = node.x + perspectiveInset(node.data);
+		const badgeX = node.x + perspectiveInset(node.data, body);
 		const badgeY = node.y - BADGE_HEIGHT / 2;
 		parts.push(`<rect x="${round(badgeX)}" y="${round(badgeY)}" width="${round(badgeWidth)}" height="${BADGE_HEIGHT}" rx="7" ry="7" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + textLine(badge, badgeX + badgeWidth / 2, badgeY + BADGE_HEIGHT - 4, BADGE_SIZE, EDGE_LABEL_COLOUR, 1, 600));
 	}
-	parts.push(toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + perspectiveInset(node.data) : 0)));
+	parts.push(toMarkup(markPrims(node.data, body, badge ? measureText(badge, BADGE_SIZE) + 10 + perspectiveInset(node.data, body) : 0)));
 	const opacity = node.data.opacity;
 	const markup = opacity !== void 0 && opacity < 100 ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>` : parts.join("");
 	return hooked("c4-node", { id: node.id }, linked(node.data.href, node.data.label ?? "", markup));
@@ -12174,9 +12358,10 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 		label: "",
 		extent: []
 	};
+	const end = (node) => endRect(node, node.isBoundary ? void 0 : node.data.shape);
 	const geometry = edgeGeometry({
-		source,
-		target,
+		source: end(source),
+		target: end(target),
 		lineStyle,
 		waypoints: edge.waypoints,
 		curveOffset,
@@ -12315,7 +12500,9 @@ function legendSwatch(entry, x, y) {
 			[x, y + half]
 		].map(([px, py]) => `${round(px)},${round(py)}`).join(" ")}" fill="${fill}"${stroke}/>`;
 		case "Box": return `<rect x="${round(x)}" y="${round(y)}" width="${size}" height="${size}" fill="${fill}"${stroke}/>`;
-		default: return `<rect x="${round(x)}" y="${round(y)}" width="${size}" height="${size}" rx="3" fill="${fill}"${stroke}/>`;
+		default:
+			if (outlineOf(entry.shape)) return toMarkup(shapeSwatchPrims(entry, x, y, size));
+			return `<rect x="${round(x)}" y="${round(y)}" width="${size}" height="${size}" rx="3" fill="${fill}"${stroke}/>`;
 	}
 }
 /**

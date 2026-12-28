@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from c4studio.diagnostics import Diagnostic, Severity
+from c4studio.graph.notation import SHAPE, read_settings
 from c4studio.models import (
     Component,
     Container,
@@ -58,11 +59,11 @@ CALM_SCHEMA = "https://calm.finos.org/release/1.4/meta/calm.json"
 NODE_TYPE_PROPERTY = "calm.node-type"
 _NODE_TYPE_TAG = "CALM:"
 
-_SHAPE_TYPES: dict[Shape, str] = {
-    Shape.CYLINDER: "database",
-    Shape.WEB_BROWSER: "webclient",
-    Shape.MOBILE_DEVICE_PORTRAIT: "webclient",
-    Shape.MOBILE_DEVICE_LANDSCAPE: "webclient",
+_SHAPE_TYPES: dict[str, str] = {
+    Shape.CYLINDER.value: "database",
+    Shape.WEB_BROWSER.value: "webclient",
+    Shape.MOBILE_DEVICE_PORTRAIT.value: "webclient",
+    Shape.MOBILE_DEVICE_LANDSCAPE.value: "webclient",
 }
 
 JsonDict = dict[str, Any]
@@ -94,7 +95,7 @@ def _warning(message: str, code: str, element_id: str | None = None) -> Diagnost
     )
 
 
-def _shape(workspace: Workspace, tags: list[str]) -> Shape | None:
+def _shape(workspace: Workspace, tags: list[str]) -> str | None:
     """The shape the workspace's own styles give these tags, last rule wins.
 
     Only styles written in the workspace or its theme files count: a theme
@@ -107,10 +108,13 @@ def _shape(workspace: Workspace, tags: list[str]) -> Shape | None:
         *configuration.styles.element_styles,
     ]
     present = {"Element", *tags}
-    shape: Shape | None = None
+    shape: str | None = None
     for style in styles:
-        if style.tag in present and style.shape is not None:
-            shape = style.shape
+        if style.tag not in present:
+            continue
+        if style.shape is not None:
+            shape = style.shape.value
+        shape = read_settings((SHAPE,), style.properties).get(SHAPE.field, shape)
     return shape
 
 

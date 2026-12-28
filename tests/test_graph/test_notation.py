@@ -8,10 +8,11 @@ from typing import Any
 
 import pytest
 
+from c4studio.generators.flowchart import FlowchartGenerator
 from c4studio.graph.react_flow import react_flow_graph
 from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
 from c4studio.lint import lint
-from c4studio.models import Workspace
+from c4studio.models import Shape, Workspace
 
 
 def _workspace(
@@ -437,3 +438,29 @@ def test_a_glyph_it_does_not_know_is_reported(written: str) -> None:
     nodes = _graph(workspace, "Containers")["nodes"]
     assert not [n for n in nodes if "marks" in n["data"]]
     assert "Web: c4studio.glyph" in _found(workspace)[0]
+
+
+def test_a_shape_of_our_own_stands_in_for_the_plain_one() -> None:
+    workspace = _workspace("shape Box\n" + _properties(shape="pill"))
+    assert _node(workspace)["shape"] == "Pill"
+    assert not _found(workspace)
+    # Structurizr still gets the shape it knows.
+    assert "([" in FlowchartGenerator(workspace).generate_view(
+        next(iter(workspace.views))
+    )
+    style = workspace.views.configuration.styles.element_styles[0]
+    assert style.shape is Shape.BOX
+
+
+def test_a_later_plain_shape_wins_it_back() -> None:
+    workspace = _workspace(
+        _properties(shape="Pill"), extra='element "Mine" { shape Hexagon }'
+    )
+    assert _node(workspace)["shape"] == "Hexagon"
+    assert _node(workspace, "user")["shape"] == "Pill"
+
+
+def test_a_shape_nobody_has_is_reported_and_the_plain_one_drawn() -> None:
+    workspace = _workspace("shape Box\n" + _properties(shape="Star"))
+    assert _node(workspace)["shape"] == "Box"
+    assert "Pill" in _found(workspace)[0]

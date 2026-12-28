@@ -150,6 +150,41 @@ workspace "Zones" {
 
 A label colour that could not be read on the boundary's fill, such as white chosen for a solid box, is replaced with one that can. The legend has a row for each style of boundary in the view, named by its tag or its [`c4studio.legend`](extensions.html#legend-labels-c4studiolegend) label.
 
+## More shapes: `c4studio.shape`
+
+A style can draw a shape Structurizr has no keyword for:
+
+| Value | What it draws |
+| --- | --- |
+| `Pill` | A box with round ends. It grows wider to keep a long name on one line, up to 320 pixels. |
+
+```dsl
+workspace "Shapes" {
+    model {
+        balance = element "Available balance" "Data concept" "What a customer can spend." "Concept"
+        limit = element "Limit" "Data concept" "The most one payment may be." "Concept"
+        balance -> limit "Checked against"
+    }
+    views {
+        custom Concepts {
+            include *
+        }
+        styles {
+            element "Concept" {
+                shape RoundedBox
+                background #0e7c66
+                color #ffffff
+                properties {
+                    "c4studio.shape" "Pill"
+                }
+            }
+        }
+    }
+}
+```
+
+Give the style a plain `shape` too: Structurizr draws that one, and c4studio draws the other. Borders, outline colours and widths work as they do on any shape, and lines end on the outline itself. A Mermaid export uses the nearest shape Mermaid has. The value can also be any shape Structurizr knows, and a later style that sets `shape` wins it back.
+
 ## Arrowheads: `c4studio.arrowhead`
 
 Set `c4studio.arrowhead` in a relationship style to choose how its lines end:

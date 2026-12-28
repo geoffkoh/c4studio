@@ -4,6 +4,8 @@
 /** What `c4studio.*` keys in an element's styles ask for
     (`graph/notation.py`); absent when no rule sets one. */
 export interface ElementNotation {
+  /** `c4studio.shape`; the node's own `shape` holds it too. */
+  shape?: string;
   /** Set by `c4studio.strokeWidth`, which may be a fraction; `strokeWidth`
       holds the same number. */
   strokeWidth?: number;

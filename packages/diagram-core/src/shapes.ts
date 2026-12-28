@@ -7,6 +7,7 @@
 
 import type { ElementNotation } from "./notation";
 import { dashes, prim, round, type Prim } from "./drawing";
+import { outlineOf, type Box } from "./outlines";
 import { isPersonNode, PERSON_HEAD, PERSON_HEAD_DROP, type NodeTextData } from "./nodeMetrics";
 
 const NODE_RADIUS = 8;
@@ -23,21 +24,18 @@ export interface ShapeData extends NodeTextData {
   notation?: ElementNotation;
 }
 
-
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 /**
  * Whether the Studio draws this box from `shapePrims` rather than with
  * CSS: a CSS border is cut down to whole device pixels, so a 1.5px one
- * comes out as 1px, and a fill it can fade only with the text on it.
+ * comes out as 1px, and a fill it can fade only with the text on it. A
+ * shape of c4studio's own has no CSS at all.
  */
 export function isDrawn(data: ShapeData): boolean {
-  return data.notation?.strokeWidth !== undefined || data.notation?.fillOpacity !== undefined;
+  return (
+    outlineOf(data.shape) !== undefined ||
+    data.notation?.strokeWidth !== undefined ||
+    data.notation?.fillOpacity !== undefined
+  );
 }
 
 const fillPaint = (data: ShapeData, fill: string): Prim["attrs"] => ({
@@ -97,6 +95,11 @@ export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
   const path = (d: string, attrs: Prim["attrs"] = paint) => prim("path", { d, ...attrs });
   const rect = (radius?: { rx: number; ry: number }) =>
     prim("rect", { x, y, width, height, ...radius, ...paint });
+  const own = outlineOf(data.shape);
+  if (own) {
+    const lines = own.lines?.(box);
+    return [path(own.path(box)), ...(lines ? [path(lines, { ...paint, fill: "none" })] : [])];
+  }
   switch (data.shape) {
     case "Circle":
     case "Ellipse":
@@ -227,14 +230,24 @@ export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
 
 /**
  * Where a shape's top edge meets its corners: how far in from the side, and
- * how far below the box's top. What sits on the outline goes there, so it
+ * how far below the box's top (`drop`). What sits on the outline goes there, so it
  * touches the shape rather than the rectangle round it.
  */
 export function topCorner(
   data: ShapeData,
   box: Box,
+): { left: number; right: number; drop: number; centred?: boolean } {
+  const own = outlineOf(data.shape);
+  if (own) return { ...own.top(box), drop: 0 };
+  const { inset, ...rest } = evenCorner(data, box);
+  return { left: inset, right: inset, ...rest };
+}
+
+/** The same, for the shapes that are the same on both sides. */
+function evenCorner(
+  data: ShapeData,
+  { width }: Box,
 ): { inset: number; drop: number; centred?: boolean } {
-  const { width } = box;
   switch (data.shape) {
     case "Circle":
     case "Ellipse":
@@ -260,11 +273,22 @@ export function topCorner(
 }
 
 /**
- * Where a glyph's centre goes, from a top corner of the box, for the whole
+ * Where a glyph's centre goes, from each side of the box, for the whole
  * glyph (`half` its size) to sit inside the outline. A shape with no
  * corners to speak of has it halfway down, in its side point.
  */
-export function glyphCentre(data: ShapeData, box: Box, half: number): { dx: number; dy: number } {
+export function glyphCentre(
+  data: ShapeData,
+  box: Box,
+  half: number,
+): { left: number; right: number; dy: number } {
+  const own = outlineOf(data.shape);
+  if (own) return own.glyph(box, half);
+  const { dx, dy } = evenGlyph(data, box, half);
+  return { left: dx, right: dx, dy };
+}
+
+function evenGlyph(data: ShapeData, box: Box, half: number): { dx: number; dy: number } {
   const near = half + 3;
   const { width, height } = box;
   switch (data.shape) {
@@ -308,5 +332,31 @@ export function nodeShapePrims(data: ShapeData, box: Box, fill: string): Prim[] 
       ...paintOf(data, fill),
     }),
     ...body,
+  ];
+}
+
+/** A legend row's swatch for a shape drawn from its outline. */
+export function shapeSwatchPrims(
+  entry: { colour?: string; shape?: string; border?: string },
+  x: number,
+  y: number,
+  size: number,
+): Prim[] {
+  const own = outlineOf(entry.shape);
+  if (!own) return [];
+  const height = round(size * own.swatch);
+  const box = { x, y: y + (size - height) / 2, width: size, height };
+  const scale = size / 70;
+  // As the other swatches: a pattern has to be dark enough to see.
+  const patterned = entry.border === "Dashed" || entry.border === "Dotted";
+  const stroke = {
+    stroke: patterned ? "#1c2b4a" : NODE_STROKE,
+    strokeWidth: patterned ? 1.25 : 1,
+    strokeDasharray: patterned ? (entry.border === "Dashed" ? "3 2" : "1 2") : undefined,
+  };
+  const lines = own.lines?.(box, scale);
+  return [
+    prim("path", { d: own.path(box, scale), fill: entry.colour || "#90a4ae", ...stroke }),
+    ...(lines ? [prim("path", { d: lines, fill: "none", ...stroke })] : []),
   ];
 }

@@ -6,30 +6,29 @@ import { BOX_PILL, badgeRow } from "./badges";
 import type { Prim } from "./drawing";
 import type { ElementMarks } from "./notation";
 import { changeGlyph, GLYPH_SIZE, stateGlyph } from "./glyphs";
+import { outlineOf, type Box } from "./outlines";
 import { glyphCentre, topCorner, type ShapeData } from "./shapes";
 
 export interface MarkedData extends ShapeData {
   marks?: ElementMarks;
 }
-
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 /** Whether there is anything to draw. */
-export const hasMarks = (data: MarkedData): boolean => 
+export const hasMarks = (data: MarkedData): boolean =>
   Boolean(data.marks?.badges?.length || data.marks?.glyph);
 
 const HALF = GLYPH_SIZE / 2;
 const GAP = 4;
 
-/** Where a perspective's badge starts on the top edge: past a change
-    glyph, which it would otherwise cover. */
-export const perspectiveInset = (data: MarkedData): number =>
-  data.marks?.glyph?.change ? 8 + GLYPH_SIZE : 8;
+/** Where a perspective's badge starts on the top edge: past a round
+    corner, and past a change glyph, which it would otherwise cover. */
+export function perspectiveInset(data: MarkedData, box?: { width: number; height: number }): number {
+  const own = box && outlineOf(data.shape);
+  if (!own) return data.marks?.glyph?.change ? 8 + GLYPH_SIZE : 8;
+  const whole = { x: 0, y: 0, ...box };
+  const { left, dy } = own.glyph(whole, HALF);
+  const beside = data.marks?.glyph?.change && dy < box.height / 2 ? left + HALF : 0;
+  return Math.max(8, own.top(whole).left, beside);
+}
 
 /**
  * The marks on a box. `box` is the box itself, without a person's head.
@@ -37,24 +36,24 @@ export const perspectiveInset = (data: MarkedData): number =>
  * from the left.
  */
 export function markPrims(data: MarkedData, box: Box, taken = 0): Prim[] {
-  const { inset, drop, centred } = topCorner(data, box);
+  const corner = topCorner(data, box);
   const glyph = data.marks?.glyph;
-  const { dx, dy } = glyphCentre(data, box, HALF);
-  const discLeft = dx + HALF + GAP;
+  const { left, right, dy } = glyphCentre(data, box, HALF);
   // Badges stop short of a glyph in the same corner.
-  const right = box.x + box.width - Math.max(inset, 8, glyph?.state && dy < box.height / 2 ? discLeft : 0);
+  const disc = glyph?.state && dy < box.height / 2 ? right + HALF + GAP : 0;
+  const end = box.x + box.width - Math.max(corner.right, 8, disc);
   const row = badgeRow(
     data.marks?.badges,
     BOX_PILL,
     data.notation?.badgesColor,
-    right - box.x - Math.max(inset, 8) - taken,
+    end - box.x - Math.max(corner.left, 8) - taken,
   );
   return [
-    ...changeGlyph(glyph, box.x + dx, box.y + dy),
-    ...stateGlyph(glyph, box.x + box.width - dx, box.y + dy),
+    ...changeGlyph(glyph, box.x + left, box.y + dy),
+    ...stateGlyph(glyph, box.x + box.width - right, box.y + dy),
     ...row.prims(
-      centred ? box.x + (box.width - row.width) / 2 : right - row.width,
-      box.y + drop,
+      corner.centred ? box.x + (box.width - row.width) / 2 : end - row.width,
+      box.y + corner.drop,
     ),
   ];
 }

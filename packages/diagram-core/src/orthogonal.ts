@@ -21,7 +21,13 @@ export interface Rect {
   y: number;
   width: number;
   height: number;
+  /** For a shape whose outline is not the box: see `Gap`. */
+  gap?: Gap;
 }
+
+/** How far inside `box` its outline is, `at` along `side` from the side's
+    top or left end. */
+export type Gap = (side: Side, at: number, box: { width: number; height: number }) => number;
 
 export interface Pt {
   x: number;

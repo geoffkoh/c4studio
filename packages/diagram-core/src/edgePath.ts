@@ -96,6 +96,47 @@ function sideOf(r: Rect, p: Pt): Side {
   return "bottom";
 }
 
+/** From a point on `rect`'s border straight in to the outline of a shape
+    that does not fill its box; the point itself for one that does. */
+function reach(rect: Rect, p: Pt): Pt {
+  if (!rect.gap) return p;
+  const side = sideOf(rect, p);
+  const upright = side === "left" || side === "right";
+  const depth = rect.gap(side, upright ? p.y - rect.y : p.x - rect.x, rect);
+  if (!depth) return p;
+  const into = side === "left" || side === "top" ? depth : -depth;
+  return upright ? { x: p.x + into, y: p.y } : { x: p.x, y: p.y + into };
+}
+
+/** Whether `p` is inside `rect`'s outline. */
+function within(rect: Rect, p: Pt): boolean {
+  const gap = rect.gap!;
+  const [x, y] = [p.x - rect.x, p.y - rect.y];
+  return (
+    x >= gap("left", y, rect) &&
+    rect.width - x >= gap("right", y, rect) &&
+    y >= gap("top", x, rect) &&
+    rect.height - y >= gap("bottom", x, rect)
+  );
+}
+
+/** `borderIntersection`, carried on along the same line to the outline. */
+function outlineIntersection(r: Rect, aimAt: Pt): Pt {
+  const p = borderIntersection(r, aimAt);
+  if (!r.gap || within(r, p)) return p;
+  const c = centre(r);
+  let [outside, inside] = [0, 1];
+  for (let i = 0; i < 12; i += 1) {
+    const t = (outside + inside) / 2;
+    if (within(r, { x: p.x + (c.x - p.x) * t, y: p.y + (c.y - p.y) * t })) inside = t;
+    else outside = t;
+  }
+  return {
+    x: Math.round((p.x + (c.x - p.x) * inside) * 100) / 100,
+    y: Math.round((p.y + (c.y - p.y) * inside) * 100) / 100,
+  };
+}
+
 // React Flow 11's getBezierPath, copied rather than imported so the Node
 // renderer does not bundle reactflow. Same curvature (0.25), same control
 // points, same label point, so the canvas and `c4 render` agree.
@@ -191,8 +232,12 @@ export function edgeGeometry(input: EdgeGeometryInput): EdgeGeometry {
   if (orthogonal) {
     const route = orthogonalRoute(source, target, bends, curveOffset, input.sides ?? {});
     const at = routeLabelPoint(route);
+    // The route itself stays on the boxes, where its runs are dragged.
+    const drawn = [...route];
+    drawn[0] = reach(source, route[0]);
+    drawn[drawn.length - 1] = reach(target, route[route.length - 1]);
     return {
-      path: orthogonalPath(route, lineStyle === "smoothstep" ? SMOOTH_STEP_RADIUS : 0),
+      path: orthogonalPath(drawn, lineStyle === "smoothstep" ? SMOOTH_STEP_RADIUS : 0),
       labelX: at.x,
       labelY: at.y,
       orthogonal: true,
@@ -205,9 +250,9 @@ export function edgeGeometry(input: EdgeGeometryInput): EdgeGeometry {
     const first = { x: bends[0][0], y: bends[0][1] };
     const last = { x: bends[bends.length - 1][0], y: bends[bends.length - 1][1] };
     const points = [
-      borderIntersection(source, first),
+      outlineIntersection(source, first),
       ...bends.map(([x, y]) => ({ x, y })),
-      borderIntersection(target, last),
+      outlineIntersection(target, last),
     ];
     // The label at the middle of the longest run: never on a bend, and
     // where there is most room for the text.
@@ -242,8 +287,8 @@ export function edgeGeometry(input: EdgeGeometryInput): EdgeGeometry {
       x: (sourceCentre.x + targetCentre.x) / 2 + (-dy / length) * curveOffset,
       y: (sourceCentre.y + targetCentre.y) / 2 + (dx / length) * curveOffset,
     };
-    const s = borderIntersection(source, c);
-    const t = borderIntersection(target, c);
+    const s = outlineIntersection(source, c);
+    const t = outlineIntersection(target, c);
     return {
       path: `M ${s.x},${s.y} Q ${c.x},${c.y} ${t.x},${t.y}`,
       labelX: 0.25 * s.x + 0.5 * c.x + 0.25 * t.x,
@@ -253,9 +298,9 @@ export function edgeGeometry(input: EdgeGeometryInput): EdgeGeometry {
     };
   }
 
-  const s = borderIntersection(source, targetCentre);
-  const t = borderIntersection(target, sourceCentre);
   if (lineStyle === "straight") {
+    const s = outlineIntersection(source, targetCentre);
+    const t = outlineIntersection(target, sourceCentre);
     return {
       path: `M ${s.x},${s.y}L ${t.x},${t.y}`,
       labelX: (s.x + t.x) / 2,
@@ -264,5 +309,12 @@ export function edgeGeometry(input: EdgeGeometryInput): EdgeGeometry {
       route: [],
     };
   }
-  return bezier(s, sideOf(source, s), t, sideOf(target, t));
+  const s = borderIntersection(source, targetCentre);
+  const t = borderIntersection(target, sourceCentre);
+  const curve = bezier(s, sideOf(source, s), t, sideOf(target, t));
+  // The curve leaves and arrives square to the box, so it runs on straight.
+  const [from, to] = [reach(source, s), reach(target, t)];
+  if (from !== s) curve.path = curve.path.replace("M", `M${from.x},${from.y} L`);
+  if (to !== t) curve.path += ` L${to.x},${to.y}`;
+  return curve;
 }

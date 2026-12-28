@@ -131,6 +131,8 @@ const SHAPE_EXTRA_HEIGHT: Record<string, number> = {
   // `.node--mobile-*`: 14px padding, top and bottom.
   MobileDevicePortrait: 8,
   MobileDeviceLandscape: 8,
+  // Its ends curve away from the first and last lines.
+  Pill: 8,
 };
 
 /** Horizontal padding some shapes add, which narrows the text column. */
@@ -142,6 +144,7 @@ const SHAPE_EXTRA_PAD_X: Record<string, number> = {
   // `.node--mobile-portrait`'s 7px sides; `-landscape`'s 20px padding.
   MobileDevicePortrait: 6,
   MobileDeviceLandscape: 8,
+  Pill: 9,
 };
 
 /** The subset of node data that affects how much room the text needs. */
@@ -163,7 +166,7 @@ export interface NodeTextData {
     so the name stays centred (PP-368). */
 const GLYPH_ROOM = 9;
 /** Shapes that have it beside the text instead (`glyphCentre`). */
-const GLYPH_AT_SIDE = new Set(["Circle", "Ellipse", "Hexagon"]);
+const GLYPH_AT_SIDE = new Set(["Circle", "Ellipse", "Hexagon", "Pill"]);
 
 /** How far in from the text column a node's name is set, at each side. */
 export const labelInset = (data: NodeTextData): number =>
@@ -341,9 +344,24 @@ export function isPersonNode(data: NodeTextData): boolean {
   );
 }
 
+/** As wide as a shape that follows its name gets, before the name wraps. */
+export const NODE_MAX_WIDTH = 320;
+const GROWING = new Set(["Pill"]);
+
+/**
+ * How wide a node is drawn when nobody has sized it: every box the same,
+ * but for a shape that grows to keep its name on one line (PP-369).
+ */
+export function nodeWidth(data: NodeTextData): number {
+  if (!GROWING.has(data.shape ?? "")) return NODE_WIDTH;
+  const beside = NODE_WIDTH - textWidth(data, NODE_WIDTH);
+  const name = measureText(data.label ?? "", nodeTypography(data).label, true) * MEASURE_MARGIN;
+  return Math.min(NODE_MAX_WIDTH, Math.max(NODE_WIDTH, Math.ceil(name + beside)));
+}
+
 /** Width of the text column inside a node of the given shape: `.node`'s
     width less its padding and border, as `box-sizing: border-box` has it. */
-export function textWidth(data: NodeTextData, width: number = NODE_WIDTH): number {
+export function textWidth(data: NodeTextData, width: number = nodeWidth(data)): number {
   const extra = SHAPE_EXTRA_PAD_X[data.shape ?? ""] ?? 0;
   return width - 2 * (NODE_PAD_X + NODE_BORDER + extra);
 }
@@ -379,7 +397,7 @@ export function nodeTextLines(
  * How tall a node's own text is, in a box `width` wide: the least a box can
  * be resized to (PP-224) without clipping it.
  */
-export function nodeContentHeight(data: NodeTextData, width: number = NODE_WIDTH): number {
+export function nodeContentHeight(data: NodeTextData, width: number = nodeWidth(data)): number {
   const lines = nodeTextLines(data, textWidth(data, width) / MEASURE_MARGIN);
   const person = isPersonNode(data);
   const type = nodeTypography(data);
@@ -421,6 +439,7 @@ const SHAPE_CSS: Record<
   Hexagon: { border: 0 },
   MobileDevicePortrait: { padTop: 14, padBottom: 14 },
   MobileDeviceLandscape: { border: 7 },
+  Pill: { padTop: 14, padBottom: 14 },
 };
 
 /** Where a node's box and text sit, and how tall it is drawn. */
@@ -465,7 +484,7 @@ export function nodeInsets(
  */
 export function nodeDrawnBox(
   data: NodeTextData & { border?: string; stroke?: string; strokeWidth?: number },
-  width: number = NODE_WIDTH,
+  width: number = nodeWidth(data),
 ): DrawnBox {
   const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
 
@@ -493,7 +512,7 @@ export function nodeDrawnBox(
  * proportions the diagram is used to; taller whenever the content needs
  * it, which is the whole point.
  */
-export function nodeHeight(data: NodeTextData, width: number = NODE_WIDTH): number {
+export function nodeHeight(data: NodeTextData, width: number = nodeWidth(data)): number {
   const floor =
     (isPersonNode(data) ? PERSON_MIN_HEIGHT : NODE_MIN_HEIGHT) +
     (data.icon ? ICON_ALLOWANCE : 0);
@@ -502,7 +521,7 @@ export function nodeHeight(data: NodeTextData, width: number = NODE_WIDTH): numb
 
 /** The full box a node occupies in the layout. */
 export function nodeBox(data: NodeTextData): { width: number; height: number } {
-  return { width: NODE_WIDTH, height: nodeHeight(data) };
+  return { width: nodeWidth(data), height: nodeHeight(data) };
 }
 
 /**

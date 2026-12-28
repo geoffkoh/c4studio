@@ -655,7 +655,7 @@ button {
 .node__drill {
   position: absolute;
   top: 4px;
-  right: 7px;
+  right: calc(7px + var(--corner-right, 0px));
   font-size: 12px;
   opacity: 0.75;
 }
@@ -664,7 +664,7 @@ button {
 .node__expand {
   position: absolute;
   top: 3px;
-  left: 6px;
+  left: calc(6px + var(--corner-left, 0px));
   border: none;
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
@@ -691,7 +691,7 @@ button {
 .node__properties {
   position: absolute;
   bottom: 4px;
-  right: 6px;
+  right: calc(6px + var(--corner-right, 0px));
   width: 16px;
   height: 16px;
   padding: 0;

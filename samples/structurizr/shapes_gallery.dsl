@@ -30,6 +30,14 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
         courier = softwareSystem "Courier Booking" "Books parcel collections" "External"
         legacy = softwareSystem "Old Stock System" "Being retired; still the source of stock counts for the warehouse" "External,Retiring"
 
+        // Shapes c4studio adds with `c4studio.shape`; Structurizr draws the
+        // plain shape each style names first.
+        board = softwareSystem "Drawing Board" "Shapes c4studio draws beyond the DSL's own" {
+            term = container "Stock Level" "What the shop says it has" "" "Pill"
+            longTerm = container "Expected Delivery Window" "A longer name makes a wider pill" "" "Pill"
+        }
+        longTerm -> term "Raises"
+
         visitor -> web "Browses and buys from" "HTTPS"
         visitor -> mobile "Reorders from" "HTTPS"
         robot -> api "Polls prices from" "JSON/HTTPS"
@@ -60,6 +68,11 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
         container shop "Containers" "Every shape at once" {
             include *
             autoLayout tb 120 80
+        }
+
+        container board "OwnShapes" "Shapes from c4studio.shape" {
+            include *
+            autoLayout lr
         }
 
         styles {
@@ -141,6 +154,13 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
             element "Circle" {
                 shape Circle
                 background #c0392b
+            }
+            element "Pill" {
+                shape RoundedBox
+                background #0e7c66
+                properties {
+                    "c4studio.shape" "Pill"
+                }
             }
             element "Component" {
                 shape Component

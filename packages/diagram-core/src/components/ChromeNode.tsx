@@ -12,6 +12,8 @@ import { asArrowhead, legendHeadPrims } from "../arrowheads";
 import { boundarySwatchPrims } from "../boundary";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "../logo";
 import { noteLine, noteMarker, type MergedNote } from "../notes";
+import { outlineOf } from "../outlines";
+import { shapeSwatchPrims } from "../shapes";
 import { Drawing } from "./Drawing";
 
 /**
@@ -132,6 +134,13 @@ function Swatch({ entry }: { entry: LegendEntryData }) {
     return (
       <svg className="legend__swatch legend__swatch--drawn" width="14" height="14" aria-hidden="true">
         <Drawing prims={boundarySwatchPrims(entry, 0, 0, 14)} />
+      </svg>
+    );
+  }
+  if (outlineOf(shape)) {
+    return (
+      <svg className="legend__swatch legend__swatch--drawn" width="14" height="14" aria-hidden="true">
+        <Drawing prims={shapeSwatchPrims(entry, 0, 0, 14)} />
       </svg>
     );
   }
