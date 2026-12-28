@@ -351,40 +351,107 @@ var chevron = {
 /** A document's rounded corners, and its folded one. */
 var PAGE_RADIUS = 10;
 var FOLD = 16;
+var document = {
+	path({ x, y, width, height }, scale = 1) {
+		const [radius, fold] = [PAGE_RADIUS * scale, FOLD * scale];
+		const turn = `A ${r(radius)} ${r(radius)} 0 0 1`;
+		const [right, bottom] = [x + width, y + height];
+		return `M ${r(x + radius)} ${r(y)} L ${r(right - fold)} ${r(y)} L ${r(right)} ${r(y + fold)} L ${r(right)} ${r(bottom - radius)} ${turn} ${r(right - radius)} ${r(bottom)} L ${r(x + radius)} ${r(bottom)} ${turn} ${r(x)} ${r(bottom - radius)} L ${r(x)} ${r(y + radius)} ${turn} ${r(x + radius)} ${r(y)} Z`;
+	},
+	lines({ x, y, width }, scale = 1) {
+		const [from, fold] = [x + width - FOLD * scale, FOLD * scale];
+		return `M ${r(from)} ${r(y)} L ${r(from)} ${r(y + fold)} L ${r(x + width)} ${r(y + fold)}`;
+	},
+	gap(side, at, { width, height }) {
+		if (side === "top" && at > width - FOLD) return at - (width - FOLD);
+		if (side === "right" && at < FOLD) return FOLD - at;
+		return arc(PAGE_RADIUS, Math.min(at, (side === "left" || side === "right" ? height : width) - at));
+	},
+	top: () => ({
+		left: PAGE_RADIUS,
+		right: FOLD
+	}),
+	glyph: (_box, half) => ({
+		left: half + 3,
+		right: half + 3,
+		dy: half + 3,
+		dyRight: FOLD + half + 2
+	}),
+	controls: {
+		left: 0,
+		right: 12
+	},
+	swatch: .95
+};
+/** How far a parallelogram's top edge leans over its bottom one. */
+var SKEW = 12;
+var parallelogram = {
+	path({ x, y, width, height }, scale = 1) {
+		const skew = SKEW * scale;
+		return polygon([
+			[x + skew, y],
+			[x + width, y],
+			[x + width - skew, y + height],
+			[x, y + height]
+		]);
+	},
+	gap(side, at, { width, height }) {
+		if (side === "left") return SKEW * (1 - at / height);
+		if (side === "right") return SKEW * at / height;
+		const over = side === "top" ? SKEW - at : at - (width - SKEW);
+		return Math.max(0, over) / SKEW * height;
+	},
+	top: () => ({
+		left: SKEW,
+		right: 8
+	}),
+	glyph: ({ height }, half) => ({
+		left: 2 + half + SKEW * (1 - 3 / height),
+		right: 3 + half + SKEW * (3 + 2 * half) / height,
+		dy: half + 3
+	}),
+	controls: {
+		left: 10,
+		right: 8
+	},
+	swatch: .7
+};
+/** A card's corners, and how far in its rule is. */
+var CARD_RADIUS = 2;
+var RULE = 7;
 var OUTLINES = {
-	Chevron: chevron,
-	Document: {
-		path({ x, y, width, height }, scale = 1) {
-			const [radius, fold] = [PAGE_RADIUS * scale, FOLD * scale];
-			const turn = `A ${r(radius)} ${r(radius)} 0 0 1`;
+	Card: {
+		path({ x, y, width, height }) {
+			const radius = CARD_RADIUS;
+			const turn = `A ${radius} ${radius} 0 0 1`;
 			const [right, bottom] = [x + width, y + height];
-			return `M ${r(x + radius)} ${r(y)} L ${r(right - fold)} ${r(y)} L ${r(right)} ${r(y + fold)} L ${r(right)} ${r(bottom - radius)} ${turn} ${r(right - radius)} ${r(bottom)} L ${r(x + radius)} ${r(bottom)} ${turn} ${r(x)} ${r(bottom - radius)} L ${r(x)} ${r(y + radius)} ${turn} ${r(x + radius)} ${r(y)} Z`;
+			return `M ${r(x + radius)} ${r(y)} L ${r(right - radius)} ${r(y)} ${turn} ${r(right)} ${r(y + radius)} L ${r(right)} ${r(bottom - radius)} ${turn} ${r(right - radius)} ${r(bottom)} L ${r(x + radius)} ${r(bottom)} ${turn} ${r(x)} ${r(bottom - radius)} L ${r(x)} ${r(y + radius)} ${turn} ${r(x + radius)} ${r(y)} Z`;
 		},
-		lines({ x, y, width }, scale = 1) {
-			const [from, fold] = [x + width - FOLD * scale, FOLD * scale];
-			return `M ${r(from)} ${r(y)} L ${r(from)} ${r(y + fold)} L ${r(x + width)} ${r(y + fold)}`;
+		lines({ x, y, height }, scale = 1) {
+			const at = x + Math.max(3.5, RULE * scale);
+			return `M ${r(at)} ${r(y)} L ${r(at)} ${r(y + height)}`;
 		},
 		gap(side, at, { width, height }) {
-			if (side === "top" && at > width - FOLD) return at - (width - FOLD);
-			if (side === "right" && at < FOLD) return FOLD - at;
-			return arc(PAGE_RADIUS, Math.min(at, (side === "left" || side === "right" ? height : width) - at));
+			return arc(CARD_RADIUS, Math.min(at, (side === "left" || side === "right" ? height : width) - at));
 		},
 		top: () => ({
-			left: PAGE_RADIUS,
-			right: FOLD
+			left: RULE,
+			right: 8
 		}),
 		glyph: (_box, half) => ({
-			left: half + 3,
+			left: 10 + half,
 			right: half + 3,
-			dy: half + 3,
-			dyRight: FOLD + half + 2
+			dy: half + 3
 		}),
 		controls: {
-			left: 0,
-			right: 12
+			left: RULE,
+			right: 0
 		},
-		swatch: .95
+		swatch: .8
 	},
+	Chevron: chevron,
+	Document: document,
+	Parallelogram: parallelogram,
 	Pill: pill
 };
 /** The drawing for one of these shapes; undefined for Structurizr's own. */
@@ -1021,13 +1088,19 @@ var SHAPE_EXTRA_PAD_X = {
 	MobileDevicePortrait: 6,
 	MobileDeviceLandscape: 8,
 	Pill: 9,
-	Chevron: 9
+	Chevron: 9,
+	Parallelogram: 4,
+	Card: 3
 };
 /** What a glyph in a top corner takes from the name's column, on each side
 so the name stays centred (PP-368). */
 var GLYPH_ROOM = 9;
 /** Where a slanted side pushes the glyph further in. */
-var SHAPE_GLYPH_ROOM = { Chevron: 14 };
+var SHAPE_GLYPH_ROOM = {
+	Chevron: 14,
+	Parallelogram: 14,
+	Card: 13
+};
 /** Shapes that have it beside the text instead (`glyphCentre`). */
 var GLYPH_AT_SIDE = /* @__PURE__ */ new Set([
 	"Circle",

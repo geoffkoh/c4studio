@@ -37,8 +37,12 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
             longTerm = container "Expected Delivery Window" "A longer name makes a wider pill" "Data concept" "Pill"
             step = container "Pick Order" "One step of a process, pointing at the next" "Process step" "Chevron"
             contract = container "Order Feed Contract" "Fields, owner and freshness" "Data contract" "Document"
+            rule = container "Same-Day Picking" "Orders before noon leave today" "Requirement" "Parallelogram"
+            proof = container "Noon Cut-off Test" "An order at 11:59 leaves today" "Test" "Card"
         }
         longTerm -> term "Raises"
+        proof -> rule "Verifies"
+        rule -> term "Depends on"
         contract -> step "Agreed for"
         term -> step "Checked before"
 
@@ -179,6 +183,22 @@ workspace "Shapes Gallery" "Every element shape, border and text size, for check
                 color #333333
                 properties {
                     "c4studio.shape" "Document"
+                }
+            }
+            element "Parallelogram" {
+                shape Box
+                background #2c3e50
+                properties {
+                    "c4studio.shape" "Parallelogram"
+                }
+            }
+            element "Card" {
+                shape Box
+                background #ffffff
+                color #2c3e50
+                stroke #2c3e50
+                properties {
+                    "c4studio.shape" "Card"
                 }
             }
             element "Component" {

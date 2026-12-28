@@ -128,7 +128,7 @@ SHAPES = [
     "MobileDeviceLandscape",
 ]
 #: Named by `c4studio.shape`, as Structurizr has no keyword for them.
-OWN_SHAPES = ["Pill", "Chevron", "Document"]
+OWN_SHAPES = ["Pill", "Chevron", "Document", "Parallelogram", "Card"]
 ALL_SHAPES = SHAPES + OWN_SHAPES
 
 
@@ -328,4 +328,32 @@ def test_a_document_has_a_folded_corner_with_its_fold_drawn() -> None:
         *("M", f"{right - 16:g}", f"{top:g}"),
         *("L", f"{right - 16:g}", f"{top + 16:g}"),
         *("L", f"{right:g}", f"{top + 16:g}"),
+    ]
+
+
+def test_a_parallelogram_leans_and_holds_its_text() -> None:
+    svg = _own_shape("Parallelogram", "Every payment is cleared the day it arrives")
+    points = _outline(svg, "a")[1]
+    left, top = min(x for x, _ in points), min(y for _, y in points)
+    assert [round(x - left) for x, y in points if y == top] == [12, 200]
+    assert [round(x - left) for x, y in points if y != top] == [188, 0]
+    texts = re.findall(
+        r'<text x="([\d.]+)" y="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]+)<',
+        _node(svg, "a"),
+    )
+    for x, y, size, text in texts:
+        half = len(text) * float(size) * 0.5 / 2
+        start, end = _side_gaps(points, float(y))
+        assert start < float(x) - half and float(x) + half < end, text
+
+
+def test_a_card_has_a_rule_down_its_left_side() -> None:
+    svg = _own_shape("Card", "A", "stroke #2443aa\nstrokeWidth 2")
+    points = _outline(svg, "a")[1]
+    left, top = min(x for x, _ in points), min(y for _, y in points)
+    bottom = max(y for _, y in points)
+    rule = re.findall(r'<path d="([^"]+)" fill="none" stroke="#2443aa"', svg)[0]
+    assert rule.split() == [
+        *("M", f"{left + 7:g}", f"{top:g}"),
+        *("L", f"{left + 7:g}", f"{bottom:g}"),
     ]

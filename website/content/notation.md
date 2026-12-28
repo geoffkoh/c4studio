@@ -159,6 +159,8 @@ A style can draw a shape Structurizr has no keyword for:
 | `Pill` | A box with round ends. It grows wider to keep a long name on one line, up to 320 pixels. |
 | `Chevron` | A block arrow pointing right, notched on the left: one step of a process. |
 | `Document` | A page with its top right corner folded: a contract, a file, a form. |
+| `Parallelogram` | A box leaning to the right: an input, a requirement. |
+| `Card` | A square-cornered card with a line down its left side: a record, a test. |
 
 ```dsl
 workspace "Shapes" {

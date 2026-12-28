@@ -147,6 +147,9 @@ const SHAPE_EXTRA_PAD_X: Record<string, number> = {
   Pill: 9,
   // Past the notch, and as far from the point.
   Chevron: 9,
+  Parallelogram: 4,
+  // Past the rule.
+  Card: 3,
 };
 
 /** The subset of node data that affects how much room the text needs. */
@@ -168,7 +171,11 @@ export interface NodeTextData {
     so the name stays centred (PP-368). */
 const GLYPH_ROOM = 9;
 /** Where a slanted side pushes the glyph further in. */
-const SHAPE_GLYPH_ROOM: Record<string, number> = { Chevron: 14 };
+const SHAPE_GLYPH_ROOM: Record<string, number> = {
+  Chevron: 14,
+  Parallelogram: 14,
+  Card: 13,
+};
 /** Shapes that have it beside the text instead (`glyphCentre`). */
 const GLYPH_AT_SIDE = new Set(["Circle", "Ellipse", "Hexagon", "Pill"]);
 

@@ -43,8 +43,10 @@
     { "tag": "Queue", "shape": "Pipe" },
     { "tag": "Files", "shape": "Folder" },
     { "tag": "User interface", "shape": "WebBrowser" },
-    { "tag": "Requirement", "shape": "Box" },
-    { "tag": "Test", "shape": "Box" },
+    { "tag": "Requirement", "shape": "Box",
+      "properties": { "c4studio.shape": "Parallelogram" } },
+    { "tag": "Test", "shape": "Box",
+      "properties": { "c4studio.shape": "Card" } },
     { "tag": "Machine", "shape": "Box", "stroke": "#9aa3b2" },
 
     { "tag": "Zone", "stroke": "#9aa3b2", "background": "#f3f4f6", "color": "#2f3744",
