@@ -7,6 +7,8 @@ import {
   useStoreApi,
   type NodeProps,
 } from "reactflow";
+import { isDrawn, nodeShapePrims, type ElementNotation } from "../shapes";
+import { Drawing } from "./Drawing";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
@@ -14,8 +16,11 @@ import {
   PERSON_HEAD_DROP,
   metaLine,
   nodeContentHeight,
+  nodeDrawnBox,
+  nodeInsets,
   nodeTooltip,
   nodeTypography,
+  textWidth,
 } from "../nodeMetrics";
 
 /** The active perspective as it applies to one item (PP-173). */
@@ -50,6 +55,8 @@ export interface ElementNodeData {
   strokeWidth?: number;
   /** Percentage, as Structurizr spells it. */
   opacity?: number;
+  /** What `c4studio.*` keys in the element's styles ask for (PP-363). */
+  notation?: ElementNotation;
   /** Key of the view this node drills into on double-click, if any. */
   drillKey?: string;
   /** Label of the drill target, used for the hover hint. */
@@ -119,6 +126,61 @@ function tintStyle(icon: string, tint: string): CSSProperties {
   return { backgroundColor: tint, mask, WebkitMask: mask };
 }
 
+/**
+ * How big the node came out, in the canvas's own units: the drawing behind
+ * a box follows its text, which the browser lays out. Until it has been
+ * measured, the size the metrics expect.
+ */
+function useMeasured(id: string, data: ElementNodeData, wanted: boolean) {
+  const key = useStore(
+    useCallback(
+      (state) => {
+        const node = wanted ? state.nodeInternals.get(id) : undefined;
+        return node?.width && node.height ? `${node.width}x${node.height}` : "";
+      },
+      [id, wanted],
+    ),
+  );
+  if (!wanted) return null;
+  const { above } = nodeInsets(data);
+  const [width, height] = key
+    ? key.split("x").map(Number)
+    : [NODE_WIDTH, nodeDrawnBox(data).height];
+  return { width, height: height - above };
+}
+
+/** The box as `c4 render` draws it, behind the node's text (PP-363). */
+function DrawnShape({
+  data,
+  box,
+  fill,
+}: {
+  data: ElementNodeData;
+  box: { width: number; height: number };
+  fill: string;
+}) {
+  return (
+    <svg className="node__shape" width={box.width} height={box.height} aria-hidden="true">
+      <Drawing prims={nodeShapePrims(data, { x: 0, y: 0, ...box }, fill)} />
+    </svg>
+  );
+}
+
+/** Padding for a drawn box: the room the metrics leave round the text,
+    since there is no CSS border to take its share. */
+function drawnStyle(data: ElementNodeData, width: number, isPerson: boolean): CSSProperties {
+  const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
+  const side = (width - textWidth(data, width)) / 2;
+  return {
+    width,
+    padding: `${border + padTop}px ${side}px ${border + padBottom}px`,
+    ...(isPerson ? {} : { marginTop: above }),
+    ...(minHeight
+      ? { minHeight, display: "flex", flexDirection: "column", justifyContent: "center" }
+      : {}),
+  };
+}
+
 /** CSS modifier class per Structurizr shape; unlisted shapes use the default. */
 const SHAPE_CLASSES: Record<string, string> = {
   Box: "node--box",
@@ -171,14 +233,17 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
   // Outline properties, matching what the SVG emitter draws so the viewer
   // and an exported diagram agree (PP-107). A border is only meaningful
   // with a width, so setting one implies a visible edge.
-  const outline: CSSProperties =
-    data.border || data.stroke || data.strokeWidth !== undefined
-      ? {
-          borderStyle: (data.border ?? "Solid").toLowerCase(),
-          borderWidth: data.strokeWidth ?? 1,
-          borderColor: data.stroke || "rgba(0,0,0,0.35)",
-        }
-      : {};
+  const drawn = isDrawn(data);
+  const measured = useMeasured(id, data, drawn);
+  const outline: CSSProperties = drawn
+    ? {}
+    : data.border || data.stroke || data.strokeWidth !== undefined
+        ? {
+            borderStyle: (data.border ?? "Solid").toLowerCase(),
+            borderWidth: data.strokeWidth ?? 1,
+            borderColor: data.stroke || "rgba(0,0,0,0.35)",
+          }
+        : {};
   const drillable = Boolean(data.drillKey);
   const expandable = Boolean(data.expandable && data.onToggleExpand);
   // Boxes size themselves to their text, so anything still clipped is long
@@ -219,11 +284,13 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       className={
         "node" +
         (isPerson ? " node--person" : "") +
-        (shapeClass ? ` ${shapeClass}` : "") +
+        (drawn ? " node--drawn" : shapeClass ? ` ${shapeClass}` : "") +
         (drillable ? " node--drillable" : "")
       }
       style={{
-        background,
+        ...(drawn
+          ? drawnStyle(data, size?.width ?? NODE_WIDTH, isPerson)
+          : { background }),
         color: data.textColor || undefined,
         ...outline,
         ...(data.opacity !== undefined && data.opacity < 100
@@ -246,6 +313,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       }}
       title={hint}
     >
+      {measured ? <DrawnShape data={data} box={measured} fill={background} /> : null}
       <Handle type="target" position={Position.Top} />
       {data.icon && data.iconTint ? (
         // The image is the mask, the tint its fill: a one-colour glyph
@@ -379,7 +447,11 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
     <>
       {resizer}
       <div className="person">
-        <div className="person__head" style={{ background }} />
+        <div
+          className="person__head"
+          // Drawn with the box, but still the room the head takes.
+          style={drawn ? { visibility: "hidden" } : { background }}
+        />
         {box}
       </div>
       {mark}

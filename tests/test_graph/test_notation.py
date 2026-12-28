@@ -1,0 +1,137 @@
+"""The ``c4studio.*`` drawing keys: read once, reported when unusable (PP-363)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from c4studio.graph.react_flow import react_flow_graph
+from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
+from c4studio.lint import lint
+from c4studio.models import Workspace
+
+
+def _workspace(
+    element_style: str = "", line_style: str = "", extra: str = ""
+) -> Workspace:
+    """``user -> shop``, with the bodies of the two catch-all rules."""
+    return parse_dsl(f"""
+workspace {{
+    model {{
+        user = person "User" "u"
+        shop = softwareSystem "Shop" "s" {{
+            tags "Mine"
+        }}
+        user -> shop "Orders from" "Web" "Flow"
+    }}
+    views {{
+        systemContext shop Context {{
+            include *
+        }}
+        styles {{
+            element "Element" {{ {element_style} }}
+            relationship "Relationship" {{ {line_style} }}
+            {extra}
+        }}
+    }}
+}}
+""")
+
+
+def _properties(**values: str) -> str:
+    pairs = "\n".join(f'"c4studio.{k}" "{v}"' for k, v in values.items())
+    return f"properties {{\n{pairs}\n}}"
+
+
+def _node(workspace: Workspace, element_id: str = "shop") -> dict[str, Any]:
+    graph = react_flow_graph(workspace, next(iter(workspace.views)))
+    return next(n["data"] for n in graph["nodes"] if n["id"] == element_id)
+
+
+def _edge(workspace: Workspace) -> dict[str, Any]:
+    edge: dict[str, Any] = react_flow_graph(workspace, next(iter(workspace.views)))[
+        "edges"
+    ][0]
+    return edge
+
+
+def _found(workspace: Workspace) -> list[str]:
+    return [d.message for d in lint(workspace) if d.code == "invalid-notation"]
+
+
+def test_nothing_is_added_when_no_rule_asks() -> None:
+    workspace = _workspace("strokeWidth 2", "thickness 2")
+    assert "notation" not in _node(workspace)
+    assert "notation" not in _edge(workspace)
+
+
+@pytest.mark.parametrize(
+    ("written", "drawn"), [("1.5", 1.5), (" 1.5 ", 1.5), ("4", 4), (".5", 0.5)]
+)
+def test_a_fractional_width_is_drawn(written: str, drawn: float) -> None:
+    workspace = _workspace(
+        "strokeWidth 1\n" + _properties(strokeWidth=written),
+        "thickness 1\n" + _properties(thickness=written),
+    )
+    node, edge = _node(workspace), _edge(workspace)
+    assert (node["strokeWidth"], node["notation"]) == (drawn, {"strokeWidth": drawn})
+    assert (edge["thickness"], edge["notation"]) == (drawn, {"thickness": drawn})
+    assert not _found(workspace)
+    # Structurizr reads the whole number beside it.
+    assert workspace.views.configuration.styles.element_styles[0].stroke_width == 1
+
+
+def test_a_later_rules_standard_width_wins_it_back() -> None:
+    workspace = _workspace(
+        _properties(strokeWidth="1.5"), extra='element "Mine" { strokeWidth 4 }'
+    )
+    assert _node(workspace)["strokeWidth"] == 4
+    assert "notation" not in _node(workspace)
+    assert _node(workspace, "user")["strokeWidth"] == 1.5
+
+
+@pytest.mark.parametrize("written", ["thin", "0", "-1", "21", "1,5", ""])
+def test_a_width_it_cannot_use_is_ignored_and_reported(written: str) -> None:
+    workspace = _workspace(
+        "strokeWidth 2\n" + _properties(strokeWidth=written),
+        _properties(thickness=written),
+    )
+    assert _node(workspace)["strokeWidth"] == 2
+    assert "thickness" not in _edge(workspace)
+    messages = _found(workspace)
+    assert len(messages) == 2
+    assert "element style 'Element': c4studio.strokeWidth" in messages[0]
+    assert "relationship style 'Relationship': c4studio.thickness" in messages[1]
+
+
+def test_a_theme_files_values_are_checked_too(tmp_path: Path) -> None:
+    rule = {"tag": "Element", "properties": {"c4studio.strokeWidth": "wide"}}
+    theme = json.dumps({"elements": [rule]})
+    (tmp_path / "house.json").write_text(theme, encoding="utf-8")
+    path = tmp_path / "w.dsl"
+    path.write_text(
+        'workspace { model { a = softwareSystem "A" "a" } '
+        'views { theme "house.json" } }',
+        encoding="utf-8",
+    )
+    assert len(_found(parse_dsl_file(path))) == 1
+
+
+@pytest.mark.parametrize("written", ["1.5", '"1.5"'])
+def test_a_fraction_in_the_standard_keyword_is_reported(written: str) -> None:
+    """It was read as 1, the ``.5`` skipped without a word."""
+    workspace = _workspace(
+        f"strokeWidth {written}\nbackground #ffffff",
+        f"thickness {written}\ncolor #111111",
+    )
+    codes = [d.code for d in workspace.diagnostics]
+    assert codes == ["fractional-width", "fractional-width"]
+    assert "'1.5'" in workspace.diagnostics[0].message
+    assert "c4studio.strokeWidth" in workspace.diagnostics[0].message
+    assert "strokeWidth" not in _node(workspace)
+    # What follows on the next line is still read.
+    assert _node(workspace)["background"] == "#ffffff"
+    assert _edge(workspace)["color"] == "#111111"

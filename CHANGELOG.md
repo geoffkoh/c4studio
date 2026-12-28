@@ -18,6 +18,10 @@ extension is versioned and released separately.
 - In a FINOS CALM architecture, `c4studio.*` keys in a node's or
   relationship's `metadata` work as the same properties do in DSL, and
   `c4studio.tags` gives it tags for a theme's rules to match.
+- Outlines and lines can have widths such as 1.5, with
+  `c4studio.strokeWidth` and `c4studio.thickness` in a style's properties.
+  A fraction in `strokeWidth` or `thickness` itself, which was cut down to a
+  whole number, is now reported.
 
 ## 0.9.1 (2026-12-25)
 

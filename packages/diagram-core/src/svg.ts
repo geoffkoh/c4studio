@@ -46,6 +46,8 @@ import {
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "./logo";
 import { noteLine, noteMarker, type MergedNote } from "./notes";
 import { applyPerspective, type Perspective } from "./perspective";
+import { escapeXml, round, toMarkup } from "./drawing";
+import { NODE_STROKE, nodeShapePrims, type ElementNotation } from "./shapes";
 import {
   EDGE_LABEL_LEADING,
   EDGE_LABEL_SIZE,
@@ -60,7 +62,6 @@ import {
   META_MAX_LINES,
   NODE_PAD_TOP,
   NODE_WIDTH,
-  PERSON_HEAD,
   boundaryMeta,
   PERSON_PAD_TOP,
   isPersonNode,
@@ -104,6 +105,8 @@ export interface GraphPayloadNode {
     strokeWidth?: number;
     /** Percentage, as Structurizr spells it. */
     opacity?: number;
+    /** What `c4studio.*` keys in the element's styles ask for (PP-363). */
+    notation?: ElementNotation;
     /** Perspectives the element carries, with any `Perspective:` style
         already resolved by the server. */
     perspectives?: Perspective[];
@@ -222,10 +225,7 @@ export interface RenderOptions {
 const FONT =
   "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-const NODE_RADIUS = 8;
-const PERSON_RADIUS = 18;
 
-const NODE_STROKE = "rgba(0,0,0,0.12)";
 const FALLBACK_FILL = "#78909c";
 const TEXT_COLOUR = "#ffffff";
 
@@ -337,14 +337,6 @@ function paintTitle(
   );
 }
 
-function escapeXml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 /**
  * Mark a drawn thing for a script to find (PP-313): `c4 publish` makes a
  * diagram interactive by looking boxes and lines up by these attributes.
@@ -389,8 +381,6 @@ function textLine(
     `fill="${fill}">${escapeXml(content)}</text>`
   );
 }
-
-const round = (n: number): number => Math.round(n * 100) / 100;
 
 // ---------------------------------------------------------------------------
 // Geometry
@@ -448,196 +438,6 @@ function fillOf(data: GraphPayloadNode["data"]): string {
 }
 
 /**
- * Dash pattern for a Structurizr `border`, scaled to the stroke width so a
- * thick dashed outline does not read as solid.
- */
-function dashArray(border: string | undefined, width: number): string {
-  switch (border) {
-    case "Dashed":
-      return ` stroke-dasharray="${round(width * 5)} ${round(width * 3)}"`;
-    case "Dotted":
-      return ` stroke-dasharray="${round(width)} ${round(width * 2.5)}"`;
-    default:
-      return "";
-  }
-}
-
-/** Fill and outline attributes for a node, honouring its element style. */
-function outlineOf(data: GraphPayloadNode["data"], fill: string): string {
-  const width = data.strokeWidth ?? 1;
-  const colour = data.stroke || NODE_STROKE;
-  return (
-    ` fill="${fill}" stroke="${colour}" stroke-width="${width}"` +
-    dashArray(data.border, width)
-  );
-}
-
-/** A rectangle with its own radius at each corner, clockwise from the
-    top left, as CSS's `border-radius` takes them; `[rx, ry]` per corner. */
-function roundedRect(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  [tl, tr, br, bl]: [number, number][],
-): string {
-  const r = round;
-  return (
-    `M ${r(x + tl[0])} ${r(y)} L ${r(x + width - tr[0])} ${r(y)} ` +
-    `A ${r(tr[0])} ${r(tr[1])} 0 0 1 ${r(x + width)} ${r(y + tr[1])} ` +
-    `L ${r(x + width)} ${r(y + height - br[1])} ` +
-    `A ${r(br[0])} ${r(br[1])} 0 0 1 ${r(x + width - br[0])} ${r(y + height)} ` +
-    `L ${r(x + bl[0])} ${r(y + height)} ` +
-    `A ${r(bl[0])} ${r(bl[1])} 0 0 1 ${r(x)} ${r(y + height - bl[1])} ` +
-    `L ${r(x)} ${r(y + tl[1])} ` +
-    `A ${r(tl[0])} ${r(tl[1])} 0 0 1 ${r(x + tl[0])} ${r(y)} Z`
-  );
-}
-
-/** `.node--mobile-*`'s thick sides, 7px of translucent black. */
-const DEVICE_FRAME = 7;
-const DEVICE_FRAME_FILL = ` fill="#000000" fill-opacity="0.28" fill-rule="evenodd"`;
-
-/**
- * The box outline, drawn as the Studio's CSS draws each shape
- * (`.node--*` in `index.css`) so `c4 render` matches it (PP-258). `node`
- * is the box itself; a cap, tab or title bar goes in the room above it.
- * The pseudo-elements that draw those are `content-box` (the global
- * `border-box` rule does not reach `::before`), so their 1px borders add
- * to the heights the CSS gives them.
- */
-function shapeMarkup(node: Placed, fill: string): string {
-  const { x, y, width, height } = node;
-  const stroke = outlineOf(node.data, fill);
-  const outlined = Boolean(
-    node.data.border || node.data.stroke || node.data.strokeWidth !== undefined,
-  );
-  const plain = ` fill="${fill}"`;
-  const path = (d: string, attrs = stroke) => `<path d="${d}"${attrs}/>`;
-  switch (node.data.shape) {
-    case "Circle":
-    case "Ellipse":
-      return (
-        `<ellipse cx="${round(x + width / 2)}" cy="${round(y + height / 2)}" ` +
-        `rx="${round(width / 2)}" ry="${round(height / 2)}"${stroke}/>`
-      );
-    case "Hexagon": {
-      // `clip-path: polygon(25% 0, 75% 0, 100% 50%, …)`, which also clips
-      // away the border unless a style draws one.
-      const inset = width * 0.25;
-      const points = [
-        [x + inset, y],
-        [x + width - inset, y],
-        [x + width, y + height / 2],
-        [x + width - inset, y + height],
-        [x + inset, y + height],
-        [x, y + height / 2],
-      ]
-        .map(([px, py]) => `${round(px)},${round(py)}`)
-        .join(" ");
-      return `<polygon points="${points}"${outlined ? stroke : plain}/>`;
-    }
-    case "Cylinder":
-    case "Bucket": {
-      // `border-radius: 0 0 55px 55px / 0 0 14px 14px`, and a cap 24px
-      // tall plus its borders, 11px up from the box's top edge.
-      const rx = Math.min(55, width / 2);
-      const body = roundedRect(x, y, width, height, [
-        [0, 0],
-        [0, 0],
-        [rx, 14],
-        [rx, 14],
-      ]);
-      return (
-        path(body) +
-        `<ellipse cx="${round(x + width / 2)}" cy="${round(y + 2)}" ` +
-        `rx="${round(width / 2)}" ry="13"${stroke}/>`
-      );
-    }
-    case "Pipe":
-      // `border-radius: 18px / 50%`: round ends on a box lying down.
-      return (
-        `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" ` +
-        `rx="18" ry="${round(height / 2)}"${stroke}/>`
-      );
-    case "Folder": {
-      // `border-radius: 0 6px 6px 6px`, and a tab 42% of the inner width
-      // with a 1px border, its top 10px above the box.
-      const tabWidth = 0.42 * (width - 2) + 2;
-      const tab = (closed: boolean) =>
-        `M ${round(x)} ${round(y + 3)} L ${round(x)} ${round(y - 4)} ` +
-        `A 6 6 0 0 1 ${round(x + 6)} ${round(y - 10)} L ${round(x + tabWidth - 6)} ${round(y - 10)} ` +
-        `A 6 6 0 0 1 ${round(x + tabWidth)} ${round(y - 4)} L ${round(x + tabWidth)} ${round(y + 3)}` +
-        (closed ? " Z" : "");
-      return (
-        path(
-          roundedRect(x, y, width, height, [
-            [0, 0],
-            [6, 6],
-            [6, 6],
-            [6, 6],
-          ]),
-        ) +
-        // The tab is drawn over the box's top edge, as the pseudo-element is.
-        path(tab(true), plain) +
-        path(tab(false), stroke.replace(/ fill="[^"]*"/, ' fill="none"'))
-      );
-    }
-    case "WebBrowser":
-    case "Window": {
-      // `border-radius: 6px`, and a 14px bar of translucent black above
-      // the box, overlapping its top edge, with three dots in it.
-      const bar = roundedRect(x, y - 13, width, 14, [
-        [6, 6],
-        [6, 6],
-        [0, 0],
-        [0, 0],
-      ]);
-      return (
-        `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" ` +
-        `rx="6" ry="6"${stroke}/>` +
-        path(bar, ` fill="#000000" fill-opacity="0.22"`) +
-        `<text x="${round(x + 8)}" y="${round(y - 3.5)}" font-size="7" fill="#ffffff" ` +
-        `fill-opacity="0.85">\u2022 \u2022 \u2022</text>`
-      );
-    }
-    case "MobileDevicePortrait":
-    case "MobileDeviceLandscape": {
-      // `border-radius: 16px` and two 7px sides, left and right or top and
-      // bottom; a style's own border replaces them, as it does in CSS.
-      const outer =
-        `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}" ` +
-        `rx="16" ry="16"${stroke}/>`;
-      if (outlined) return outer;
-      const portrait = node.data.shape === "MobileDevicePortrait";
-      const [sx, sy] = portrait ? [DEVICE_FRAME, 1] : [1, DEVICE_FRAME];
-      // The padding box: CSS rounds its corners by the radius less the
-      // border on each side.
-      const inner = roundedRect(
-        x + sx,
-        y + sy,
-        width - 2 * sx,
-        height - 2 * sy,
-        Array(4).fill([16 - sx, 16 - sy]) as [number, number][],
-      );
-      return outer + path(`${roundedRect(x, y, width, height, Array(4).fill([16, 16]) as [number, number][])} ${inner}`, DEVICE_FRAME_FILL);
-    }
-    case "Box":
-      return `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" height="${round(height)}"${stroke}/>`;
-    // Diamond, Terminal, Shell and Component have no rule of their
-    // own in the Studio, which draws them as the rounded box (PP-259). A
-    // diamond drawn here alone cut its name off at the points.
-    default: {
-      const radius = node.isPerson ? PERSON_RADIUS : NODE_RADIUS;
-      return (
-        `<rect x="${round(x)}" y="${round(y)}" width="${round(width)}" ` +
-        `height="${round(height)}" rx="${radius}" ry="${radius}"${stroke}/>`
-      );
-    }
-  }
-}
-
-/**
  * Where a line's baseline sits below the middle of its line box, per pixel
  * of font size: the font's ascent less half its height, as CSS centres the
  * glyphs in the box. SF Pro's ascent is 0.952em and descent 0.241em.
@@ -649,16 +449,10 @@ function paintNode(node: Placed): string {
   const colour = node.data.textColor || TEXT_COLOUR;
   const parts: string[] = [];
 
-  // The person silhouette: a head circle overlapping the box, as in
-  // `.person__head` (38px, pulled 16px into the box).
+  // The box, and a person's head above it (`.person__head`: 38px, pulled
+  // 16px into the box).
   const body: Placed = { ...node, y: node.y + node.bodyTop, height: node.height - node.bodyTop };
-  if (node.isPerson) {
-    parts.push(
-      `<circle cx="${round(node.x + node.width / 2)}" cy="${round(node.y + PERSON_HEAD / 2)}" ` +
-        `r="${PERSON_HEAD / 2}"${outlineOf(node.data, fill)}/>`,
-    );
-  }
-  parts.push(shapeMarkup(body, fill));
+  parts.push(toMarkup(nodeShapePrims(node.data, body, fill)));
 
   const centreX = node.x + node.width / 2;
   const innerWidth = textWidth(node.data, node.width);

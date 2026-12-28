@@ -1,0 +1,133 @@
+"""The ``c4studio.*`` keys that say how an element or a line is drawn.
+
+One table per place a key can be written: an element style's
+``properties``, a relationship style's. Each entry knows how to read its
+value and how to say what it expects, so the graph, which ignores what it
+cannot use, and ``c4 lint``, which reports it, cannot disagree about which
+values are good (PP-363; plan in ``docs/notation-plan.md``).
+
+What a style sets reaches the renderers as ``data["notation"]``, present
+only when some rule set something.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+#: Where the renderers find what the styles set.
+NOTATION = "notation"
+
+_NUMBER = re.compile(r"\d+(?:\.\d+)?|\.\d+")
+
+#: The widest line worth drawing; Structurizr stops at 10.
+_MAX_WIDTH = 20
+
+
+@dataclass(frozen=True)
+class Setting:
+    """One ``c4studio.*`` key.
+
+    Attributes:
+        key: The property's name.
+        field: What the renderers call it.
+        read: Turns the written text into the value drawn; ``None`` when it
+            is not one c4studio understands.
+        expects: What a good value is, to finish "… is not".
+        replaces: The standard field this one stands in for. It takes the
+            value too, and a later rule that sets the standard keyword
+            wins it back.
+    """
+
+    key: str
+    field: str
+    read: Callable[[str], Any]
+    expects: str
+    replaces: str = ""
+
+
+def _width(value: str) -> float | int | None:
+    if not _NUMBER.fullmatch(value):
+        return None
+    number = float(value)
+    if not 0 < number <= _MAX_WIDTH:
+        return None
+    return int(number) if number.is_integer() else number
+
+
+_WIDTH_EXPECTS = f"a width in pixels, such as 1.5 (at most {_MAX_WIDTH})"
+
+ELEMENT_STYLE: tuple[Setting, ...] = (
+    Setting(
+        "c4studio.strokeWidth",
+        "strokeWidth",
+        _width,
+        _WIDTH_EXPECTS,
+        replaces="strokeWidth",
+    ),
+)
+
+RELATIONSHIP_STYLE: tuple[Setting, ...] = (
+    Setting(
+        "c4studio.thickness",
+        "thickness",
+        _width,
+        _WIDTH_EXPECTS,
+        replaces="thickness",
+    ),
+)
+
+
+def read_settings(
+    settings: tuple[Setting, ...], properties: Mapping[str, str]
+) -> dict[str, Any]:
+    """The values ``properties`` sets, by field; unusable ones left out."""
+    found: dict[str, Any] = {}
+    for setting in settings:
+        written = properties.get(setting.key)
+        if written is None:
+            continue
+        value = setting.read(written.strip())
+        if value is not None:
+            found[setting.field] = value
+    return found
+
+
+def problems(
+    settings: tuple[Setting, ...], properties: Mapping[str, str]
+) -> Iterator[str]:
+    """What is wrong with the values ``properties`` gives ``settings``."""
+    for setting in settings:
+        written = properties.get(setting.key)
+        if written is not None and setting.read(written.strip()) is None:
+            yield f"{setting.key} {written!r} is not {setting.expects}"
+
+
+def apply_style(
+    data: dict[str, Any],
+    settings: tuple[Setting, ...],
+    properties: Mapping[str, str],
+    standard: Mapping[str, Any],
+) -> None:
+    """Add one style rule's settings to a node's or line's ``data``.
+
+    Rules arrive weakest first. ``standard`` holds the standard keywords
+    this rule set, already applied to ``data``: one that a setting stands in
+    for takes the field back from an earlier rule's setting, and loses it to
+    this rule's own.
+    """
+    drawn: dict[str, Any] = dict(data.get(NOTATION, {}))
+    for setting in settings:
+        if setting.replaces and standard.get(setting.replaces) is not None:
+            drawn.pop(setting.field, None)
+    values = read_settings(settings, properties)
+    drawn.update(values)
+    for setting in settings:
+        if setting.replaces and setting.field in values:
+            data[setting.replaces] = values[setting.field]
+    if drawn:
+        data[NOTATION] = drawn
+    else:
+        data.pop(NOTATION, None)

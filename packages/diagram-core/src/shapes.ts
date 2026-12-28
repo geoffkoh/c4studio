@@ -1,0 +1,243 @@
+// The outline of every element shape, for both renderers.
+//
+// `c4 render` draws each box from here. The Studio draws Structurizr's own
+// shapes with CSS (`.node--*` in `index.css`) and these match it (PP-258);
+// where CSS cannot draw what a style asks for, `isDrawn` says so and the
+// Studio puts the same drawing behind the text instead (PP-363).
+
+import { dashes, prim, round, type Prim } from "./drawing";
+import { isPersonNode, PERSON_HEAD, PERSON_HEAD_DROP, type NodeTextData } from "./nodeMetrics";
+
+const NODE_RADIUS = 8;
+const PERSON_RADIUS = 18;
+
+/** An unstyled box's faint outline. */
+export const NODE_STROKE = "rgba(0,0,0,0.12)";
+
+/** What a node's style says about how its box is drawn. */
+export interface ShapeData extends NodeTextData {
+  border?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  notation?: ElementNotation;
+}
+
+/** What `c4studio.*` keys in an element's styles ask for
+    (`graph/notation.py`); absent when no rule sets one. */
+export interface ElementNotation {
+  /** Set by `c4studio.strokeWidth`, which may be a fraction; `strokeWidth`
+      holds the same number. */
+  strokeWidth?: number;
+}
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Whether the Studio draws this box from `shapePrims` rather than with
+ * CSS: a CSS border is cut down to whole device pixels, so a 1.5px one
+ * comes out as 1px.
+ */
+export function isDrawn(data: ShapeData): boolean {
+  return data.notation?.strokeWidth !== undefined;
+}
+
+/** Fill and outline attributes for a node, honouring its element style. */
+function paintOf(data: ShapeData, fill: string): Prim["attrs"] {
+  const width = data.strokeWidth ?? 1;
+  return {
+    fill,
+    stroke: data.stroke || NODE_STROKE,
+    strokeWidth: width,
+    strokeDasharray: dashes(data.border, width),
+  };
+}
+
+/** A rectangle with its own radius at each corner, clockwise from the
+    top left, as CSS's `border-radius` takes them; `[rx, ry]` per corner. */
+function roundedRect(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  [tl, tr, br, bl]: [number, number][],
+): string {
+  const r = round;
+  return (
+    `M ${r(x + tl[0])} ${r(y)} L ${r(x + width - tr[0])} ${r(y)} ` +
+    `A ${r(tr[0])} ${r(tr[1])} 0 0 1 ${r(x + width)} ${r(y + tr[1])} ` +
+    `L ${r(x + width)} ${r(y + height - br[1])} ` +
+    `A ${r(br[0])} ${r(br[1])} 0 0 1 ${r(x + width - br[0])} ${r(y + height)} ` +
+    `L ${r(x + bl[0])} ${r(y + height)} ` +
+    `A ${r(bl[0])} ${r(bl[1])} 0 0 1 ${r(x)} ${r(y + height - bl[1])} ` +
+    `L ${r(x)} ${r(y + tl[1])} ` +
+    `A ${r(tl[0])} ${r(tl[1])} 0 0 1 ${r(x + tl[0])} ${r(y)} Z`
+  );
+}
+
+const corners = (rx: number, ry: number) => Array(4).fill([rx, ry]) as [number, number][];
+
+/** `.node--mobile-*`'s thick sides, 7px of translucent black. */
+const DEVICE_FRAME = 7;
+
+/**
+ * The box outline, drawn as the Studio's CSS draws each shape. `box` is the
+ * box itself; a cap, tab or title bar goes in the room above it. The
+ * pseudo-elements that draw those are `content-box` (the global
+ * `border-box` rule does not reach `::before`), so their 1px borders add to
+ * the heights the CSS gives them.
+ */
+export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
+  const { x, y, width, height } = box;
+  const paint = paintOf(data, fill);
+  const outlined = Boolean(data.border || data.stroke || data.strokeWidth !== undefined);
+  const path = (d: string, attrs: Prim["attrs"] = paint) => prim("path", { d, ...attrs });
+  const rect = (radius?: { rx: number; ry: number }) =>
+    prim("rect", { x, y, width, height, ...radius, ...paint });
+  switch (data.shape) {
+    case "Circle":
+    case "Ellipse":
+      return [
+        prim("ellipse", {
+          cx: x + width / 2,
+          cy: y + height / 2,
+          rx: width / 2,
+          ry: height / 2,
+          ...paint,
+        }),
+      ];
+    case "Hexagon": {
+      // `clip-path: polygon(25% 0, 75% 0, 100% 50%, …)`, which also clips
+      // away the border unless a style draws one.
+      const inset = width * 0.25;
+      const points = [
+        [x + inset, y],
+        [x + width - inset, y],
+        [x + width, y + height / 2],
+        [x + width - inset, y + height],
+        [x + inset, y + height],
+        [x, y + height / 2],
+      ]
+        .map(([px, py]) => `${round(px)},${round(py)}`)
+        .join(" ");
+      return [prim("polygon", { points, ...(outlined ? paint : { fill }) })];
+    }
+    case "Cylinder":
+    case "Bucket": {
+      // `border-radius: 0 0 55px 55px / 0 0 14px 14px`, and a cap 24px
+      // tall plus its borders, 11px up from the box's top edge.
+      const rx = Math.min(55, width / 2);
+      return [
+        path(
+          roundedRect(x, y, width, height, [
+            [0, 0],
+            [0, 0],
+            [rx, 14],
+            [rx, 14],
+          ]),
+        ),
+        prim("ellipse", { cx: x + width / 2, cy: y + 2, rx: width / 2, ry: 13, ...paint }),
+      ];
+    }
+    case "Pipe":
+      // `border-radius: 18px / 50%`: round ends on a box lying down.
+      return [rect({ rx: 18, ry: height / 2 })];
+    case "Folder": {
+      // `border-radius: 0 6px 6px 6px`, and a tab 42% of the inner width
+      // with a 1px border, its top 10px above the box.
+      const tabWidth = 0.42 * (width - 2) + 2;
+      const tab =
+        `M ${round(x)} ${round(y + 3)} L ${round(x)} ${round(y - 4)} ` +
+        `A 6 6 0 0 1 ${round(x + 6)} ${round(y - 10)} L ${round(x + tabWidth - 6)} ${round(y - 10)} ` +
+        `A 6 6 0 0 1 ${round(x + tabWidth)} ${round(y - 4)} L ${round(x + tabWidth)} ${round(y + 3)}`;
+      return [
+        path(
+          roundedRect(x, y, width, height, [
+            [0, 0],
+            [6, 6],
+            [6, 6],
+            [6, 6],
+          ]),
+        ),
+        // The tab is drawn over the box's top edge, as the pseudo-element is.
+        path(`${tab} Z`, { fill }),
+        path(tab, { ...paint, fill: "none" }),
+      ];
+    }
+    case "WebBrowser":
+    case "Window": {
+      // `border-radius: 6px`, and a 14px bar of translucent black above
+      // the box, overlapping its top edge, with three dots in it.
+      const bar = roundedRect(x, y - 13, width, 14, [
+        [6, 6],
+        [6, 6],
+        [0, 0],
+        [0, 0],
+      ]);
+      return [
+        rect({ rx: 6, ry: 6 }),
+        path(bar, { fill: "#000000", fillOpacity: "0.22" }),
+        prim(
+          "text",
+          { x: x + 8, y: y - 3.5, fontSize: 7, fill: "#ffffff", fillOpacity: "0.85" },
+          "• • •",
+        ),
+      ];
+    }
+    case "MobileDevicePortrait":
+    case "MobileDeviceLandscape": {
+      // `border-radius: 16px` and two 7px sides, left and right or top and
+      // bottom; a style's own border replaces them, as it does in CSS.
+      const outer = rect({ rx: 16, ry: 16 });
+      if (outlined) return [outer];
+      const [sx, sy] =
+        data.shape === "MobileDevicePortrait" ? [DEVICE_FRAME, 1] : [1, DEVICE_FRAME];
+      // The padding box: CSS rounds its corners by the radius less the
+      // border on each side.
+      const inner = roundedRect(
+        x + sx,
+        y + sy,
+        width - 2 * sx,
+        height - 2 * sy,
+        corners(16 - sx, 16 - sy),
+      );
+      return [
+        outer,
+        path(`${roundedRect(x, y, width, height, corners(16, 16))} ${inner}`, {
+          fill: "#000000",
+          fillOpacity: "0.28",
+          fillRule: "evenodd",
+        }),
+      ];
+    }
+    case "Box":
+      return [rect()];
+    // Diamond, Terminal, Shell and Component have no rule of their
+    // own in the Studio, which draws them as the rounded box (PP-259). A
+    // diamond drawn here alone cut its name off at the points.
+    default: {
+      const radius = isPersonNode(data) ? PERSON_RADIUS : NODE_RADIUS;
+      return [rect({ rx: radius, ry: radius })];
+    }
+  }
+}
+
+/** The whole node: a person's head behind the box, then the box. `box` is
+    the box alone, below the head. */
+export function nodeShapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
+  const body = shapePrims(data, box, fill);
+  if (!isPersonNode(data)) return body;
+  return [
+    prim("circle", {
+      cx: box.x + box.width / 2,
+      cy: box.y - PERSON_HEAD_DROP + PERSON_HEAD / 2,
+      r: PERSON_HEAD / 2,
+      ...paintOf(data, fill),
+    }),
+    ...body,
+  ];
+}

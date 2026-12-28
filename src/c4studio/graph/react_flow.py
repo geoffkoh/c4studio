@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from c4studio.graph.notation import NOTATION
 from c4studio.graph.tag_counts import element_tag_counts, relationship_tag_counts
 from c4studio.graph.view_graph import (
     KIND_COLOURS,
@@ -276,7 +277,14 @@ def react_flow_graph(
             edge[PREVIOUS_IDS] = graph_edge[PREVIOUS_IDS]
         # Resolved relationship-style paint; absent fields mean "use the
         # renderer's default" (dashed, per upstream Structurizr).
-        for field in ("color", "lineStyle", "thickness", "opacity", "styleRouting"):
+        for field in (
+            "color",
+            "lineStyle",
+            "thickness",
+            "opacity",
+            "styleRouting",
+            NOTATION,
+        ):
             if field in edge_data:
                 edge[field] = edge_data[field]
         if "perspectives" in edge_data:
