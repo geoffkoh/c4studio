@@ -61,6 +61,7 @@ _NODE_TYPE_TAG = "CALM:"
 
 _SHAPE_TYPES: dict[str, str] = {
     Shape.CYLINDER.value: "database",
+    "Document": "data-asset",
     Shape.WEB_BROWSER.value: "webclient",
     Shape.MOBILE_DEVICE_PORTRAIT.value: "webclient",
     Shape.MOBILE_DEVICE_LANDSCAPE.value: "webclient",

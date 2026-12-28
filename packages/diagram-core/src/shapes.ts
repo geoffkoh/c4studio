@@ -281,7 +281,7 @@ export function glyphCentre(
   data: ShapeData,
   box: Box,
   half: number,
-): { left: number; right: number; dy: number } {
+): { left: number; right: number; dy: number; dyRight?: number } {
   const own = outlineOf(data.shape);
   if (own) return own.glyph(box, half);
   const { dx, dy } = evenGlyph(data, box, half);

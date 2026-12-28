@@ -347,3 +347,15 @@ def test_the_calm_cli_accepts_the_export(sample: str, tmp_path: Path) -> None:
     )
     report = json.loads(completed.stdout)
     assert report["hasErrors"] is False, completed.stdout
+
+
+def test_a_shape_of_our_own_can_say_the_node_type() -> None:
+    workspace = parse_dsl(
+        DSL.replace(
+            "shape Cylinder",
+            'shape Folder\nproperties {\n"c4studio.shape" "Document"\n}',
+        )
+    )
+    nodes = _nodes(export_calm(workspace, environment="Live").document)
+    by_name = {n["name"]: n["node-type"] for n in nodes.values()}
+    assert by_name["DB"] == "data-asset"

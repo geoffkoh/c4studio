@@ -26,8 +26,12 @@ export interface Outline {
   gap: Gap;
   /** Where its flat top edge starts and ends, from the box's sides. */
   top(box: Box): { left: number; right: number };
-  /** Centres for a glyph `half` its size across, from each side and the top. */
-  glyph(box: Box, half: number): { left: number; right: number; dy: number };
+  /** Centres for a glyph `half` its size across, from each side and the top;
+      `dyRight` when the right-hand one is not level with the left. */
+  glyph(
+    box: Box,
+    half: number,
+  ): { left: number; right: number; dy: number; dyRight?: number };
   /** Extra room the Studio's corner buttons leave, from each side. */
   controls: { left: number; right: number };
   /** The legend swatch's height, as a share of its width. */
@@ -103,7 +107,45 @@ const chevron: Outline = {
   swatch: 0.7,
 };
 
-const OUTLINES: Record<string, Outline> = { Chevron: chevron, Pill: pill };
+/** A document's rounded corners, and its folded one. */
+const PAGE_RADIUS = 10;
+const FOLD = 16;
+
+const document: Outline = {
+  path({ x, y, width, height }, scale = 1) {
+    const [radius, fold] = [PAGE_RADIUS * scale, FOLD * scale];
+    const turn = `A ${r(radius)} ${r(radius)} 0 0 1`;
+    const [right, bottom] = [x + width, y + height];
+    return (
+      `M ${r(x + radius)} ${r(y)} L ${r(right - fold)} ${r(y)} L ${r(right)} ${r(y + fold)} ` +
+      `L ${r(right)} ${r(bottom - radius)} ${turn} ${r(right - radius)} ${r(bottom)} ` +
+      `L ${r(x + radius)} ${r(bottom)} ${turn} ${r(x)} ${r(bottom - radius)} ` +
+      `L ${r(x)} ${r(y + radius)} ${turn} ${r(x + radius)} ${r(y)} Z`
+    );
+  },
+  lines({ x, y, width }, scale = 1) {
+    const [from, fold] = [x + width - FOLD * scale, FOLD * scale];
+    return `M ${r(from)} ${r(y)} L ${r(from)} ${r(y + fold)} L ${r(x + width)} ${r(y + fold)}`;
+  },
+  gap(side: Side, at, { width, height }) {
+    if (side === "top" && at > width - FOLD) return at - (width - FOLD);
+    if (side === "right" && at < FOLD) return FOLD - at;
+    const length = side === "left" || side === "right" ? height : width;
+    return arc(PAGE_RADIUS, Math.min(at, length - at));
+  },
+  top: () => ({ left: PAGE_RADIUS, right: FOLD }),
+  // The right-hand one goes under the fold.
+  glyph: (_box, half) => ({
+    left: half + 3,
+    right: half + 3,
+    dy: half + 3,
+    dyRight: FOLD + half + 2,
+  }),
+  controls: { left: 0, right: 12 },
+  swatch: 0.95,
+};
+
+const OUTLINES: Record<string, Outline> = { Chevron: chevron, Document: document, Pill: pill };
 
 /** The drawing for one of these shapes; undefined for Structurizr's own. */
 export const outlineOf = (shape: string | undefined): Outline | undefined =>

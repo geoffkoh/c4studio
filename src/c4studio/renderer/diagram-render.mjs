@@ -315,39 +315,75 @@ var pill = {
 var polygon = (points) => `M ${points.map(([px, py]) => `${r(px)} ${r(py)}`).join(" L ")} Z`;
 /** How far a chevron's point sticks out, and its notch goes in. */
 var NOTCH = 16;
+var chevron = {
+	path({ x, y, width, height }, scale = 1) {
+		const [notch, middle] = [NOTCH * scale, y + height / 2];
+		return polygon([
+			[x, y],
+			[x + width - notch, y],
+			[x + width, middle],
+			[x + width - notch, y + height],
+			[x, y + height],
+			[x + notch, middle]
+		]);
+	},
+	gap(side, at, { width, height }) {
+		const fromMiddle = Math.min(1, Math.abs(at - height / 2) / (height / 2));
+		if (side === "left") return NOTCH * (1 - fromMiddle);
+		if (side === "right") return NOTCH * fromMiddle;
+		return Math.max(0, (at - (width - NOTCH)) / NOTCH) * (height / 2);
+	},
+	top: () => ({
+		left: 8,
+		right: NOTCH
+	}),
+	glyph: ({ height }, half) => ({
+		left: 3 + half + NOTCH * (3 + 2 * half) / (height / 2),
+		right: 2 + half + NOTCH * (1 - 3 / (height / 2)),
+		dy: half + 3
+	}),
+	controls: {
+		left: 6,
+		right: 14
+	},
+	swatch: .7
+};
+/** A document's rounded corners, and its folded one. */
+var PAGE_RADIUS = 10;
+var FOLD = 16;
 var OUTLINES = {
-	Chevron: {
+	Chevron: chevron,
+	Document: {
 		path({ x, y, width, height }, scale = 1) {
-			const [notch, middle] = [NOTCH * scale, y + height / 2];
-			return polygon([
-				[x, y],
-				[x + width - notch, y],
-				[x + width, middle],
-				[x + width - notch, y + height],
-				[x, y + height],
-				[x + notch, middle]
-			]);
+			const [radius, fold] = [PAGE_RADIUS * scale, FOLD * scale];
+			const turn = `A ${r(radius)} ${r(radius)} 0 0 1`;
+			const [right, bottom] = [x + width, y + height];
+			return `M ${r(x + radius)} ${r(y)} L ${r(right - fold)} ${r(y)} L ${r(right)} ${r(y + fold)} L ${r(right)} ${r(bottom - radius)} ${turn} ${r(right - radius)} ${r(bottom)} L ${r(x + radius)} ${r(bottom)} ${turn} ${r(x)} ${r(bottom - radius)} L ${r(x)} ${r(y + radius)} ${turn} ${r(x + radius)} ${r(y)} Z`;
+		},
+		lines({ x, y, width }, scale = 1) {
+			const [from, fold] = [x + width - FOLD * scale, FOLD * scale];
+			return `M ${r(from)} ${r(y)} L ${r(from)} ${r(y + fold)} L ${r(x + width)} ${r(y + fold)}`;
 		},
 		gap(side, at, { width, height }) {
-			const fromMiddle = Math.min(1, Math.abs(at - height / 2) / (height / 2));
-			if (side === "left") return NOTCH * (1 - fromMiddle);
-			if (side === "right") return NOTCH * fromMiddle;
-			return Math.max(0, (at - (width - NOTCH)) / NOTCH) * (height / 2);
+			if (side === "top" && at > width - FOLD) return at - (width - FOLD);
+			if (side === "right" && at < FOLD) return FOLD - at;
+			return arc(PAGE_RADIUS, Math.min(at, (side === "left" || side === "right" ? height : width) - at));
 		},
 		top: () => ({
-			left: 8,
-			right: NOTCH
+			left: PAGE_RADIUS,
+			right: FOLD
 		}),
-		glyph: ({ height }, half) => ({
-			left: 3 + half + NOTCH * (3 + 2 * half) / (height / 2),
-			right: 2 + half + NOTCH * (1 - 3 / (height / 2)),
-			dy: half + 3
+		glyph: (_box, half) => ({
+			left: half + 3,
+			right: half + 3,
+			dy: half + 3,
+			dyRight: FOLD + half + 2
 		}),
 		controls: {
-			left: 6,
-			right: 14
+			left: 0,
+			right: 12
 		},
-		swatch: .7
+		swatch: .95
 	},
 	Pill: pill
 };
@@ -1630,13 +1666,13 @@ function perspectiveInset(data, box) {
 function markPrims(data, box, taken = 0) {
 	const corner = topCorner(data, box);
 	const glyph = data.marks?.glyph;
-	const { left, right, dy } = glyphCentre(data, box, HALF$1);
-	const disc = glyph?.state && dy < box.height / 2 ? right + HALF$1 + GAP : 0;
+	const { left, right, dy, dyRight = dy } = glyphCentre(data, box, HALF$1);
+	const disc = glyph?.state && dyRight < box.height / 2 ? right + HALF$1 + GAP : 0;
 	const end = box.x + box.width - Math.max(corner.right, 8, disc);
 	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, end - box.x - Math.max(corner.left, 8) - taken);
 	return [
 		...changeGlyph(glyph, box.x + left, box.y + dy),
-		...stateGlyph(glyph, box.x + box.width - right, box.y + dy),
+		...stateGlyph(glyph, box.x + box.width - right, box.y + dyRight),
 		...row.prims(corner.centred ? box.x + (box.width - row.width) / 2 : end - row.width, box.y + corner.drop)
 	];
 }
