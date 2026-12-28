@@ -516,3 +516,15 @@ def test_a_hatch_is_in_the_legend_and_a_later_rule_can_undo_it() -> None:
     legend = _graph(workspace, "Context")["legend"]
     row = next(r for r in legend if r["label"] == "Person")
     assert row["notation"] == {"fillPattern": "hatch"}
+
+
+def test_the_tags_to_show_are_one_or_two() -> None:
+    workspace = _marked('"c4studio.tags.show" "SaaS, on-prem"')
+    web = next(
+        n
+        for n in _graph(workspace, "Containers")["nodes"]
+        if n["data"]["label"] == "Web"
+    )
+    assert web["data"]["marks"] == {"tags": ["SaaS", "on-prem"]}
+    assert not _found(workspace)
+    assert "one or two" in _found(_marked('"c4studio.tags.show" "a, b, c"'))[0]

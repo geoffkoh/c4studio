@@ -294,6 +294,29 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## Tags in the box: `c4studio.tags.show`
+
+One or two short facts, drawn as outlined pills under the element's type:
+
+```dsl
+workspace "Tags" {
+    model {
+        ledger = softwareSystem "Ledger" "Every payment and its state." {
+            properties {
+                "c4studio.tags.show" "SaaS, eu-west-1"
+            }
+        }
+    }
+    views {
+        systemLandscape Hosting {
+            include *
+        }
+    }
+}
+```
+
+The box grows to hold them. What you write is what is drawn: it does not have to match the element's own tags, and adding it changes no style. A pair too long for the box is cut short, with the full text on hover.
+
 ## Signs in the corners: `c4studio.glyph`
 
 An element can carry a small sign for the state it is in, and another for how it changed:

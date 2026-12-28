@@ -455,3 +455,79 @@ workspace {{
 
 def test_no_pattern_is_written_when_nothing_is_hatched() -> None:
     assert "<pattern" not in _own_shape("Pill", "A")
+
+
+def _marked_box(properties: str, style: str = "", name: str = "Ledger") -> str:
+    """One box, 200 wide, with ``properties`` of its own; its markup."""
+    workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        a = softwareSystem "{name}" "What it does." {{
+            properties {{
+                "kept" "yes"
+                {properties}
+            }}
+        }}
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+        }}
+        styles {{
+            element "Element" {{
+                background #ffffff
+                color #111827
+                {style}
+            }}
+        }}
+    }}
+}}
+""")
+    view = next(iter(workspace.views))
+    return _node(render_view(workspace, view, show_legend=False), "a")
+
+
+def _texts_in(node: str) -> list[tuple[float, float, str]]:
+    """``(x, baseline, text)`` for every line of text, top first."""
+    found = re.findall(r'<text x="([-\d.]+)" y="([-\d.]+)"[^>]*>([^<]*)<', node)
+    return sorted(((float(x), float(y), t) for x, y, t in found), key=lambda t: t[1])
+
+
+def _box_height(node: str) -> float:
+    match = re.search(r'<rect [^>]*width="200" height="([\d.]+)"', node)
+    assert match
+    return float(match[1])
+
+
+def test_tags_are_between_the_type_and_the_description() -> None:
+    plain = _marked_box("")
+    node = _marked_box('"c4studio.tags.show" "SaaS, on-prem"')
+    order = [text for _, _, text in _texts_in(node)]
+    assert order == [
+        "Ledger",
+        "[Software System]",
+        "SaaS",
+        "on-prem",
+        "What it does.",
+    ]
+    assert _box_height(node) == pytest.approx(_box_height(plain) + 18, abs=0.1)
+    # The description moved down by the same amount.
+    assert _texts_in(node)[-1][1] == pytest.approx(
+        _texts_in(plain)[-1][1] + 18, abs=0.1
+    )
+    pills = re.findall(
+        r'<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="13"', node
+    )
+    left, right = float(pills[0][0]), float(pills[1][0]) + float(pills[1][1])
+    assert (left + right) / 2 == pytest.approx(_texts_in(node)[0][0], abs=0.6)
+
+
+def test_tags_too_long_for_the_box_are_cut() -> None:
+    long = "a tag far too long for half a box, another just as long as that one"
+    node = _marked_box(f'"c4studio.tags.show" "{long}"')
+    centre = _texts_in(node)[0][0]
+    for x, width in re.findall(
+        r'<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="13"', node
+    ):
+        assert centre - 88 < float(x) and float(x) + float(width) < centre + 88
+    assert f"<title>{long}</title>" in node

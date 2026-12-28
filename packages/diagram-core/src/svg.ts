@@ -57,6 +57,7 @@ import { applyPerspective, type Perspective } from "./perspective";
 import { arrowheadId, arrowheadMarker, asArrowhead, legendHeadPrims } from "./arrowheads";
 import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./boundary";
 import { escapeXml, FONT, round, toMarkup } from "./drawing";
+import { tagRowPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { endRect, outlineOf } from "./outlines";
 import { NODE_STROKE, nodeShapePrims, shapeSwatchPrims } from "./shapes";
@@ -77,6 +78,8 @@ import {
   nodeTextLines,
   nodeTypography,
   nodeWidth,
+  TAG_GAP,
+  TAG_HEIGHT,
   textWidth,
   wrap,
 } from "./nodeMetrics";
@@ -478,6 +481,10 @@ function paintNode(node: Placed): string {
     description: descriptionLines,
   } = nodeTextLines(node.data, innerWidth);
 
+  const tags = node.data.marks?.tags;
+  const paintTags = (top: number) =>
+    parts.push(toMarkup(tagRowPrims(tags, centreX, top, innerWidth)));
+
   const padTop = node.isPerson ? PERSON_PAD_TOP : NODE_PAD_TOP;
   // The baselines below were tuned from the padding's edge, inside the
   // 1px border the Studio's text also sits within.
@@ -492,7 +499,8 @@ function paintNode(node: Placed): string {
       (metaLines.length ? type.metaGap + metaLines.length * type.metaLeading : 0) +
       (descriptionLines.length
         ? type.descriptionGap + descriptionLines.length * type.descriptionLeading
-        : 0);
+        : 0) +
+      (tags ? TAG_GAP + TAG_HEIGHT : 0);
     cursor = body.y + Math.max(padTop, (body.height - text) / 2);
   }
 
@@ -519,6 +527,10 @@ function paintNode(node: Placed): string {
       [descriptionLines, type.description, type.descriptionLeading, type.descriptionGap, 0.8, 400],
     ] as const;
     for (const [lines, size, leading, gap, opacity, weight] of fields) {
+      if (lines === descriptionLines && tags) {
+        paintTags(cursor + TAG_GAP);
+        cursor += TAG_GAP + TAG_HEIGHT;
+      }
       if (!lines.length) continue;
       cursor += gap;
       for (const line of lines) {
@@ -541,6 +553,13 @@ function paintNode(node: Placed): string {
         parts.push(textLine(line, centreX, cursor, type.meta, colour, 0.85));
         cursor += type.metaLeading;
       }
+    }
+
+    if (tags) {
+      // `cursor` is where the next line's baseline would be.
+      const leading = metaLines.length ? type.metaLeading : type.labelLeading;
+      paintTags(cursor - leading + 2 + TAG_GAP);
+      cursor += TAG_GAP + TAG_HEIGHT;
     }
 
     if (descriptionLines.length) {
