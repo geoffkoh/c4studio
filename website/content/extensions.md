@@ -25,6 +25,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.calm.mappingFile` | CALM architecture metadata | Draws a FINOS CALM architecture with your own C4 mapping file instead of FINOS's default. |
 | `c4studio.calm.viewFamilies` | CALM architecture metadata | Which of the created views a CALM architecture gets. |
 | `c4studio.calm.theme` | CALM architecture metadata | Styles a CALM architecture with Structurizr theme files, such as a house theme shared with your DSL workspaces. |
+| `c4studio.tags` | CALM node or relationship metadata | Gives a node or relationship [tags](calm-mapping.html#tags-and-settings-of-your-own-c4studiotags) for theme rules to match. |
 | `c4studio.calm.docs`, `c4studio.calm.adrs`, `c4studio.calm.adrsFormat` | CALM architecture metadata | Adds Markdown documentation and decision records to a CALM architecture. |
 | `c4studio.calm.readOnly` | CALM architecture metadata | `true` keeps a generated CALM architecture from being edited in the Studio. |
 
