@@ -201,7 +201,7 @@ test("badges sit on the box's edge, cost it no room, and are listed in its detai
   expect(text.x + text.width).toBeLessThan(pill.x + pill.width);
   // Same height as `c4 render` gives it, badges or not.
   const data = payload.nodes.find((n) => n.id === "hub")!.data;
-  expect(nodeDrawnBox({ ...data, marks: undefined } as typeof data).height).toBe(nodeDrawnBox(data).height);
+  expect(nodeDrawnBox({ ...data, marks: { ...data.marks, badges: undefined } } as typeof data).height).toBe(nodeDrawnBox(data).height);
 
   await hub.click({ position: { x: 20, y: 60 } });
   await page.getByRole("button", { name: "Details", exact: true }).click();
