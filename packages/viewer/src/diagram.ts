@@ -42,6 +42,11 @@ const FLOW_KINDS = new Set(["data-flow", "data-lineage"]);
     when a line runs through it. */
 const BOX = "g.c4-node, g.c4-boundary, g.c4-boundary-title";
 
+/** The badges a row of pills stands for: its tooltip has every one in full. */
+function badgesIn(row: Element): string[] {
+  return (row.querySelector("title")?.textContent ?? "").split(", ").filter(Boolean);
+}
+
 export class DiagramViewer implements DrawerHost {
   readonly stage: HTMLElement;
   readonly svg: SVGSVGElement;
@@ -129,6 +134,9 @@ export class DiagramViewer implements DrawerHost {
         node.setAttribute("aria-label", this.site.name(this.site.target(id)));
       }
     }
+    for (const row of this.svg.querySelectorAll("g.c4-badges")) {
+      if (badgesIn(row).some((badge) => this.site.record(badge))) row.classList.add("c4v-badges");
+    }
     const labels = new Map<string, SVGGElement>();
     for (const label of this.svg.querySelectorAll<SVGGElement>("g.c4-edge-label[data-c4-id]")) {
       labels.set(label.dataset.c4Id!, label);
@@ -152,6 +160,20 @@ export class DiagramViewer implements DrawerHost {
         line.appendChild(hit);
       }
     }
+  }
+
+  /** The badges a click on one asks about: the one clicked when it is
+      drawn in full, else all of its row (`OPN-002 +2`). None when the site
+      has no record for any of them, and the click is on the box or line. */
+  private badgesAt(target: Element): string[] {
+    const row = target.closest("g.c4-badges");
+    if (!row) return [];
+    const all = badgesIn(row);
+    if (!all.some((badge) => this.site.record(badge))) return [];
+    const pill = target.closest("rect, text");
+    const text = pill?.tagName === "rect" ? pill.nextElementSibling : pill;
+    const one = all.find((badge) => badge === text?.textContent);
+    return one ? [one] : all;
   }
 
   private addTools(): void {
@@ -244,7 +266,9 @@ export class DiagramViewer implements DrawerHost {
     }
     event.preventDefault();
     this.select(focus);
-    this.show(focus);
+    const badges = this.badgesAt(target);
+    if (badges.length) this.drawer.showRecords(badges, this);
+    else this.show(focus);
   }
 
   private onDoubleClick(event: MouseEvent): void {
@@ -263,7 +287,7 @@ export class DiagramViewer implements DrawerHost {
   private focusAt(target: Element): Focus | undefined {
     const node = target.closest(BOX);
     if (node instanceof SVGGElement) {
-      if (node.classList.contains("c4-boundary") && !target.closest("text, a")) return undefined;
+      if (node.classList.contains("c4-boundary") && !target.closest("text, a, g.c4v-badges")) return undefined;
       return { kind: "node", id: node.dataset.c4Id! };
     }
     const edge = target.closest("g.c4-edge, g.c4-edge-label");

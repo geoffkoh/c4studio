@@ -8,6 +8,7 @@ each, and linked both ways with the elements they name. Plan:
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -214,7 +215,7 @@ def test_csv_empty_file_is_an_error(tmp_path: Path) -> None:
 
 def test_source_must_be_folder_or_csv(tmp_path: Path) -> None:
     source = _write(tmp_path / "r.xlsx", "x")
-    assert "folder of Markdown files or a .csv file" in _error(source)
+    assert "folder of Markdown files, or a .csv, .json" in _error(source)
 
 
 # --- the template entry -------------------------------------------------------
@@ -425,3 +426,146 @@ def test_cli_reports_a_bad_record_as_an_error(tmp_path: Path) -> None:
     )
     assert result.exit_code == 1
     assert "id: must be text" in result.output
+
+
+# --- JSON and YAML records, and badges (PP-418) -------------------------------
+
+RECORDS_JSON = """{"records": [
+  {"unique-id": "ASM-1", "record-type": "assumption", "name": "Fast <enough>",
+   "description": "Until **March**.", "status": "Open",
+   "metadata": {"owner": "Risk", "link": "https://example.com/1", "score": 3}},
+  {"unique-id": "OPN-2"}
+]}"""
+
+BADGED = WORKSPACE.replace(
+    'api = container "API" "Logic" "Python"',
+    'api = container "API" "Logic" "Python" {\n'
+    'properties {\n"c4studio.badges" "asm-1, RSK-9"\n}\n}',
+).replace(
+    'u -> api "Uses"',
+    'u -> api "Uses" {\nproperties {\n"c4studio.badges" "OPN-2"\n}\n}',
+)
+
+BADGE_TEMPLATE = """\
+  - title: Elements
+    kind: catalogue
+  - title: Records
+    kind: records
+    source: records.json
+"""
+
+
+def test_json_records_read_calm_words(tmp_path: Path) -> None:
+    first, second = load_records(_write(tmp_path / "records.json", RECORDS_JSON))
+    assert (first.id, first.kind, first.title) == (
+        "ASM-1",
+        "assumption",
+        "Fast <enough>",
+    )
+    assert (first.status, first.description) == ("Open", "Until **March**.")
+    assert first.properties == (
+        ("owner", "Risk"),
+        ("link", "https://example.com/1"),
+        ("score", "3"),
+    )
+    assert (second.id, second.title, second.properties) == ("OPN-2", "OPN-2", ())
+
+
+def test_yaml_records_read_the_same(tmp_path: Path) -> None:
+    source = _write(
+        tmp_path / "records.yaml",
+        "records:\n  - unique-id: ASM-1\n    elements: [api]\n"
+        "    metadata: [{owner: Risk}, {due: 2027-03-31}]\n",
+    )
+    (record,) = load_records(source)
+    assert record.elements == ("api",)
+    assert record.properties == (("owner", "Risk"), ("due", "2027-03-31"))
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ('{"records": [\n{]}', "line 2: not valid JSON"),
+        ("[]", "must be a mapping"),
+        ("{}", "records: is required"),
+        ('{"records": {}}', "records: must be a list"),
+        ('{"records": [{"name": "x"}]}', r"records[0].unique-id: is required"),
+        ('{"records": [{"unique-id": 7}]}', r"records[0].unique-id: must be text"),
+        (
+            '{"records": [{"unique-id": "a", "owner": "x"}]}',
+            r"records[0].owner: unknown",
+        ),
+        (
+            '{"records": [{"unique-id": "a", "metadata": 1}]}',
+            r"records[0].metadata: must",
+        ),
+        ('{"records": [{"unique-id": "a"}, {"unique-id": "A"}]}', "also used by"),
+    ],
+)
+def test_json_mistakes_name_the_place(tmp_path: Path, text: str, said: str) -> None:
+    assert said in _error(_write(tmp_path / "records.json", text))
+
+
+def _badged_site(tmp_path: Path, records: str | None = RECORDS_JSON) -> list[str]:
+    folder = tmp_path / "project"
+    if records is not None:
+        _write(folder / "records.json", records)
+    _template(folder / "tpl", BADGE_TEMPLATE + "    optional: true\n")
+    _write(
+        folder / "tpl/template.yaml",
+        (folder / "tpl/template.yaml").read_text() + "interactive: true\n",
+    )
+    warnings: list[str] = []
+    publish(
+        parse_dsl(BADGED),
+        tmp_path / "site",
+        template="tpl",
+        source_dir=folder,
+        warn=warnings.append,
+    )
+    return warnings
+
+
+@pytest.mark.usefixtures("stubbed_render")
+def test_a_badge_links_its_record_both_ways(tmp_path: Path) -> None:
+    warnings = _badged_site(tmp_path)
+    assert warnings == ["badges with no record: RSK-9"]
+
+    element = (tmp_path / "site/elements/api.html").read_text()
+    assert (
+        '<a class="tag" href="../records/records/asm-1.html" '
+        'title="Fast &lt;enough&gt;">asm-1</a>' in element
+    )
+    assert '<span class="tag">RSK-9</span>' in element
+    assert "<h2>Records</h2>" in element
+
+    page = (tmp_path / "site/records/records/asm-1.html").read_text()
+    assert '<th scope="row">Type</th><td>assumption</td>' in page
+    assert '<a href="https://example.com/1">' in page
+    assert '<a href="../../elements/api.html">API</a>' in page
+    line = (tmp_path / "site/records/records/opn-2.html").read_text()
+    assert (
+        '<a href="../../elements/u.html">User</a> → '
+        '<a href="../../elements/api.html">API</a>' in line
+    )
+
+
+@pytest.mark.usefixtures("stubbed_render")
+def test_the_viewer_is_given_what_a_badge_shows(tmp_path: Path) -> None:
+    _badged_site(tmp_path)
+    script = (tmp_path / "site/model.js").read_text()
+    data = json.loads(script[script.index("{") : script.rindex("}") + 1])
+    asm, opn = data["records"][0]["items"]
+    assert asm["type"] == "assumption"
+    assert asm["description"] == "Until **March**."
+    assert asm["properties"]["owner"] == "Risk"
+    assert asm["elements"] == ["api"]
+    assert opn["lines"] == [{"source": "u", "target": "api"}]
+    assert data["elements"]["api"]["badges"] == ["asm-1", "RSK-9"]
+
+
+@pytest.mark.usefixtures("stubbed_render")
+def test_badges_without_any_records_are_not_a_warning(tmp_path: Path) -> None:
+    assert _badged_site(tmp_path, records=None) == []
+    element = (tmp_path / "site/elements/api.html").read_text()
+    assert '<span class="tag">asm-1</span>' in element

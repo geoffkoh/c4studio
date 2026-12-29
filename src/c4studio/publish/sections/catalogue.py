@@ -8,6 +8,7 @@ the views lift edges), and which diagrams draw it.
 from __future__ import annotations
 
 import html
+from collections.abc import Sequence
 
 from c4studio.graph.view_graph import shown_properties
 from c4studio.lint.model import (
@@ -21,6 +22,7 @@ from c4studio.publish.site import (
     INSTANCE_KINDS,
     Page,
     Site,
+    badges_of,
     element_link,
     href,
     kind_name,
@@ -119,12 +121,13 @@ def element_body(
     zoom: dict[str, list[Page]],
     drawn_in: list[Page],
     traces: list[tuple[str, Page]] | None = None,
+    badges: Sequence[str] = (),
 ) -> str:
     """The catalogue page for one element.
 
     ``traces`` are the pages of other sections that name it, such as
     records and capabilities, each with its section's title, which heads
-    them.
+    them. ``badges`` are its badges, as HTML.
     """
     current = page.path
     body = [f"<h1>{html.escape(page.title)}</h1>"]
@@ -155,6 +158,8 @@ def element_body(
                 ),
             )
         )
+    if badges:
+        facts.append(("Badges", "".join(badges)))
     for key, value in shown_properties(element.properties).items():
         facts.append((html.escape(key), property_value(value)))
     if facts:
@@ -282,6 +287,10 @@ class CatalogueSection(Section):
                     site.zoom,
                     site.drawn_in.get(element.id, []),
                     site.traces.get(element.id, []),
+                    [
+                        site.badge_ref(text, page.path)
+                        for text in badges_of(element.properties)
+                    ],
                 ),
             )
         for page in self.plan(site):

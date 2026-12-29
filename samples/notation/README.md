@@ -8,6 +8,7 @@ model is here twice, and both files take their look from **one theme**.
 | [`workspace.dsl`](workspace.dsl) | The hub in Structurizr DSL |
 | [`payments-hub.architecture.json`](payments-hub.architecture.json) | The hub as a FINOS CALM architecture |
 | [`notation.theme.json`](notation.theme.json) | The notation: colours, shapes, borders, signs and badges, by tag |
+| [`records.json`](records.json) | What the badges stand for: open points, assumptions and risks |
 | [`c4studio.lint.json`](c4studio.lint.json) | What `c4 lint` checks in both |
 
 Each file says what a thing *is* with tags and what is known about it with
@@ -21,6 +22,13 @@ Open the folder in the Studio, or draw every view of each:
 c4 webapp samples/notation/
 c4 render samples/notation/workspace.dsl --no-layout -o out/dsl
 c4 render samples/notation/payments-hub.architecture.json --no-layout -o out/calm
+```
+
+Publish either as a site, and click a badge such as `ASM-008` to read what it
+stands for:
+
+```bash
+c4 publish samples/notation/payments-hub.architecture.json -o out/site
 ```
 
 `--no-layout` leaves out boxes you have moved in the Studio, so two runs give

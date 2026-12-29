@@ -12,20 +12,22 @@ from __future__ import annotations
 
 import html
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from c4studio.graph.notation import BADGES, read_settings
 from c4studio.graph.react_flow import is_supported
 from c4studio.graph.titles import shown_title
 from c4studio.graph.view_graph import build_view_graph
-from c4studio.lint.model import IMPLICIT_KIND_TAGS, ModelIndex
+from c4studio.lint.model import IMPLICIT_KIND_TAGS, ModelIndex, ModelRelationship
 from c4studio.markdown import render as render_markdown
 from c4studio.models import View, Workspace, endpoint_group
 from c4studio.models.enums import ViewType
 
 if TYPE_CHECKING:
+    from c4studio.publish.records import Record
     from c4studio.publish.sections import Summary
     from c4studio.render import Panel
 
@@ -45,6 +47,47 @@ class Page:
     title: str
     group: str
     subtitle: str = ""
+
+
+@dataclass
+class BadgeUse:
+    """Where one badge (``c4studio.badges``) is written in the model.
+
+    Attributes:
+        text: The badge, as first written.
+        elements: The ids of the elements that have it.
+        relationships: The relationships that have it, copies left out.
+    """
+
+    text: str
+    elements: list[str] = field(default_factory=list)
+    relationships: list[ModelRelationship] = field(default_factory=list)
+
+
+def badges_of(properties: Mapping[str, str]) -> list[str]:
+    """The badges an element's or a relationship's ``properties`` give it."""
+    found: list[str] = read_settings((BADGES,), properties).get(BADGES.field, [])
+    return found
+
+
+def badge_uses(index: ModelIndex) -> dict[str, BadgeUse]:
+    """Every badge in the model by its text, letter case aside, and where
+    it is used."""
+    uses: dict[str, BadgeUse] = {}
+
+    def use(text: str) -> BadgeUse:
+        return uses.setdefault(text.casefold(), BadgeUse(text))
+
+    for element in index.elements:
+        for text in badges_of(element.properties):
+            target, found = target_id(index, element.id), use(text).elements
+            if target not in found:
+                found.append(target)
+    for relationship in index.relationships:
+        if not relationship.derived:
+            for text in badges_of(relationship.properties):
+                use(text).relationships.append(relationship)
+    return uses
 
 
 def slugify(text: str) -> str:
@@ -219,6 +262,10 @@ class Site:
             such as records and capabilities, each with the title of its
             section, which heads them on the element's page. Filled as
             sections prepare (``Site.trace``).
+        badges: Every badge in the model and where it is used, by its text
+            in lower case (PP-418).
+        records: Every record a section read, with its page, by its id in
+            lower case: what a badge with that text stands for.
         warnings: What a reader of the site should fix but need not stop
             a publish, such as a record naming no element.
         summaries: What each section holds, in the template's order, for
@@ -240,6 +287,8 @@ class Site:
     source_dir: Path | None = None
     pages: list[Page] = field(default_factory=list)
     traces: dict[str, list[tuple[str, Page]]] = field(default_factory=dict)
+    badges: dict[str, BadgeUse] = field(default_factory=dict)
+    records: dict[str, tuple[Record, Page]] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     summaries: list[Summary] = field(default_factory=list)
     timeline: tuple[str, Sequence[Panel]] | None = None
@@ -250,6 +299,24 @@ class Site:
         pages = self.traces.setdefault(target_id(self.index, element_id), [])
         if (title, page) not in pages:
             pages.append((title, page))
+
+    def check_badges(self) -> None:
+        """Warn of badges no record explains, once every section has read
+        its records. A site with no records at all has nothing to miss."""
+        missing = [u.text for key, u in self.badges.items() if key not in self.records]
+        if self.records and missing:
+            self.warnings.append(f"badges with no record: {', '.join(missing)}")
+
+    def badge_ref(self, text: str, current: str) -> str:
+        """A badge as HTML: a link to its record, when there is one."""
+        found = self.records.get(text.casefold())
+        if found is None:
+            return f'<span class="tag">{html.escape(text)}</span>'
+        record, page = found
+        return (
+            f'<a class="tag" href="{href(current, page.path)}" '
+            f'title="{html.escape(record.title)}">{html.escape(text)}</a>'
+        )
 
     def element_ref(self, element_id: str, current: str) -> str:
         """An element named by another section, as HTML: a link to its
@@ -311,4 +378,5 @@ class Site:
             drawn_in=drawn_in,
             catalogue=catalogue,
             source_dir=source_dir,
+            badges=badge_uses(index),
         )

@@ -84,7 +84,9 @@ def test_a_set_has_a_page_with_each_view_linked(
     page = (tmp_path / "panels/transition.html").read_text(encoding="utf-8")
     assert page.count('<div class="diagram"><svg') == 3
     assert '<a href="../views/interim.html">Payments hub: Both run' in page
-    assert "panels/transition.html" in (tmp_path / "index.html").read_text("utf-8")
+    # The sample's portal lists it beside the views of its tab.
+    beside = (tmp_path / "views/interim.html").read_text(encoding="utf-8")
+    assert "../panels/transition.html" in beside
 
 
 def test_a_key_that_is_no_view_is_reported(workspace: Workspace) -> None:

@@ -20,6 +20,8 @@ export interface ElementData {
   page?: string;
   zoom?: string[];
   drawnIn?: string[];
+  /** The badges it has, such as `ASM-008`. */
+  badges?: string[];
   related?: { section: string; title: string; page: string }[];
 }
 
@@ -31,6 +33,7 @@ export interface RelationshipData {
   technology?: string;
   tags?: string[];
   properties?: Record<string, string>;
+  badges?: string[];
   derived?: boolean;
 }
 
@@ -71,8 +74,14 @@ export interface CapabilityMapData {
 export interface RecordData {
   id?: string;
   title: string;
+  type?: string;
   status?: string;
+  description?: string;
+  properties?: Record<string, string>;
+  /** The elements it names, and those that have its badge. */
   elements?: string[];
+  /** The relationships that have its badge. */
+  lines?: { source: string; target: string }[];
   page: string;
 }
 
@@ -143,6 +152,7 @@ export class SiteIndex {
   private readonly claimsBy = new Map<string, Capability[]>();
   private readonly roots: Capability[] = [];
   private readonly recordStatus = new Map<string, string>();
+  private readonly recordsById = new Map<string, RecordData>();
 
   constructor(data: SiteData, root: URL, here: URL) {
     this.data = data;
@@ -175,6 +185,8 @@ export class SiteIndex {
     }
     for (const records of data.records ?? []) {
       for (const item of records.items) {
+        const id = item.id?.toLowerCase();
+        if (id && !this.recordsById.has(id)) this.recordsById.set(id, item);
         if (item.status) this.recordStatus.set(item.page, item.status);
       }
     }
@@ -313,6 +325,11 @@ export class SiteIndex {
   }
 
   // --- records and data ------------------------------------------------------
+
+  /** The record a badge stands for, by its text, letter case aside. */
+  record(badge: string): RecordData | undefined {
+    return this.recordsById.get(badge.toLowerCase());
+  }
 
   /** A record's status, by its page. */
   status(page: string): string | undefined {

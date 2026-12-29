@@ -11,8 +11,8 @@ What the site holds, and how it is laid out, comes from a **template**. Without 
 | Template | What it is |
 | --- | --- |
 | `default` | The sidebar site: overview, elements, views, documentation, decisions. |
-| `architecture-view` | Tabs across the top, from what the business does to the decisions behind it: overview, capabilities, data flow, data lineage, context, containers, components, requirements, decisions and elements. It reads `capabilities.yaml`, `data-concepts.yaml` and a `requirements/` folder beside the workspace when they are there, and leaves a tab out when its file is missing. |
-| `architecture-portal` | The same architecture as a product site, in the `corporate` theme, with interactive diagrams: a dashboard to open it, then capabilities, context, containers, components, flows, deployment, data flow, data lineage, requirements, decisions, documentation and elements. It reads the same files, and leaves out a tab with nothing to show. |
+| `architecture-view` | Tabs across the top, from what the business does to the decisions behind it: overview, capabilities, data flow, data lineage, context, containers, components, requirements, records, decisions and elements. It reads `capabilities.yaml`, `data-concepts.yaml` and a `requirements/` folder beside the workspace when they are there, and leaves a tab out when its file is missing. |
+| `architecture-portal` | The same architecture as a product site, in the `corporate` theme, with interactive diagrams: a dashboard to open it, then capabilities, context, containers, components, flows, deployment, data flow, data lineage, requirements, records, decisions, documentation and elements. It reads the same files, and leaves out a tab with nothing to show. |
 
 `c4 publish --list-templates` lists them. The repository's `samples/structurizr/complete/insurance-claims/` folder is a workspace with every file `architecture-view` and `architecture-portal` read; publish it to see each tab filled.
 
@@ -188,7 +188,7 @@ Commit the template folder beside the workspace. Anyone who publishes the worksp
 
 ## Records: requirements and the like
 
-A `records` section publishes records kept in the project folder, such as requirements, risks or constraints: a table of them all, and a page each. Its `source`, relative to the workspace's folder, is either a folder of Markdown files or a CSV file:
+A `records` section publishes records kept in the project folder, such as requirements, risks or constraints: a table of them all, and a page each. Its `source`, relative to the workspace's folder, is a folder of Markdown files, a CSV file, or a JSON or YAML file:
 
 ```yaml
   - title: Requirements
@@ -213,8 +213,37 @@ The pre-trade check must answer within 5 ms at the 99th percentile.
 
 - **Fields.** `id` (the file's name when left out), `title`, `status`, `elements` and `description`. Any other field, such as `owner`, is shown on the record's page. Records from a folder are listed by id, with numbers in order: `REQ-2` before `REQ-10`. Subfolders are read too, except ones whose names start with a dot.
 - **CSV.** The columns `id,title,status,elements,description`, with `elements` separated by `;`, as Jira or DOORS export them. Any other column is shown on the record's page. Rows keep the file's order.
+- **JSON or YAML.** One file with a list of `records`, in the words FINOS CALM uses for a node. CALM has no such file of its own, so its tools do not check this one.
+
+  ```json
+  {
+    "records": [
+      {
+        "unique-id": "ASM-008",
+        "record-type": "assumption",
+        "name": "Instructions arrive within a second",
+        "description": "The router is sized for it. Load tests in April will say.",
+        "status": "Assumed",
+        "metadata": { "owner": "Platform" }
+      }
+    ]
+  }
+  ```
+
+  Only `unique-id` is required. `elements` is a list of identifiers, as above. Everything in `metadata` is shown on the record's page. Any other key is an error, so a misspelt one is found. Records keep the file's order.
 - **Traceability.** `elements` names elements by identifier: the DSL identifier, or a CALM node's `unique-id`. A record links to their pages, and each element's page lists the records that name it, under the section's title. An identifier that names no element is a warning, and the publish goes on.
 - **Mistakes stop the run.** A Markdown file without a header, an id YAML did not read as text, two records with one id, or a missing source (unless `optional: true`) is an error naming the file and the place, raised before anything is written.
+
+### What a badge stands for
+
+A record explains the [badges](notation.html#badges-c4studiobadges) that have its id. Put `"c4studio.badges" "ASM-008"` on an element or a relationship, and the record `ASM-008` is linked to it without listing it under `elements`:
+
+- **A click on the badge** opens the record at the side of the diagram: its title, status, description, details and where it applies. A click on one that stands for several, such as `OPN-002 +2`, opens them all. This needs an [interactive](#interactive-diagrams) template.
+- **The record's page** lists every element and relationship with the badge.
+- **The element's page** lists its badges, each a link to its record, in any template with a `records` section.
+- **A badge with no record** is a warning, in a site that has records.
+
+The bundled `architecture-portal` and `architecture-view` templates read `records.json` beside the workspace, when there is one, as a **Records** tab. `samples/notation/` has an example.
 
 ## Capability map: which elements cover which capabilities
 

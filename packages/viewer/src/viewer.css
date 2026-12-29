@@ -390,6 +390,10 @@ svg.c4v-lens .c4-edge-label { opacity: 0.45; }
   overflow-wrap: anywhere;
 }
 .c4v-properties th { width: 38%; color: var(--c4v-muted); font-weight: 500; }
+.c4v-record + .c4v-record { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--c4v-border); }
+.c4v-record .c4v-description { margin-top: 10px; }
+.c4v-badges { cursor: pointer; }
+.c4v-badges:hover { filter: brightness(0.92); }
 .c4v-muted { color: var(--c4v-muted); }
 .c4v-current { font-weight: 600; }
 

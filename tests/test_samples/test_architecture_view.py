@@ -20,7 +20,7 @@ SAMPLES = Path(__file__).resolve().parent.parent.parent / "samples" / "structuri
 SAMPLE = SAMPLES / "complete/insurance-claims" / "workspace.dsl"
 
 
-def test_the_template_is_bundled_with_ten_tabs() -> None:
+def test_the_template_is_bundled_with_its_tabs() -> None:
     assert "architecture-view" in bundled_names()
     template = load_bundled("architecture-view")
     assert template.name == "Architecture View"
@@ -34,6 +34,7 @@ def test_the_template_is_bundled_with_ten_tabs() -> None:
         "Containers",
         "Components",
         "Requirements",
+        "Records",
         "Decisions",
         "Elements",
     ]

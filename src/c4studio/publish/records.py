@@ -1,6 +1,6 @@
 """Records from the project folder: requirements and the like (PP-308).
 
-A ``records`` section reads one of two sources, named by its ``source``:
+A ``records`` section reads one of three sources, named by its ``source``:
 
 - **a folder of Markdown files**, each opening with a YAML header between
   ``---`` lines, the way Jekyll, Hugo and Obsidian write them. The header
@@ -10,7 +10,11 @@ A ``records`` section reads one of two sources, named by its ``source``:
   ``REQ-10``;
 - **a CSV file** with the columns ``id,title,status,elements,description``
   (``elements`` separated by ``;``), as Jira or DOORS export them, kept
-  in the file's order.
+  in the file's order;
+- **a JSON or YAML file** with a list of ``records``, in the words CALM
+  uses for a node: ``unique-id``, ``record-type``, ``name``,
+  ``description``, ``status``, ``elements`` and ``metadata`` (PP-418).
+  CALM has no such file of its own. Kept in the file's order.
 
 Any other header key or column is shown on the record's page as a
 property. A record's ``elements`` are element ids — DSL identifiers, or
@@ -22,18 +26,37 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from c4studio.publish.yamlfile import Fields, TemplateError, load_yaml
+from c4studio.publish.yamlfile import (
+    Fields,
+    TemplateError,
+    load_yaml,
+    load_yaml_file,
+)
 
 #: The header keys and columns a record understands; any other is a property.
 KNOWN_FIELDS = ("id", "title", "status", "elements", "description")
 
 #: The Markdown suffixes a records folder is read for.
 MARKDOWN_SUFFIXES = (".md", ".markdown")
+
+#: The keys of one record in a JSON or YAML file, in CALM's words.
+DOCUMENT_FIELDS = (
+    "unique-id",
+    "record-type",
+    "name",
+    "description",
+    "status",
+    "elements",
+    "metadata",
+)
+
+_DOCUMENT_SUFFIXES = (".json", ".yaml", ".yml")
 
 _FENCE = re.compile(r"^(---|\.\.\.)\s*$")
 
@@ -47,6 +70,8 @@ class Record:
         title: Its title; its id when it has none.
         status: Its status, or empty.
         elements: The ids of the elements it concerns, as written.
+        kind: What sort of record it is, such as ``assumption``, or empty.
+        description: Its short text, which ``body`` opens with, or empty.
         body: Its text, as Markdown.
         properties: Every other header key or column, with its value as
             text, in the order written.
@@ -57,13 +82,16 @@ class Record:
     title: str
     status: str = ""
     elements: tuple[str, ...] = ()
+    kind: str = ""
+    description: str = ""
     body: str = ""
     properties: tuple[tuple[str, str], ...] = ()
     origin: str = ""
 
 
 def load_records(source: Path) -> list[Record]:
-    """Read the records at ``source``: a folder of Markdown, or a CSV.
+    """Read the records at ``source``: a folder of Markdown, a CSV, or a
+    JSON or YAML file.
 
     Raises:
         TemplateError: ``source`` is neither, or a record cannot be read
@@ -76,9 +104,12 @@ def load_records(source: Path) -> list[Record]:
         )
     elif source.is_file() and source.suffix.lower() == ".csv":
         records = _csv_records(source)
+    elif source.is_file() and source.suffix.lower() in _DOCUMENT_SUFFIXES:
+        records = _document_records(source)
     else:
         raise TemplateError(
-            f"{source}: records come from a folder of Markdown files or a .csv file"
+            f"{source}: records come from a folder of Markdown files, "
+            "or a .csv, .json or .yaml file"
         )
     seen: dict[str, Record] = {}
     for record in records:
@@ -149,6 +180,7 @@ def _markdown_record(path: Path) -> Record:
             )
     record_id = fields.text(header["id"], "id") if "id" in header else path.stem.strip()
     body_text = body.strip("\n")
+    description = ""
     if header.get("description") is not None:
         description = fields.text(header["description"], "description")
         body_text = f"{description}\n\n{body_text}" if body_text else description
@@ -157,6 +189,7 @@ def _markdown_record(path: Path) -> Record:
         title=_optional(fields, header, "title") or record_id,
         status=_optional(fields, header, "status"),
         elements=elements,
+        description=description,
         body=body_text,
         properties=tuple(
             (key, display(value))
@@ -234,6 +267,7 @@ def _csv_records(path: Path) -> list[Record]:
                 title=cells.get("title") or cells["id"],
                 status=cells.get("status", ""),
                 elements=_split(cells.get("elements", ""), ";"),
+                description=cells.get("description", ""),
                 body=cells.get("description", ""),
                 properties=tuple(
                     (columns[i], cells[column])
@@ -244,6 +278,64 @@ def _csv_records(path: Path) -> list[Record]:
             )
         )
     return records
+
+
+def _document_records(path: Path) -> list[Record]:
+    """The records of a JSON or YAML file: ``{"records": [...]}``."""
+    origin = str(path)
+    fields = Fields(origin)
+    if path.suffix.lower() == ".json":
+        try:
+            document = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, UnicodeDecodeError) as exc:
+            raise TemplateError(f"{origin}: cannot be read: {exc}") from None
+        except json.JSONDecodeError as exc:
+            raise TemplateError(
+                f"{origin}, line {exc.lineno}: not valid JSON: {exc.msg}"
+            ) from None
+    else:
+        document = load_yaml_file(path)
+    top = fields.mapping(
+        document, "", allowed=("$schema", "records"), required=("records",)
+    )
+    return [
+        _document_record(fields, entry, f"records[{i}]")
+        for i, entry in enumerate(fields.sequence(top["records"], "records"))
+    ]
+
+
+def _document_record(fields: Fields, value: Any, place: str) -> Record:
+    entry = fields.mapping(
+        value, place, allowed=DOCUMENT_FIELDS, required=("unique-id",)
+    )
+
+    def text(key: str) -> str:
+        found = entry.get(key)
+        return "" if found is None else fields.text(found, f"{place}.{key}")
+
+    # As CALM's own metadata: an object, or a list of them.
+    metadata = entry.get("metadata")
+    parts = metadata if isinstance(metadata, list) else [metadata or {}]
+    properties: dict[str, str] = {}
+    for part in parts:
+        if not isinstance(part, dict):
+            raise fields.error(f"{place}.metadata", "must be a mapping of fields")
+        properties |= {str(k): display(v) for k, v in part.items() if v is not None}
+    record_id = fields.text(entry["unique-id"], f"{place}.unique-id")
+    description = text("description")
+    return Record(
+        id=record_id,
+        title=text("name") or record_id,
+        status=text("status"),
+        elements=fields.texts(entry["elements"], f"{place}.elements")
+        if entry.get("elements") is not None
+        else (),
+        kind=text("record-type"),
+        description=description,
+        body=description,
+        properties=tuple(properties.items()),
+        origin=f"{fields.origin}: {place}",
+    )
 
 
 def _split(text: str, separator: str) -> tuple[str, ...]:
