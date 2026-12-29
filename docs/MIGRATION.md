@@ -17,16 +17,34 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
-## The next release
+## 0.9.3: more notation, and records behind badges
 
-Nothing needs action. Three shapes and lines look different:
+The new settings are opt-in. These things look or report differently without
+being asked for.
 
-- **`Diamond` is a diamond.** It was a rounded box. It is 56 pixels across,
-  with its text under it, unless the style's `width` and `height` make it big
-  enough to hold the text.
-- **`Circle` and `Ellipse` have the size their style gives.** `width` and
-  `height` were ignored. A name with no room inside goes under the shape.
-- **Dotted lines and borders are round dots.**
+### Some diagrams are drawn differently
+
+- **A view with no relationships** is laid out as a grid, where it was one
+  long line. A layout you have arranged and saved is kept.
+- **`Diamond`** is a diamond, where it was a rounded box, and is 56 pixels
+  across unless its style gives a `width` and `height`, with its text under it
+  when there is no room inside.
+- **`Circle` and `Ellipse`** take the `width` and `height` of their style, which
+  were ignored.
+- **Dotted lines and borders** are round dots, where they were short dashes.
+
+### `c4 lint` has a new check
+
+`unbacked-dependency` reports something tagged `In scope` that relies on
+something tagged `planned`, unless a badge starting `ASM-` or `RSK-` says it is
+known. Only models with both tags are affected. Turn it off under `ignore` in
+`c4studio.lint.json`, or name other tags there.
+
+### A collapsed group is the size of a box
+
+It was drawn at the size of the open group when that had been saved.
+
+---
 
 ## 0.9.2: a house notation
 
