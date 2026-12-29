@@ -327,8 +327,25 @@ RELATIONSHIP_MARKS: tuple[Setting, ...] = (
 #: each rule that gives them one.
 LEGEND_MODE = Setting("c4studio.legend.mode", "legendMode", *_one_of("styles", "cues"))
 
+
+def _signs(value: str) -> list[str] | None:
+    """Some of the signs, or ``none`` of them."""
+    if value.lower() == "none":
+        return []
+    signs = _texts(value.lower())
+    return signs if signs and all(sign in _GLYPHS for sign in signs) else None
+
+
+#: Signs a view leaves out, so that what changed shows only where asked.
+GLYPHS_HIDE = Setting(
+    "c4studio.glyphs.hide",
+    "hiddenGlyphs",
+    _signs,
+    f'some of {", ".join(_GLYPHS)}, such as "+, ~, -", or none',
+)
+
 #: Written on a view, or on the workspace for every view.
-VIEW_SETTINGS: tuple[Setting, ...] = (LEGEND_MODE,)
+VIEW_SETTINGS: tuple[Setting, ...] = (LEGEND_MODE, GLYPHS_HIDE)
 
 
 def read_settings(

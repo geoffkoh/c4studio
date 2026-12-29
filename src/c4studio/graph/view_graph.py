@@ -16,7 +16,7 @@ conventions.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 from c4studio.graph.notation import (
@@ -24,6 +24,7 @@ from c4studio.graph.notation import (
     ELEMENT_STYLE,
     FILL_PATTERN,
     GLYPH,
+    GLYPHS_HIDE,
     LABEL_POSITION,
     LEGEND_MODE,
     MARKS,
@@ -31,6 +32,7 @@ from c4studio.graph.notation import (
     RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
     SIZED_SHAPES,
+    VIEW_SETTINGS,
     apply_style,
     over_sign,
     read_settings,
@@ -874,7 +876,27 @@ def legend_entries(
     return entries
 
 
-def _cue_entries(workspace: Workspace, data: GraphData) -> list[dict[str, Any]]:
+def _without_signs(
+    row: dict[str, Any], hidden: Collection[str]
+) -> dict[str, Any] | None:
+    """A key row less the signs a view hides; none if that was all it had."""
+    notation = row.get(NOTATION, {})
+    sign = notation.get(GLYPH.field)
+    if not sign or not hidden:
+        return row
+    shown = _shown(sign, hidden)
+    rest = {k: v for k, v in notation.items() if k != GLYPH.field}
+    if shown:
+        rest[GLYPH.field] = shown
+    kept = {k: v for k, v in row.items() if k != NOTATION}
+    if rest:
+        kept[NOTATION] = rest
+    return kept if kept.keys() - {"label"} else None
+
+
+def _cue_entries(
+    workspace: Workspace, data: GraphData, hidden: Collection[str] = ()
+) -> list[dict[str, Any]]:
     """One row per captioned style rule in use, showing only what it sets.
 
     For a notation built of independent cues, where a box can be new, in
@@ -929,6 +951,13 @@ def _cue_entries(workspace: Workspace, data: GraphData) -> list[dict[str, Any]]:
         row.update({k: v for k, v in given.items() if v not in (None, "")})
         standard = {"thickness": line.thickness}
         apply_style(row, RELATIONSHIP_STYLE, line.properties, standard)
+    for rows in (elements, lines):
+        for tag, row in list(rows.items()):
+            kept = _without_signs(row, hidden)
+            if kept is None:
+                del rows[tag]
+            else:
+                rows[tag] = kept
     boundary = {"shape": "Boundary", "stroke": KIND_COLOURS["boundary"]}
     return [
         *(
@@ -1456,10 +1485,15 @@ def _attach_marks(workspace: Workspace, nodes: list[GraphNode]) -> None:
             node["data"][MARKS] = marks
 
 
-def _settle_signs(data: GraphData) -> None:
+def _shown(sign: Mapping[str, str], hidden: Collection[str]) -> dict[str, str]:
+    return {corner: name for corner, name in sign.items() if name not in hidden}
+
+
+def _settle_signs(data: GraphData, hidden: Collection[str]) -> None:
     """Move the signs styles give to the marks, under the item's own.
 
-    Both ways of asking for one then draw the same thing (PP-403).
+    Both ways of asking for one then draw the same thing (PP-403), less the
+    ``hidden`` ones (PP-404).
     """
     for item in (*data["nodes"], *data["edges"]):
         facts = item["data"]
@@ -1468,7 +1502,7 @@ def _settle_signs(data: GraphData) -> None:
             del facts[NOTATION]
         marks = facts.get(MARKS, {})
         own = marks.pop(GLYPH.field, None)
-        sign = styled if own is None else over_sign(styled, own)
+        sign = _shown((styled or {}) if own is None else over_sign(styled, own), hidden)
         if sign:
             marks[GLYPH.field] = sign
         if marks:
@@ -1990,11 +2024,12 @@ def build_view_graph(
         data["legend"] = legend_entries(data["nodes"], data["edges"])
     _attach_perspectives(workspace, data)
     _attach_marks(workspace, data["nodes"])
-    _settle_signs(data)
     _key_references(data)
-    settings = {**workspace.properties, **view.properties}
-    if read_settings((LEGEND_MODE,), settings).get(LEGEND_MODE.field) == "cues":
-        data["legend"] = _cue_entries(workspace, data)
+    settings = read_settings(VIEW_SETTINGS, {**workspace.properties, **view.properties})
+    hidden = settings.get(GLYPHS_HIDE.field, ())
+    _settle_signs(data, hidden)
+    if settings.get(LEGEND_MODE.field) == "cues":
+        data["legend"] = _cue_entries(workspace, data, hidden)
     _attach_layout_hints(workspace, view, data)
     return data
 

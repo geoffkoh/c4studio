@@ -32,6 +32,8 @@ extension is versioned and released separately.
   when there is no room inside.
 - `c4studio.glyph` can be set in a style, for every element or relationship with
   a tag. An element's own sign wins, and `none` removes it.
+- `c4studio.glyphs.hide` on a view leaves signs out of it, so change markers
+  such as `+` and `~` can show only in the view about the change.
 
 ## 0.9.2 (2026-12-29)
 

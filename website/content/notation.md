@@ -720,3 +720,19 @@ styles {
 ```
 
 What is written on an element or a relationship itself wins, corner by corner: `-` on a retiring element adds its square beside the cross, `hourglass` takes the cross's place, and `none` leaves the element with no sign at all.
+
+### Leaving signs out of a view: `c4studio.glyphs.hide`
+
+What changed matters in the view that shows the change, and is noise in the one that shows where things run. A view can leave signs out:
+
+```dsl
+// in: views
+systemLandscape Now {
+    include *
+    properties {
+        "c4studio.glyphs.hide" "+, ~, -"
+    }
+}
+```
+
+List the signs to hide. On the workspace it is for every view, and a view with a list of its own, or `none`, goes by that instead. A sign left out is not in the key either.

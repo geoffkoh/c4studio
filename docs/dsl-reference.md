@@ -1032,6 +1032,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.label.color` | In a **relationship** style's `properties` | The colour of the label's words: `line` for the line's own colour, or a `#rrggbb`. |
 | `c4studio.ref` | On a relationship | A whole number from 1 to 99 in a disc on the line. The key lists it with the relationship's description, technology and properties. |
 | `c4studio.legend.mode` | On a view, or on the workspace for every view | `cues`: one key row for each style rule in use that has a `c4studio.legend` text, its swatch showing only what that rule sets. `styles`, the default: one row per look. |
+| `c4studio.glyphs.hide` | On a view, or on the workspace for every view | The `c4studio.glyph` signs to leave out, such as `+, ~, -`; `none` on a view shows them all again. |
 | `${name}` in a view's `title` | On a view, in the `views` block or on the workspace, as a property called `name` | The property's value, in the title everywhere it is drawn. The view's own wins, then the `views` block's, then the workspace's; a `!const` of that name wins over all three. A name nothing sets stays as written and is reported by `c4 lint`. |
 | `c4studio.panels.<name>` | On the workspace, or in the `views` block | The keys of the views to show side by side, comma separated. `c4 render --panels <name>` draws them as one SVG, and `c4 publish` gives the set a page. |
 | `c4studio.timeline.view` | In a CALM **timeline's** `metadata` | The key of the view `c4 render` and `c4 publish` draw of every moment. Without it, each architecture's first. |
