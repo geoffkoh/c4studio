@@ -255,7 +255,12 @@ def react_flow_graph(
             node["position"] = {"x": style["x"], "y": style["y"]}
         if style is not None and "width" in style and "height" in style:
             node["size"] = {"width": style["width"], "height": style["height"]}
-        elif data.get("kind") != "boundary" and graph_node["id"] in element_sizes:
+        elif (
+            data.get("kind") != "boundary"
+            # A collapsed group's stored size is the open box's (PP-417).
+            and not data.get("collapsedGroup")
+            and graph_node["id"] in element_sizes
+        ):
             width, height = element_sizes[graph_node["id"]]
             node["size"] = {"width": width, "height": height}
             if graph_node["id"] in font_sizes:

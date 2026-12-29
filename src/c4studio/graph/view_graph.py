@@ -2201,6 +2201,18 @@ def _attach_layout_hints(workspace: Workspace, view: View, data: GraphData) -> N
             node["data"]["rankDirection"] = hint
 
 
+def group_members(
+    workspace: Workspace, view: View, expand: set[str] | None, group_id: str
+) -> set[str]:
+    """Every node the open group ``group_id`` holds, at any depth."""
+    found = {group_id}
+    # A boundary comes before what it holds.
+    for node in _view_graph_data(workspace, view, expand)["nodes"]:
+        if node.get("parentId") in found:
+            found.add(node["id"])
+    return found - {group_id}
+
+
 def _collapse_group_nodes(data: GraphData, collapse: set[str]) -> None:
     """Collapse the requested group boundaries in place.
 

@@ -734,20 +734,33 @@ button {
 }
 
 /* ---- Expand/collapse in place ---- */
-.node__expand {
+/* One button in one place: ＋ on a box and − on the boundary it opens into
+   are both top right, clear of a badge on the edge (PP-417). */
+.toggle {
   position: absolute;
-  top: calc(3px + var(--corner-top, 0px));
-  left: calc(6px + var(--corner-left, 0px));
-  border: none;
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-  font-size: 11px;
-  line-height: 1;
+  top: calc(8px + var(--corner-top, 0px));
+  right: calc(8px + var(--corner-right, 0px));
   width: 16px;
   height: 16px;
-  border-radius: 4px;
-  cursor: pointer;
   padding: 0;
+  border: 1px solid #90a4ae;
+  border-radius: 4px;
+  background: var(--panel);
+  color: #546e7a;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--bg);
+}
+
+/* The drill mark goes inside the button, level with it. */
+.node--expandable .node__drill {
+  top: calc(8px + var(--corner-top, 0px));
+  right: calc(29px + var(--corner-right, 0px));
+  line-height: 16px;
 }
 
 /* The controls make way for a glyph in their corner (PP-368). */
@@ -755,12 +768,16 @@ button {
   right: 26px;
 }
 
-.node--glyph-left .node__expand {
-  left: 24px;
+.node--glyph-right .toggle {
+  right: 26px;
 }
 
-/* Properties badge (PP-207): bottom-right, the one free corner — drill
-   is top-right, expand top-left, the perspective pill on the top edge. */
+.node--glyph-right.node--expandable .node__drill {
+  right: 47px;
+}
+
+/* Properties badge (PP-207): bottom-right, a free corner — drill and
+   expand are top-right, the perspective pill on the top edge. */
 .node__properties {
   position: absolute;
   bottom: 4px;
@@ -781,29 +798,8 @@ button {
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.3);
 }
 
-.node__expand:hover {
-  background: rgba(255, 255, 255, 0.35);
-}
-
 .boundary__collapse {
   pointer-events: all;
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  border: 1px solid #90a4ae;
-  background: var(--panel);
-  color: #546e7a;
-  font-size: 12px;
-  line-height: 1;
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  cursor: pointer;
-  padding: 0;
-}
-
-.boundary__collapse:hover {
-  background: var(--bg);
 }
 
 /* ---- Edge labels (floating edges) ---- */

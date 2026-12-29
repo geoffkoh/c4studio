@@ -65,6 +65,9 @@ extension is versioned and released separately.
   Structurizr DSL and in CALM, with one theme file for both.
 - `c4studio.badges.style` draws badges `solid`, `outline` or `dashed`, for all of
   them or by how they start, such as `ASM: outline, OPN: dashed`.
+- The buttons that expand and collapse are both top right and look alike.
+- A collapsed group is the size of a box, not of the open group, and saving the
+  layout while it is collapsed keeps its open size and where its members are.
 
 ## 0.9.2 (2026-12-29)
 

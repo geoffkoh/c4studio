@@ -12,7 +12,9 @@ from c4studio import layout_sidecar
 from c4studio.graph.view_graph import (
     apply_positions,
     apply_sizes,
+    group_members,
 )
+from c4studio.models import View, Workspace
 from c4studio.webapp.bodies import (
     ExpansionRequest,
     LayoutRequest,
@@ -33,6 +35,42 @@ from c4studio.webapp.state import (
 router = APIRouter()
 
 
+def _keep_collapsed(
+    workspace: Workspace,
+    view: View,
+    expanded: set[str],
+    collapsed: list[str],
+    positions: dict[str, tuple[int, int]],
+    sizes: dict[str, tuple[int, int]],
+) -> None:
+    """Add what collapsed groups hide to a save of the whole view (PP-417).
+
+    The page sends what it draws, which leaves out a collapsed group's
+    members and the size the group has when open. Both are kept from before,
+    moved as far as the group was.
+    """
+    before = {ve.id: ve for ve in view.element_views}
+    for group in collapsed:
+        placed = positions.get(group)
+        if placed is None:
+            continue  # inside another collapsed group, which sees to it
+        sizes.pop(group, None)
+        was = before.get(group)
+        dx = dy = 0
+        if was is not None:
+            if was.x is not None and was.y is not None:
+                dx, dy = placed[0] - was.x, placed[1] - was.y
+            if was.width and was.height:
+                sizes[group] = (was.width, was.height)
+        for member in group_members(workspace, view, expanded, group):
+            at = before.get(member)
+            if member in positions or at is None or at.x is None or at.y is None:
+                continue
+            positions[member] = (at.x + dx, at.y + dy)
+            if at.width and at.height:
+                sizes[member] = (at.width, at.height)
+
+
 @router.post("/api/views/{key}/layout")
 @locked
 def save_layout(
@@ -48,21 +86,31 @@ def save_layout(
     if state.current_path is None:
         raise HTTPException(status_code=409, detail="No source file loaded")
     view = find_view(workspace, key)
-    apply_positions(view, dict(body.positions))
-    apply_sizes(view, dict(body.sizes))
+    positions = dict(body.positions)
+    sizes = dict(body.sizes)
+    _keep_collapsed(
+        workspace,
+        view,
+        set(state.expanded.get(key, [])),
+        state.collapsed.get(key, []),
+        positions,
+        sizes,
+    )
+    apply_positions(view, positions)
+    apply_sizes(view, sizes)
     # The save is the whole view: a placed element sent without a size
     # is drawn at its text's size again (PP-224), as the sidecar it is
     # about to be written to says.
     for element_view in view.element_views:
-        if element_view.id in body.positions and element_view.id not in body.sizes:
+        if element_view.id in positions and element_view.id not in sizes:
             element_view.width = element_view.height = None
     invalidate_view_cache(state, key)
 
     saved = layout_sidecar.read_positions(state.current_path)
     entries: dict[str, list[int]] = {
-        eid: [int(x), int(y)] for eid, (x, y) in body.positions.items()
+        eid: [int(x), int(y)] for eid, (x, y) in positions.items()
     }
-    for eid, (width, height) in body.sizes.items():
+    for eid, (width, height) in sizes.items():
         if eid in entries:
             entries[eid] += [int(width), int(height)]
     saved[key] = entries
