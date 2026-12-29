@@ -305,6 +305,10 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
   const column = textWidth(data, size?.width ?? nodeWidth(data));
   const typeStyle = (fontSize?: number, marginTop?: number): CSSProperties | undefined =>
     type ? { fontSize, marginTop } : undefined;
+  // Drawn as chosen, not faded as the name's colour is for this text.
+  const second: CSSProperties | undefined = data.notation?.secondaryColor
+    ? { color: data.notation.secondaryColor, opacity: 1 }
+    : undefined;
 
   const handleExpand = (event: MouseEvent) => {
     event.stopPropagation();
@@ -373,7 +377,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       {data.marks?.labelId ? (
         <div
           className="node__id"
-          style={{ fontFamily: MONO, paddingInline: labelInset(data) || undefined }}
+          style={{ fontFamily: MONO, paddingInline: labelInset(data) || undefined, ...second }}
           title={data.marks.labelId}
         >
           {fitMono(data.marks.labelId, ID_SIZE, column - 2 * labelInset(data))}
@@ -386,7 +390,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         {data.marks?.proposed ? <ProposedName name={data.label} /> : data.label}
       </div>
       {metaLine(data) ? (
-        <div className="node__kind" style={typeStyle(type?.meta, type?.metaGap)}>
+        <div className="node__kind" style={{ ...typeStyle(type?.meta, type?.metaGap), ...second }}>
           {metaLine(data)}
         </div>
       ) : null}
@@ -398,7 +402,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       {data.description ? (
         <div
           className="node__desc"
-          style={typeStyle(type?.description, type?.descriptionGap)}
+          style={{ ...typeStyle(type?.description, type?.descriptionGap), ...second }}
         >
           {data.description}
         </div>

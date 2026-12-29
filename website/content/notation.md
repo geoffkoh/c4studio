@@ -294,6 +294,34 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## The smaller text's colour: `c4studio.color.secondary`
+
+Structurizr's `color` paints all of a box's text, and the type and description are drawn a little fainter than the name. On a coloured box, that can be too faint to read. Choose their colour yourself:
+
+```dsl
+workspace "Secondary colour" {
+    model {
+        ledger = softwareSystem "Ledger" "Every payment and its state."
+    }
+    views {
+        systemLandscape Plain {
+            include *
+        }
+        styles {
+            element "Software System" {
+                background #e8b33a
+                color #111827
+                properties {
+                    "c4studio.color.secondary" "#2f3744"
+                }
+            }
+        }
+    }
+}
+```
+
+It is drawn exactly as you give it, with nothing faded. A boundary uses it too, where it can be read.
+
 ## Not agreed yet: `c4studio.proposed`
 
 `true` draws a small ring just after the element's name, for something suggested and not yet decided:
