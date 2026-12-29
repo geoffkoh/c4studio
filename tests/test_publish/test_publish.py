@@ -256,7 +256,9 @@ def test_the_richest_sample_publishes(tmp_path: Path) -> None:
     from c4studio.languages.structurizr.dsl import parse_dsl_file
 
     out = tmp_path / "site"
-    written = publish(parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl"), out)
+    written = publish(
+        parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl"), out
+    )
     assert len(written) > 15
     index = (out / "index.html").read_text(encoding="utf-8")
     assert "Quantia" in index

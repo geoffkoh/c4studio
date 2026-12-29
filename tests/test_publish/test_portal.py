@@ -37,7 +37,7 @@ from c4studio.publish.template import load_bundled, load_template
 from c4studio.publish.yamlfile import TemplateError
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-SAMPLE = ROOT / "samples" / "structurizr" / "architecture_view"
+SAMPLE = ROOT / "samples" / "structurizr" / "complete/insurance-claims"
 
 DSL = """
 workspace "Shop" "Everything a customer buys" {

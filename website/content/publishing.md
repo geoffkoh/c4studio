@@ -14,9 +14,9 @@ What the site holds, and how it is laid out, comes from a **template**. Without 
 | `architecture-view` | Tabs across the top, from what the business does to the decisions behind it: overview, capabilities, data flow, data lineage, context, containers, components, requirements, decisions and elements. It reads `capabilities.yaml`, `data-concepts.yaml` and a `requirements/` folder beside the workspace when they are there, and leaves a tab out when its file is missing. |
 | `architecture-portal` | The same architecture as a product site, in the `corporate` theme, with interactive diagrams: a dashboard to open it, then capabilities, context, containers, components, flows, deployment, data flow, data lineage, requirements, decisions, documentation and elements. It reads the same files, and leaves out a tab with nothing to show. |
 
-`c4 publish --list-templates` lists them. The repository's `samples/structurizr/architecture_view/` folder is a workspace with every file `architecture-view` and `architecture-portal` read; publish it to see each tab filled.
+`c4 publish --list-templates` lists them. The repository's `samples/structurizr/complete/insurance-claims/` folder is a workspace with every file `architecture-view` and `architecture-portal` read; publish it to see each tab filled.
 
-The [portal example](example-bank/index.html) on this site is `architecture-portal` at work: a fictional retail bank, published from `samples/structurizr/meridian_bank/`, with a four-level capability map and its gaps and overlaps, data concepts, requirements at every status, decisions with one superseded by another, and documentation. Its workspace names the template in its properties, so `c4 publish workspace.dsl` is all it takes.
+The [portal example](example-bank/index.html) on this site is `architecture-portal` at work: a fictional retail bank, published from `samples/structurizr/complete/meridian-bank/`, with a four-level capability map and its gaps and overlaps, data concepts, requirements at every status, decisions with one superseded by another, and documentation. Its workspace names the template in its properties, so `c4 publish workspace.dsl` is all it takes.
 
 ![The portal example's front page: counts of elements, views, relationships, capabilities, requirements and decisions; cards showing capability coverage and the status of requirements and decisions as coloured bars; and the key views to open](assets/images/publish-dashboard.jpg)
 
@@ -72,7 +72,7 @@ sections:
 
 The bundled templates suit most workspaces. Write your own when a team wants its site arranged its way: the tabs it uses, the views it cares about, the records it keeps, its own notice at the top of every page. A template is a folder of plain files, and nothing in it runs, so it can live in the repository beside the workspace and be reviewed like any other change.
 
-This walk-through builds a site for a payments team. The repository's `samples/structurizr/meridian_bank/` workspace fills it, if you want to follow along.
+This walk-through builds a site for a payments team. The repository's `samples/structurizr/complete/meridian-bank/` workspace fills it, if you want to follow along.
 
 ### 1. Start from a copy
 

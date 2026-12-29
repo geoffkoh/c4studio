@@ -59,7 +59,7 @@ def _rel_endpoints(diagram: str) -> list[tuple[str, str]]:
 
 
 def _sample_workspaces() -> list[tuple[str, Workspace]]:
-    paths = sorted(SAMPLES.glob("*.dsl")) + [SAMPLES / "hedge_fund" / "workspace.dsl"]
+    paths = sorted(SAMPLES.rglob("workspace.dsl"))
     return [(p.parent.name + "/" + p.name, parse_dsl_file(p)) for p in paths]
 
 
@@ -80,7 +80,9 @@ class TestNoUndeclaredAliases:
 
     def test_internet_banking_context_declares_no_containers(self) -> None:
         """The original reproduction: container aliases on a context view."""
-        workspace = parse_dsl_file(SAMPLES / "internet_banking.dsl")
+        workspace = parse_dsl_file(
+            SAMPLES / "start-here/internet-banking/workspace.dsl"
+        )
         generator = MermaidGenerator(workspace)
         context = next(v for v in workspace.views if v.type.value == "systemContext")
         diagram = generator.generate_view(context)
@@ -249,7 +251,7 @@ class TestPeerElements:
         assert ("handler", "gateway") in _rel_endpoints(diagram)
 
     def test_unsupported_view_types_still_comment(self) -> None:
-        workspace = parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl")
+        workspace = parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl")
         generator = MermaidGenerator(workspace)
         for key in ("PlaceOrder", "ProductionDeployment", "InternalOnly"):
             view = next(v for v in workspace.views if v.key == key)

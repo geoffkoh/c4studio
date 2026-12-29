@@ -85,13 +85,21 @@ class Example:
 EXAMPLES = (
     Example(
         folder="example",
-        workspace=ROOT / "samples" / "structurizr" / "c4studio" / "workspace.dsl",
+        workspace=ROOT
+        / "samples"
+        / "structurizr"
+        / "complete/c4studio"
+        / "workspace.dsl",
         label="Live example",
         source="the model of c4studio itself",
     ),
     Example(
         folder="example-bank",
-        workspace=ROOT / "samples" / "structurizr" / "meridian_bank" / "workspace.dsl",
+        workspace=ROOT
+        / "samples"
+        / "structurizr"
+        / "complete/meridian-bank"
+        / "workspace.dsl",
         label="Portal example",
         source="a model of a fictional retail bank",
         how=" with the <code>architecture-portal</code> template",

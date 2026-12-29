@@ -17,12 +17,12 @@ test("failing elements are marked on the diagram and listed in the sidebar", asy
     route.fulfill({
       json: {
         token: "test",
-        schema: "network_security.schema.json",
+        schema: "features/network-security/network-security.schema.json",
         schemaError: null,
         configError: null,
         findings: [
           {
-            path: "network_security.dsl",
+            path: "features/network-security/workspace.dsl",
             line: 121,
             column: null,
             endColumn: null,
@@ -32,7 +32,7 @@ test("failing elements are marked on the diagram and listed in the sidebar", asy
             elementId: "coreFw",
           },
           {
-            path: "network_security.dsl",
+            path: "features/network-security/workspace.dsl",
             line: 121,
             column: null,
             endColumn: null,
@@ -42,7 +42,7 @@ test("failing elements are marked on the diagram and listed in the sidebar", asy
             elementId: "coreFw",
           },
           {
-            path: "network_security.dsl",
+            path: "features/network-security/workspace.dsl",
             line: 166,
             column: null,
             endColumn: null,
@@ -59,8 +59,8 @@ test("failing elements are marked on the diagram and listed in the sidebar", asy
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("network_security.dsl");
-  await openFile(page, "network_security.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("features/network-security/workspace.dsl");
+  await openFile(page, "features/network-security/workspace.dsl");
   await page.getByRole("button", { name: /every firewall rule and proxy route/ }).first().click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible();
 
@@ -83,7 +83,7 @@ test("failing elements are marked on the diagram and listed in the sidebar", asy
   const panel = page.locator(".model-checks");
   await expect(panel.locator("summary")).toHaveText("3 model checks failed (1 error)");
   await expect(panel).toHaveAttribute("open", "");
-  await expect(panel).toContainText("network_security.schema.json");
+  await expect(panel).toContainText("features/network-security/network-security.schema.json");
 
   // A finding opens the editor at the element's definition.
   await panel.getByRole("button", { name: /Claims Database/ }).click();

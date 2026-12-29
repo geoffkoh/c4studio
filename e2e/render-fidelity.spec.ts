@@ -29,14 +29,14 @@ const loadElk = async (): Promise<ElkEngine> => {
 };
 
 const VIEWS: [file: string, key: string][] = [
-  ["shapes_gallery.dsl", "Containers"],
-  ["shapes_gallery.dsl", "Context"],
-  ["shapes_gallery.dsl", "OwnShapes"],
-  ["shapes_gallery.dsl", "Machines"],
-  ["line_styles.dsl", "Containers"],
-  ["icons_and_groups.dsl", "Containers"],
-  ["deployment_flow.dsl", "LiveDeployment"],
-  ["deployment_flow.dsl", "BookARide"],
+  ["rendering-checks/shapes/workspace.dsl", "Containers"],
+  ["rendering-checks/shapes/workspace.dsl", "Context"],
+  ["rendering-checks/shapes/workspace.dsl", "OwnShapes"],
+  ["rendering-checks/shapes/workspace.dsl", "Machines"],
+  ["rendering-checks/line-styles/workspace.dsl", "Containers"],
+  ["rendering-checks/icons-and-groups/workspace.dsl", "Containers"],
+  ["rendering-checks/deployment-flow/workspace.dsl", "LiveDeployment"],
+  ["rendering-checks/deployment-flow/workspace.dsl", "BookARide"],
 ];
 
 async function open(page: Page, file: string, key: string) {

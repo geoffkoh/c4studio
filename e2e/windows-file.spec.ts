@@ -35,8 +35,8 @@ test("a Windows file opens clean, and an edit keeps its line ends", async ({ pag
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("line_styles.dsl");
-  await openFile(page, "line_styles.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("rendering-checks/line-styles/workspace.dsl");
+  await openFile(page, "rendering-checks/line-styles/workspace.dsl");
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 20_000 });
   await page.locator(".rail--right").click();
   const content = page.locator(".editor__surface .cm-content");

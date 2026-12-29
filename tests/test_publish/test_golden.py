@@ -36,9 +36,11 @@ GOLDEN = Path(__file__).parent.parent / "fixtures" / "publish" / "golden"
 #: (network_security), groups and the wide DSL (logistics_network), and
 #: a CALM architecture, which reaches the site through another reader.
 SAMPLES = {
-    "hedge_fund": ROOT / "samples/structurizr/hedge_fund/workspace.dsl",
-    "network_security": ROOT / "samples/structurizr/network_security.dsl",
-    "logistics_network": ROOT / "samples/structurizr/logistics_network.dsl",
+    "hedge_fund": ROOT / "samples/structurizr/complete/hedge-fund/workspace.dsl",
+    "network_security": ROOT
+    / "samples/structurizr/features/network-security/workspace.dsl",
+    "logistics_network": ROOT
+    / "samples/structurizr/features/full-dsl-tour/workspace.dsl",
     "calm_fluxnova_platform": ROOT
     / "samples/calm/finos/fluxnova/fluxnova-platform.architecture.json",
 }

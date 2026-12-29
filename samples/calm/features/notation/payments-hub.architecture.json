@@ -454,7 +454,7 @@
   "metadata": {
     "name": "Payments hub",
     "description": "The house notation, from CALM metadata: hue is the layer, fill is whose it is, weight is scope.",
-    "c4studio.calm.theme": "notation_v05.theme.json",
+    "c4studio.calm.theme": "notation.theme.json",
     "c4studio.legend.mode": "cues"
   }
 }

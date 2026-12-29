@@ -23,7 +23,7 @@ async function open(page: Page, width = 1440) {
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("hedge_fund/workspace.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("complete/hedge-fund/workspace.dsl");
   // An earlier spec may have left a workspace loaded on the shared
   // server, and the page hydrates with it — its diagram on screen before
   // this load replaces it. Wait for the load and the graph after it, or a

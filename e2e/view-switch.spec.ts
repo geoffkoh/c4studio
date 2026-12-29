@@ -31,8 +31,8 @@ test("a view switch mid-tween shows the view that was chosen", async ({
   if (await rail.isVisible()) await rail.click();
   await page
     .getByRole("searchbox", { name: "Search files" })
-    .fill("logistics_network.dsl");
-  await openFile(page, "logistics_network.dsl");
+    .fill("features/full-dsl-tour/workspace.dsl");
+  await openFile(page, "features/full-dsl-tour/workspace.dsl");
 
   const title = (text: RegExp) =>
     page.locator(".react-flow__node", { hasText: text });

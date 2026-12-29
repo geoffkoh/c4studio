@@ -68,7 +68,7 @@ async function markerFor(page: Page, target: Locator): Promise<Locator | null> {
 }
 
 test("a DSL block folds to its closing brace, and unfolds", async ({ page }) => {
-  await openEditor(page, "/", "c4studio/workspace.dsl", 'workspace "c4studio"');
+  await openEditor(page, "/", "complete/c4studio/workspace.dsl", 'workspace "c4studio"');
   const header = line(page, "model {");
   const inside = line(page, "!include model/people.dsl");
   await expect(inside).toBeVisible();
@@ -93,7 +93,7 @@ test("a DSL block folds to its closing brace, and unfolds", async ({ page }) => 
 });
 
 test("a brace in a comment or string neither opens nor closes a fold", async ({ page }) => {
-  await openEditor(page, "/", "c4studio/workspace.dsl", 'workspace "c4studio"');
+  await openEditor(page, "/", "complete/c4studio/workspace.dsl", 'workspace "c4studio"');
   // Typed, never saved: right under `model {`, before the includes, so a
   // `}` counted as structural would end the fold above them.
   await line(page, "model {").click();

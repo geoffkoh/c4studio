@@ -48,7 +48,7 @@ needs_node = pytest.mark.skipif(
 
 @pytest.fixture(scope="module")
 def banking() -> Workspace:
-    return parse_dsl_file(SAMPLES / "internet_banking.dsl")
+    return parse_dsl_file(SAMPLES / "start-here/internet-banking/workspace.dsl")
 
 
 def _height(svg: str) -> float:
@@ -69,7 +69,7 @@ class TestPerspectiveFlag:
     than something you have to open the app to see.
     """
 
-    LOGISTICS = SAMPLES / "logistics_network.dsl"
+    LOGISTICS = SAMPLES / "features/full-dsl-tour/workspace.dsl"
 
     def test_an_unknown_name_is_refused_with_the_available_ones(self) -> None:
         """A name nothing carries would render a uniformly faded diagram.
@@ -115,7 +115,7 @@ class TestPerspectiveFlag:
         Every `Firewall` value in this sample is on a relationship, so the
         badges can only have come from the lines.
         """
-        workspace = parse_dsl_file(SAMPLES / "network_security.dsl")
+        workspace = parse_dsl_file(SAMPLES / "features/network-security/workspace.dsl")
         view = _view(workspace, "ProductionNetwork")
         plain = render_view(workspace, view)
         shown = render_view(workspace, view, perspective="Firewall")
@@ -204,7 +204,13 @@ class TestWithoutNode:
         monkeypatch.delenv(LEGACY_NODE_ENV_VAR, raising=False)
         monkeypatch.setattr("c4studio.render.shutil.which", lambda _: None)
         result = CliRunner().invoke(
-            cli, ["render", str(SAMPLES / "internet_banking.dsl"), "-v", "Nope"]
+            cli,
+            [
+                "render",
+                str(SAMPLES / "start-here/internet-banking/workspace.dsl"),
+                "-v",
+                "Nope",
+            ],
         )
         assert result.exit_code != 0
         assert "not found or not renderable" in result.output
@@ -357,7 +363,7 @@ class TestRendering:
     )
     def test_every_view_type_renders(self, key: str) -> None:
         """Landscape, context, container, dynamic and deployment views."""
-        workspace = parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl")
+        workspace = parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl")
         svg = render_view(workspace, _view(workspace, key))
         assert svg.startswith("<svg xmlns=")
         assert svg.count("<text") > 1
@@ -367,7 +373,7 @@ class TestRendering:
             cli,
             [
                 "render",
-                str(SAMPLES / "internet_banking.dsl"),
+                str(SAMPLES / "start-here/internet-banking/workspace.dsl"),
                 "--output",
                 str(tmp_path),
             ],
@@ -379,7 +385,12 @@ class TestRendering:
 
     def test_cli_flags_reach_the_renderer(self) -> None:
         runner = CliRunner()
-        base = ["render", str(SAMPLES / "internet_banking.dsl"), "-v", "Containers"]
+        base = [
+            "render",
+            str(SAMPLES / "start-here/internet-banking/workspace.dsl"),
+            "-v",
+            "Containers",
+        ]
         full = runner.invoke(cli, base)
         bare = runner.invoke(cli, [*base, "--no-title", "--no-legend"])
         assert full.exit_code == 0 and bare.exit_code == 0, bare.output
@@ -388,7 +399,12 @@ class TestRendering:
     def test_cli_prints_a_single_view_to_stdout(self) -> None:
         result = CliRunner().invoke(
             cli,
-            ["render", str(SAMPLES / "internet_banking.dsl"), "-v", "SystemContext"],
+            [
+                "render",
+                str(SAMPLES / "start-here/internet-banking/workspace.dsl"),
+                "-v",
+                "SystemContext",
+            ],
         )
         assert result.exit_code == 0, result.output
         assert result.output.startswith("<svg xmlns=")

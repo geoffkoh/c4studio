@@ -14,10 +14,10 @@ webapp or parser change — tests alone do not catch rendering regressions.
 
 | Sample | Why you'd use it |
 | --- | --- |
-| `samples/structurizr/hedge_fund/workspace.dsl` | Richest model: `!include` fragments, docs + ADRs, deployment environments, groups, themes. **Default choice.** |
-| `samples/structurizr/internet_banking.dsl` | Classic C4 example, has a committed layout sidecar. |
-| `samples/structurizr/saas_monitoring.dsl` | Mid-size model with styles. |
-| `samples/structurizr/ecommerce_platform.dsl` | Plain, no frills — good for isolating a parser bug. |
+| `samples/structurizr/complete/hedge-fund/workspace.dsl` | Richest model: `!include` fragments, docs + ADRs, deployment environments, groups, themes. **Default choice.** |
+| `samples/structurizr/start-here/internet-banking/workspace.dsl` | Classic C4 example. |
+| `samples/structurizr/start-here/saas-monitoring/workspace.dsl` | Mid-size model with styles. |
+| `samples/structurizr/start-here/ecommerce-platform/workspace.dsl` | Plain, no frills — good for isolating a parser bug. |
 
 Point the app at the `samples/` directory instead of a file to get the file
 picker and switch between workspaces in the UI.
@@ -66,7 +66,7 @@ BASE=http://127.0.0.1:8090
 
 curl -s "$BASE/api/files"                      # workspaces discoverable under the served path
 curl -s -X POST "$BASE/api/load" -H 'Content-Type: application/json' \
-     -d '{"path":"hedge_fund/workspace.dsl"}'  # load one
+     -d '{"path":"complete/hedge-fund/workspace.dsl"}'  # load one
 curl -s "$BASE/api/status"                     # loaded workspace + parse warnings
 curl -s "$BASE/api/views"                      # view index (flags the default view)
 curl -s "$BASE/api/views/<key>/graph"          # nodes/edges/rankDirection for a view

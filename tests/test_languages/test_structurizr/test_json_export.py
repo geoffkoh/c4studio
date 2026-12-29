@@ -42,7 +42,7 @@ def _element_ids(workspace: Workspace) -> set[str]:
 
 @pytest.fixture(scope="module")
 def hedge_fund() -> Workspace:
-    return parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl")
+    return parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl")
 
 
 class TestRoundTrip:
@@ -255,7 +255,7 @@ class TestCli:
             cli,
             [
                 "export",
-                str(SAMPLES / "hedge_fund" / "workspace.dsl"),
+                str(SAMPLES / "complete/hedge-fund" / "workspace.dsl"),
                 "--output",
                 str(out_file),
             ],

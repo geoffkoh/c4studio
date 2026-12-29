@@ -336,11 +336,11 @@ class TestSamples:
     @pytest.mark.parametrize(
         "name",
         [
-            "hedge_fund/workspace.dsl",
-            "internet_banking.dsl",
-            "ecommerce_platform.dsl",
-            "saas_monitoring.dsl",
-            "logistics_network.dsl",
+            "complete/hedge-fund/workspace.dsl",
+            "start-here/internet-banking/workspace.dsl",
+            "start-here/ecommerce-platform/workspace.dsl",
+            "start-here/saas-monitoring/workspace.dsl",
+            "features/full-dsl-tour/workspace.dsl",
         ],
     )
     def test_the_well_formed_samples_are_clean(self, name: str) -> None:

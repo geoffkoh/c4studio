@@ -72,6 +72,13 @@ extension is versioned and released separately.
 - `WebBrowser` and `Window` are drawn as one window: the border goes round
   the title bar too, the bar is a darker shade of the element's own colour,
   and a browser has an address bar. Their size is unchanged.
+- The repository's samples are grouped by purpose, one folder each:
+  `samples/structurizr/start-here/`, `features/`, `complete/` and
+  `rendering-checks/`, and `samples/calm/features/`. Links to the old paths
+  no longer work: `hedge_fund/` is `complete/hedge-fund/`,
+  `logistics_network.dsl` is `features/full-dsl-tour/`, `delta_release.dsl`
+  is `features/marking-change/` and `architecture_view/` is
+  `complete/insurance-claims/`.
 
 ## 0.9.1 (2026-12-25)
 

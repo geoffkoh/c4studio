@@ -36,14 +36,14 @@ def _render(sample: str, key: str) -> str:
 
 def test_a_deployment_node_is_labelled_with_its_technology() -> None:
     """`gateway [Deployment Node: Pod]`, as the canvas has it (PP-260)."""
-    svg = _render("deployment_flow.dsl", "LiveDeployment")
+    svg = _render("rendering-checks/deployment-flow/workspace.dsl", "LiveDeployment")
     for technology in ("Pod", "EKS", "AWS region", "Redis 7", "iOS or Android"):
         assert f"[Deployment Node: {technology}]" in svg
 
 
 def test_an_opacity_style_fades_the_line_and_not_its_label() -> None:
     """`opacity 40` on Faint: the canvas fades the line only (PP-262)."""
-    svg = _render("line_styles.dsl", "Containers")
+    svg = _render("rendering-checks/line-styles/workspace.dsl", "Containers")
     faded = re.findall(r'<path [^>]*opacity="0.4"', svg)
     assert len(faded) == 2  # Order Manager and Pre-trade Risk to Audit Log
     for label in ("Publishes every decision to", "Publishes every state change"):
@@ -53,7 +53,9 @@ def test_an_opacity_style_fades_the_line_and_not_its_label() -> None:
 
 def test_a_line_without_the_shown_perspective_fades_its_label_too() -> None:
     """Dimmed, the canvas fades a label to 0.15 (`.edge-label--future`)."""
-    workspace = parse_dsl_file(SAMPLES / "icons_and_groups.dsl")
+    workspace = parse_dsl_file(
+        SAMPLES / "rendering-checks/icons-and-groups/workspace.dsl"
+    )
     view = next(v for v in workspace.views if v.key == "Containers")
     svg = render_view(workspace, view, show_legend=False, perspective="owner")
     # No relationship in the sample carries a perspective.
@@ -62,7 +64,7 @@ def test_a_line_without_the_shown_perspective_fades_its_label_too() -> None:
 
 def test_line_labels_are_painted_above_the_boxes() -> None:
     """As React Flow's label layer has them: a box hid a step's number."""
-    svg = _render("line_styles.dsl", "OrderLifecycle")
+    svg = _render("rendering-checks/line-styles/workspace.dsl", "OrderLifecycle")
     plates = [m.start() for m in re.finditer(r'fill="rgba\(255,255,255,0.92\)"', svg)]
     boxes = [
         svg.rindex(f">{name}<")

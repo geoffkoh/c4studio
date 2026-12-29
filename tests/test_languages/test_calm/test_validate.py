@@ -254,7 +254,7 @@ def test_lint_without_the_cli_says_how_to_install_it(
 
 
 def test_lint_refuses_a_pattern_for_dsl() -> None:
-    dsl = ROOT / "samples" / "structurizr" / "internet_banking.dsl"
+    dsl = ROOT / "samples" / "structurizr" / "start-here/internet-banking/workspace.dsl"
     result = CliRunner().invoke(cli, ["lint", str(dsl), "--calm-pattern", "p.json"])
     assert result.exit_code == 2
     assert "only to a FINOS CALM architecture" in result.output

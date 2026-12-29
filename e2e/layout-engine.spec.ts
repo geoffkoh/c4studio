@@ -30,8 +30,8 @@ test("a view is laid out with ELK, Reset layout tries dagre, and back", async ({
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("network_security.dsl");
-  await openFile(page, "network_security.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("features/network-security/workspace.dsl");
+  await openFile(page, "features/network-security/workspace.dsl");
   await page.getByRole("button", { name: /every firewall rule and proxy route/ }).first().click();
   await elkLoaded;
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible();
@@ -96,8 +96,8 @@ test("ELK's routes are saved, dropped when a box moves, then by a line style", a
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("network_security.dsl");
-  await openFile(page, "network_security.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("features/network-security/workspace.dsl");
+  await openFile(page, "features/network-security/workspace.dsl");
   await page.getByRole("button", { name: /every firewall rule and proxy route/ }).first().click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible();
 

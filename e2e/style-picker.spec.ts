@@ -38,8 +38,8 @@ async function open(page: Page): Promise<string[]> {
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await openFile(page, "logistics_network.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("features/full-dsl-tour/workspace.dsl");
+  await openFile(page, "features/full-dsl-tour/workspace.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect(
     page.locator(".react-flow__node", { hasText: /^Delivery Platform – Containers$/ }),
@@ -61,7 +61,7 @@ test("a colour for every element with the tag edits the tag's style", async ({ p
   await expect(editor.getByText("Edits the “Database” style")).toBeVisible();
 
   await editor.getByLabel("Background", { exact: true }).fill("#ff0000");
-  await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
+  await expect(editor.getByRole("status")).toHaveText("Saved to features/full-dsl-tour/workspace.dsl");
   expect(saved).toHaveLength(1);
   expect(saved[0]).toMatch(/element "Database" \{\s+shape Cylinder\s+background #ff0000\s+\}/);
 
@@ -75,7 +75,7 @@ test("a colour for every element with the tag edits the tag's style", async ({ p
   // every later edit lands there instead of on disk.
   await editor.getByLabel("Border", { exact: true }).fill("#00ff00");
   await expect.poll(() => saved.length).toBe(2);
-  await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
+  await expect(editor.getByRole("status")).toHaveText("Saved to features/full-dsl-tour/workspace.dsl");
 });
 
 test("only this element gets a tag and a style of its own", async ({ page }) => {
@@ -87,7 +87,7 @@ test("only this element gets a tag and a style of its own", async ({ page }) => 
   ).toBeVisible();
 
   await editor.getByLabel("Text", { exact: true }).fill("#000000");
-  await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
+  await expect(editor.getByRole("status")).toHaveText("Saved to features/full-dsl-tour/workspace.dsl");
   expect(saved[0]).toContain('"PostgreSQL" {\n                tags "Shipment Database"\n');
   expect(saved[0]).toMatch(/element "Shipment Database" \{\s+color #000000\s+\}/);
 });
@@ -102,7 +102,7 @@ test("a line's dash pattern edits its relationship style", async ({ page }) => {
   await expect(editor.getByText(/set here$/)).toHaveCount(2);
 
   await editor.getByLabel("Dash", { exact: true }).selectOption("solid");
-  await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
+  await expect(editor.getByRole("status")).toHaveText("Saved to features/full-dsl-tour/workspace.dsl");
   expect(saved[0]).toMatch(/relationship "Async" \{[^}]*style Solid/);
 });
 

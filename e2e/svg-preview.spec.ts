@@ -14,7 +14,7 @@ import { expect, test } from "@playwright/test";
  * render a view that is guaranteed to have one.
  *
  * That view comes from a fixture with a **file-based** theme
- * (`e2e/fixtures/file-theme/`, PP-199), not from hedge_fund's AWS theme:
+ * (`e2e/fixtures/file-theme/`, PP-199), not from hedge-fund's AWS theme:
  * the AWS theme is fetched from static.structurizr.com, and when that host
  * stopped resolving (October 2026) these tests failed on every PR for a
  * reason that had nothing to do with the CSP.
@@ -44,7 +44,7 @@ function previewHtml(svg: string, csp: string = CSP): string {
 /** Render one view the way the extension does — `c4 render --view`. */
 function render(
   view: string,
-  workspace: string = "samples/structurizr/hedge_fund/workspace.dsl",
+  workspace: string = "samples/structurizr/complete/hedge-fund/workspace.dsl",
 ): string {
   return execFileSync("uv", ["run", "c4", "render", workspace, "--view", view], {
     encoding: "utf8",

@@ -15,7 +15,7 @@ async function openSource(page: Page) {
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("c4studio/workspace.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("complete/c4studio/workspace.dsl");
   await openFile(page, "workspace.dsl");
   // The Studio remembers that the editor was open, so after a reload the
   // Source button would close it.

@@ -63,7 +63,7 @@ def _view(workspace: Workspace, key: str) -> View:
 
 
 def _samples() -> list[tuple[str, Workspace]]:
-    paths = sorted(SAMPLES.glob("*.dsl")) + [SAMPLES / "hedge_fund" / "workspace.dsl"]
+    paths = sorted(SAMPLES.rglob("workspace.dsl"))
     return [(p.parent.name + "/" + p.name, parse_dsl_file(p)) for p in paths]
 
 
@@ -134,7 +134,7 @@ class TestStructure:
 
     def test_every_node_is_declared_before_the_first_edge(self) -> None:
         """An edge naming an undeclared id creates a node outside its subgraph."""
-        workspace = parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl")
+        workspace = parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl")
         generator = FlowchartGenerator(workspace)
         for view in workspace.views:
             diagram = generator.generate_view(view)
@@ -227,7 +227,7 @@ class TestAllViewTypes:
                 assert target in declared, f"{name}:{view.key} {target}"
 
     def test_dynamic_view_keeps_step_order(self) -> None:
-        workspace = parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl")
+        workspace = parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl")
         diagram = FlowchartGenerator(workspace).generate_view(
             _view(workspace, "PlaceOrder")
         )
@@ -237,7 +237,7 @@ class TestAllViewTypes:
         assert orders[0] == 1
 
     def test_deployment_view_nests_deployment_nodes(self) -> None:
-        workspace = parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl")
+        workspace = parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl")
         diagram = FlowchartGenerator(workspace).generate_view(
             _view(workspace, "OmsProduction")
         )
@@ -398,7 +398,7 @@ class TestEscaping:
 
     def test_labels_use_no_markup_beyond_line_breaks(self) -> None:
         """`<b>`/`<i>` need htmlLabels, which strict renderers disable."""
-        workspace = parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl")
+        workspace = parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl")
         for diagram in FlowchartGenerator(workspace).generate_all().values():
             tags = set(re.findall(r"<[^>]+>", diagram))
             assert tags <= {"<br/>"}

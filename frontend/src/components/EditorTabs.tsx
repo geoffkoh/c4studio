@@ -9,7 +9,7 @@ interface EditorTabsProps {
   onClose: (path: string) => void;
 }
 
-/** `hedge_fund/model/oms.dsl` -> `oms.dsl`. */
+/** `complete/hedge-fund/model/oms.dsl` -> `oms.dsl`. */
 function basename(path: string): string {
   return path.split("/").pop() ?? path;
 }

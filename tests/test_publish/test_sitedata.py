@@ -26,7 +26,7 @@ from c4studio.publish.yamlfile import TemplateError
 from c4studio.render import RenderError, node_executable, render_view
 
 SAMPLES = Path(__file__).resolve().parent.parent.parent / "samples" / "structurizr"
-ARCHITECTURE_VIEW = SAMPLES / "architecture_view"
+ARCHITECTURE_VIEW = SAMPLES / "complete/insurance-claims"
 
 DSL = """
 workspace "Shop" "Sells things" {

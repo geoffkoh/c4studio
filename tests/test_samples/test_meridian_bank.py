@@ -1,6 +1,6 @@
 """The Meridian Bank sample and the ``architecture-portal`` template (PP-317).
 
-``samples/structurizr/meridian_bank/`` is a retail bank's estate written
+``samples/structurizr/complete/meridian-bank/`` is a retail bank's estate written
 to show the portal off: a four-level capability map with descriptions,
 gaps and overlaps, data concepts, requirements at every status, ADRs
 with one superseded, and docs. Its workspace names the template, so
@@ -25,7 +25,7 @@ SAMPLE = (
     Path(__file__).resolve().parent.parent.parent
     / "samples"
     / "structurizr"
-    / "meridian_bank"
+    / "complete/meridian-bank"
     / "workspace.dsl"
 )
 CAPABILITIES = "capabilities/capabilities"

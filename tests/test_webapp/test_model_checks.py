@@ -15,9 +15,12 @@ SAMPLES = Path(__file__).resolve().parent.parent.parent / "samples" / "structuri
 
 
 def _copy_sample(tmp_path: Path) -> Path:
-    for name in ("network_security.dsl", "network_security.schema.json"):
-        shutil.copy(SAMPLES / name, tmp_path / name)
-    return tmp_path / "network_security.dsl"
+    for name in (
+        "workspace.dsl",
+        "network-security.schema.json",
+    ):
+        shutil.copy(SAMPLES / "features/network-security" / name, tmp_path / name)
+    return tmp_path / "workspace.dsl"
 
 
 def _client(source: Path) -> TestClient:
@@ -26,7 +29,7 @@ def _client(source: Path) -> TestClient:
 
 def test_a_clean_model_names_its_schema_and_has_no_findings(tmp_path: Path) -> None:
     checks = _client(_copy_sample(tmp_path)).get("/api/checks").json()
-    assert checks["schema"] == "network_security.schema.json"
+    assert checks["schema"] == "network-security.schema.json"
     assert checks["schemaError"] is None
     assert checks["findings"] == []
     assert checks["token"]
@@ -45,7 +48,7 @@ def test_findings_name_the_element_and_its_line(tmp_path: Path) -> None:
     policy = by_code["schema:firewall-policy"]
     assert policy["elementId"] == "coreFw"
     assert policy["severity"] == "error"
-    assert policy["path"] == "network_security.dsl"
+    assert policy["path"] == "workspace.dsl"
     assert isinstance(policy["line"], int)
     assert "no property 'fw.ruleset'" in policy["message"]
     assert by_code["schema:namespace-fw"]["elementId"] == "coreFw"
@@ -55,7 +58,7 @@ def test_a_broken_schema_is_reported_and_the_built_in_rules_still_run(
     tmp_path: Path,
 ) -> None:
     source = _copy_sample(tmp_path)
-    (tmp_path / "network_security.schema.json").write_text(
+    (tmp_path / "network-security.schema.json").write_text(
         json.dumps({"rules": [{"id": "r"}]}), encoding="utf-8"
     )
     # An orphan, for a built-in rule to find.
@@ -81,7 +84,7 @@ def test_the_heartbeat_token_follows_the_schema_file(tmp_path: Path) -> None:
     assert before == client.get("/api/checks").json()["token"]
     assert client.get("/api/status").json()["checks"] == before
 
-    schema = tmp_path / "network_security.schema.json"
+    schema = tmp_path / "network-security.schema.json"
     data = json.loads(schema.read_text(encoding="utf-8"))
     data["rules"].append(
         {

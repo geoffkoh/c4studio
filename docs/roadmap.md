@@ -128,7 +128,7 @@ filesystem, and an export path for PDF/email where iframes do not render.
 `generators/mermaid.py` filtered *elements* by view visibility but then
 emitted relationships raw via `all_relationships_for(visible_ids)`, with no
 endpoint lifting. Every static view in every sample was affected, not just
-the reported one: the `samples/internet_banking.dsl` system context view
+the reported one: the `samples/structurizr/start-here/internet-banking/workspace.dsl` system context view
 declared five elements and referenced eight undeclared container aliases
 (`webApp`, `apiGateway`, `db`, …), and `samples/hedge_fund` reached 30
 undeclared aliases on a single view. `graph/view_graph.py` had it right all
@@ -165,7 +165,7 @@ hygiene upgrade it looked like.
 
 **Update, December 2026 (PP-277): elkjs adopted, as a second engine
 beside dagre rather than a replacement.** The second trigger below fired:
-`samples/network_security.dsl`'s deployment view, with long firewall-rule
+`samples/structurizr/features/network-security/workspace.dsl`'s deployment view, with long firewall-rule
 labels on lines between deeply nested nodes, lost labels under dagre. ELK
 was compared side by side first; given its labels' sizes it placed them
 clear of each other, where dagre does not reserve room for them. dagre stays the
@@ -226,7 +226,7 @@ against both engines over ten real sample view payloads:
 The rank changes come from **cycle-breaking**, not tie-breaking, and are
 not tunable — `network-simplex`, `tight-tree` and `longest-path` all
 agree with each other and disagree with 0.8.5. The visible case: on
-`samples/internet_banking.dsl`'s system context view, `customer` moves
+`samples/structurizr/start-here/internet-banking/workspace.dsl`'s system context view, `customer` moves
 from the top rank to the bottom (y=55 → y=685) because the
 `email -> customer` notification edge closes a cycle. A Person at the
 bottom of a C4 context diagram is against convention.
@@ -306,7 +306,7 @@ real Forge Custom UI iframe (see the parked-track summary above):
 | Cold start | ~1.1 s | 1,393 ms (CDN) |
 | Wheel install | 36 ms | — |
 | Install + parse | — | 1,972 ms |
-| `internet_banking.dsl` parse | 2 ms | — |
+| `start-here/internet-banking/workspace.dsl` parse | 2 ms | — |
 | `hedge_fund` with `!include`/`!docs`/`!adrs` | 8 ms | — |
 
 Pyodide 314 ships CPython 3.14.2 and `pyodide@0.28` on the CDN ships

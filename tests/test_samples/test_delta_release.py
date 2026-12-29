@@ -1,6 +1,6 @@
 """The delta-release sample stays a working answer (PP-109).
 
-``samples/delta_release.dsl`` is the reference for marking elements as new,
+``samples/structurizr/features/marking-change/workspace.dsl`` is the reference for marking elements as new,
 existing or deprecated and getting that into the legend. It is
 documentation that runs, so it is pinned here: if the legend contract
 shifts, this fails rather than the sample quietly teaching the wrong thing.
@@ -20,7 +20,7 @@ SAMPLE = (
     Path(__file__).parent.parent.parent
     / "samples"
     / "structurizr"
-    / "delta_release.dsl"
+    / "features/marking-change/workspace.dsl"
 )
 
 
