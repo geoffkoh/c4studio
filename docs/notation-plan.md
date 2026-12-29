@@ -88,3 +88,5 @@ A second brief, done one ticket at a time by the same rules.
 | PP-412 | Protected tags |
 | PP-413 | A highlighted view |
 | PP-414 | The `unbacked-dependency` check |
+| PP-415 | One sample folder for both languages, with one theme |
+| PP-416 | `c4studio.badges.style` |

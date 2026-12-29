@@ -5,9 +5,18 @@
     plain one under "" (PP-400). */
 export type BadgeColours = string | Record<string, string>;
 
+/** How a style draws badges. */
+export interface BadgeLook {
+  /** `c4studio.badges.color` (PP-367). */
+  badgesColor?: BadgeColours;
+  /** `c4studio.badges.style` (PP-416): "solid", "outline" or "dashed", by
+      prefix as the colours are. */
+  badgesStyle?: string | Record<string, string>;
+}
+
 /** What `c4studio.*` keys in an element's styles ask for
     (`graph/notation.py`); absent when no rule sets one. */
-export interface ElementNotation {
+export interface ElementNotation extends BadgeLook {
   /** `c4studio.shape`; the node's own `shape` holds it too. */
   shape?: string;
   /** Set by `c4studio.strokeWidth`, which may be a fraction; `strokeWidth`
@@ -33,8 +42,6 @@ export interface ElementNotation {
   boundaryStyle?: string;
   /** `c4studio.boundary.tab`: a zone's tab; the line's colour when absent. */
   tabColor?: string;
-  /** `c4studio.badges.color` (PP-367). */
-  badgesColor?: BadgeColours;
 }
 
 /** `c4studio.glyph`: at most one sign of each kind (PP-368). */
@@ -71,7 +78,7 @@ export interface RelationshipMarks {
 }
 
 /** The drawing settings a relationship style can carry. */
-export interface RelationshipNotation {
+export interface RelationshipNotation extends BadgeLook {
   thickness?: number;
   /** As an element's. */
   glyph?: GlyphMarks;
@@ -79,6 +86,4 @@ export interface RelationshipNotation {
   labelColor?: string;
   /** "filled" | "open" | "hollow" | "none" (PP-366). */
   arrowhead?: string;
-  /** `c4studio.badges.color` (PP-367). */
-  badgesColor?: BadgeColours;
 }

@@ -38,6 +38,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.tags.protected` | Workspace property | Tags that [every element carrying one shows](notation.html#tags-that-always-show-c4studiotagsprotected), whatever else it shows. |
 | `c4studio.highlight` | View or workspace property | [What a view is about](notation.html#what-a-view-is-about-c4studiohighlight): a tag or a list of elements. Everything else is drawn faint. |
 | `c4studio.badges.color` | Style property | The colour of those badges, or [colours by prefix](notation.html#badges-c4studiobadges). |
+| `c4studio.badges.style` | Style property | Whether they are [filled, outlined or dashed](notation.html#badges-c4studiobadges), for all or by prefix. |
 | `c4studio.label.position` | Element style property | `below` puts an element's text [under its shape](notation.html#small-shapes-c4studiolabelposition), as for the events of a business process. |
 | Theme files | `theme` with a path | Inlined at parse time, so they work offline. Icons become `data:` URIs. |
 | `c4studio.lint.json` | File beside the workspace | Which built-in checks `c4 lint` runs. See [Linting and model rules](linting.html). |

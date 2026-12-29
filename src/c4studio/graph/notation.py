@@ -129,32 +129,51 @@ def _line_colour(value: str) -> str | None:
     return "line" if value.lower() == "line" else _colour(value)
 
 
-def _badge_colours(value: str) -> str | dict[str, str] | None:
-    """A colour, or colours by the letters a badge starts with.
+def _by_prefix(
+    read: Callable[[str], str | None],
+) -> Callable[[str], str | dict[str, str] | None]:
+    """A reader for one value, or values by the letters a badge starts with.
 
-    ``"#b3261e, ASM: #e8741c"``: the plain colour, under the empty prefix,
+    ``"#b3261e, ASM: #e8741c"``: the plain value, under the empty prefix,
     is for every badge no prefix names.
     """
-    found: dict[str, str] = {}
-    for part in value.split(","):
-        prefix, _, colour = part.rpartition(":")
-        read = _colour(colour.strip())
-        if read is None or (":" in part and not prefix.strip()):
-            return None
-        found[prefix.strip()] = read
-    return _simplest(found)
+
+    def read_each(value: str) -> str | dict[str, str] | None:
+        found: dict[str, str] = {}
+        for part in value.split(","):
+            prefix, _, written = part.rpartition(":")
+            one = read(written.strip())
+            if one is None or (":" in part and not prefix.strip()):
+                return None
+            found[prefix.strip()] = one
+        return _simplest(found)
+
+    return read_each
 
 
-def _simplest(colours: dict[str, str]) -> str | dict[str, str]:
-    return colours[""] if colours.keys() == {""} else colours
+def _simplest(values: dict[str, str]) -> str | dict[str, str]:
+    return values[""] if values.keys() == {""} else values
 
 
-def _merged_colours(
+def _merged_prefixes(
     under: str | dict[str, str], over: str | dict[str, str]
 ) -> str | dict[str, str]:
-    """Two rules' badge colours: the later wins prefix by prefix."""
+    """Two rules' values by prefix: the later wins prefix by prefix."""
     each = [c if isinstance(c, dict) else {"": c} for c in (under, over)]
     return _simplest({**each[0], **each[1]})
+
+
+def badge_look(under: Mapping[str, Any], over: Mapping[str, Any]) -> dict[str, Any]:
+    """``over`` with the badge settings of ``under`` beneath its own."""
+    found = dict(over)
+    for name in (BADGES_COLOUR.field, BADGES_STYLE.field):
+        if name in under:
+            found[name] = (
+                _merged_prefixes(under[name], over[name])
+                if name in over
+                else under[name]
+            )
+    return found
 
 
 def _switch(value: str) -> bool | None:
@@ -203,8 +222,18 @@ TYPE = Setting("c4studio.type", "type", _type, "the words to show, such as L4 fu
 BADGES_COLOUR = Setting(
     "c4studio.badges.color",
     "badgesColor",
-    _badge_colours,
+    _by_prefix(_colour),
     f'{_COLOUR_EXPECTS}, or colours by prefix, such as "#b3261e, ASM: #e8741c"',
+)
+
+_badge_style, _BADGE_STYLES = _one_of("solid", "outline", "dashed")
+
+#: So that kinds of record differ in more than colour (PP-416).
+BADGES_STYLE = Setting(
+    "c4studio.badges.style",
+    "badgesStyle",
+    _by_prefix(_badge_style),
+    f'{_BADGE_STYLES}, or styles by prefix, such as "ASM: outline, OPN: dashed"',
 )
 
 #: False for a boundary whose name says enough without ``[Group]`` (PP-408).
@@ -236,6 +265,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
         *_one_of("top-left", "bottom-left"),
     ),
     BADGES_COLOUR,
+    BADGES_STYLE,
     GLYPH,
     TYPE,
     BOUNDARY_TYPE,
@@ -263,6 +293,7 @@ RELATIONSHIP_STYLE: tuple[Setting, ...] = (
         f"{_COLOUR_EXPECTS}, or line for the line's own",
     ),
     BADGES_COLOUR,
+    BADGES_STYLE,
     GLYPH,
 )
 
@@ -453,9 +484,7 @@ def apply_style(
         if setting.replaces and standard.get(setting.replaces) is not None:
             drawn.pop(setting.field, None)
     values = read_settings(settings, properties)
-    badges = BADGES_COLOUR.field
-    if badges in values and badges in drawn:
-        values[badges] = _merged_colours(drawn[badges], values[badges])
+    values = badge_look(drawn, values)
     if GLYPH.field in values:
         values[GLYPH.field] = over_sign(drawn.get(GLYPH.field), values[GLYPH.field])
     drawn.update(values)

@@ -1221,3 +1221,66 @@ def test_the_workspaces_highlight_reaches_instances_and_a_view_undoes_it() -> No
     assert not any("muted" in n["data"] for n in containers["nodes"])
     lit = {n["data"]["label"] for n in deployment["nodes"] if "muted" not in n["data"]}
     assert lit == {"Web"}
+
+
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [
+        ("Outline", "outline"),
+        ("ASM: outline, OPN: dashed", {"ASM": "outline", "OPN": "dashed"}),
+        ("outline, RSK: solid", {"": "outline", "RSK": "solid"}),
+        ("dotted", None),
+        ("ASM: outline, wavy", None),
+        (": outline", None),
+    ],
+)
+def test_badge_styles_are_read_as_their_colours_are(
+    written: str, read: str | dict[str, str] | None
+) -> None:
+    prop = _properties(**{"badges.style": written})
+    workspace = _workspace(prop, prop)
+    wanted = None if read is None else {"badgesStyle": read}
+    assert _node(workspace).get("notation") == wanted
+    assert _edge(workspace).get("notation") == wanted
+    assert len(_found(workspace)) == (2 if read is None else 0)
+
+
+def test_a_boundarys_badges_look_as_its_box_has_them() -> None:
+    def styled(tag: str, **settings: str) -> str:
+        return f'element "{tag}" {{\n background #ff0000\n{_properties(**settings)}\n}}'
+
+    source = f"""
+workspace {{
+    model {{
+        a = softwareSystem "A" "" "Own" {{
+            {_properties(badges="ASM-1")}
+            web = container "Web"
+        }}
+        b = softwareSystem "B" {{
+            api = container "Api"
+        }}
+        web -> api "Calls"
+    }}
+    views {{
+        systemContext a Box {{
+            include *
+        }}
+        container a Boundary {{
+            include *
+        }}
+        styles {{
+            {styled("Element", **{"badges.style": "ASM: outline", "badges.color": "#111111"})}
+            {styled("Software System", **{"badges.style": "OPN: dashed"})}
+            {styled("Own", **{"badges.color": "ASM: #222222"})}
+        }}
+    }}
+}}
+"""
+    workspace = parse_dsl(source)
+    wanted = {
+        "badgesStyle": {"ASM": "outline", "OPN": "dashed"},
+        "badgesColor": {"": "#111111", "ASM": "#222222"},
+    }
+    for view in workspace.views:
+        nodes = react_flow_graph(workspace, view)["nodes"]
+        assert next(n for n in nodes if n["id"] == "a")["data"]["notation"] == wanted

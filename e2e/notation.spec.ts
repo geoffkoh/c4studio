@@ -646,3 +646,15 @@ test("a highlight fades the rest of the view", async ({ page }) => {
   );
   expect(await faint).toBe(2);
 });
+
+test("a badge's style is on the box and in its details", async ({ page }) => {
+  await open(page, "Containers");
+  const pill = node(page, "hub.router").locator(".c4-badges rect");
+  await expect(pill).toHaveAttribute("fill", "#ffffff");
+  await expect(pill).toHaveAttribute("stroke", "#e8741c");
+  await page.getByRole("button", { name: "Details" }).click();
+  await node(page, "hub.router").click();
+  const listed = page.locator(".details__badge", { hasText: "ASM-008" });
+  await expect(listed).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(listed).toHaveCSS("border-color", "rgb(232, 116, 28)");
+});
