@@ -85,7 +85,10 @@ def test_every_setting_is_drawn_from_dsl(dsl: dict[str, dict[str, Any]]) -> None
 
 def test_every_setting_is_drawn_from_calm(calm: dict[str, dict[str, Any]]) -> None:
     # No node in it is a process step, a record or a machine.
-    assert _unused(calm, "nodes", "notation", ELEMENT_STYLE) == {"c4studio.shape"}
+    assert _unused(calm, "nodes", "notation", ELEMENT_STYLE) == {
+        "c4studio.shape",
+        "c4studio.label.position",
+    }
     assert _unused(calm, "nodes", "marks", ELEMENT_MARKS) == set()
     assert _unused(calm, "edges", "notation", RELATIONSHIP_STYLE) == set()
     assert _unused(calm, "edges", "marks", RELATIONSHIP_MARKS) == set()

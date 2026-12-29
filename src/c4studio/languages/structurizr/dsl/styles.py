@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from c4studio.graph.notation import (
+    ELEMENT_STYLE,
+    LABEL_POSITION,
+    SHAPE,
+    SIZED_SHAPES,
+    read_settings,
+)
 from c4studio.icons.images import MAX_ICON_BYTES, file_data_uri
 from c4studio.languages.structurizr.dsl.bodies import Bodies
 from c4studio.languages.structurizr.dsl.tokens import (
@@ -65,9 +72,17 @@ _ELEMENT_STYLE_PROPS = frozenset(
 
 #: Recognised, stored, and round-tripped through JSON export — but no
 #: renderer draws them. Setting one has no visible effect, so it warns.
-_UNPAINTED_ELEMENT_STYLE_PROPS = frozenset(
-    {"width", "height", "fontsize", "iconposition"}
-)
+_UNPAINTED_ELEMENT_STYLE_PROPS = frozenset({"fontsize", "iconposition"})
+
+#: Drawn only by a style whose shape keeps the size it is given.
+_SIZE_PROPS = frozenset({"width", "height"})
+
+
+def _keeps_its_size(style: ElementStyle) -> bool:
+    drawn = read_settings(ELEMENT_STYLE, style.properties)
+    shape = drawn.get(SHAPE.field) or (style.shape and style.shape.value)
+    return shape in SIZED_SHAPES or drawn.get(LABEL_POSITION.field) == "below"
+
 
 # terminology keyword → Terminology attribute
 _TERMINOLOGY_FIELDS = {
@@ -320,6 +335,7 @@ class StylesParser(Bodies):
     def _parse_element_style_body(self, style: ElementStyle) -> list[ElementStyle]:
         """Parse an element style block; returns light/dark variant styles."""
         variants: list[ElementStyle] = []
+        sizes: list[Token] = []
         if not self._match(LBRACE):
             return variants
         self._expect(LBRACE)
@@ -388,6 +404,8 @@ class StylesParser(Bodies):
                     column=prop_token.column,
                     end_column=prop_token.end_column,
                 )
+            elif prop in _SIZE_PROPS:
+                sizes.append(prop_token)
             elif prop in _UNPAINTED_ELEMENT_STYLE_PROPS:
                 self._warn(
                     f"element style property {prop!r} on tag {style.tag!r} "
@@ -397,6 +415,16 @@ class StylesParser(Bodies):
                     column=prop_token.column,
                     end_column=prop_token.end_column,
                 )
+        for size in () if _keeps_its_size(style) else sizes:
+            self._warn(
+                f"element style property {size.value.lower()!r} on tag "
+                f"{style.tag!r} is only drawn for a Circle or Ellipse, or with "
+                f"{LABEL_POSITION.key} below: other boxes follow their text",
+                line=size.line,
+                code="ignored-style-property",
+                column=size.column,
+                end_column=size.end_column,
+            )
         self._expect(RBRACE)
         return variants
 

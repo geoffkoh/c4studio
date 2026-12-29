@@ -9,7 +9,7 @@ import type { ElementNotation } from "./notation";
 import { dashPaint, swatchDash, prim, round, type Prim } from "./drawing";
 import { hatched, isHatched } from "./hatch";
 import { outlineOf, type Box, type Outline } from "./outlines";
-import { isPersonNode, PERSON_HEAD, PERSON_HEAD_DROP, type NodeTextData } from "./nodeMetrics";
+import { isPersonNode, PERSON_HEAD, PERSON_HEAD_DROP, shapeSize, type NodeTextData } from "./nodeMetrics";
 
 const NODE_RADIUS = 8;
 const PERSON_RADIUS = 18;
@@ -36,6 +36,8 @@ export function isDrawn(data: ShapeData): boolean {
   return (
     outlineOf(data.shape) !== undefined ||
     isWindow(data.shape) ||
+    // CSS draws a box round its text, not over it or at a size of its own.
+    shapeSize(data) !== undefined ||
     data.notation?.strokeWidth !== undefined ||
     data.notation?.fillOpacity !== undefined ||
     // A browser draws and spaces CSS dots its own way.

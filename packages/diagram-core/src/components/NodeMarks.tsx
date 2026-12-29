@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useStore } from "reactflow";
 
 import { boundaryMarkPrims, hasMarks, markPrims, type MarkedData } from "../marks";
-import { measureText, nodeDrawnBox } from "../nodeMetrics";
+import { measureText, shapeBox } from "../nodeMetrics";
 import { Drawing } from "./Drawing";
 
 /** `.node__perspective`'s font, and its padding and gap. */
@@ -36,8 +36,8 @@ export function NodeMarks({
   );
   if (!key) return null;
   const [width, height] = key.split("x").map(Number);
-  const top = boundary ? 0 : nodeDrawnBox(data, width).bodyTop;
-  const box = { x: 0, y: top, width, height: height - top };
+  const whole = { x: 0, y: 0, width, height };
+  const box = boundary ? whole : shapeBox(data, whole);
   const shown = data.perspective?.value || data.perspective?.name;
   const taken = shown ? measureText(shown, PERSPECTIVE_SIZE) + PERSPECTIVE_ROOM : 0;
   const faded = !boundary && data.opacity !== undefined && data.opacity < 100;

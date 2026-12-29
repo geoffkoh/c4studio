@@ -36,6 +36,11 @@ export const CANVAS = "#f5f6f8";
 
 const INK = "#111827";
 
+/** `colour` for text on the canvas itself, or near-black where it was
+    chosen to be read on a box. */
+export const inkOnCanvas = (colour: string | undefined): string =>
+  colour && channels(colour) && readableOn(colour, "#ffffff") ? colour : INK;
+
 /** White or near-black, whichever reads better on `fill`. */
 export function inkOn(fill: string): string {
   return readableOn("#ffffff", fill) ? "#ffffff" : INK;

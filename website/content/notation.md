@@ -225,6 +225,34 @@ workspace "Shapes" {
 
 Give the style a plain `shape` too: Structurizr draws that one, and c4studio draws the other. Borders, outline colours and widths work as they do on any shape, and lines end on the outline itself. A Mermaid export uses the nearest shape Mermaid has. The value can also be any shape Structurizr knows, and a later style that sets `shape` wins it back.
 
+## Small shapes: `c4studio.label.position`
+
+A box grows to hold its text. A `Circle` or an `Ellipse` can have a size of its own instead: the `width` and `height` of its style, in pixels. A name that does not fit inside then goes under the shape.
+
+`c4studio.label.position` puts it there whether or not it fits, for any shape. That is how a business process draws its events:
+
+```dsl
+// in: views
+styles {
+    element "Event" {
+        shape Circle
+        width 40
+        height 40
+        metadata false
+        properties {
+            "c4studio.label.position" "below"
+        }
+    }
+}
+```
+
+| Value | What it does |
+| --- | --- |
+| `below` | The identifier, name, type, tags and description are under the shape, in a readable colour. An icon stays in it. Lines end on the shape. |
+| `inside` | They stay inside a circle that has a size, which grows taller if it must. |
+
+A shape other than a circle or an ellipse uses `width` and `height` only when its text is `below`; without them it is 72 by 48. Everywhere else `c4 check` says that the size is not drawn.
+
 ## Arrowheads: `c4studio.arrowhead`
 
 Set `c4studio.arrowhead` in a relationship style to choose how its lines end:

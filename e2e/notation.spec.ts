@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 import { edgeGeometry, LINE_STYLES } from "../packages/diagram-core/src/edgePath";
-import { endRect, outlineOf } from "../packages/diagram-core/src/outlines";
+import { endRect, nodeEnd, outlineOf } from "../packages/diagram-core/src/outlines";
 import { nodeDrawnBox, nodeWidth } from "../packages/diagram-core/src/nodeMetrics";
 import type { GraphPayload } from "../packages/diagram-core/src/svg";
 
@@ -328,6 +328,28 @@ for (const shape of OWN_SHAPES) {
     }
   });
 }
+
+test("an event is a circle of its style's size, with its name under it", async ({ page }) => {
+  const payload = await open(page, "Process");
+  const event = payload.nodes.find((n) => n.data.label === "Payment arrives")!;
+  const [circle, name] = await Promise.all([
+    node(page, event.id).locator(".node__shape").boundingBox(),
+    node(page, event.id).locator(".node__label").boundingBox(),
+  ]);
+  const whole = (await node(page, event.id).boundingBox())!;
+  const drawn = await sizeOf(page, event.id);
+  const zoom = whole.width / drawn.width;
+  expect(circle!.width / zoom).toBeCloseTo(40, 0);
+  expect(circle!.height / zoom).toBeCloseTo(40, 0);
+  expect(circle!.x + circle!.width / 2).toBeCloseTo(name!.x + name!.width / 2, 0);
+  expect(name!.y).toBeGreaterThan(circle!.y + circle!.height);
+  if (process.platform === "darwin") {
+    expect(Math.abs(drawn.height - nodeDrawnBox(event.data).height)).toBeLessThan(0.1);
+  }
+  // Its line leaves the circle, not the wider box round the name.
+  const at = nodeEnd({ x: 0, y: 0, width: drawn.width, height: drawn.height }, event.data);
+  expect([Math.round(at.x), Math.round(at.width)]).toEqual([50, 40]);
+});
 
 test("a hatch is one pattern for the whole canvas, and in an exported image", async ({ page }) => {
   await open(page, "Today");

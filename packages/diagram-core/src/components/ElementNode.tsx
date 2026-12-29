@@ -13,7 +13,8 @@ import { Drawing } from "./Drawing";
 import { NodeMarks } from "./NodeMarks";
 import { perspectiveInset } from "../marks";
 import { fitMono, MONO } from "../badges";
-import { outlineOf } from "../outlines";
+import { inkOnCanvas } from "../colour";
+import { outlineOf, type Box } from "../outlines";
 import { ringPrim } from "../ring";
 import { tagRowPrims } from "../tags";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
@@ -35,6 +36,10 @@ import {
   nodeTypography,
   textWidth,
   labelInset,
+  shapeBox,
+  textBelow,
+  UNDER_GAP,
+  underIcon,
 } from "../nodeMetrics";
 
 /** The active perspective as it applies to one item (PP-173). */
@@ -98,6 +103,8 @@ export interface ElementNodeData {
   /** Structurizr's base text size for an element its JSON layout placed
       (PP-228); absent, the stylesheet's sizes apply. */
   fontSize?: number;
+  /** The style's own size, where the shape keeps it (PP-401). */
+  styleSize?: { width?: number; height?: number };
   /** Wired by a surface that saves layouts: the node can then be resized
       (PP-224), and this is called when a resize ends. */
   onGeometryChange?: () => void;
@@ -162,7 +169,9 @@ function useMeasured(id: string, data: ElementNodeData, wanted: boolean) {
   const [width, height] = key
     ? key.split("x").map(Number)
     : [nodeWidth(data), nodeDrawnBox(data).height];
-  return { width, height: height - above };
+  // From the box's corner: a person's head is above it.
+  const shape = shapeBox(data, { x: 0, y: 0, width, height });
+  return { ...shape, y: shape.y - above };
 }
 
 /** The box as `c4 render` draws it, behind the node's text (PP-363). */
@@ -172,12 +181,18 @@ function DrawnShape({
   fill,
 }: {
   data: ElementNodeData;
-  box: { width: number; height: number };
+  box: Box;
   fill: string;
 }) {
   return (
-    <svg className="node__shape" width={box.width} height={box.height} aria-hidden="true">
-      <Drawing prims={nodeShapePrims(data, { x: 0, y: 0, ...box }, fill)} />
+    <svg
+      className="node__shape"
+      width={box.width}
+      height={box.height}
+      style={{ left: box.x, top: box.y }}
+      aria-hidden="true"
+    >
+      <Drawing prims={nodeShapePrims(data, { ...box, x: 0, y: 0 }, fill)} />
     </svg>
   );
 }
@@ -200,8 +215,15 @@ function ProposedName({ name }: { name: string }) {
 
 /** Padding for a drawn box: the room the metrics leave round the text,
     since there is no CSS border to take its share. */
-function drawnStyle(data: ElementNodeData, width: number, isPerson: boolean): CSSProperties {
-  const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
+function drawnStyle(
+  data: ElementNodeData,
+  width: number,
+  isPerson: boolean,
+  shape: Box | null,
+): CSSProperties {
+  const { border, padBottom, above, minHeight, ...rest } = nodeInsets(data);
+  // Under the shape, however tall a resize has made it.
+  const padTop = shape && textBelow(data) ? shape.height + UNDER_GAP : rest.padTop;
   const side = (width - textWidth(data, width)) / 2;
   const controls = outlineOf(data.shape)?.controls;
   return {
@@ -273,6 +295,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
   // and an exported diagram agree (PP-107). A border is only meaningful
   // with a width, so setting one implies a visible edge.
   const drawn = isDrawn(data);
+  const below = textBelow(data);
   const measured = useMeasured(id, data, drawn);
   const outline: CSSProperties = drawn
     ? {}
@@ -304,8 +327,21 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
   const typeStyle = (fontSize?: number, marginTop?: number): CSSProperties | undefined =>
     type ? { fontSize, marginTop } : undefined;
   // Drawn as chosen, not faded as the name's colour is for this text.
-  const second: CSSProperties | undefined = data.notation?.secondaryColor
-    ? { color: data.notation.secondaryColor, opacity: 1 }
+  const secondary = data.notation?.secondaryColor;
+  const second: CSSProperties | undefined = secondary
+    ? { color: below ? inkOnCanvas(secondary) : secondary, opacity: 1 }
+    : undefined;
+  // In the shape, when the text is under it.
+  const iconSize = below && measured ? underIcon(measured) : 0;
+  const iconStyle: CSSProperties | undefined = below && measured
+    ? {
+        position: "absolute",
+        margin: 0,
+        width: iconSize,
+        height: iconSize,
+        left: measured.x + (measured.width - iconSize) / 2,
+        top: measured.y + (measured.height - iconSize) / 2,
+      }
     : undefined;
 
   const handleExpand = (event: MouseEvent) => {
@@ -336,9 +372,9 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       }
       style={{
         ...(drawn
-          ? drawnStyle(data, size?.width ?? nodeWidth(data), isPerson)
+          ? drawnStyle(data, size?.width ?? nodeWidth(data), isPerson, measured)
           : { background }),
-        color: data.textColor || undefined,
+        color: below ? inkOnCanvas(data.textColor) : data.textColor || undefined,
         ...outline,
         ...(data.opacity !== undefined && data.opacity < 100
           ? { opacity: Math.max(0, data.opacity) / 100 }
@@ -350,7 +386,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
               boxSizing: "border-box" as const,
             }
           : {}),
-        ...(type
+        ...(type && !below
           ? {
               display: "flex",
               flexDirection: "column" as const,
@@ -367,10 +403,10 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         // takes the box's colour instead of staying black (PP-234).
         <span
           className="node__icon node__icon--tint"
-          style={tintStyle(data.icon, data.iconTint)}
+          style={{ ...tintStyle(data.icon, data.iconTint), ...iconStyle }}
         />
       ) : data.icon ? (
-        <img className="node__icon" src={data.icon} alt="" loading="lazy" />
+        <img className="node__icon" src={data.icon} alt="" loading="lazy" style={iconStyle} />
       ) : null}
       {data.marks?.labelId ? (
         <div

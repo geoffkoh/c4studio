@@ -949,3 +949,100 @@ workspace {
     ]
     assert svg.index("RSK-2</text>") < svg.index("ASM-1</text>")
     assert "<title>OPN-5, DEC-4, ASM-3</title>" in svg
+
+
+def _styled(shape: str, *settings: str, width: int = 0, height: int = 0) -> str:
+    """``Start -> Box``, with a style for ``Start`` alone."""
+    size = f"width {width}\n height {height}" if width else ""
+    pairs = "\n".join(settings)
+    return f"""
+workspace {{
+    model {{
+        a = softwareSystem "Start" "What happened" "Odd"
+        b = softwareSystem "Box"
+        a -> b "Leads to"
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+            autoLayout lr
+        }}
+        styles {{
+            element "Element" {{
+                background #ffffff
+                color #ffffff
+            }}
+            element "Odd" {{
+                background #123456
+                shape {shape}
+                {size}
+                properties {{
+                    {pairs}
+                }}
+            }}
+        }}
+    }}
+}}
+"""
+
+
+def _numbers(tag: str, *names: str) -> list[float]:
+    return [float(re.search(rf' {n}="([^"]+)"', tag)[1]) for n in names]  # type: ignore[index]
+
+
+def _start(svg: str) -> list[float]:
+    """Where the one line starts."""
+    path = re.search(r'<g class="c4-edge" [^>]*><path d="M ([\d.]+) ([\d.]+)', svg)
+    assert path
+    return [float(path[1]), float(path[2])]
+
+
+BELOW = '"c4studio.label.position" "below"'
+
+
+def test_a_circle_is_the_size_its_style_gives_with_the_text_under_it() -> None:
+    svg = _draw(_styled("Circle", BELOW, width=44, height=44))
+    ellipse = re.search(r"<ellipse[^>]*>", _node(svg, "a"))
+    assert ellipse
+    cx, cy, rx, ry = _numbers(ellipse[0], "cx", "cy", "rx", "ry")
+    assert (rx, ry) == (22, 22)
+    name = re.search(r"<text[^>]*>Start<", _node(svg, "a"))
+    assert name
+    x, y = _numbers(name[0], "x", "y")
+    assert x == cx and y > cy + ry
+    # White was chosen to be read on the box; on the canvas it is not.
+    assert 'fill="#111827"' in name[0]
+    # The line leaves the circle's edge, level with its middle.
+    assert _start(svg) == [cx + rx, cy]
+
+
+def test_a_name_that_does_not_fit_a_sized_circle_goes_under_it() -> None:
+    def name_is_under(svg: str) -> bool:
+        node = _node(svg, "a")
+        ellipse = re.search(r"<ellipse[^>]*>", node)
+        name = re.search(r"<text[^>]*>Start<", node)
+        assert ellipse and name
+        cy, ry = _numbers(ellipse[0], "cy", "ry")
+        return _numbers(name[0], "y")[0] > cy + ry
+
+    assert name_is_under(_draw(_styled("Circle", width=50, height=50)))
+    assert not name_is_under(_draw(_styled("Circle", width=180, height=180)))
+    assert not name_is_under(_draw(_styled("Circle")))
+    inside = '"c4studio.label.position" "inside"'
+    assert not name_is_under(_draw(_styled("Circle", inside, width=50, height=50)))
+
+
+def test_any_shape_can_have_its_text_under_it() -> None:
+    svg = _draw(_styled("Cylinder", BELOW))
+    node = _node(svg, "a")
+    cap = re.search(r"<ellipse[^>]*>", node)
+    assert cap
+    assert _numbers(cap[0], "rx") == [36]
+    assert "What happened" in node
+
+
+def test_a_line_from_the_bottom_starts_below_the_text() -> None:
+    svg = _draw(_styled("Circle", BELOW).replace("autoLayout lr", "autoLayout tb"))
+    last = re.search(r"<text[^>]*>What happened<", _node(svg, "a"))
+    assert last
+    assert _start(svg)[1] > _numbers(last[0], "y")[0]

@@ -707,8 +707,11 @@ styles {
 
 **Element style properties.** Painted: `background`, `color`, `shape`,
 `icon`, `border`, `stroke`, `strokeWidth`, `opacity`, `metadata`,
-`description`. Parsed, exported, but **not drawn**: `width`, `height`,
-`fontSize`, `iconPosition` — each warns with `ignored-style-property`. An
+`description`. `width` and `height` are drawn for a `Circle` or an `Ellipse`,
+and for any shape with `c4studio.label.position` `below`; every other box
+follows its text, and says so with `ignored-style-property`. `fontSize` and
+`iconPosition` are parsed and exported but **not drawn**, with the same
+warning. An
 unrecognised name warns with `unknown-style-property`.
 
 **`icon` takes a URL or a file**. A path that is not a URL is
@@ -1034,6 +1037,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.timeline.view` | In a CALM **timeline's** `metadata` | The key of the view `c4 render` and `c4 publish` draw of every moment. Without it, each architecture's first. |
 | `c4studio.badges` | On an element or a relationship | Short texts, comma separated, drawn as pills on the box's top right edge or after the line's label. Three or more show as `FIRST +n`. |
 | `c4studio.glyph` | On an element or a relationship | A sign in a top corner: `?`, `hourglass` or `cross` in a disc on the right, `+`, `~` or `-` in a square on the left, or one of each, comma separated. |
+| `c4studio.label.position` | In an **element** style's `properties` | `below`: the text goes under the shape, which takes the style's `width` and `height` (72 by 48 without them). `inside` keeps it in a `Circle` or `Ellipse` that has a size; without either, it goes below when it does not fit. |
 | `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. `ASM: #e8741c` colours the badges starting `ASM`, alone or after the colour for the rest. Badges in the plain colour come first. |
 
 ```dsl

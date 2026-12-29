@@ -12,6 +12,7 @@ import dagre from "dagre";
 import type { Edge, Node } from "reactflow";
 
 import { edgeGeometry, type EdgeRouting } from "./edgePath";
+import { nodeEnd } from "./outlines";
 import { elkPlacement, type ElkLoader, type ElkPlacement } from "./layoutElk";
 import { edgeLabelLayout, hasLabel, type EdgeLabelData } from "./edgeLabel";
 import { boundaryMinWidth, boundaryPads } from "./boundary";
@@ -281,12 +282,19 @@ export function withoutLayoutRoute<T extends RoutedEdgeFields>(edge: T): T {
  * by a pixel. A straight line gets one corner, its midpoint, which keeps
  * it where ELK put it rather than on the boxes' centre line.
  */
-function elkRoutes(placement: ElkPlacement, edges: Edge[]): Map<string, EdgeRoute> {
+function elkRoutes(
+  placement: ElkPlacement,
+  nodes: Node[],
+  edges: Edge[],
+): Map<string, EdgeRoute> {
+  const dataOf = new Map(nodes.map((n) => [n.id, (n.data ?? {}) as NodeTextData]));
   const routes = new Map<string, EdgeRoute>();
   for (const edge of edges) {
     const drawn = placement.routes.get(edge.id);
-    const source = placement.boxes.get(edge.source);
-    const target = placement.boxes.get(edge.target);
+    const [source, target] = [edge.source, edge.target].map((id) => {
+      const box = placement.boxes.get(id);
+      return box && nodeEnd(box, dataOf.get(id) ?? {});
+    });
     if (!drawn || !source || !target || drawn.points.length < 2) continue;
     const points = drawn.points;
     const inner = points.slice(1, -1);
@@ -357,7 +365,7 @@ async function layoutWithElk(
       ...(size ? { style: { ...node.style, ...size } } : {}),
     };
   });
-  return { nodes: placed, routes: elkRoutes(placement, edges) };
+  return { nodes: placed, routes: elkRoutes(placement, nodes, edges) };
 }
 
 async function layoutWithDagre(
