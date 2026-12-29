@@ -1034,7 +1034,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.timeline.view` | In a CALM **timeline's** `metadata` | The key of the view `c4 render` and `c4 publish` draw of every moment. Without it, each architecture's first. |
 | `c4studio.badges` | On an element or a relationship | Short texts, comma separated, drawn as pills on the box's top right edge or after the line's label. Three or more show as `FIRST +n`. |
 | `c4studio.glyph` | On an element or a relationship | A sign in a top corner: `?`, `hourglass` or `cross` in a disc on the right, `+`, `~` or `-` in a square on the left, or one of each, comma separated. |
-| `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. |
+| `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. `ASM: #e8741c` colours the badges starting `ASM`, alone or after the colour for the rest. Badges in the plain colour come first. |
 
 ```dsl
 workspace "Extensions" {

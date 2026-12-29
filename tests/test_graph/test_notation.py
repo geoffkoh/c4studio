@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from c4studio.generators.flowchart import FlowchartGenerator
+from c4studio.graph import notation
 from c4studio.graph.react_flow import react_flow_graph
 from c4studio.graph.view_graph import BOUNDARY_LEGEND, _boundary_legend_entry
 from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
@@ -810,3 +811,19 @@ def test_the_key_is_otherwise_one_row_per_look() -> None:
 def test_an_unknown_key_mode_is_reported() -> None:
     [found] = _found(parse_dsl(_CUES.replace("MODE", "rules")))
     assert "view 'V'" in found and "styles, cues" in found
+
+
+@pytest.mark.parametrize(
+    ("value", "read"),
+    [
+        ("#B3261E", "#b3261e"),
+        ("ASM: #E8741C", {"ASM": "#e8741c"}),
+        ("#b3261e, ASM:#e8741c", {"": "#b3261e", "ASM": "#e8741c"}),
+        ("ASM", None),
+        ("ASM: orange", None),
+        (": #e8741c", None),
+        ("#b3261e,", None),
+    ],
+)
+def test_badge_colours(value: str, read: object) -> None:
+    assert notation.BADGES_COLOUR.read(value) == read

@@ -19,6 +19,9 @@ extension is versioned and released separately.
 - Dotted lines, borders and boundaries are round dots, as wide as the line and
   spaced to match. They were short dashes in `c4 render` and whatever the
   browser drew in the Studio.
+- `c4studio.badges.color` can colour one kind of record: `"#b3261e, ASM: #e8741c"`
+  makes the badges starting `ASM` orange. Badges in the plain colour come
+  first.
 
 ## 0.9.2 (2026-12-29)
 

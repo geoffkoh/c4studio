@@ -235,6 +235,8 @@ test("badges sit on the box's edge, cost it no room, and are listed in its detai
   await hub.click({ position: { x: 20, y: 60 } });
   await page.getByRole("button", { name: "Details", exact: true }).click();
   await expect(page.locator(".details__badge")).toHaveText(["OPN-002", "ASM-008", "RSK-011"]);
+  // One kind of record has a colour of its own, here and on the box.
+  await expect(page.locator(".details__badge").nth(1)).toHaveCSS("background-color", "rgb(232, 116, 28)");
 });
 
 test("a line's badges follow the first line of its label", async ({ page }) => {
