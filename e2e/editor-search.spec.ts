@@ -22,7 +22,7 @@ async function open(page: Page) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(FILE);
-  await page.getByRole("button", { name: "workspace.dsl", exact: true }).click();
+  await page.getByRole("button", { name: "workspace.dsl DSL", exact: true }).click();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 20_000 });
   await page.locator(".topbar__source").click();
   const content = page.locator(".editor__surface .cm-content");

@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
  * Click a file in the sidebar and wait until it has loaded.
  *
  * `path` may be the whole path the caller searched for; the list shows a
- * file by its name.
+ * file by its name, then its language.
  *
  * The test server keeps whatever the previous spec loaded, so a page can
  * open already listing this file's views. A view clicked in that list
@@ -17,7 +17,9 @@ import { expect, type Page } from "@playwright/test";
  */
 export async function openFile(page: Page, path: string): Promise<void> {
   const name = path.split("/").pop()!;
-  const button = page.getByRole("button", { name, exact: true });
+  const button = page.getByRole("button", {
+    name: new RegExp(`^${name.replace(/[.]/g, "\\.")}( DSL| JSON| CALM)?$`),
+  });
   await button.click();
   await expect(button).toBeEnabled({ timeout: 20_000 });
 }

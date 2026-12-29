@@ -31,6 +31,13 @@ const OVERSCAN = 6;
 /** Tallest the tree grows before it scrolls within the sidebar. */
 const MAX_VIEWPORT = 320;
 
+/** What a file that opens as a model is written in, said beside its name. */
+const LANGUAGES: Record<string, { tag: string; title: string }> = {
+  dsl: { tag: "DSL", title: "a Structurizr DSL workspace" },
+  "structurizr-json": { tag: "JSON", title: "a Structurizr JSON workspace" },
+  calm: { tag: "CALM", title: "a FINOS CALM architecture" },
+};
+
 interface FileTreeProps {
   entries: SourceEntry[];
   currentPath: string | null;
@@ -254,6 +261,7 @@ export function FileTree({
               // A fragment or a data file opens in the editor but is never
               // loaded: POST /api/load would refuse it.
               const isFragment = kind !== "workspace";
+              const language = row.format ? LANGUAGES[row.format] : undefined;
               return (
                 <button
                   key={row.path}
@@ -275,8 +283,8 @@ export function FileTree({
                       ? `${row.path} — an !include fragment: opens in the editor, but cannot be loaded on its own`
                       : kind === "data"
                         ? `${row.path} — JSON that is not a workspace (such as a lint configuration or a model schema): opens in the editor`
-                        : row.format === "calm"
-                          ? `${row.path} — a FINOS CALM architecture: drawn and arranged here, edited elsewhere`
+                        : language
+                          ? `${row.path} — ${language.title}`
                           : row.path
                   }
                 >
@@ -285,8 +293,8 @@ export function FileTree({
                     <span className="badge">loading…</span>
                   ) : isFragment ? (
                     <span className="tree__tag">{kind}</span>
-                  ) : row.format === "calm" ? (
-                    <span className="tree__tag tree__tag--calm">CALM</span>
+                  ) : language ? (
+                    <span className="tree__tag">{language.tag}</span>
                   ) : null}
                 </button>
               );
