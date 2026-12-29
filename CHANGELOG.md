@@ -70,6 +70,7 @@ extension is versioned and released separately.
   layout while it is collapsed keeps its open size and where its members are.
 A published site explains its badges. Keep what they stand for in `records.json` beside the workspace (or YAML), in the words CALM uses for a node, and a click on a badge such as `ASM-008`, on a box or a line, opens its record: title, status, description, details and where it applies. Element pages list their badges, records list everything that has their badge, and a badge with no record is a warning. The `architecture-portal` and `architecture-view` templates read the file as a Records tab (PP-418).
 Images in documentation and decision records are shown. `c4 publish` copies each one into the site, where before the page pointed at a file that was not there, and warns of one that is missing or outside the workspace's folder. The Studio shows them too (PP-419).
+A link from one document or decision to another Markdown file opens it, in a published site and in the Studio, where a link between two decisions did nothing either. `c4 publish` warns of a link to a Markdown file it makes no page of (PP-420).
 
 ## 0.9.2 (2026-12-29)
 

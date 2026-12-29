@@ -76,7 +76,8 @@ class Record:
         properties: Every other header key or column, with its value as
             text, in the order written.
         folder: The folder of the file it was read from, which its images
-            start from.
+            and links start from.
+        filename: The Markdown file that is this record alone, or empty.
         origin: Where it was read, for messages: a file, or a CSV row.
     """
 
@@ -89,6 +90,7 @@ class Record:
     body: str = ""
     properties: tuple[tuple[str, str], ...] = ()
     folder: str = ""
+    filename: str = ""
     origin: str = ""
 
 
@@ -200,6 +202,7 @@ def _markdown_record(path: Path) -> Record:
             if key not in KNOWN_FIELDS and value is not None
         ),
         folder=str(path.parent),
+        filename=path.name,
         origin=origin,
     )
 

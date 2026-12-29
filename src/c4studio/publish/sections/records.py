@@ -78,6 +78,7 @@ class RecordsSection(Section):
                 subtitle=" · ".join(p for p in (record.id, record.status) if p),
             )
             self.records.append((record, page))
+            site.files.add_page(record.folder, record.filename, page.path)
             site.records.setdefault(record.id.casefold(), (record, page))
             for element_id in self._elements(site, record):
                 if element_id not in site.index.by_id:

@@ -885,7 +885,8 @@ workspace "Docs" {
   record's page. The status is kept as written.
 - An image is named by its path from the Markdown file that shows it
   (`![Stages](images/cut-over.svg)`). The Studio shows it, and
-  `c4 publish` copies it into the site.
+  `c4 publish` copies it into the site. A link to another Markdown file
+  of the documentation or the decisions opens that one, in both.
 - Both need a **file** — parsing a string containing them raises
   `!docs '<path>' requires a file context`.
 - `!decisions` is Structurizr's newer name for `!adrs`; they behave the

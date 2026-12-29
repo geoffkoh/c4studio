@@ -515,6 +515,7 @@ export interface DocDecision {
   status: string;
   content: string;
   format: string;
+  filename: string;
   folder: string;
 }
 
