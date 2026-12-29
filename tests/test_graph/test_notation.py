@@ -625,3 +625,11 @@ def test_the_initiator_is_one_of_the_two_ends() -> None:
     assert _line_marks('"c4studio.initiator" "Target"') == ({"initiator": "target"}, [])
     marks, found = _line_marks('"c4studio.initiator" "both"')
     assert not marks and "source, target" in found[0]
+
+
+def test_a_line_takes_the_signs_an_element_does() -> None:
+    marks, found = _line_marks('"c4studio.glyph" "+, hourglass"')
+    assert marks == {"glyph": {"change": "+", "state": "hourglass"}}
+    assert not found
+    marks, found = _line_marks('"c4studio.glyph" "star"')
+    assert not marks and "hourglass" in found[0]

@@ -459,3 +459,24 @@ workspace "Signs" {
 ```
 
 Write one, or one for each corner. They sit inside the outline whatever the shape; an ellipse and a hexagon, which have no corners to hold them, have them at the sides. Badges move over for a sign in the same corner, and a long name wraps a little sooner. An icon stays where it was.
+
+A relationship takes the same property and the same signs. They follow the words of its label, or sit on the line alone when it has none:
+
+```dsl
+workspace "Signs on lines" {
+    model {
+        hub = softwareSystem "Payments hub"
+        batch = softwareSystem "Nightly batch"
+        hub -> batch "Copies payments" "SFTP" {
+            properties {
+                "c4studio.glyph" "cross"
+            }
+        }
+    }
+    views {
+        systemLandscape Retiring {
+            include *
+        }
+    }
+}
+```

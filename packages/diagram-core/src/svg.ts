@@ -823,8 +823,10 @@ function paintEdge(
     top + 2 + EDGE_LABEL_LEADING * i + EDGE_LABEL_LEADING / 2;
   const baseline = (i: number): number => middle(i) + 3.5;
   const label =
-    `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" ` +
-    `height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` +
+    (box.bare && !badge
+      ? ""
+      : `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" ` +
+    `height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>`) +
     rows
       .map((row, i) => {
         if (!row.after && !row.pill) {

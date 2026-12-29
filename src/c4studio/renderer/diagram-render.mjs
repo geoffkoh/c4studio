@@ -1907,23 +1907,52 @@ function boundaryMarkPrims(data, box) {
 		...glyph?.change ? changeGlyph(glyph, place(16) + HALF$1, box.y) : []
 	];
 }
+/** A glyph beside words is no taller than their line. */
+var SMALL = .75;
+var GLYPH_GAP = 3;
+/** The line's glyphs in a row from `x`, their middle on `y`. */
+function glyphRow(marks, scale) {
+	const drawn = [changeGlyph, stateGlyph].filter((glyph) => glyph(marks?.glyph, 0, 0).length);
+	const size = 16 * scale;
+	return {
+		width: drawn.length ? drawn.length * (size + GLYPH_GAP) - GLYPH_GAP : 0,
+		prims: (x, y) => drawn.map((glyph, i) => {
+			return group({ transform: `translate(${round(x + i * (size + GLYPH_GAP) + size / 2)} ${round(y)}) scale(${scale})` }, glyph(marks?.glyph, 0, 0));
+		})
+	};
+}
 /** Whether the line has a label to draw, words or not. */
-var hasLabel = (data) => Boolean(data.label || data.marks?.badges?.length);
+var hasLabel = (data) => Boolean(data.label || data.marks?.badges?.length || data.marks?.glyph);
 function edgeLabelLayout(data) {
+	if (data.marks?.glyph && !data.label && !data.marks.badges?.length) {
+		const alone = glyphRow(data.marks, 1);
+		return {
+			marked: true,
+			bare: true,
+			lines: [""],
+			after: alone.width,
+			afterPrims: alone.prims,
+			width: alone.width,
+			height: 16
+		};
+	}
 	const box = data.label ? edgeLabelBox(data.label) : {
 		lines: [""],
 		width: 12,
 		height: 16
 	};
 	const row = badgeRow(data.marks?.badges, LINE_PILL, data.notation?.badgesColor);
-	const gap = row.width && data.label ? 6 : 0;
-	const after = row.width + gap;
+	const signs = glyphRow(data.marks, SMALL);
+	const gap = (row.width || signs.width) && data.label ? 6 : 0;
+	const between = row.width && signs.width ? GLYPH_GAP : 0;
+	const after = gap + signs.width + between + row.width;
 	const first = measureText(box.lines[0], 10) + after;
 	return {
 		marked: after > 0,
+		bare: false,
 		lines: box.lines,
 		after,
-		afterPrims: (x, y) => after ? [group({}, row.prims(x + gap, y))] : [],
+		afterPrims: (x, y) => [...signs.prims(x + gap, y), ...row.width ? [group({}, row.prims(x + gap + signs.width + between, y))] : []],
 		width: Math.max(box.width, first + 12),
 		height: box.height
 	};
@@ -12951,7 +12980,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const top = cy - height / 2;
 	const middle = (i) => top + 2 + 12 * i + 6;
 	const baseline = (i) => middle(i) + 3.5;
-	const label = `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>` + rows.map((row, i) => {
+	const label = (box.bare && !badge ? "" : `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>`) + rows.map((row, i) => {
 		if (!row.after && !row.pill) return textLine(row.line, cx, baseline(i), 10, EDGE_LABEL_COLOUR);
 		const left = cx - row.width / 2;
 		return row.line ? textLine(row.line, left, baseline(i), 10, EDGE_LABEL_COLOUR, 1, 400, "start") : "";

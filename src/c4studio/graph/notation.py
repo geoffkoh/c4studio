@@ -248,6 +248,7 @@ ELEMENT_MARKS: tuple[Setting, ...] = (
 #: Written on a relationship itself.
 RELATIONSHIP_MARKS: tuple[Setting, ...] = (
     _BADGES,
+    _GLYPH,
     Setting("c4studio.initiator", "initiator", *_one_of("source", "target")),
 )
 

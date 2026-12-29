@@ -907,6 +907,13 @@ button {
   pointer-events: none;
 }
 
+/* A glyph alone sits on the line as it does on a box. */
+.edge-label--bare {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 .edge-label--active {
   border-color: var(--accent);
   color: var(--accent);
@@ -921,6 +928,10 @@ button {
   border-color: var(--accent);
   color: var(--accent);
   background: #ffffff;
+}
+
+.edge-label--bare.edge-label--hovered {
+  background: none;
 }
 
 /* ---- Expand/collapse transition ---- */
