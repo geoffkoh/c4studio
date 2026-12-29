@@ -42,6 +42,65 @@ To have fewer views, list the ones you want in the architecture's top-level `met
 }
 ```
 
+## Views of your own: `c4studio.calm.views`
+
+For what the standard views do not show, such as the path from a requirement to its test, or only what a project changes, define a view in the architecture's `metadata`:
+
+```json
+{
+  "metadata": {
+    "c4studio.calm.views": [
+      {
+        "key": "traceability",
+        "type": "landscape",
+        "title": "From requirement to test",
+        "include": ["payments-hub", "tag:Requirement", "tag:Test"],
+        "direction": "lr"
+      },
+      {
+        "key": "change",
+        "type": "containers",
+        "scope": "payments-hub",
+        "include": ["*", "tag:Retiring"],
+        "properties": { "c4studio.glyphs.hide": "none" }
+      }
+    ]
+  },
+  "nodes": [ ... ]
+}
+```
+
+| Field | What it is |
+| --- | --- |
+| `key` | Required. The view's name in the Studio, in file names and in links: letters, digits, `-` and `_`. |
+| `type` | Required. `landscape`, `context`, `containers`, `components` or `deployment`. |
+| `scope` | The node the view is of: a system for `context` and `containers`, a container for `components`. It can be left out when there is only one it could be. A landscape has none. |
+| `include` | What to show: node ids, `tag:Name` for every node with that [tag](notation.html), `group:Name` for every node in that group, and `*` for what the standard view of that type shows. Left out, it is `*`. |
+| `exclude` | What to leave out, written the same way. |
+| `title`, `description` | Words for the view. The title is the key when you give none. |
+| `direction` | `tb`, `bt`, `lr` or `rl`: which way the layout goes. |
+| `properties` | [View properties](extensions.html), such as `c4studio.legend.mode`. |
+
+A tag or a group finds only what the type of view shows, so a landscape of `tag:Payments` has the systems and not their containers. A node you name by its id is always drawn.
+
+A view with the key of a standard one takes its place, and keeps the arrangement you saved. To define them all yourself, set `c4studio.calm.viewFamilies` to an empty list. `c4 check` and the Studio report a definition that cannot be drawn, and draw the rest.
+
+## Zones and other groups: `c4studio.group`
+
+CALM has no word for a set of nodes that belong together inside a system. Name one in a node's `metadata`, and every node with the same name is drawn inside one boundary:
+
+```json
+{
+  "unique-id": "payment-router",
+  "node-type": "service",
+  "name": "Payment router",
+  "description": "Picks a scheme and sends the payment.",
+  "metadata": { "c4studio.group": "Payments network" }
+}
+```
+
+A `/` puts one group inside another: `Data centre/Payments network`. The boundary is a group like any other, so a theme's `Group` rule [styles it](notation.html#boundaries). `c4 export --format calm` writes a Structurizr model's groups this way.
+
 ## Your own mapping: `c4studio.calm.mappingFile`
 
 When your architectures use node types of their own, such as `message-queue` or `partner`, name a C4 mapping file in the architecture's `metadata`, by a path relative to the architecture:

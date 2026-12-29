@@ -22,11 +22,41 @@
       }
     },
     {
+      "tag": "Data",
+      "shape": "RoundedBox",
+      "stroke": "#00635f",
+      "properties": {
+        "c4studio.legend": "Data"
+      }
+    },
+    {
       "tag": "System",
       "shape": "RoundedBox",
       "stroke": "#2443aa",
       "properties": {
         "c4studio.legend": "System"
+      }
+    },
+    {
+      "tag": "Record",
+      "stroke": "#374151",
+      "metadata": false,
+      "properties": {
+        "c4studio.legend": "Record"
+      }
+    },
+    {
+      "tag": "New function",
+      "background": "#e8b33a",
+      "properties": {
+        "c4studio.legend": "Function introduced by this change"
+      }
+    },
+    {
+      "tag": "New data",
+      "background": "#62c2bc",
+      "properties": {
+        "c4studio.legend": "Data introduced by this change"
       }
     },
     {
@@ -80,6 +110,51 @@
       "shape": "Person"
     },
     {
+      "tag": "Process step",
+      "shape": "Box",
+      "properties": {
+        "c4studio.shape": "Chevron",
+        "c4studio.type": "L4 function"
+      }
+    },
+    {
+      "tag": "Event",
+      "shape": "Circle",
+      "width": 40,
+      "height": 40,
+      "metadata": false,
+      "description": false,
+      "properties": {
+        "c4studio.label.position": "below"
+      }
+    },
+    {
+      "tag": "Decision",
+      "shape": "Diamond",
+      "metadata": false,
+      "description": false
+    },
+    {
+      "tag": "End event",
+      "properties": {
+        "c4studio.strokeWidth": "4"
+      }
+    },
+    {
+      "tag": "Data concept",
+      "shape": "Pipe",
+      "properties": {
+        "c4studio.shape": "Pill"
+      }
+    },
+    {
+      "tag": "Data contract",
+      "shape": "Folder",
+      "properties": {
+        "c4studio.shape": "Document"
+      }
+    },
+    {
       "tag": "Tables",
       "shape": "Cylinder"
     },
@@ -96,7 +171,33 @@
       "shape": "WebBrowser"
     },
     {
+      "tag": "Requirement",
+      "shape": "Box",
+      "properties": {
+        "c4studio.shape": "Parallelogram"
+      }
+    },
+    {
+      "tag": "Test",
+      "shape": "Box",
+      "properties": {
+        "c4studio.shape": "Card"
+      }
+    },
+    {
       "tag": "Zone",
+      "stroke": "#9aa3b2",
+      "background": "#f3f4f6",
+      "color": "#2f3744",
+      "properties": {
+        "c4studio.boundary.style": "zone",
+        "c4studio.boundary.tab": "#e5e7eb",
+        "c4studio.boundary.type": "false",
+        "c4studio.fill.opacity": "1"
+      }
+    },
+    {
+      "tag": "Group",
       "stroke": "#9aa3b2",
       "background": "#f3f4f6",
       "color": "#2f3744",
@@ -143,6 +244,30 @@
       "properties": {
         "c4studio.arrowhead": "open",
         "c4studio.legend": "Control"
+      }
+    },
+    {
+      "tag": "Sequence",
+      "style": "Solid",
+      "properties": {
+        "c4studio.arrowhead": "open",
+        "c4studio.legend": "Next step"
+      }
+    },
+    {
+      "tag": "Realises",
+      "properties": {
+        "c4studio.thickness": "1",
+        "c4studio.arrowhead": "hollow",
+        "c4studio.legend": "Realises or verifies"
+      }
+    },
+    {
+      "tag": "Uses",
+      "properties": {
+        "c4studio.thickness": "1",
+        "c4studio.arrowhead": "none",
+        "c4studio.legend": "Produces or uses"
       }
     },
     {

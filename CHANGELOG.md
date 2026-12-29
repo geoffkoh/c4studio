@@ -44,6 +44,11 @@ extension is versioned and released separately.
   `[Deployment Node: …]` off a boundary's label.
 - A view with no relationships is laid out as a grid, and so is each group in it,
   where it used to be one long line.
+- CALM: `c4studio.group` in a node's metadata draws it inside a named group, such
+  as a network zone, and `c4 export --format calm` writes groups that way.
+- CALM: `c4studio.calm.views` in the architecture's metadata defines views of its
+  own, as `{key, type, scope, include}`, for traceability, change views and
+  whatever else the standard set does not show.
 
 ## 0.9.2 (2026-12-29)
 

@@ -315,7 +315,8 @@ class _Projector:
                 self.nodes[a].name
                 for a in reversed(chain[: parent_index if parent_index >= 0 else None])
                 if self.mapped(a) == "enterprise-boundary"
-            ],
+            ]
+            + _own_group(node.metadata),
         )
         self.elements[node_id] = element
         parent = self.resolve(parent_id) if parent_id is not None else None
@@ -461,7 +462,8 @@ class _Projector:
         # Systems in document order, the implicit one first: it holds the
         # containers nothing else does, which is usually most of them.
         model.software_systems.extend(ordered_systems)
-        if len(model.software_systems) > 1 or self.parent:
+        grouped = any(e.group for e in self.elements.values())
+        if len(model.software_systems) > 1 or self.parent or grouped:
             model.properties["structurizr.groupSeparator"] = GROUP_SEPARATOR
 
     def tags(self, node: CalmNode, element: _Element) -> list[str]:
@@ -525,6 +527,7 @@ class _Projector:
                 description=node.description,
                 technology=_technology(node.metadata) or node.node_type,
                 environment=environment,
+                group=GROUP_SEPARATOR.join(_own_group(node.metadata)),
                 tags=self.tags(node, element),
                 properties=self.properties(node, element),
                 perspectives=_perspectives(node.controls),
@@ -715,7 +718,10 @@ class _Projector:
         (schema, layout engine) work in a CALM document as in DSL."""
         props = self.workspace.properties
         # Top-level keys as written: `c4studio.layout.engine` must stay that.
-        props.update(_as_written(_merged(self.doc.metadata)))
+        written = _merged(self.doc.metadata)
+        props.update(
+            _as_written({k: v for k, v in written.items() if k != OWN_VIEWS_KEY})
+        )
         props.update(_control_properties(self.doc.controls))
         for i, adr in enumerate(self.doc.adrs):
             props[f"calm.adr.{i}"] = adr
@@ -756,6 +762,20 @@ OWN_PREFIX = "c4studio."
 #: Tags to give one node or relationship, for a theme's rules to match
 #: (PP-362). CALM has no tags of its own.
 TAGS_KEY = "c4studio.tags"
+
+
+#: The groups a node is drawn in, outermost first and joined by ``/``
+#: (PP-410): a zone, say, which CALM has no word for.
+GROUP_KEY = "c4studio.group"
+
+#: Views the architecture defines itself (PP-410; read in ``views.py``).
+OWN_VIEWS_KEY = "c4studio.calm.views"
+
+
+def _own_group(metadata: Any) -> list[str]:
+    """The groups ``c4studio.group`` names, outermost first."""
+    written = _own_properties(metadata).get(GROUP_KEY, "")
+    return [g for part in written.split(GROUP_SEPARATOR) if (g := part.strip())]
 
 
 def _as_written(metadata: Mapping[str, Any]) -> dict[str, str]:

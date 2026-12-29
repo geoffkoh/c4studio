@@ -15,7 +15,7 @@ from typing import Any
 
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.languages.calm.document import CalmDocument
-from c4studio.languages.calm.locator import Locator
+from c4studio.languages.calm.locator import Locator, dotted
 from c4studio.languages.calm.mapping import (
     MAPPING_KEY,
     C4Mapping,
@@ -23,10 +23,15 @@ from c4studio.languages.calm.mapping import (
     default_mapping,
     load_mapping,
 )
-from c4studio.languages.calm.project import Projection, project
+from c4studio.languages.calm.project import OWN_VIEWS_KEY, Projection, project
 from c4studio.languages.calm.reader import CalmReadResult, read_calm, read_calm_file
 from c4studio.languages.calm.records import DOCS_KEY, Records, read_records
-from c4studio.languages.calm.views import VIEW_FAMILIES, VIEWS_KEY, add_views
+from c4studio.languages.calm.views import (
+    VIEW_FAMILIES,
+    VIEWS_KEY,
+    add_own_views,
+    add_views,
+)
 from c4studio.models import Styles, Workspace
 from c4studio.themes import ThemeLoadError, load_theme_file
 
@@ -60,6 +65,11 @@ __all__ = [
     "read_calm_file",
     "theme_references",
 ]
+
+
+def _below(place: tuple[str | int, ...]) -> str:
+    """A place inside a metadata value, to follow the value's own key."""
+    return dotted(("x", *place)).removeprefix("x")
 
 
 class CalmLoadError(ValueError):
@@ -105,6 +115,7 @@ def project_calm(text: str, *, path: Path | None = None, name: str = "") -> Proj
         locator=result.locator,
         families=settings.view_families(),
     )
+    settings.add_own_views(projection)
     themed = projection.workspace.views.configuration.theme_file_styles
     styles, _ = settings.themes()
     themed.element_styles.extend(styles.element_styles)
@@ -341,6 +352,23 @@ class _Settings:
                 Severity.WARNING,
             )
         return frozenset(n for n in names if n in VIEW_FAMILIES)
+
+    def add_own_views(self, projection: Projection) -> None:
+        """Add the views the architecture defines itself (PP-410)."""
+        written = self.metadata.get(OWN_VIEWS_KEY)
+        if written is None:
+            return
+
+        def report(place: tuple[str | int, ...], message: str) -> None:
+            self._report_at(
+                [*self._place(OWN_VIEWS_KEY), *place],
+                f"metadata.{OWN_VIEWS_KEY}{_below(place)}",
+                message,
+                "views",
+                Severity.WARNING,
+            )
+
+        add_own_views(projection, written, report)
 
     def themes(self) -> tuple[Styles, list[Path]]:
         """The styles of the theme files the architecture names.

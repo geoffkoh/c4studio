@@ -39,6 +39,7 @@ from typing import Any
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.graph.notation import SHAPE, read_settings
 from c4studio.graph.titles import shown_title
+from c4studio.languages.calm.project import GROUP_KEY
 from c4studio.models import (
     Component,
     Container,
@@ -120,7 +121,7 @@ def _shape(workspace: Workspace, tags: list[str]) -> str | None:
     return shape
 
 
-def _metadata(technology: str, properties: dict[str, str]) -> JsonDict:
+def _metadata(technology: str, properties: dict[str, str], group: str = "") -> JsonDict:
     """Technology and the properties CALM has no field for.
 
     ``calm.*`` properties are c4studio's record of where an element came
@@ -132,6 +133,8 @@ def _metadata(technology: str, properties: dict[str, str]) -> JsonDict:
     for key, value in properties.items():
         if value and not key.startswith("calm."):
             metadata[key] = value
+    if group:
+        metadata[GROUP_KEY] = group
     return metadata
 
 
@@ -215,7 +218,7 @@ class _Exporter:
                 person.properties.get(NODE_TYPE_PROPERTY, "actor"),
                 person.name,
                 person.description,
-                _metadata("", person.properties),
+                _metadata("", person.properties, person.group),
             )
         for system in ws.software_systems:
             self._add_node(
@@ -223,7 +226,7 @@ class _Exporter:
                 system.properties.get(NODE_TYPE_PROPERTY, "system"),
                 system.name,
                 system.description,
-                _metadata("", system.properties),
+                _metadata("", system.properties, system.group),
             )
         for element in ws.custom_elements:
             # A custom element is a box on the landscape, so a system
@@ -233,7 +236,7 @@ class _Exporter:
                 self._node_type(element, default="system"),
                 element.name,
                 element.description,
-                _metadata("", element.properties),
+                _metadata("", element.properties, element.group),
             )
         for system in ws.software_systems:
             for container in system.containers:
@@ -242,7 +245,9 @@ class _Exporter:
                     self._node_type(container),
                     container.name,
                     container.description,
-                    _metadata(container.technology, container.properties),
+                    _metadata(
+                        container.technology, container.properties, container.group
+                    ),
                 )
                 for component in container.components:
                     self._add_node(
@@ -250,7 +255,11 @@ class _Exporter:
                         self._node_type(component),
                         component.name,
                         component.description,
-                        _metadata(component.technology, component.properties),
+                        _metadata(
+                            component.technology,
+                            component.properties,
+                            component.group,
+                        ),
                     )
         # Relationships after every node, so their ids can avoid the nodes'.
         for system in ws.software_systems:
@@ -313,7 +322,7 @@ class _Exporter:
                 node.properties.get(NODE_TYPE_PROPERTY, "network"),
                 node.name,
                 node.description,
-                _metadata(node.technology, node.properties),
+                _metadata(node.technology, node.properties, node.group),
             )
             children: list[str] = []
             for infra in node.infrastructure_nodes:
