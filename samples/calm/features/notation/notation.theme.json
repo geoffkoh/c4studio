@@ -83,6 +83,14 @@
       }
     },
     {
+      "tag": "planned",
+      "border": "Dashed",
+      "properties": {
+        "c4studio.fill.opacity": "0",
+        "c4studio.legend": "Planned by another project"
+      }
+    },
+    {
       "tag": "In scope",
       "properties": {
         "c4studio.strokeWidth": "4",

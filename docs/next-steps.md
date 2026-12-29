@@ -8,7 +8,8 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **29 December 2026**, after the house-notation run
+Last updated: **29 December 2026**, after the notation extension
+(PP-399 … PP-414); earlier the same day, after the house-notation run
 (`docs/notation-plan.md`: PP-362 … PP-388), the organised samples and editor
 layouts (PP-390 … PP-394) and the 0.9.2 release that carries them (PP-395); before that **25 December 2026**, after a code review of the whole repo and the 0.9.1 release that fixed what it found (PP-338 … PP-353); before that **22 December 2026**, after the 0.9 run (`docs/0.9-plan.md`: PP-329 … PP-337); earlier the same day, after CALM editing in the Studio (PP-321 … PP-326, `docs/calm-editing-plan.md`), fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.1 release (PP-327);
 earlier the same day, after the interactive, themeable
@@ -44,7 +45,7 @@ folded into Diagrams as an editor panel (PP-214).
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on Windows and Python 3.14, and on macOS after each merge only (PP-389) |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | Nothing waiting since 0.9.2. Next: the owner's 1.0 review |
+| Next release | The notation extension (PP-399 … PP-414) is merged and **not released**. Then the owner's 1.0 review |
 | Open `PP` tickets | PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Two live examples: `example/` (this codebase's model) and `example-bank/` (`meridian_bank` with `architecture-portal`, PP-317) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
@@ -57,6 +58,21 @@ The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
 
+### The notation extension (PP-399 … PP-414)
+
+Sixteen additions to the house notation, listed in `notation-plan.md`.
+
+- **`c4studio.highlight`** is decided once, in `graph/highlight.py`, and
+  travels as `muted`. An impact or a perspective replaces it.
+- **The key** has one row per caption now (PP-406), with every swatch that
+  goes by it.
+- **A view with no relationships is a grid** (PP-409), unless it has three
+  boxes or fewer or names a layout itself.
+- **`calm validate` was not run** on the changed CALM notation sample: the
+  CLI is not on this machine.
+- **The owner's own regression set** (`examples/notation-v0.5/render.sh`, 47
+  views) is not in this repo, so the samples were compared instead.
+
 ### Samples, editor layouts and 0.9.2 (PP-390 … PP-395)
 
 - **Samples** are one folder each, by purpose (PP-391). `samples/README.md`
@@ -64,9 +80,6 @@ it is for — it is the thing you read *first*, so it has to stay short.
 - **`SplitPane`** has three layouts (PP-394). Its rules are in
   `module-notes.md`: the diagram is never remounted, and is transparent
   rather than hidden behind the editor's tab.
-- Seen while looking at the notation samples, and not done: the key repeats
-  "In scope" once per shape and line style, and a line can run through a
-  boundary's title.
 
 ### A house notation (PP-362 … PP-388)
 

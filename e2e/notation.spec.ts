@@ -86,7 +86,7 @@ test("a line has its fractional width", async ({ page }) => {
   const widths = await page
     .locator(".react-flow__edge-path")
     .evaluateAll((paths) => paths.map((p) => (p as SVGPathElement).style.strokeWidth));
-  expect(widths.sort()).toEqual(["1.5", "3", "3", "3"]);
+  expect(widths.sort()).toEqual(["1.5", "3", "3", "3", "3"]);
 });
 
 test("a boundary has its tint, its outline and its label at the top", async ({ page }) => {

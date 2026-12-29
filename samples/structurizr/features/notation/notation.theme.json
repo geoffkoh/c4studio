@@ -27,6 +27,8 @@
       "properties": { "c4studio.fill.opacity": "0", "c4studio.glyph": "?",
         "c4studio.legend": "Not yet named" } },
 
+    { "tag": "planned", "border": "Dashed",
+      "properties": { "c4studio.fill.opacity": "0", "c4studio.legend": "Planned by another project" } },
     { "tag": "In scope",
       "properties": { "c4studio.strokeWidth": "4", "c4studio.legend": "In scope" } },
     { "tag": "Interim", "border": "Dotted",

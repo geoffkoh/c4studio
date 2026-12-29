@@ -42,7 +42,7 @@ c4 webapp samples/
 | Sample | What it shows | Elements | Views |
 | --- | --- | --- | --- |
 | [marking-change](structurizr/features/marking-change/) | Marking what is new, existing and being retired. Left unfinished on purpose, so `c4 lint` has remarks | 8 | 2 |
-| [notation](structurizr/features/notation/) | A house notation in a theme file: every `c4studio.*` drawing setting | 38 | 10 |
+| [notation](structurizr/features/notation/) | A house notation in a theme file: every `c4studio.*` drawing setting | 39 | 10 |
 | [network-security](structurizr/features/network-security/) | Firewall rules and proxy routes on a deployment diagram, checked by a model schema | 27 | 3 |
 | [full-dsl-tour](structurizr/features/full-dsl-tour/) | The wide end of the language: groups, deployment groups, health checks, animation, perspectives, branding | 34 | 8 |
 
@@ -74,7 +74,7 @@ A CALM file names no views; c4studio works them out from the model.
 | Sample | What it shows | Elements | Views |
 | --- | --- | --- | --- |
 | [start-here/internet-banking](calm/start-here/internet-banking/) | The same model as the Structurizr sample | 13 | 5 |
-| [features/notation](calm/features/notation/) | The same notation as the Structurizr sample, from CALM metadata, with zones and views of its own | 29 | 8 |
+| [features/notation](calm/features/notation/) | The same notation as the Structurizr sample, from CALM metadata, with zones and views of its own | 30 | 8 |
 | [finos](calm/finos/) | Unmodified copies of FINOS's own examples: five steps of CALM's architecture, a larger platform, and the CALM tutorial. See [the CALM notes](calm/README.md) | 6 to 21 | 2 to 16 |
 
 Arranging a view in the Studio writes a `<name>.layout.json` beside the file.

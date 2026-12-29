@@ -92,6 +92,11 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             }
         }
 
+        // Another project's: what relies on it carries the assumption.
+        directory = softwareSystem "Scheme directory" "Which bank takes which scheme. Due in June." {
+            tags "System" "planned"
+        }
+
         clear = softwareSystem "Clear payments" "The capability this change serves." {
             tags "Function" "New function" "In scope"
         }
@@ -205,6 +210,11 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
         hub.router -> fraud "Asks for a score" "HTTPS" "Control flow" {
             properties {
                 "c4studio.badges" "OPN-002, OPN-007, ASM-008"
+            }
+        }
+        hub.router -> directory "Looks up the bank" "HTTPS" "Control flow, In scope line" {
+            properties {
+                "c4studio.badges" "ASM-012"
             }
         }
         core -> batch "Queues payments" "Files" "Data flow, Retiring line"

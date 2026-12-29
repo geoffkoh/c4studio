@@ -57,6 +57,10 @@ extension is versioned and released separately.
 - `c4studio.highlight` on a view, such as `tag:Retiring` or a list of elements,
   draws everything else in it faint, in the Studio, in images and on a
   published site.
+- `c4 lint` has a new check, `unbacked-dependency`: something tagged `In scope`
+  that relies on something tagged `planned` needs an `ASM-` or `RSK-` badge on
+  the relationship or on what is planned. `c4studio.lint.json` can name other
+  tags and badges.
 
 ## 0.9.2 (2026-12-29)
 
