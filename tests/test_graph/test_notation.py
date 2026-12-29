@@ -50,7 +50,10 @@ def _properties(**values: str) -> str:
 
 def _node(workspace: Workspace, element_id: str = "shop") -> dict[str, Any]:
     graph = react_flow_graph(workspace, next(iter(workspace.views)))
-    return next(n["data"] for n in graph["nodes"] if n["id"] == element_id)
+    found: dict[str, Any] = next(
+        n["data"] for n in graph["nodes"] if n["id"] == element_id
+    )
+    return found
 
 
 def _edge(workspace: Workspace) -> dict[str, Any]:
@@ -491,7 +494,10 @@ workspace {{
 }}
 """)
         graph = _graph(workspace, "V")
-        return next(n["data"] for n in graph["nodes"] if n["data"]["label"] == "Shop")
+        found: dict[str, Any] = next(
+            n["data"] for n in graph["nodes"] if n["data"]["label"] == "Shop"
+        )
+        return found
 
     assert "notation" not in boundary("Pill")
     assert "matchedStyles" not in boundary("Pill")
