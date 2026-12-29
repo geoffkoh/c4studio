@@ -780,3 +780,54 @@ workspace {
     heavy, new = swatches
     assert 'stroke-width="3"' in heavy and 'fill="#ffffff"' in heavy
     assert 'stroke-width="1"' in new and 'fill="#93abee"' in new
+
+
+_CROSSED = """
+workspace {
+    model {
+        a = softwareSystem "A"
+        s = softwareSystem "A system with a name as wide as its boxes" {
+            tags "Wash"
+            b = container "B" "" "Go"
+        }
+        a -> b "Calls"
+        BACK
+    }
+    views {
+        container s "V" {
+            include *
+            autoLayout tb
+        }
+        styles {
+            element "Wash" {
+                background #0000ff
+                properties {
+                    "c4studio.fill.opacity" "0.5"
+                    "c4studio.boundary.label" "WHERE"
+                }
+            }
+        }
+    }
+}
+"""
+
+
+def _crossed(where: str, back: str = "") -> str:
+    workspace = parse_dsl(_CROSSED.replace("WHERE", where).replace("BACK", back))
+    return render_view(workspace, next(iter(workspace.views)))
+
+
+def test_a_title_a_line_runs_through_is_over_the_line_on_its_own_colour() -> None:
+    """PP-397: a bottom title, and a line that leaves through the bottom."""
+    svg = _crossed("bottom-left", 'd = softwareSystem "D"\n b -> d "Tells"')
+    title = svg.index('class="c4-boundary-title"')
+    assert svg.rindex('class="c4-edge"') < title < svg.index('class="c4-node"')
+    # Half-strength blue on white; and the words are there once.
+    assert 'fill="#8080ff"' in svg[title:]
+    assert svg.count("A system with a name as wide as its boxes") == 1
+
+
+def test_a_title_no_line_touches_stays_with_its_boundary() -> None:
+    svg = _crossed("bottom-left")
+    assert "c4-boundary-title" not in svg
+    assert "#8080ff" not in svg

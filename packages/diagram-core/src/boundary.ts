@@ -11,7 +11,8 @@ import { hatched, isHatched } from "./hatch";
 import { NODE_DEPTH, outlineOf } from "./outlines";
 import { shadePrims } from "./shapes";
 import { dashes, prim, round, textPrim, type Prim } from "./drawing";
-import { inkOn, readableOn } from "./colour";
+import { channels, inkOn, readableOn } from "./colour";
+import { flatten } from "./alongPath";
 import {
   BOUNDARY_LABEL_SIZE,
   boundaryLabelWidth,
@@ -49,6 +50,8 @@ export interface BoundaryData {
   stroke?: string;
   strokeWidth?: number;
   border?: string;
+  /** Percentage, over the whole boundary. */
+  opacity?: number;
   notation?: ElementNotation;
   marks?: ElementMarks;
 }
@@ -279,6 +282,98 @@ export function boundaryLabelPrims(data: BoundaryData, box: Box): Prim[] {
         : [],
     },
   ];
+}
+
+// --- a title a line runs through (PP-397) -------------------------------------
+//
+// The words go over the lines, on a plate in the colour the boundary has
+// there, as a line's label has its own. The plate only shows where it covers
+// something, so a boundary no line crosses looks as it always did.
+
+/** Where a title's words are, a zone's tab included. */
+export function boundaryTitleBoxes(data: BoundaryData, box: Box): Box[] {
+  const { x, y, width, height } = face(data, box);
+  const row = (left: number, baseline: number, size: number, length: number): Box => ({
+    x: left - 4,
+    y: baseline - size - 1,
+    width: length + 8,
+    height: size + 6,
+  });
+  const small = (left: number, baseline: number, room: number): Box[] => {
+    const about = aboutLine(data, room);
+    return about ? [row(left, baseline, SECOND_LINE_SIZE, measureText(about, SECOND_LINE_SIZE))] : [];
+  };
+  if (isZone(data)) {
+    const tab = tabWidth(data);
+    return [
+      { x, y, width: tab, height: TAB_HEIGHT },
+      ...small(x + tab + TAB_PAD, y + 14, width - tab - TAB_PAD - 40),
+    ];
+  }
+  const ring = data.marks?.proposed ? RING_GAP + RING_SIZE : 0;
+  if (labelAtTop(data)) {
+    const name = measureText(data.label ?? "", BOUNDARY_LABEL_SIZE, true) + ring;
+    return [
+      row(x + INSET, y + 20, BOUNDARY_LABEL_SIZE, name),
+      ...small(x + INSET, y + 35, width - 2 * INSET),
+    ];
+  }
+  const length = boundaryLabelWidth(data) - 2 * INSET + ring;
+  return [row(x + INSET, y + height - 9, BOUNDARY_LABEL_SIZE, length)];
+}
+
+/** The colour behind a title: the boundary's wash over those of the ones it
+    is in, outermost first, on `canvas`. None where a hatch is drawn, which a
+    plate would cut a hole in. */
+export function titleBackground(
+  chain: readonly BoundaryData[],
+  canvas = "#ffffff",
+): string | undefined {
+  if (chain.some(isHatched)) return undefined;
+  let under = channels(canvas)!;
+  for (const data of chain) {
+    const { fill, fillOpacity } = paintOf(data);
+    const over = channels(fill);
+    if (!over) return undefined;
+    const strength = fillOpacity * (Math.min(Math.max(data.opacity ?? 100, 0), 100) / 100);
+    under = under.map((c, i) => c + (over[i] - c) * strength);
+  }
+  return `#${under.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** What a title is on when it is drawn over the lines. A zone's name has its
+    tab already. */
+export function titlePlatePrims(data: BoundaryData, box: Box, background?: string): Prim[] {
+  if (!background) return [];
+  return boundaryTitleBoxes(data, box)
+    .slice(isZone(data) ? 1 : 0)
+    .map((plate) => prim("rect", { ...plate, fill: background }));
+}
+
+/** Whether a line drawn as `path` runs through a title. */
+export function crossesTitle(path: string, data: BoundaryData, box: Box): boolean {
+  const points = flatten(path);
+  return boundaryTitleBoxes(data, box).some((area) =>
+    points.slice(1).some((to, i) => meets(points[i], to, area)),
+  );
+}
+
+/** Whether the straight run from `a` to `b` touches `area`. */
+function meets(a: { x: number; y: number }, b: { x: number; y: number }, area: Box): boolean {
+  let [from, to] = [0, 1];
+  for (const [start, step, low, high] of [
+    [a.x, b.x - a.x, area.x, area.x + area.width],
+    [a.y, b.y - a.y, area.y, area.y + area.height],
+  ]) {
+    if (step === 0) {
+      if (start < low || start > high) return false;
+      continue;
+    }
+    const [t, u] = [(low - start) / step, (high - start) / step];
+    from = Math.max(from, Math.min(t, u));
+    to = Math.min(to, Math.max(t, u));
+  }
+  return from <= to;
 }
 
 /** What the legend shows for a boundary: `size` square, at `x`,`y`. */

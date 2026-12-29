@@ -38,6 +38,10 @@ const PLAYER_SPACE = 64;
 /** Page kinds whose lines carry data, and so move. */
 const FLOW_KINDS = new Set(["data-flow", "data-lineage"]);
 
+/** Anything that is a box or part of one: a boundary's title is on its own
+    when a line runs through it. */
+const BOX = "g.c4-node, g.c4-boundary, g.c4-boundary-title";
+
 export class DiagramViewer implements DrawerHost {
   readonly stage: HTMLElement;
   readonly svg: SVGSVGElement;
@@ -212,7 +216,7 @@ export class DiagramViewer implements DrawerHost {
     stage.addEventListener("wheel", (event) => this.onWheel(event), { passive: false });
     stage.addEventListener("keydown", (event) => this.onKey(event));
     stage.addEventListener("focusin", (event) => {
-      const node = (event.target as Element).closest?.("g.c4-node, g.c4-boundary");
+      const node = (event.target as Element).closest?.(BOX);
       if (node instanceof SVGGElement) this.hover({ kind: "node", id: node.dataset.c4Id! });
     });
     this.listenForPan();
@@ -257,7 +261,7 @@ export class DiagramViewer implements DrawerHost {
   /** The box or line under `target`. A boundary counts only by its label:
       a click on the empty space inside one is a click on nothing. */
   private focusAt(target: Element): Focus | undefined {
-    const node = target.closest("g.c4-node, g.c4-boundary");
+    const node = target.closest(BOX);
     if (node instanceof SVGGElement) {
       if (node.classList.contains("c4-boundary") && !target.closest("text, a")) return undefined;
       return { kind: "node", id: node.dataset.c4Id! };
@@ -288,7 +292,7 @@ export class DiagramViewer implements DrawerHost {
   }
 
   private onKey(event: KeyboardEvent): void {
-    if (event.target !== this.stage && !(event.target as Element).closest?.("g.c4-node, g.c4-boundary")) return;
+    if (event.target !== this.stage && !(event.target as Element).closest?.(BOX)) return;
     const pan = 60;
     switch (event.key) {
       case "+":

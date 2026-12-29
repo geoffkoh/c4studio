@@ -1112,6 +1112,14 @@ button {
   overflow: visible;
 }
 
+.boundary__title {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
 .boundary__label.boundary__label--top {
   top: 6px;
   right: 40px;
@@ -1144,10 +1152,17 @@ button {
   padding: 4px 6px;
   margin: -4px -6px;
   border-radius: 6px;
+  /* The plate in the boundary's own colour, set inline, keeps the words
+     clear of a line (PP-397). Only behind them: the padding is for
+     grabbing, and would cover what is beside the title. */
+  background-clip: content-box;
 }
 
 .boundary__label:hover {
-  background: rgba(144, 164, 174, 0.15);
+  background-image:
+    linear-gradient(rgba(144, 164, 174, 0.15), rgba(144, 164, 174, 0.15)),
+    linear-gradient(transparent, transparent);
+  background-clip: padding-box, content-box;
 }
 
 .boundary__type {

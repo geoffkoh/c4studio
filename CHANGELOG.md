@@ -13,6 +13,9 @@ extension is versioned and released separately.
 - The key says each `c4studio.legend` text once for a colour and outline. It
   repeated the text for every shape, dash pattern and arrowhead that other
   styles gave those elements and lines.
+- A line that runs through a boundary's title no longer strikes out the words:
+  the title is drawn over the line, on the boundary's own colour. Only
+  diagrams with such a line change.
 
 ## 0.9.2 (2026-12-29)
 

@@ -55,7 +55,14 @@ import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "./logo";
 import { keyDisc, markerWidthOf, noteLine, noteMarker, type MergedNote } from "./notes";
 import { applyPerspective, type Perspective } from "./perspective";
 import { arrowheadId, arrowheadMarker, asArrowhead, legendHeadPrims } from "./arrowheads";
-import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./boundary";
+import {
+  boundaryLabelPrims,
+  boundaryPrims,
+  boundarySwatchPrims,
+  crossesTitle,
+  titleBackground,
+  titlePlatePrims,
+} from "./boundary";
 import { escapeXml, FONT, round, textPrim, toMarkup } from "./drawing";
 import { fitMono, MONO } from "./badges";
 import { ringPrim } from "./ring";
@@ -320,6 +327,8 @@ interface Point {
 
 interface Placed {
   id: string;
+  /** The boundary it is in. */
+  parent?: string;
   x: number;
   y: number;
   width: number;
@@ -442,6 +451,7 @@ function place(nodes: Node[]): Map<string, Placed> {
     const bodyTop = isBoundary ? 0 : (drawn ?? nodeDrawnBox(data, width)).bodyTop;
     placed.set(node.id, {
       id: node.id,
+      parent: node.parentNode,
       x,
       y,
       width,
@@ -654,19 +664,39 @@ function paintNode(node: Placed): string {
   return hooked("c4-node", { id: node.id }, linked(node.data.href, node.data.label ?? "", markup));
 }
 
-function paintBoundary(node: Placed): string {
-  const opacity = node.data.opacity;
-  const fade =
-    opacity !== undefined && opacity < 100
-      ? ` opacity="${round(Math.max(0, opacity) / 100)}"`
-      : "";
+function faded({ data }: Placed, markup: string): string {
+  const { opacity } = data;
+  return opacity !== undefined && opacity < 100
+    ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${markup}</g>`
+    : markup;
+}
+
+/** A boundary, without its title when that is `raised` over the lines. */
+function paintBoundary(node: Placed, raised: boolean): string {
   const markup =
     toMarkup(boundaryPrims(node.data, node)) +
     // Only the label links, never the whole area: a click on empty space
     // inside a boundary is too easy to make by accident.
-    linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node))) +
+    (raised
+      ? ""
+      : linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node)))) +
     toMarkup(boundaryMarkPrims(node.data, node));
-  return hooked("c4-boundary", { id: node.id }, fade ? `<g${fade}>${markup}</g>` : markup);
+  return hooked("c4-boundary", { id: node.id }, faded(node, markup));
+}
+
+/** The title of a boundary a line runs through, for over the lines. */
+function paintRaisedTitle(node: Placed, placed: Map<string, Placed>): string {
+  const chain: Placed["data"][] = [];
+  for (let at: Placed | undefined = node; at; at = at.parent ? placed.get(at.parent) : undefined) {
+    chain.unshift(at.data);
+  }
+  const plate = toMarkup(titlePlatePrims(node.data, node, titleBackground(chain)));
+  const words = toMarkup(boundaryLabelPrims(node.data, node));
+  return hooked(
+    "c4-boundary-title",
+    { id: node.id },
+    faded(node, plate + linked(node.data.href, node.data.label ?? "", words)),
+  );
 }
 
 /** One tint filter per icon colour (PP-234). */
@@ -736,7 +766,7 @@ function paintEdge(
 ): PaintedEdge {
   const source = placed.get(edge.source);
   const target = placed.get(edge.target);
-  if (!source || !target) return { line: "", label: "", extent: [] };
+  if (!source || !target) return { line: "", label: "", path: "", extent: [] };
 
   // The canvas's own geometry (PP-222): the same line style, the same
   // offset between parallel lines, the same label point.
@@ -795,7 +825,7 @@ function paintEdge(
     height: 2 * reach,
   }));
 
-  if (!hasLabel(edge)) return { line: path, label: "", extent };
+  if (!hasLabel(edge)) return { line: path, label: "", path: geometry.path, extent };
 
   // The offset is stored relative to the computed point, not absolutely,
   // so a label dragged clear of a crossing line stays clear of it after a
@@ -863,6 +893,7 @@ function paintEdge(
   extent.push({ x: cx - width / 2, y: top, width, height });
   return {
     line: path,
+    path: geometry.path,
     label: hooked(
       "c4-edge-label",
       { id: edge.id },
@@ -884,6 +915,8 @@ interface Rect {
 interface PaintedEdge {
   line: string;
   label: string;
+  /** The line itself, as path data. */
+  path: string;
   extent: Rect[];
 }
 
@@ -1411,9 +1444,11 @@ async function drawView(
   // React Flow's label layer puts them (PP-263).
   const boundaries = boxes.filter((b) => b.isBoundary);
   const leaves = boxes.filter((b) => !b.isBoundary);
+  const crossed = boundaries.filter((b) => painted.some((edge) => crossesTitle(edge.path, b.data, b)));
   const body = [
-    ...boundaries.map(paintBoundary),
+    ...boundaries.map((b) => paintBoundary(b, crossed.includes(b))),
     ...painted.map((edge) => edge.line),
+    ...crossed.map((b) => paintRaisedTitle(b, placed)),
     ...leaves.map(paintNode),
     ...painted.map((edge) => edge.label),
     // Chrome in the diagram's own coordinates rides inside its transform,

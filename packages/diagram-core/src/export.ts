@@ -4,11 +4,13 @@
 import { getRectOfNodes, getTransformForBounds, type Node } from "reactflow";
 import { toPng, toSvg } from "html-to-image";
 
+import { CANVAS } from "./colour";
+
 // Padding around the diagram bounds in the exported image, and a 2x pixel
 // ratio for crisp PNGs on high-DPI screens.
 const EXPORT_MARGIN = 40;
 const PNG_SCALE = 2;
-const BACKGROUND = "#f5f6f8";
+const BACKGROUND = CANVAS;
 
 export type ExportFormat = "png" | "svg";
 

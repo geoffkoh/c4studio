@@ -18,7 +18,11 @@ import {
   boundaryPrims,
   isStyledBoundary,
   labelAtTop,
+  titleBackground,
+  titlePlatePrims,
+  type BoundaryData,
 } from "../boundary";
+import { CANVAS } from "../colour";
 import { boundaryMeta } from "../nodeMetrics";
 import { Drawing } from "./Drawing";
 import { NodeMarks } from "./NodeMarks";
@@ -126,9 +130,29 @@ function BoundaryBox({ id, data }: { id: string; data: BoundaryNodeData }) {
         aria-hidden="true"
       >
         <Drawing prims={boundaryPrims(data, frame)} />
-        {labelAtTop(data) ? <Drawing prims={boundaryLabelPrims(data, frame)} /> : null}
       </svg>
     </EdgeLabelRenderer>
+  );
+}
+
+/** A title at the top, over the lines (PP-397); one at the bottom is text. */
+function BoundaryTitle({ id, data, background }: { id: string; data: BoundaryNodeData; background?: string }) {
+  const size = useStore(
+    useCallback(
+      (state) => {
+        const node = state.nodeInternals.get(id);
+        return node?.width && node.height ? `${node.width} ${node.height}` : "";
+      },
+      [id],
+    ),
+  );
+  if (!size) return null;
+  const [width, height] = size.split(" ").map(Number);
+  const box = { x: 0, y: 0, width, height };
+  return (
+    <svg className="boundary__title" width={width} height={height} aria-hidden="true">
+      <Drawing prims={[...titlePlatePrims(data, box, background), ...boundaryLabelPrims(data, box)]} />
+    </svg>
   );
 }
 
@@ -187,6 +211,20 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
     (a, b) => a.width === b.width && a.height === b.height,
   );
 
+  // The colour its title is on, the boundaries it is in included.
+  const background = useStore(
+    useCallback(
+      (state) => {
+        const chain: BoundaryData[] = [];
+        for (let at = state.nodeInternals.get(id); at; at = state.nodeInternals.get(at.parentNode ?? "")) {
+          chain.unshift(at.data);
+        }
+        return titleBackground(chain, CANVAS);
+      },
+      [id],
+    ),
+  );
+
   const styled = isStyledBoundary(data);
   const top = labelAtTop(data);
 
@@ -223,12 +261,18 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
         />
       ))}
       {top ? (
-        // The words are in the drawing; this is what can be grabbed.
-        <div className="boundary__label boundary__label--top" onClick={select} aria-label={data.label} />
+        <>
+          <BoundaryTitle id={id} data={data} background={background} />
+          {/* The words are in the drawing; this is what can be grabbed. */}
+          <div className="boundary__label boundary__label--top" onClick={select} aria-label={data.label} />
+        </>
       ) : (
         <div
           className="boundary__label"
-          style={styled ? { color: boundaryLabelColour(data) } : undefined}
+          style={{
+            ...(styled ? { color: boundaryLabelColour(data) } : {}),
+            backgroundColor: background,
+          }}
           onClick={select}
         >
           {data.label}
