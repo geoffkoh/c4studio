@@ -1027,6 +1027,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.initiator` | On a relationship | `source` or `target`: a dot on the line near that end, in the line's colour with a white ring. |
 | `c4studio.label.color` | In a **relationship** style's `properties` | The colour of the label's words: `line` for the line's own colour, or a `#rrggbb`. |
 | `c4studio.ref` | On a relationship | A whole number from 1 to 99 in a disc on the line. The key lists it with the relationship's description, technology and properties. |
+| `c4studio.legend.mode` | On a view, or on the workspace for every view | `cues`: one key row for each style rule in use that has a `c4studio.legend` text, its swatch showing only what that rule sets. `styles`, the default: one row per look. |
 | `c4studio.badges` | On an element or a relationship | Short texts, comma separated, drawn as pills on the box's top right edge or after the line's label. Three or more show as `FIRST +n`. |
 | `c4studio.glyph` | On an element or a relationship | A sign in a top corner: `?`, `hourglass` or `cross` in a disc on the right, `+`, `~` or `-` in a square on the left, or one of each, comma separated. |
 | `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. |

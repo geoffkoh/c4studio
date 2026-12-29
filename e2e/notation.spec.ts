@@ -452,3 +452,13 @@ test("a line's number is on the line, clear of its label, and in the key", async
   });
   expect(spread).toBeLessThan(2);
 });
+
+test("a key of cues has one row per rule", async ({ page }) => {
+  await open(page, "Traceability");
+  const labels = await page.locator(".legend__label").allTextContents();
+  expect(new Set(labels).size).toBe(labels.length);
+  expect(labels).toContain("In scope");
+  const heavy = page.locator(".legend__row", { hasText: "In scope" }).locator("svg rect");
+  await expect(heavy).toHaveAttribute("stroke-width", "3");
+  await expect(heavy).toHaveAttribute("fill", "#ffffff");
+});

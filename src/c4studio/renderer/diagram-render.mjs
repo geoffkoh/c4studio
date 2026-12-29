@@ -12652,6 +12652,109 @@ function initiatorDot(marks, points, colour) {
 		children: [prim("title", {}, "Starts the exchange")]
 	}];
 }
+// src/legendCue.ts
+var PLAIN_STROKE = "#8590a2";
+/** As heavy as a line can be in a 14px box and still leave a box. */
+var MAX_STROKE = 3;
+/** Whether the row is drawn here; a boundary's has its own swatch. */
+var isCue = (entry) => Boolean(entry.cue) && entry.shape !== "Boundary";
+function cueSwatchPrims(entry, x, y, size) {
+	const width = Math.min(entry.strokeWidth ?? 1, MAX_STROKE);
+	const box = {
+		x: x + width / 2,
+		y: y + width / 2,
+		width: size - width,
+		height: size - width
+	};
+	const strength = entry.notation?.fillOpacity;
+	const paint = {
+		fill: entry.colour ?? "#ffffff",
+		fillOpacity: strength === void 0 || strength === 1 ? void 0 : strength,
+		stroke: entry.stroke ?? PLAIN_STROKE,
+		strokeWidth: width,
+		strokeDasharray: {
+			Dashed: "3 2",
+			Dotted: "1 2"
+		}[entry.border ?? ""],
+		opacity: entry.opacity === void 0 ? void 0 : entry.opacity / 100
+	};
+	const outline = shapeOf(entry.shape, box, size).map(([tag, attrs]) => prim(tag, {
+		...attrs,
+		...paint,
+		fill: attrs.fill ?? paint.fill
+	}));
+	const prims = isHatched(entry) ? hatched(outline, paint.fill) : outline;
+	return entry.textColour && !entry.colour && !entry.stroke && !entry.shape && !entry.border ? [...prims, textPrim("a", x + size / 2, y + size / 2 + 3, 10, entry.textColour, {
+		fontWeight: 600,
+		textAnchor: "middle"
+	})] : prims;
+}
+function shapeOf(shape, { x, y, width, height }, size) {
+	const own = outlineOf(shape);
+	if (own) {
+		const tall = height * own.swatch;
+		const box = {
+			x,
+			y: y + (height - tall) / 2,
+			width,
+			height: tall
+		};
+		const scale = own.swatchScale ?? size / 70;
+		const lines = own.lines?.(box, scale);
+		return [["path", { d: own.path(box, scale) }], ...lines ? [["path", {
+			d: lines,
+			fill: "none"
+		}]] : []];
+	}
+	const [cx, cy] = [x + width / 2, y + height / 2];
+	switch (shape) {
+		case "Person":
+		case "Robot": return [["circle", {
+			cx,
+			cy: y + 3.5,
+			r: 3.5
+		}], ["rect", {
+			x,
+			y: y + 6,
+			width,
+			height: height - 6,
+			rx: 3
+		}]];
+		case "Cylinder":
+		case "Bucket":
+		case "Pipe": return [["rect", {
+			x,
+			y: y + 3,
+			width,
+			height: height - 3
+		}], ["ellipse", {
+			cx,
+			cy: y + 3,
+			rx: width / 2,
+			ry: 3
+		}]];
+		case "Circle":
+		case "Ellipse": return [["circle", {
+			cx,
+			cy,
+			r: width / 2
+		}]];
+		case "Hexagon": return [["path", { d: `M ${x + 3} ${y} H ${x + width - 3} L ${x + width} ${cy} L ${x + width - 3} ${y + height} H ${x + 3} L ${x} ${cy} Z` }]];
+		case "Box": return [["rect", {
+			x,
+			y,
+			width,
+			height
+		}]];
+		default: return [["rect", {
+			x,
+			y,
+			width,
+			height,
+			rx: 3
+		}]];
+	}
+}
 // src/tags.ts
 var SIZE = 9.5;
 var GAP = 4;
@@ -13101,6 +13204,8 @@ function legendLineSwatch(entry, x, y) {
 }
 /** A miniature of the node shape, so the swatch reads as what it explains. */
 function legendSwatch(entry, x, y) {
+	if (isCue(entry)) return toMarkup(cueSwatchPrims(entry, x, y, LEGEND_SWATCH));
+	if (entry.kind === "relationship" && entry.opacity !== void 0) return `<g opacity="${entry.opacity / 100}">${legendLineSwatch(entry, x, y)}</g>`;
 	const swatch = plainSwatch(entry, x, y);
 	return isHatched(entry) && entry.shape !== "Boundary" && !outlineOf(entry.shape) ? swatch + plainSwatch({
 		...entry,

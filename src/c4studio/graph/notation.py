@@ -274,6 +274,14 @@ RELATIONSHIP_MARKS: tuple[Setting, ...] = (
 )
 
 
+#: What the key has a row for: each look a box or line has, or, as ``cues``,
+#: each rule that gives them one.
+LEGEND_MODE = Setting("c4studio.legend.mode", "legendMode", *_one_of("styles", "cues"))
+
+#: Written on a view, or on the workspace for every view.
+VIEW_SETTINGS: tuple[Setting, ...] = (LEGEND_MODE,)
+
+
 def read_settings(
     settings: tuple[Setting, ...], properties: Mapping[str, str]
 ) -> dict[str, Any]:

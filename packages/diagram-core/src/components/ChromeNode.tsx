@@ -11,6 +11,7 @@ import {
 import { asArrowhead, legendHeadPrims } from "../arrowheads";
 import { boundarySwatchPrims } from "../boundary";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "../logo";
+import { cueSwatchPrims, isCue } from "../legendCue";
 import { keyDisc, markerWidthOf, noteLine, noteMarker, type MergedNote } from "../notes";
 import { HATCH_CSS, isHatched } from "../hatch";
 import { outlineOf } from "../outlines";
@@ -49,6 +50,10 @@ export interface LegendEntryData {
   strokeWidth?: number;
   border?: string;
   notation?: ElementNotation & RelationshipNotation;
+  /** The row explains one style rule, which sets only these (PP-383). */
+  cue?: boolean;
+  textColour?: string;
+  opacity?: number;
   /** Relationship rows only; absent fields fall back to the line defaults. */
   lineStyle?: string;
   thickness?: number;
@@ -107,6 +112,7 @@ function LineSwatch({ entry }: { entry: LegendEntryData }) {
       width="18"
       height="12"
       aria-hidden="true"
+      opacity={entry.opacity === undefined ? undefined : entry.opacity / 100}
     >
       <path
         d={kind === undefined ? "M0 6 H11" : kind === "none" ? "M0 6 H18" : "M0 6 H14"}
@@ -129,6 +135,13 @@ function Swatch({ entry }: { entry: LegendEntryData }) {
   const { colour, shape } = entry;
   if (entry.kind === "relationship") {
     return <LineSwatch entry={entry} />;
+  }
+  if (isCue(entry)) {
+    return (
+      <svg className="legend__swatch legend__swatch--drawn" width="14" height="14" aria-hidden="true">
+        <Drawing prims={cueSwatchPrims(entry, 0, 0, 14)} />
+      </svg>
+    );
   }
   if (shape === "Boundary") {
     if (!entry.stroke) return <span className="legend__swatch legend__swatch--boundary" />;

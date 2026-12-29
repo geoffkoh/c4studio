@@ -23,6 +23,7 @@ from c4studio.graph.notation import (
     ELEMENT_MARKS,
     ELEMENT_STYLE,
     FILL_PATTERN,
+    LEGEND_MODE,
     MARKS,
     NOTATION,
     RELATIONSHIP_MARKS,
@@ -850,6 +851,92 @@ def legend_entries(
     entries.extend(boundaries)
     entries.extend(_relationship_legend_entries(edges or []))
     return entries
+
+
+def _cue_entries(workspace: Workspace, data: GraphData) -> list[dict[str, Any]]:
+    """One row per captioned style rule in use, showing only what it sets.
+
+    For a notation built of independent cues, where a box can be new, in
+    scope and a third party's at once: a row per combination repeats every
+    caption, and none says which part of the box it is about (PP-383).
+    Rules for one tag, a theme's and the workspace's, are one row. In the
+    order they are declared, so the key reads as the theme does.
+    """
+    used = {
+        kind: {tag for item in items for tag in item["data"].get("matchedStyles", ())}
+        for kind, items in (("element", data["nodes"]), ("line", data["edges"]))
+    }
+    theme = theme_styles(workspace)
+    own = workspace.views.configuration.styles
+    elements: dict[str, dict[str, Any]] = {}
+    for style in [*theme.element_styles, *own.element_styles]:
+        if style.tag not in used["element"] or style.color_scheme == ColorScheme.DARK:
+            continue
+        row = elements.setdefault(style.tag, {})
+        given = {
+            "label": style.properties.get(LEGEND_LABEL_PROPERTY),
+            "colour": style.background,
+            "textColour": style.color,
+            "stroke": style.stroke,
+            "border": style.border.value if style.border else None,
+            "strokeWidth": style.stroke_width,
+            "opacity": style.opacity,
+            "shape": style.shape.value if style.shape else None,
+        }
+        row.update({k: v for k, v in given.items() if v not in (None, "")})
+        standard = {"strokeWidth": style.stroke_width, "shape": style.shape}
+        apply_style(row, ELEMENT_STYLE, style.properties, standard)
+    lines: dict[str, dict[str, Any]] = {}
+    for line in [*theme.relationship_styles, *own.relationship_styles]:
+        if line.tag not in used["line"] or line.color_scheme == ColorScheme.DARK:
+            continue
+        row = lines.setdefault(line.tag, {})
+        pattern = (
+            line.style.value.lower()
+            if line.style is not None
+            else None
+            if line.dashed is None
+            else ("dashed" if line.dashed else "solid")
+        )
+        given = {
+            "label": line.properties.get(LEGEND_LABEL_PROPERTY),
+            "colour": line.color,
+            "lineStyle": pattern,
+            "thickness": line.thickness,
+            "opacity": line.opacity,
+        }
+        row.update({k: v for k, v in given.items() if v not in (None, "")})
+        standard = {"thickness": line.thickness}
+        apply_style(row, RELATIONSHIP_STYLE, line.properties, standard)
+    boundary = {"shape": "Boundary", "stroke": KIND_COLOURS["boundary"]}
+    return [
+        *(
+            {
+                "kind": "element",
+                "cue": True,
+                **(boundary if _BOUNDARY_TAG.match(tag) else {}),
+                **row,
+            }
+            for tag, row in elements.items()
+            if row.get("label")
+        ),
+        *(
+            # A plain line, but for what the rule says of it.
+            {
+                "kind": "relationship",
+                "lineStyle": "solid",
+                "thickness": 1.5,
+                **row,
+                NOTATION: {"arrowhead": "none", **row.get(NOTATION, {})},
+            }
+            for row in lines.values()
+            if row.get("label")
+        ),
+    ]
+
+
+#: The tags only a boundary's rule can have (see `boundary_tags`).
+_BOUNDARY_TAG = re.compile(r"(Boundary|Group)(:|$)")
 
 
 def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
@@ -1829,6 +1916,9 @@ def build_view_graph(
     _attach_perspectives(workspace, data)
     _attach_marks(workspace, data["nodes"])
     _key_references(data)
+    settings = {**workspace.properties, **view.properties}
+    if read_settings((LEGEND_MODE,), settings).get(LEGEND_MODE.field) == "cues":
+        data["legend"] = _cue_entries(workspace, data)
     _attach_layout_hints(workspace, view, data)
     return data
 
