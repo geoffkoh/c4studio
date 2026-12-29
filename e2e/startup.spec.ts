@@ -13,15 +13,15 @@ import { openFile } from "./helpers";
  * screen saying nothing about why.
  */
 
-/** Load logistics_network, which marks a `default` view in its DSL. */
+/** Load the full DSL tour, which marks a `default` view in its DSL. */
 async function openWorkspace(page: Page) {
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page
     .getByRole("searchbox", { name: "Search files" })
-    .fill("logistics_network.dsl");
-  await openFile(page, "logistics_network.dsl");
+    .fill("features/full-dsl-tour/workspace.dsl");
+  await openFile(page, "features/full-dsl-tour/workspace.dsl");
   await page.getByRole("searchbox", { name: "Search files" }).fill("");
 }
 
@@ -34,7 +34,7 @@ test.describe("first contact", () => {
     await expect(page.locator(".react-flow__node").first()).toBeVisible({
       timeout: 20_000,
     });
-    // `default` in logistics_network.dsl marks the landscape, and the
+    // `default` in features/full-dsl-tour/workspace.dsl marks the landscape, and the
     // server sorts it first.
     await expect(page.locator(".diagram-title")).toHaveText(
       "NorthWind – System Landscape",

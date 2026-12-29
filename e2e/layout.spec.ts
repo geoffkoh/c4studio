@@ -14,14 +14,14 @@ import { openFile } from "./helpers";
  */
 
 /**
- * Load hedge_fund and open the source editor beside the diagram (PP-214;
+ * Load hedge-fund and open the source editor beside the diagram (PP-214;
  * once the Source page).
  *
  * Via the search box rather than by expanding folders, because **these
  * tests are not independent of each other**: the backend holds the loaded
  * workspace in `AppState`, so a later `goto("/")` hydrates with that file
  * already current and its folders already expanded. A helper that clicks
- * `▸ hedge_fund` works exactly once per server.
+ * `▸ hedge-fund` works exactly once per server.
  *
  * Searching sidesteps the whole question — it force-expands ancestors and
  * narrows to one row whatever the tree was doing before — and it exercises
@@ -37,7 +37,7 @@ async function openSource(page: Page) {
   if (await rail.isVisible()) await rail.click();
   await page
     .getByRole("searchbox", { name: "Search files" })
-    .fill("hedge_fund/workspace.dsl");
+    .fill("complete/hedge-fund/workspace.dsl");
   await openFile(page, "workspace.dsl");
   // The editor's rail only exists once something is loaded, and not at
   // all when an earlier call in the same test left the editor open.
@@ -98,7 +98,7 @@ test.describe("source editor", () => {
   test("only the root opens as a tab, not every fragment", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openSource(page);
-    // hedge_fund is a root plus 8 !include fragments. Progressive
+    // hedge-fund is a root plus 8 !include fragments. Progressive
     // disclosure is the whole reason tabs were viable here.
     await expect(page.getByRole("tab")).toHaveCount(1);
   });
@@ -216,8 +216,8 @@ test.describe("diagram nodes", () => {
     if (await rail.isVisible()) await rail.click();
     await page
       .getByRole("searchbox", { name: "Search files" })
-      .fill("internet_banking");
-    await openFile(page, "internet_banking.dsl");
+      .fill("internet-banking");
+    await openFile(page, "start-here/internet-banking/workspace.dsl");
     await page.getByRole("button", { name: /System Context/ }).first().click();
     await expect(page.locator(".react-flow__node").first()).toBeVisible();
   }

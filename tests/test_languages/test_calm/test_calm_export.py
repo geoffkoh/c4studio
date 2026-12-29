@@ -37,11 +37,11 @@ from c4studio.sources import load_workspace
 
 SAMPLES = Path(__file__).parents[3] / "samples" / "structurizr"
 ROUND_TRIP = [
-    "internet_banking.dsl",
-    "hedge_fund/workspace.dsl",
-    "logistics_network.dsl",
-    "deployment_flow.dsl",
-    "saas_monitoring.dsl",
+    "start-here/internet-banking/workspace.dsl",
+    "complete/hedge-fund/workspace.dsl",
+    "features/full-dsl-tour/workspace.dsl",
+    "rendering-checks/deployment-flow/workspace.dsl",
+    "start-here/saas-monitoring/workspace.dsl",
 ]
 
 

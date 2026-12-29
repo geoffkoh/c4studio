@@ -16,7 +16,9 @@ from c4studio.models import Workspace
 from c4studio.publish import publish
 from c4studio.render import Panel, render_panels, render_view
 
-SAMPLE = Path(__file__).parents[2] / "samples/structurizr/notation_v0.5.dsl"
+SAMPLE = (
+    Path(__file__).parents[2] / "samples/structurizr/features/notation/workspace.dsl"
+)
 
 
 @pytest.fixture(scope="module")

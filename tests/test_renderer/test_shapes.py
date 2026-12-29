@@ -32,7 +32,9 @@ pytestmark = pytest.mark.skipif(not _node_available(), reason="no node")
 
 @pytest.fixture(scope="module")
 def svg() -> str:
-    workspace: Workspace = parse_dsl_file(SAMPLES / "shapes_gallery.dsl")
+    workspace: Workspace = parse_dsl_file(
+        SAMPLES / "rendering-checks/shapes/workspace.dsl"
+    )
     view = next(v for v in workspace.views if v.key == "Containers")
     return render_view(workspace, view, show_legend=False)
 

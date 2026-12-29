@@ -27,7 +27,7 @@ test("workspace documentation renders as HTML, not as escaped text", async ({
   if (await rail.isVisible()) await rail.click();
   await page
     .getByRole("searchbox", { name: "Search files" })
-    .fill("hedge_fund/workspace.dsl");
+    .fill("complete/hedge-fund/workspace.dsl");
   await openFile(page, "workspace.dsl");
 
   // The tab carries a count — "Documentation (3)" — so match the prefix.
@@ -75,7 +75,7 @@ test("a hostile document is shown as text and runs nothing", async ({ page }) =>
   if (await rail.isVisible()) await rail.click();
   await page
     .getByRole("searchbox", { name: "Search files" })
-    .fill("hedge_fund/workspace.dsl");
+    .fill("complete/hedge-fund/workspace.dsl");
   await openFile(page, "workspace.dsl");
   await page.getByRole("button", { name: /^Documentation/ }).click();
 

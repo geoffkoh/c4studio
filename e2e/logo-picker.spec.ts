@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openFile } from "./helpers";
 
 /**
- * The logo picker (PP-238). `logistics_network.dsl` draws
+ * The logo picker (PP-238). `features/full-dsl-tour/workspace.dsl` draws
  * `brand/northwind-logo.svg` as its `Workspace:Icon`; the card's Workspace
  * row, shown with nothing selected, opens the picker, as a click on the
  * title's logo does. Focusing a row paints it on the title; Esc puts the
@@ -42,8 +42,8 @@ async function open(page: Page, details: "open" | "closed"): Promise<Recorded> {
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await openFile(page, "logistics_network.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("features/full-dsl-tour/workspace.dsl");
+  await openFile(page, "features/full-dsl-tour/workspace.dsl");
   await page.getByRole("button", { name: /Delivery Platform in its neighbourhood/ }).click();
   await expect(titleLogo(page)).toHaveAttribute("src", /^data:image\/svg\+xml/, { timeout: 20_000 });
   return recorded;
@@ -75,7 +75,7 @@ test("the card's workspace row opens the picker, which previews on the title", a
   await picker(page).getByRole("searchbox", { name: "Search images" }).fill("queue");
   const queue = images.getByRole("option", { name: "Queue.svg" }).first();
   await queue.focus();
-  await expect(titleLogo(page)).toHaveAttribute("src", /\/api\/icons\/file\?path=icons%2F/);
+  await expect(titleLogo(page)).toHaveAttribute("src", /\/api\/icons\/file\?path=features%2Ffull-dsl-tour%2Ficons%2F/);
   await expect(picker(page).getByLabel("Preview").locator("img")).toHaveAttribute(
     "src",
     /\/api\/icons\/file/,
@@ -99,7 +99,7 @@ test("the card's workspace row opens the picker, which previews on the title", a
     kind: "element",
     property: "icon",
     tag: "Workspace:Icon",
-    value: expect.stringMatching(/^icons\/.*Queue.*\.svg$/),
+    value: expect.stringMatching(/^features\/full-dsl-tour\/icons\/.*Queue.*\.svg$/),
   });
 });
 
@@ -167,7 +167,7 @@ test("Esc before an image's proportions arrive leaves the title as it was (PP-25
   const images = picker(page).getByRole("listbox", { name: "Images" });
   await picker(page).getByRole("searchbox", { name: "Search images" }).fill("queue");
   await images.getByRole("option", { name: "Queue.svg" }).first().focus();
-  await expect(titleLogo(page)).toHaveAttribute("src", /\/api\/icons\/file\?path=icons%2F/);
+  await expect(titleLogo(page)).toHaveAttribute("src", /\/api\/icons\/file\?path=features%2Ffull-dsl-tour%2Ficons%2F/);
 
   await page.keyboard.press("Escape");
   await expect(picker(page)).toHaveCount(0);

@@ -1,6 +1,6 @@
 """The logistics sample keeps the wide end of the DSL working.
 
-``samples/logistics_network.dsl`` deliberately exercises the keywords the
+``samples/structurizr/features/full-dsl-tour/workspace.dsl`` deliberately exercises the keywords the
 other samples never touch — groups, custom elements, ``this ->``,
 relationship bodies, the bulk ``!element``/``!elements``/``!relationships``
 directives, deployment groups, software-system instances, health checks,
@@ -25,7 +25,7 @@ SAMPLE = (
     Path(__file__).parent.parent.parent
     / "samples"
     / "structurizr"
-    / "logistics_network.dsl"
+    / "features/full-dsl-tour/workspace.dsl"
 )
 
 

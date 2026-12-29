@@ -64,7 +64,7 @@ on. How the drawing code is laid out is in `module-notes.md`. What to know:
 - **A new drawing setting** is an entry in `graph/notation.py`, drawn once
   in `diagram-core`, and shown in both notation samples: the pinned test
   reads the table and fails until it is.
-- **Boundaries now take styles** (PP-364). `network_security.dsl` changed
+- **Boundaries now take styles** (PP-364). `features/network-security/workspace.dsl` changed
   its look because its styles named tags that boundaries had ignored.
 - **Text widths differ a little by platform**, so a test that compares
   heights runs on macOS only (PP-375).
@@ -174,7 +174,7 @@ sample that every script, stylesheet and link resolves inside the folder.
   `Section.summary`), capability **highlight diagrams** (`highlight.py`),
   `optional: true` for the data sections, and the bundled
   `architecture-portal` template.
-- **PP-317** `samples/structurizr/meridian_bank/`, a fictional retail bank
+- **PP-317** `samples/structurizr/complete/meridian-bank/`, a fictional retail bank
   that fills every portal tab, and the site's second live example,
   `example-bank/`. The sample showed up three things, fixed there: a
   level-1 highlight past `MAX_BOXES` realisers is drawn as systems; an
@@ -209,7 +209,7 @@ ticket, #368 … #375.
 - **PP-312** found on the way: `svg.ts` sized the SVG from boxes only, so
   ELK routes outside them were clipped in every `c4 render`.
 - **PP-311** the bundled `architecture-view` template, the
-  `samples/structurizr/architecture_view/` sample, and the site's
+  `samples/structurizr/complete/insurance-claims/` sample, and the site's
   "Publishing a site" page.
 
 Worth doing next: a `c4 lint` rule for a `capability` claim not in the map
@@ -296,7 +296,7 @@ A workspace names a JSON file of rules with `c4studio.schema` (or `c4 lint
 - **PP-281** `check_schema` through `lint()`: codes `schema:<id>` and
   `schema:namespace-<prefix>`, each with `Diagnostic.element_id`. A rule
   with `"severity": "error"` fails `c4 lint` even under `--exit-zero`.
-  `samples/structurizr/network_security.schema.json` is the reference and CI lints it.
+  `samples/structurizr/features/network-security/network-security.schema.json` is the reference and CI lints it.
 - **PP-282** the Studio: `GET /api/checks` (token in `/api/status`,
   following the model generation and the schema/config mtimes), a
   **Model checks** sidebar section, and a ring plus badge on each failing
@@ -374,7 +374,7 @@ time, and the sample landed last.
   upstream's do, so they are excluded by instance pair, not by tag.
 - **Instance styles (PP-268):** container and system instances take the
   `Container` / `Software System` styles of what they instantiate.
-- **The sample (PP-269):** `samples/structurizr/network_security.dsl`, pinned in
+- **The sample (PP-269):** `samples/structurizr/features/network-security/workspace.dsl`, pinned in
   `tests/test_samples/`. Summary on the edge label, allow/deny, route and
   exposure as perspectives coloured with `Perspective:` styles, the full
   record as `fw.*` / `proxy.*` / `net.*` properties.
@@ -558,7 +558,7 @@ interface run; fuller context is in the tickets they name.
   `view-switch` timed out; both passed alone. Re-run failures on their own
   before suspecting a change (PP-293).
 - **`git checkout main` refuses while the user's
-  `ecommerce_platform.dsl` edit is in the tree.** Branch from the merged
+  `start-here/ecommerce-platform/workspace.dsl` edit is in the tree.** Branch from the merged
   `main` with `git fetch && git reset --keep origin/main && git checkout
   -b <branch>` instead, and leave that file out of every commit.
 - **A `c4studio.*` key named like a module is not checked by
@@ -632,7 +632,7 @@ interface run; fuller context is in the tickets they name.
   writes with `page.route` (see `rerouting.spec.ts` and
   `named-layouts.spec.ts`), and check `shasum samples/*.layout.json`
   before and after a run. A full-suite run used to rewrite
-  `logistics_network.layout.json` with identical content. No single spec
+  `features/full-dsl-tour/workspace.layout.json` with identical content. No single spec
   does it, and it is harmless, but it makes `git status` lie about who
   touched it. The reverse also bites: those sidecars are gitignored, so
   CI has none. A test that passes locally because a view has saved
@@ -678,7 +678,7 @@ interface run; fuller context is in the tickets they name.
   it samples for an uncovered point; pick the target by a stable handle
   instead of geometry if it recurs.
 - **Your own sample sidecars break Studio tests.** The suite runs over
-  `samples/`, so a group you collapsed in `logistics_network.layout.json`
+  `samples/`, so a group you collapsed in `features/full-dsl-tour/workspace.layout.json`
   hides boxes the tests click, and about 15 specs time out. Move the
   sidecar aside for the run and put it back (check `shasum` before and
   after) rather than reading those failures as a regression.

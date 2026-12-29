@@ -15,7 +15,7 @@ test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
  * drags and remembers where it was, keeps one conversation, and that an
  * applied proposal lands in the editor unsaved.
  */
-const PATH = "c4studio/workspace.dsl";
+const PATH = "complete/c4studio/workspace.dsl";
 
 async function enableAssistant(page: Page) {
   await page.route("**/api/capabilities", async (route) => {

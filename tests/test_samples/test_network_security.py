@@ -1,6 +1,6 @@
 """The network-security sample stays a working answer (PP-269).
 
-``samples/network_security.dsl`` is the reference for putting firewall
+``samples/structurizr/features/network-security/workspace.dsl`` is the reference for putting firewall
 rules and proxy routes on a deployment diagram: a one-line summary on the
 edge label, allow/deny, route and exposure as perspectives, and the full
 record as namespaced ``fw.*`` / ``proxy.*`` / ``net.*`` properties. It is
@@ -22,7 +22,7 @@ SAMPLE = (
     Path(__file__).parent.parent.parent
     / "samples"
     / "structurizr"
-    / "network_security.dsl"
+    / "features/network-security/workspace.dsl"
 )
 
 

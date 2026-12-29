@@ -11,7 +11,7 @@ import { openFile } from "./helpers";
  * legend being rebuilt from what the diagram now shows rather than from
  * the element styles it no longer uses.
  *
- * `logistics_network.dsl` is the sample that carries perspectives —
+ * `features/full-dsl-tour/workspace.dsl` is the sample that carries perspectives —
  * `security` and `capacity` on the Booking API, `reliability` on a
  * relationship — so it is the one workspace here where the picker appears
  * at all.
@@ -25,8 +25,8 @@ async function openContainers(page: Page) {
   // other — see the note in layout.spec.ts.
   await page
     .getByRole("searchbox", { name: "Search files" })
-    .fill("logistics_network.dsl");
-  await openFile(page, "logistics_network.dsl");
+    .fill("features/full-dsl-tour/workspace.dsl");
+  await openFile(page, "features/full-dsl-tour/workspace.dsl");
   await page
     .getByRole("button", { name: /Delivery Platform – Containers/ })
     .click();

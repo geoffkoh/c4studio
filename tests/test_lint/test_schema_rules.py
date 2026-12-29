@@ -357,14 +357,17 @@ class TestNetworkSample:
 
     def test_the_sample_passes_its_own_schema(self) -> None:
         result = CliRunner().invoke(
-            cli, ["lint", str(SAMPLES / "network_security.dsl")]
+            cli, ["lint", str(SAMPLES / "features/network-security/workspace.dsl")]
         )
         assert result.exit_code == 0, result.output
 
     def test_breaking_a_rule_is_caught(self, tmp_path: Path) -> None:
-        for name in ("network_security.dsl", "network_security.schema.json"):
-            shutil.copy(SAMPLES / name, tmp_path / name)
-        source = tmp_path / "network_security.dsl"
+        for name in (
+            "workspace.dsl",
+            "network-security.schema.json",
+        ):
+            shutil.copy(SAMPLES / "features/network-security" / name, tmp_path / name)
+        source = tmp_path / "workspace.dsl"
         text = source.read_text(encoding="utf-8")
         text = text.replace('"fw.ruleId" "EDGE-150"', '"fw.ruleid" "EDGE-150"')
         text = re.sub(

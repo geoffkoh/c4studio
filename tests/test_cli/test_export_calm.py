@@ -12,7 +12,7 @@ from c4studio.cli.main import cli
 
 ROOT = Path(__file__).parent.parent.parent
 CALM = ROOT / "samples" / "calm" / "finos" / "calm-architecture" / "calm-3.json"
-DSL = ROOT / "samples" / "structurizr" / "internet_banking.dsl"
+DSL = ROOT / "samples" / "structurizr" / "start-here/internet-banking/workspace.dsl"
 
 
 def test_dsl_exports_as_calm(tmp_path: Path) -> None:

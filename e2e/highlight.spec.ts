@@ -23,15 +23,15 @@ test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
  * this repo and adding one is a dependency decision.
  */
 
-/** Open samples/structurizr/c4studio/workspace.dsl in the source editor.
+/** Open samples/structurizr/complete/c4studio/workspace.dsl in the source editor.
  *
- * That file rather than hedge_fund because it carries both cases in one
+ * That file rather than hedge-fund because it carries both cases in one
  * buffer — a `#` comment in `model` and `#08427b` in `styles`. Via the
  * search box for the reason layout.spec.ts gives: the backend holds the
  * loaded workspace, so clicking through the tree works once per server. */
 async function openSource(
   page: Page,
-  path = "c4studio/workspace.dsl",
+  path = "complete/c4studio/workspace.dsl",
   marker = "workspace \"c4studio\"",
 ) {
   await page.goto("/");
@@ -144,13 +144,13 @@ test.describe("DSL highlighting", () => {
   });
 
   test("the perspective vocabulary is painted (PP-177)", async ({ page }) => {
-    // `logistics_network.dsl` is the sample carrying perspectives. The
+    // `features/full-dsl-tour/workspace.dsl` is the sample carrying perspectives. The
     // editor knew none of these words: `highlight.ts` is the SPA's only
     // copy of the vocabulary, so a keyword missing there is a keyword the
     // editor cannot see — the same shape of drift as PP-164.
     await openSource(
       page,
-      "logistics_network.dsl",
+      "features/full-dsl-tour/workspace.dsl",
       'workspace "NorthWind Logistics"',
     );
 
@@ -191,7 +191,7 @@ test.describe("DSL highlighting", () => {
       "",
     ].join("\n");
     const withBlock = (file: { path: string; content: string }) => {
-      if (file.path.endsWith("c4studio/workspace.dsl")) file.content = BLOCK + file.content;
+      if (file.path.endsWith("complete/c4studio/workspace.dsl")) file.content = BLOCK + file.content;
     };
     await page.route(/\/api\/(source|file)(\?.*)?$/, async (route) => {
       if (route.request().method() !== "GET") return route.fallback();

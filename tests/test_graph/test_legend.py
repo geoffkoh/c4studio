@@ -324,13 +324,13 @@ class TestEveryViewType:
     )
     def test_all_view_types_carry_a_legend(self, key: str) -> None:
         """Deployment, dynamic and filtered views take the same path."""
-        workspace = parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl")
+        workspace = parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl")
         data = build_view_graph(workspace, _view(workspace, key))
         assert data["legend"], key
         assert all(e["label"] for e in data["legend"])
 
     def test_deployment_view_names_instance_kinds(self) -> None:
-        workspace = parse_dsl_file(SAMPLES / "hedge_fund" / "workspace.dsl")
+        workspace = parse_dsl_file(SAMPLES / "complete/hedge-fund" / "workspace.dsl")
         labels = _labels(workspace, "OmsProduction")
         assert "Container Instance" in labels
         assert "Infrastructure Node" in labels or any(

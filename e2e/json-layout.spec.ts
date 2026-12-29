@@ -66,8 +66,8 @@ async function open(page: Page): Promise<Shape> {
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("ecommerce_platform.dsl");
-  await openFile(page, "ecommerce_platform.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("start-here/ecommerce-platform/workspace.dsl");
+  await openFile(page, "start-here/ecommerce-platform/workspace.dsl");
   await page.getByRole("button", { name: VIEW }).click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({
     timeout: 20_000,

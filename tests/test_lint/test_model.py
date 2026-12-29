@@ -127,7 +127,9 @@ def test_written_relationships_are_not_derived() -> None:
 
 
 def test_the_network_sample_indexes_firewall_rules() -> None:
-    index = ModelIndex(parse_dsl_file(SAMPLES / "network_security.dsl"))
+    index = ModelIndex(
+        parse_dsl_file(SAMPLES / "features/network-security/workspace.dsl")
+    )
     edge_fw = index.by_id["edgeFw"]
     assert edge_fw.kind == "infrastructureNode"
     assert edge_fw.properties["fw.defaultPolicy"] == "deny"

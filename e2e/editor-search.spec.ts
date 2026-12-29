@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
  * has its own find bar. The searched text here is well below the first
  * screenful, where the browser's find would have missed it.
  */
-const FILE = "logistics_network.dsl";
+const FILE = "features/full-dsl-tour/workspace.dsl";
 const FAR_DOWN = "ProductionDeployment";
 
 async function open(page: Page) {
@@ -22,7 +22,7 @@ async function open(page: Page) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(FILE);
-  await page.getByRole("button", { name: FILE, exact: true }).click();
+  await page.getByRole("button", { name: "workspace.dsl", exact: true }).click();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 20_000 });
   await page.locator(".topbar__source").click();
   const content = page.locator(".editor__surface .cm-content");

@@ -60,8 +60,8 @@ async function openExplorer(page: Page): Promise<{ id: string; name: string }> {
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("internet_banking.dsl");
-  await openFile(page, "internet_banking.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("start-here/internet-banking/workspace.dsl");
+  await openFile(page, "start-here/internet-banking/workspace.dsl");
   await page.locator(".topbar__tab", { hasText: "Explorer" }).click();
   await expect.poll(() => chosen.id).not.toBe("");
   const node = page.locator(`.react-flow__node[data-id="${chosen.id}"]`);

@@ -216,10 +216,10 @@ class TestNoRegression:
     @pytest.mark.parametrize(
         "path",
         [
-            SAMPLES / "internet_banking.dsl",
-            SAMPLES / "saas_monitoring.dsl",
-            SAMPLES / "ecommerce_platform.dsl",
-            SAMPLES / "hedge_fund" / "workspace.dsl",
+            SAMPLES / "start-here/internet-banking/workspace.dsl",
+            SAMPLES / "start-here/saas-monitoring/workspace.dsl",
+            SAMPLES / "start-here/ecommerce-platform/workspace.dsl",
+            SAMPLES / "complete/hedge-fund" / "workspace.dsl",
         ],
         ids=lambda p: str(p.name),
     )

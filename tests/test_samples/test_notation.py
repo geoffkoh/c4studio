@@ -1,7 +1,7 @@
 """The notation samples use everything ``c4studio.*`` can draw (PP-388).
 
-``notation_v0.5.dsl`` and its theme are the reference for a house notation,
-and ``samples/calm/notation_v05`` says the same in CALM metadata. The
+``features/notation/workspace.dsl`` and its theme are the reference for a house notation,
+and ``samples/calm/features/notation`` says the same in CALM metadata. The
 settings come from the tables the code reads them with, so a new one fails
 here until the samples show it.
 """
@@ -31,8 +31,8 @@ from c4studio.models import Workspace
 from c4studio.sources import load_workspace
 
 SAMPLES = Path(__file__).parents[2] / "samples"
-DSL = SAMPLES / "structurizr/notation_v0.5.dsl"
-CALM = SAMPLES / "calm/notation_v05/payments-hub.architecture.json"
+DSL = SAMPLES / "structurizr/features/notation/workspace.dsl"
+CALM = SAMPLES / "calm/features/notation/payments-hub.architecture.json"
 
 
 def _payloads(path: Path) -> dict[str, dict[str, Any]]:
@@ -158,6 +158,6 @@ def test_the_calm_theme_has_the_same_rules() -> None:
             for rule in theme[kind]
         }
 
-    ours = rules(DSL.with_name("notation_v0.5.theme.json"))
-    theirs = rules(CALM.with_name("notation_v05.theme.json"))
+    ours = rules(DSL.with_name("notation.theme.json"))
+    theirs = rules(CALM.with_name("notation.theme.json"))
     assert theirs and all(ours[key] == rule for key, rule in theirs.items())

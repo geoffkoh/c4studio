@@ -124,7 +124,7 @@ class TestLint:
 def test_the_logistics_sample_tints_its_queue_glyph() -> None:
     samples = Path(__file__).parent.parent / "samples" / "structurizr"
     client = TestClient(create_app(root=samples))
-    client.post("/api/load", json={"path": "logistics_network.dsl"})
+    client.post("/api/load", json={"path": "features/full-dsl-tour/workspace.dsl"})
     graph = client.get("/api/views/PlatformContainers/graph").json()
     bus = next(
         n["data"] for n in graph["nodes"] if n["data"].get("label") == "Event Bus"

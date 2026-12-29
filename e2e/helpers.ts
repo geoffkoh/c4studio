@@ -3,6 +3,9 @@ import { expect, type Page } from "@playwright/test";
 /**
  * Click a file in the sidebar and wait until it has loaded.
  *
+ * `path` may be the whole path the caller searched for; the list shows a
+ * file by its name.
+ *
  * The test server keeps whatever the previous spec loaded, so a page can
  * open already listing this file's views. A view clicked in that list
  * before the reload answers is thrown away when it does: loading a file
@@ -12,7 +15,8 @@ import { expect, type Page } from "@playwright/test";
  * A file that is not a workspace opens without a load, and is enabled
  * throughout.
  */
-export async function openFile(page: Page, name: string): Promise<void> {
+export async function openFile(page: Page, path: string): Promise<void> {
+  const name = path.split("/").pop()!;
   const button = page.getByRole("button", { name, exact: true });
   await button.click();
   await expect(button).toBeEnabled({ timeout: 20_000 });

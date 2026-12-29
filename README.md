@@ -553,8 +553,8 @@ the same code the web app runs, so positions match what you see in the
 viewer, including any layout you have saved for a view. The Studio is the
 reference for everything else too: box heights, shapes, lines, labels and
 the legend are drawn as the canvas draws them, and a browser test holds
-the two together on the samples built for it (`shapes_gallery.dsl`,
-`line_styles.dsl`, `icons_and_groups.dsl`, `deployment_flow.dsl`).
+the two together on the samples built for it, in
+`samples/structurizr/rendering-checks/`.
 
 ```bash
 uv run c4 render architecture.dsl -o diagrams/   # one .svg per view

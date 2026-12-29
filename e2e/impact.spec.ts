@@ -37,8 +37,8 @@ async function open(page: Page) {
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await openFile(page, "logistics_network.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("features/full-dsl-tour/workspace.dsl");
+  await openFile(page, "features/full-dsl-tour/workspace.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   const node = page.locator(`.react-flow__node[data-id="${ELEMENT}"]`);
   await expect(node).toBeVisible({ timeout: 20_000 });

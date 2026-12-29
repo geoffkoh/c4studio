@@ -232,7 +232,7 @@ optional assistant.
   overview, capabilities, data flow, data lineage, context, containers,
   components, requirements, decisions and elements. It reads
   `capabilities.yaml`, `data-concepts.yaml` and `requirements/` beside the
-  workspace when they are there. `samples/structurizr/architecture_view/`
+  workspace when they are there. `samples/structurizr/complete/insurance-claims/`
   fills every tab. A site whose template has no overview now opens at its
   first page through a small `index.html`.
 
@@ -258,7 +258,7 @@ optional assistant.
   requirement and decision status, key views), tabs, a side list,
   breadcrumbs, the `corporate` theme and interactive diagrams. Each
   capability page draws the elements that realise it, in context.
-  `samples/structurizr/meridian_bank/` fills every tab.
+  `samples/structurizr/complete/meridian-bank/` fills every tab.
 
 - **Data tabs with nothing to show are left out.** `data-flow` and
   `data-lineage` sections take `optional: true`, and both bundled
@@ -540,8 +540,8 @@ fragments as well as workspaces:
 
 ```json
 [
-  {"path": "hedge_fund/workspace.dsl", "kind": "workspace"},
-  {"path": "hedge_fund/model/people.dsl", "kind": "fragment"}
+  {"path": "complete/hedge-fund/workspace.dsl", "kind": "workspace"},
+  {"path": "complete/hedge-fund/model/people.dsl", "kind": "fragment"}
 ]
 ```
 

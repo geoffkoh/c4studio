@@ -48,7 +48,7 @@ def _line_from(svg: str, label: str) -> str:
 
 
 def test_a_boundary_has_its_tint_outline_and_top_label() -> None:
-    svg = _render("notation_v0.5.dsl", "Containers")
+    svg = _render("features/notation/workspace.dsl", "Containers")
     hub = svg.split('<g class="c4-boundary" data-c4-id="hub">', 1)[1].split("</g>", 1)[
         0
     ]
@@ -69,7 +69,7 @@ def test_a_boundary_has_its_tint_outline_and_top_label() -> None:
     ],
 )
 def test_each_arrowhead_is_drawn_and_defined(label: str, marker: str | None) -> None:
-    svg = _render("line_styles.dsl", "Containers")
+    svg = _render("rendering-checks/line-styles/workspace.dsl", "Containers")
     line = _line_from(svg, label)
     if marker is None:
         assert "marker-end" not in line
@@ -85,7 +85,7 @@ def _node(svg: str, element_id: str) -> str:
 
 
 def test_badges_are_pills_on_the_top_edge() -> None:
-    svg = _render("notation_v0.5.dsl", "Context")
+    svg = _render("features/notation/workspace.dsl", "Context")
     fraud = _node(svg, "fraud")
     assert "<title>OPN-002, OPN-007</title>" in fraud
     box = re.search(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"', fraud)
@@ -100,13 +100,13 @@ def test_badges_are_pills_on_the_top_edge() -> None:
 
 
 def test_three_badges_collapse_and_keep_the_whole_list() -> None:
-    svg = _render("notation_v0.5.dsl", "Context")
+    svg = _render("features/notation/workspace.dsl", "Context")
     assert ">OPN-002 +2</text>" in _node(svg, "hub")
     assert "<title>OPN-002, ASM-008, RSK-011</title>" in _node(svg, "hub")
 
 
 def test_a_lines_badge_follows_its_label() -> None:
-    svg = _render("notation_v0.5.dsl", "Containers")
+    svg = _render("features/notation/workspace.dsl", "Containers")
     label = svg.split(">Sends card payments</text>", 1)[1].split("</g></g>", 1)[0]
     assert ">RSK-011</text>" in label
 

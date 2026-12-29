@@ -137,7 +137,12 @@ class TestViews:
 class TestCli:
     def test_the_text_output_answers_the_question(self) -> None:
         result = CliRunner().invoke(
-            cli, ["impact", str(SAMPLES / "logistics_network.dsl"), "bookingApi"]
+            cli,
+            [
+                "impact",
+                str(SAMPLES / "features/full-dsl-tour/workspace.dsl"),
+                "bookingApi",
+            ],
         )
         assert result.exit_code == 0
         assert "Depends on it" in result.output
@@ -147,7 +152,12 @@ class TestCli:
     def test_json_carries_hops_and_views(self) -> None:
         result = CliRunner().invoke(
             cli,
-            ["impact", str(SAMPLES / "logistics_network.dsl"), "bookingApi", "--json"],
+            [
+                "impact",
+                str(SAMPLES / "features/full-dsl-tour/workspace.dsl"),
+                "bookingApi",
+                "--json",
+            ],
         )
         payload = json.loads(result.output)
         assert payload["element"]["name"] == "Booking API"
@@ -156,13 +166,15 @@ class TestCli:
 
     def test_an_unknown_identifier_says_where_to_find_them(self) -> None:
         result = CliRunner().invoke(
-            cli, ["impact", str(SAMPLES / "logistics_network.dsl"), "nope"]
+            cli,
+            ["impact", str(SAMPLES / "features/full-dsl-tour/workspace.dsl"), "nope"],
         )
         assert result.exit_code != 0
         assert "No element with identifier 'nope'" in result.output
 
     @pytest.mark.parametrize(
-        "name", ["hedge_fund/workspace.dsl", "logistics_network.dsl"]
+        "name",
+        ["complete/hedge-fund/workspace.dsl", "features/full-dsl-tour/workspace.dsl"],
     )
     def test_every_element_of_a_sample_can_be_asked_about(self, name: str) -> None:
         """The walk must terminate and stay sane on a real model."""

@@ -17,7 +17,7 @@ import { openFile, settled } from "./helpers";
  * check that the Studio puts it on the page, in the right place and at the
  * right size, rather than comparing two implementations.
  */
-const SAMPLE = "notation_v0.5.dsl";
+const SAMPLE = "features/notation/workspace.dsl";
 const CALM_SAMPLE = "payments-hub.architecture.json";
 
 async function open(

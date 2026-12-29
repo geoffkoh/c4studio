@@ -1,6 +1,6 @@
 """The bundled ``architecture-view`` template and the sample that fills it (PP-311).
 
-``samples/structurizr/architecture_view/`` names the template in its
+``samples/structurizr/complete/insurance-claims/`` names the template in its
 workspace properties and keeps every file the template reads beside it,
 so publishing it exercises every section kind at once. The template must
 also publish a workspace that has none of those files.
@@ -17,7 +17,7 @@ from c4studio.publish import publish
 from c4studio.publish.template import bundled_names, load_bundled
 
 SAMPLES = Path(__file__).resolve().parent.parent.parent / "samples" / "structurizr"
-SAMPLE = SAMPLES / "architecture_view" / "workspace.dsl"
+SAMPLE = SAMPLES / "complete/insurance-claims" / "workspace.dsl"
 
 
 def test_the_template_is_bundled_with_ten_tabs() -> None:
@@ -127,7 +127,7 @@ def test_a_record_links_both_ways(site: tuple[Path, list[str]]) -> None:
 def test_the_template_publishes_a_workspace_with_none_of_its_files(
     tmp_path: Path,
 ) -> None:
-    workspace = parse_dsl_file(SAMPLES / "internet_banking.dsl")
+    workspace = parse_dsl_file(SAMPLES / "start-here/internet-banking/workspace.dsl")
     warnings: list[str] = []
     out = tmp_path / "site"
     publish(

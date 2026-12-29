@@ -32,15 +32,15 @@ import { chromium } from "@playwright/test";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SAMPLES = join(ROOT, "samples", "structurizr");
-const BANK = join(SAMPLES, "meridian_bank", "workspace.dsl");
+const BANK = join(SAMPLES, "complete/meridian-bank", "workspace.dsl");
 const PORT = 8096;
 const STUDIO = `http://127.0.0.1:${PORT}/`;
 const SITE_ASSETS = join(ROOT, "website", "assets");
 const IMAGES = join(ROOT, "docs", "images");
 
 for (const layout of [
-  join(SAMPLES, "meridian_bank", "workspace.layout.json"),
-  join(SAMPLES, "network_security.layout.json"),
+  join(SAMPLES, "complete/meridian-bank", "workspace.layout.json"),
+  join(SAMPLES, "features/network-security/workspace.layout.json"),
 ]) {
   if (existsSync(layout)) {
     console.error(`${layout} would be drawn instead of a fresh layout; move it aside first.`);

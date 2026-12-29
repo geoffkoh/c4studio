@@ -69,7 +69,7 @@ async function open(page: Page, file: string, view: RegExp) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(file);
-  await page.getByRole("button", { name: file, exact: true }).click();
+  await page.getByRole("button", { name: "workspace.dsl", exact: true }).click();
   // The previous file may have a view the pattern matches too, so wait for
   // this one before looking for its views.
   await expect(page.locator("header")).toContainText(file);
@@ -82,9 +82,9 @@ async function open(page: Page, file: string, view: RegExp) {
 }
 
 for (const [file, view] of [
-  ["logistics_network.dsl", /^NorthWind – System Landscape systemLandscape$/],
-  ["logistics_network.dsl", /^Delivery Platform – Containers container$/],
-  ["internet_banking.dsl", /Containers container$/],
+  ["features/full-dsl-tour/workspace.dsl", /^NorthWind – System Landscape systemLandscape$/],
+  ["features/full-dsl-tour/workspace.dsl", /^Delivery Platform – Containers container$/],
+  ["start-here/internet-banking/workspace.dsl", /Containers container$/],
 ] as const) {
   test(`${file} ${view.source}: every box breaks where the canvas does`, async ({ page }) => {
     await open(page, file, view);

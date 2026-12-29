@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /**
  * The viewer of an interactive published site (PP-314), over a real
- * `c4 publish` of the architecture_view sample with the bundled
+ * `c4 publish` of the insurance-claims sample with the bundled
  * `architecture-portal` template (PP-316), opened from `file://` as a
  * reader would open it from disk.
  *
@@ -19,7 +19,7 @@ import { expect, test, type Page } from "@playwright/test";
  * it always was.
  */
 
-const SAMPLE = "samples/structurizr/architecture_view/workspace.dsl";
+const SAMPLE = "samples/structurizr/complete/insurance-claims/workspace.dsl";
 const TEMPLATE = "architecture-portal";
 
 let site = "";

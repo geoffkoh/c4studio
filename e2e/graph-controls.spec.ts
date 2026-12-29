@@ -25,8 +25,8 @@ async function open(page: Page, { width = 1440, height = 900, details = "closed"
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await openFile(page, "logistics_network.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("features/full-dsl-tour/workspace.dsl");
+  await openFile(page, "features/full-dsl-tour/workspace.dsl");
   await page.getByRole("button", { name: /Routing Engine – Components/ }).click();
   await expect(page.locator(".react-flow__node-element").first()).toBeVisible({
     timeout: 20_000,

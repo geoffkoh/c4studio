@@ -300,42 +300,47 @@ only when a release tried to cut a `.vsix` by hand (PP-163).
 Tests alone are not sufficient for webapp or parser changes. Before opening a PR:
 
 1. `uv run pytest`, `uv run ruff check .`, `uv run mypy .` — all green.
-2. Live-check against `samples/structurizr/` — `samples/structurizr/hedge_fund/workspace.dsl` is the
-   richest model (docs, ADRs, deployment, groups, themes);
-   `internet_banking.dsl` and `saas_monitoring.dsl` cover the common cases;
-   `logistics_network.dsl` exercises the wide end of the DSL (groups, bulk
-   `!…` directives, deployment groups, health checks, animation, branding)
-   and is pinned keyword-by-keyword in `tests/test_samples/`.
-   `c4studio/workspace.dsl` models this codebase itself, down to component
-   level — the fastest way to check a change against a model you can verify
-   by reading the source next to it, and the only sample with component
-   views for more than one container. `shapes_gallery.dsl`,
-   `line_styles.dsl`, `icons_and_groups.dsl` and `deployment_flow.dsl`
-   each stress one area where `c4 render` and the Studio could draw
-   differently (PP-255): every shape, every relationship style, icons and
-   groups, deployment and dynamic views. Render one and put it beside the
-   Studio when touching `svg.ts`, `nodeMetrics.ts` or a node component.
-   `network_security.dsl` is the reference for network policy on a
-   deployment diagram — firewall rules and proxy routes as labels,
-   perspectives and `fw.*`/`proxy.*`/`net.*` properties (PP-269) — and is
-   pinned in `tests/test_samples/`. Its house rules are a schema,
-   `network_security.schema.json` (PP-281), which CI's `c4 lint` over the
-   samples checks.
-   `notation_v0.5.dsl`, with its theme file, uses every `c4studio.*` drawing
-   setting (PP-388), and `samples/calm/notation_v05/` says the same in CALM
-   metadata. `tests/test_samples/test_notation.py` reads the settings from
-   `graph/notation.py`, so a new one fails there until the samples show it.
-   `architecture_view/` is the sample for
-   the `architecture-view` publish template: capabilities, data concepts,
-   requirements and ADRs beside the workspace, so `c4 publish` on it fills
-   every tab (`tests/test_samples/test_architecture_view.py`).
-   `meridian_bank/` is a fictional retail bank written to show off the
-   `architecture-portal` template, which its workspace names: a
-   four-level capability map with descriptions, gaps and overlaps, data
-   concepts, requirements at every status, ADRs with one superseded, and
-   docs (`tests/test_samples/test_meridian_bank.py`, which also checks
-   the site reaches nothing outside its folder). It is the site's second
-   live example.
+2. Live-check against the samples. Each is a folder with a `workspace.dsl`,
+   grouped by purpose: `start-here/`, `features/`, `complete/` and
+   `rendering-checks/` (PP-391). Under `samples/structurizr/`:
+   - `complete/hedge-fund/` is the richest model (docs, ADRs, deployment,
+     groups, themes); `start-here/internet-banking/` and
+     `start-here/saas-monitoring/` cover the common cases.
+   - `features/full-dsl-tour/` exercises the wide end of the DSL (groups,
+     bulk `!…` directives, deployment groups, health checks, animation,
+     branding) and is pinned keyword-by-keyword in `tests/test_samples/`.
+   - `complete/c4studio/` models this codebase itself, down to component
+     level — the fastest way to check a change against a model you can
+     verify by reading the source next to it, and the only sample with
+     component views for more than one container.
+   - `rendering-checks/` (`shapes/`, `line-styles/`, `icons-and-groups/`,
+     `deployment-flow/`) each stress one area where `c4 render` and the
+     Studio could draw differently (PP-255): every shape, every
+     relationship style, icons and groups, deployment and dynamic views.
+     Render one and put it beside the Studio when touching `svg.ts`,
+     `nodeMetrics.ts` or a node component.
+   - `features/network-security/` is the reference for network policy on a
+     deployment diagram — firewall rules and proxy routes as labels,
+     perspectives and `fw.*`/`proxy.*`/`net.*` properties (PP-269) — and is
+     pinned in `tests/test_samples/`. Its house rules are a schema,
+     `network-security.schema.json` (PP-281), which CI's `c4 lint` over the
+     samples checks.
+   - `features/notation/`, with its theme file, uses every `c4studio.*`
+     drawing setting (PP-388), and `samples/calm/features/notation/` says
+     the same in CALM metadata. `tests/test_samples/test_notation.py` reads
+     the settings from `graph/notation.py`, so a new one fails there until
+     the samples show it.
+   - `complete/insurance-claims/` is the sample for the `architecture-view`
+     publish template: capabilities, data concepts, requirements and ADRs
+     beside the workspace, so `c4 publish` on it fills every tab
+     (`tests/test_samples/test_architecture_view.py`).
+   - `complete/meridian-bank/` is a fictional retail bank written to show
+     off the `architecture-portal` template, which its workspace names: a
+     four-level capability map with descriptions, gaps and overlaps, data
+     concepts, requirements at every status, ADRs with one superseded, and
+     docs (`tests/test_samples/test_meridian_bank.py`, which also checks
+     the site reaches nothing outside its folder). It is the site's second
+     live example.
 3. For frontend changes, rebuild the bundle and commit it — a stale
    `src/c4studio/webapp/static/` ships a broken UI.
 

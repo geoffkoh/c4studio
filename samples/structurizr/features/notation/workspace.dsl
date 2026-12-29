@@ -262,6 +262,6 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             }
         }
 
-        theme "notation_v0.5.theme.json"
+        theme "notation.theme.json"
     }
 }

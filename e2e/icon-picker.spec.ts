@@ -8,7 +8,7 @@ test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 
 /**
  * Choosing an icon from the details card (PP-233), over the sample icons
- * in `samples/structurizr/icons/basic/`.
+ * in `samples/structurizr/features/full-dsl-tour/icons/basic/`.
  *
  * As for colours, the server plans each edit for real and the save that
  * would follow is intercepted, so the test reads the text the Studio
@@ -42,8 +42,8 @@ async function open(page: Page, width = 1440): Promise<string[]> {
   await page.goto("/");
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill("logistics_network.dsl");
-  await openFile(page, "logistics_network.dsl");
+  await page.getByRole("searchbox", { name: "Search files" }).fill("features/full-dsl-tour/workspace.dsl");
+  await openFile(page, "features/full-dsl-tour/workspace.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect(
     page.locator(".react-flow__node", { hasText: /^Delivery Platform – Containers$/ }),
@@ -75,13 +75,13 @@ test("searching previews on the canvas, and Escape puts it back", async ({ page 
 
   await picker.getByRole("searchbox", { name: "Search icons" }).fill("data");
   // The workspace's own icon first, then the built-in pack's (PP-239).
-  await expect(picker.getByRole("option").first()).toHaveAttribute("title", "icons/basic/Database_48.svg");
+  await expect(picker.getByRole("option").first()).toHaveAttribute("title", "features/full-dsl-tour/icons/basic/Database_48.svg");
   await expect(picker.getByRole("option", { name: "database", exact: true })).toBeVisible();
   await picker.getByRole("searchbox", { name: "Search icons" }).press("ArrowDown");
   await expect(picker.getByLabel("Preview")).toContainText("basic/Database_48.svg");
   await expect(database(page).locator("img.node__icon")).toHaveAttribute(
     "src",
-    /\/api\/icons\/file\?path=icons%2Fbasic%2FDatabase_48\.svg/,
+    /\/api\/icons\/file\?path=features%2Ffull-dsl-tour%2Ficons%2Fbasic%2FDatabase_48\.svg/,
   );
 
   // Escape steps back to the rows; the card stays open.
@@ -102,7 +102,7 @@ test("Enter uses an icon for every element with the tag", async ({ page }) => {
   await expect(picker.getByRole("option", { name: "Function", exact: true })).toBeVisible();
   await picker.getByRole("searchbox", { name: "Search icons" }).press("Enter");
 
-  await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
+  await expect(editor.getByRole("status")).toHaveText("Saved to features/full-dsl-tour/workspace.dsl");
   expect(saved).toHaveLength(1);
   // The 48 px drawing, not the 16 px one beside it.
   expect(saved[0]).toMatch(
@@ -123,14 +123,14 @@ test("a new search lets go of the icon focused in the old one (PP-245)", async (
 
   // Function is not among these: nothing is focused, nothing previewed.
   await search.fill("server");
-  await expect(picker.getByRole("option").first()).toHaveAttribute("title", "icons/basic/Server_48.svg");
+  await expect(picker.getByRole("option").first()).toHaveAttribute("title", "features/full-dsl-tour/icons/basic/Server_48.svg");
   await expect(picker.getByLabel("Preview")).toHaveCount(0);
   await expect(picker.getByRole("button", { name: "Use", exact: true })).toBeDisabled();
   await expect(database(page).locator("img.node__icon")).toHaveCount(0);
 
   // Enter takes the top of what is shown, not the icon left behind.
   await search.press("Enter");
-  await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
+  await expect(editor.getByRole("status")).toHaveText("Saved to features/full-dsl-tour/workspace.dsl");
   expect(saved[0]).toMatch(/icon "icons\/basic\/Server_48\.svg"/);
 });
 
@@ -145,7 +145,7 @@ test("only this element gets the icon, through a tag of its own", async ({ page 
   await picker.getByRole("option", { name: "Server", exact: true }).click();
   await picker.getByRole("button", { name: "Use" }).click();
 
-  await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
+  await expect(editor.getByRole("status")).toHaveText("Saved to features/full-dsl-tour/workspace.dsl");
   expect(saved[0]).toContain('tags "Shipment Database"');
   expect(saved[0]).toMatch(/element "Shipment Database" \{\s+icon "icons\/basic\/Server_48\.svg"\s+\}/);
 });
@@ -175,7 +175,7 @@ test("a built-in icon previews tinted, and is copied into the workspace when use
   const tile = picker.getByRole("option", { name: "cloud-computing", exact: true });
   await tile.focus();
   await expect(picker.getByLabel("Preview")).toContainText(
-    "Built in: Use copies it to icons/tabler/cloud-computing.svg with its LICENSE",
+    "Built in: Use copies it to features/full-dsl-tour/icons/tabler/cloud-computing.svg with its LICENSE",
   );
   // Drawn in currentColor, so previewed in the text colour, not black.
   const preview = database(page).locator(".node__icon--tint");
@@ -204,9 +204,9 @@ test("a workspace icon previews tinted when the server says the diagram will tin
   const picker = page.getByRole("dialog", { name: "Choose an icon" });
   await picker.getByRole("searchbox", { name: "Search icons" }).fill("queue");
 
-  await picker.getByRole("option").and(picker.locator('[title="icons/outline/Queue.svg"]')).focus();
+  await picker.getByRole("option").and(picker.locator('[title="features/full-dsl-tour/icons/outline/Queue.svg"]')).focus();
   await expect(database(page).locator(".node__icon--tint")).toHaveAttribute("style", /outline%2FQueue\.svg/);
-  await picker.getByRole("option").and(picker.locator('[title="icons/basic/Queue_48.svg"]')).focus();
+  await picker.getByRole("option").and(picker.locator('[title="features/full-dsl-tour/icons/basic/Queue_48.svg"]')).focus();
   await expect(database(page).locator("img.node__icon")).toHaveAttribute("src", /basic%2FQueue_48\.svg/);
   await expect(database(page).locator(".node__icon--tint")).toHaveCount(0);
 });
@@ -451,7 +451,7 @@ test("a path or URL can be typed in a workspace with icons of its own (PP-250)",
   await picker.getByRole("button", { name: "Path or URL…" }).click();
   await field.fill("https://example.com/queue.svg");
   await field.press("Enter");
-  await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
+  await expect(editor.getByRole("status")).toHaveText("Saved to features/full-dsl-tour/workspace.dsl");
   expect(saved[0]).toMatch(/icon "https:\/\/example\.com\/queue\.svg"/);
 });
 
@@ -487,14 +487,14 @@ test("an icon used is recently used; one whose copy failed is not (PP-251)", asy
   // A workspace icon, used.
   await editor.getByRole("button", { name: "Icon", exact: true }).click();
   await search.fill("server");
-  await picker.getByRole("option").and(picker.locator('[title="icons/basic/Server_48.svg"]')).focus();
+  await picker.getByRole("option").and(picker.locator('[title="features/full-dsl-tour/icons/basic/Server_48.svg"]')).focus();
   await picker.getByRole("button", { name: "Use", exact: true }).click();
-  await expect(editor.getByRole("status")).toHaveText("Saved to logistics_network.dsl");
+  await expect(editor.getByRole("status")).toHaveText("Saved to features/full-dsl-tour/workspace.dsl");
 
   await editor.getByRole("button", { name: "Icon", exact: true }).click();
   const recent = picker.getByRole("group", { name: "Recently used" });
   await expect(recent.getByRole("option")).toHaveCount(1);
-  await expect(recent.getByRole("option")).toHaveAttribute("title", "icons/basic/Server_48.svg");
+  await expect(recent.getByRole("option")).toHaveAttribute("title", "features/full-dsl-tour/icons/basic/Server_48.svg");
   await expect(picker.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: /Recently used\s*1$/ })).toBeVisible();
 });
 
