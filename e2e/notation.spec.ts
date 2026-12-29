@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { edgeGeometry, LINE_STYLES } from "../packages/diagram-core/src/edgePath";
@@ -467,4 +469,85 @@ test("a title is filled in from properties, on the canvas and in the list", asyn
   await open(page, "Containers");
   await expect(page.locator(".diagram-title")).toHaveText("Payments hub: containers, by network");
   await expect(page.locator("body")).not.toContainText("${scope}");
+});
+
+/* Seeing the diagram in greyscale or with a colour-vision deficiency
+   (PP-387): the canvas changes, the controls and every export do not. */
+
+async function seeIn(page: Page, vision: string): Promise<void> {
+  await page.getByRole("button", { name: "View ▾" }).click();
+  await page.getByLabel("Seen in").selectOption(vision);
+  await page.keyboard.press("Escape");
+}
+
+/** How far from grey the furthest pixel of the canvas is, 0 to 255. */
+async function colourfulness(page: Page): Promise<number> {
+  const png = (await node(page, "hub").screenshot()).toString("base64");
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
+    let furthest = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+      furthest = Math.max(furthest, Math.max(r, g, b) - Math.min(r, g, b));
+    }
+    return furthest;
+  }, png);
+}
+
+async function exported(page: Page): Promise<string> {
+  await page.getByRole("button", { name: "Export ▾" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "SVG" }).click();
+  return readFile(await (await download).path(), "utf-8");
+}
+
+test("greyscale takes the colour from the canvas, and the chip puts it back", async ({
+  page,
+}) => {
+  await open(page, "Interim");
+  expect(await colourfulness(page)).toBeGreaterThan(60);
+  await seeIn(page, "greyscale");
+  // Not 0: the canvas behind the box's round corners is not previewed, and
+  // is a slightly blue grey.
+  expect(await colourfulness(page)).toBeLessThan(12);
+  await page.getByRole("button", { name: "Back to full colour" }).click();
+  expect(await colourfulness(page)).toBeGreaterThan(60);
+});
+
+test("each colour-vision deficiency shows a different picture", async ({ page }) => {
+  await open(page, "Interim");
+  const box = node(page, "hub");
+  const seen = new Set([(await box.screenshot()).toString("base64")]);
+  for (const vision of ["protanopia", "deuteranopia", "tritanopia"]) {
+    await seeIn(page, vision);
+    seen.add((await box.screenshot()).toString("base64"));
+  }
+  expect(seen.size).toBe(4);
+});
+
+test("an export has its own colours, whatever the preview shows", async ({ page }) => {
+  await open(page, "Interim");
+  const before = await exported(page);
+  await seeIn(page, "greyscale");
+  const after = await exported(page);
+  expect(before).toContain("svg");
+  expect(after).not.toContain("c4-vision");
+  expect(after).toBe(before);
+});
+
+test("the preview is not remembered", async ({ page }) => {
+  await open(page, "Interim");
+  await seeIn(page, "greyscale");
+  await page.reload();
+  await expect(node(page, "hub")).toBeVisible();
+  await settled(page);
+  expect(await colourfulness(page)).toBeGreaterThan(60);
 });

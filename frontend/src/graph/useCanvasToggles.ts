@@ -11,6 +11,7 @@ import {
   storedSnapToGrid,
   type Interaction,
 } from "./settings";
+import type { Vision } from "./vision";
 
 /** How the canvas reacts to the mouse, each choice kept in this browser. */
 export function useCanvasToggles() {
@@ -21,6 +22,7 @@ export function useCanvasToggles() {
   const [animateEdges, setAnimateEdges] = useState<boolean>(storedAnimateEdges);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [snapToGrid, setSnapToGrid] = useState<boolean>(storedSnapToGrid);
+  const [vision, setVision] = useState<Vision | null>(null);
   const [interaction, setInteraction] =
     useState<Interaction>(storedInteraction);
 
@@ -78,6 +80,8 @@ export function useCanvasToggles() {
     setHoveredNodeId,
     snapToGrid,
     interaction,
+    vision,
+    setVision,
     handleHoverToggle,
     handleAnimateToggle,
     handleSnapToggle,

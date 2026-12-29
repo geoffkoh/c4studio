@@ -49,6 +49,7 @@ import {
 } from "../graph/settings";
 import { useArrange } from "../graph/useArrange";
 import { useCanvasToggles } from "../graph/useCanvasToggles";
+import { VisionDefs, visionFilter } from "../graph/vision";
 import { useDetailsCard, useDetailsHint } from "../graph/useDetailsCard";
 import { useEdgeEditing } from "../graph/useEdgeEditing";
 import { useExpansion } from "../graph/useExpansion";
@@ -602,7 +603,11 @@ export function GraphPane({
   }
 
   return (
-    <div className="graph">
+    <div
+      className="graph"
+      style={{ "--vision": visionFilter(toggles.vision) } as CSSProperties}
+    >
+      <VisionDefs />
       <ReactFlow
         key={fitKey}
         nodes={checkedNodes}
