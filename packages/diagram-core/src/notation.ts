@@ -46,6 +46,8 @@ export interface GlyphMarks {
 /** What an element's own `c4studio.*` properties put on its box. */
 export interface ElementMarks {
   badges?: string[];
+  /** `c4studio.type`: in place of `[Container: Java]` (PP-405). */
+  type?: string;
   /** `c4studio.proposed`: a ring after the name. */
   proposed?: boolean;
   /** `c4studio.label.id`: the identifier to print above the name. */

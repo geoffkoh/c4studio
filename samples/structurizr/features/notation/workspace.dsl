@@ -86,6 +86,7 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             tags "System" "Not yet named"
             properties {
                 "c4studio.badges" "OPN-002, OPN-007"
+                "c4studio.type" "Supplier service"
             }
         }
 

@@ -1019,6 +1019,7 @@ var KIND_LABELS = {
 */
 function metaLine(data) {
 	if (data.showMetadata === false) return null;
+	if (data.marks?.type) return `[${data.marks.type}]`;
 	const kindLabel = KIND_LABELS[data.kind ?? ""] ?? data.kind ?? "";
 	if (!kindLabel) return null;
 	return data.technology ? `[${kindLabel}: ${data.technology}]` : `[${kindLabel}]`;
@@ -1028,6 +1029,7 @@ function metaLine(data) {
 * technology when it has one, as `[Deployment Node: Pod]` (PP-260).
 */
 function boundaryMeta(data) {
+	if (data.marks?.type) return data.marks.type;
 	const type = data.boundaryLabel ?? data.boundaryType ?? "";
 	return data.technology ? `${type}: ${data.technology}` : type;
 }

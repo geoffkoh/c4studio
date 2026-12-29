@@ -973,3 +973,9 @@ workspace {{
     assert legend("none") == ["Added", "Retiring"]
     # The row for a colour stays; the one for the sign alone has nothing.
     assert legend("+, cross") == ["Retiring"]
+
+
+def test_mermaid_has_the_same_type_line() -> None:
+    workspace = _workspace(_properties(type="L4 function"))
+    chart = FlowchartGenerator(workspace).generate_view(workspace.views[0])
+    assert "Shop<br/>[L4 function]" in chart

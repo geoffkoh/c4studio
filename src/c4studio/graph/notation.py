@@ -187,6 +187,15 @@ GLYPH = Setting(
     'one of ?, hourglass, cross, or of +, ~, -, or one of each such as "+, hourglass"; none for no sign',
 )
 
+
+def _type(value: str) -> str | None:
+    """Words for the type line, which has its own brackets."""
+    return value.removeprefix("[").removesuffix("]").strip() or None
+
+
+#: Stands in for the ``[Container: Java]`` line, for a house's own words.
+TYPE = Setting("c4studio.type", "type", _type, "the words to show, such as L4 function")
+
 BADGES_COLOUR = Setting(
     "c4studio.badges.color",
     "badgesColor",
@@ -219,6 +228,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
     ),
     BADGES_COLOUR,
     GLYPH,
+    TYPE,
     Setting("c4studio.boundary.style", "boundaryStyle", *_one_of("zone", "outline")),
     Setting("c4studio.boundary.tab", "tabColor", _colour, _COLOUR_EXPECTS),
 )
@@ -289,6 +299,7 @@ def with_identifier(properties: Mapping[str, str], own: str) -> Mapping[str, str
 ELEMENT_MARKS: tuple[Setting, ...] = (
     _BADGES,
     GLYPH,
+    TYPE,
     Setting(
         LABEL_ID,
         "labelId",

@@ -22,6 +22,7 @@ from c4studio.graph.notation import (
     OWN_SHAPES,
     RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
+    TYPE,
     VIEW_SETTINGS,
     Setting,
 )
@@ -67,8 +68,8 @@ def _unused(
     settings: tuple[Setting, ...],
 ) -> set[str]:
     if place == "notation":
-        # A style's sign is drawn with the element's own marks.
-        settings = tuple(s for s in settings if s != GLYPH)
+        # A style's sign and type are drawn with the element's own marks.
+        settings = tuple(s for s in settings if s not in (GLYPH, TYPE))
     shown = {field for found in _drawn(payloads, kind, place) for field in found}
     return {s.key for s in settings if s.field not in shown}
 
