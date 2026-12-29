@@ -133,6 +133,46 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             }
         }
 
+        // What the bank does: L4 functions in their L3 processes
+        group "BA-PRC-10 Take payments in" {
+            accept = softwareSystem "Accept a file" "Take in a customer's file." {
+                tags "Function" "Process step"
+            }
+            validate = softwareSystem "Validate format" "Refuse what cannot be read." {
+                tags "Function" "Process step"
+            }
+            acknowledge = softwareSystem "Acknowledge" "Tell the sender it arrived." {
+                tags "Function" "Process step"
+            }
+            schedule = softwareSystem "Schedule" "Hold a payment for its date." {
+                tags "Function" "Process step"
+            }
+        }
+        group "BA-PRC-20 Handle exceptions" {
+            repair = softwareSystem "Repair" "Correct a payment by hand." {
+                tags "Function" "Process step"
+            }
+            sendBack = softwareSystem "Return" "Send back what cannot be paid." {
+                tags "Function" "Process step"
+            }
+        }
+        group "BA-PRC-30 Report payments" {
+            reconcile = softwareSystem "Reconcile" "Match the ledger to the schemes." {
+                tags "Function" "Process step"
+            }
+            report = softwareSystem "Report" "Send the regulator its files." {
+                tags "Function" "Process step"
+            }
+            bill = softwareSystem "Bill" "Charge for what was sent." {
+                tags "Function" "Process step"
+            }
+        }
+        group "BA-PRC-40 Keep the rules" {
+            limits = softwareSystem "Set limits" "Say how much may be sent." {
+                tags "Function" "Process step"
+            }
+        }
+
         // Flows
         analyst -> hub.console "Clears exceptions" "Browser" "Control flow, In scope line"
         hub.console -> hub.router "Releases payments" "gRPC" "Control flow, In scope line"
@@ -238,6 +278,12 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             title "Clearing a payment"
             include arrives receive check matched settle booked
             autoLayout lr 60 60
+        }
+
+        // No relationships, so a grid.
+        systemLandscape Functions {
+            title "What payment operations do"
+            include accept validate acknowledge schedule repair sendBack reconcile report bill limits
         }
 
         systemLandscape Today {

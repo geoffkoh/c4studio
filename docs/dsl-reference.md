@@ -306,8 +306,10 @@ writing a path, and appear in the diagram as a dashed boundary. Style it
 with `element "Group"` or `element "Group:<name>"`, and the boundary of a
 system, container or enterprise with `element "Boundary"`,
 `"Boundary:SoftwareSystem"`, `"Boundary:Container"`,
-`"Boundary:Enterprise"` or a tag written on the element itself. A
-deployment node's boundary takes its own written tags. Rules for `Element`
+`"Boundary:Enterprise"` or a tag written on the element itself.
+`element "Group:<start>*"` is every group whose name or path starts so; that
+is c4studio's own, and Structurizr ignores it. A deployment node's boundary
+takes its own written tags. Rules for `Element`
 and for a kind (`Container`…) do not reach boundaries.
 
 ```dsl

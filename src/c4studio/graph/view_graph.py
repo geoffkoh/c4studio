@@ -545,6 +545,36 @@ def boundary_tags(data: Mapping[str, Any]) -> list[str]:
     return [*written, "Boundary", f"Boundary:{kind.replace(' ', '')}"]
 
 
+_GROUP_TAG = "Group:"
+
+
+def group_wildcard_matches(rule: str, tag: str) -> bool:
+    """Whether ``rule`` is ``Group:<start>*`` and ``tag`` a group it covers.
+
+    For groups named by a scheme, such as every ``BA-PRC-…`` process
+    (PP-411). Only groups have it: no element's tag is matched in part.
+    """
+    return (
+        rule.startswith(_GROUP_TAG)
+        and rule.endswith("*")
+        and tag.startswith(_GROUP_TAG)
+        and tag.startswith(rule[:-1])
+    )
+
+
+def _with_wildcards(tags: list[str], rules: Iterable[str]) -> list[str]:
+    """A boundary's tags with the wildcard rules that cover it.
+
+    Over ``Group`` and under the group's own name, the closest match last.
+    """
+    if tags[:1] != ["Group"]:
+        return tags
+    found = {
+        rule for rule in rules for tag in tags if group_wildcard_matches(rule, tag)
+    }
+    return [tags[0], *sorted(found - set(tags), key=lambda r: (len(r), r)), *tags[1:]]
+
+
 #: Of the shapes `c4studio.shape` names, the one that can hold others.
 _BOUNDARY_SHAPE = "Node"
 
@@ -571,7 +601,7 @@ def _apply_boundary_styles(
     label = ""
     matched: list[str] = []
     origins: dict[str, dict[str, Any]] = {}
-    for tag in boundary_tags(data):
+    for tag in _with_wildcards(boundary_tags(data), by_tag):
         for index, style in by_tag.get(tag, ()):
             before = dict(drawn)
             given = {
