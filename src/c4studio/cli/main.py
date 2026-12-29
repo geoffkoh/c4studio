@@ -16,12 +16,13 @@ from c4studio import templates
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.generators.flowchart import FlowchartGenerator
 from c4studio.generators.mermaid import MermaidGenerator
+from c4studio.graph.panels import PanelSet, panel_set, panel_sets
 from c4studio.graph.react_flow import is_supported, views_index
 from c4studio.graph.view_graph import LAYOUT_ENGINES, perspective_names
 from c4studio.languages.registry import EXPORT_FORMATS
 from c4studio.languages.structurizr.dsl import UnsupportedFeatureWarning
 from c4studio.models import Workspace
-from c4studio.render import RenderError, render_view
+from c4studio.render import RenderError, render_panels, render_view
 from c4studio.sources import WorkspaceLoadError, load_workspace
 
 
@@ -150,6 +151,22 @@ def generate(
             click.echo(f"Written: {out_path}")
 
 
+def _chosen_panels(workspace: Workspace, written: str) -> PanelSet:
+    """The set ``--panels`` asks for: one the workspace names, or keys."""
+    named = {found.name: found for found in panel_sets(workspace)}
+    chosen = named.get(written.strip())
+    if chosen is None:
+        keys = [key for key in map(str.strip, written.split(",")) if key]
+        chosen = panel_set(workspace, "-".join(dict.fromkeys(keys)), written)
+    if chosen.unknown or not chosen.views:
+        available = ", ".join(v.key for v in workspace.views if is_supported(v))
+        missing = ", ".join(chosen.unknown) or written
+        raise click.ClickException(
+            f"No view to draw for: {missing}. Available: {available or '(none)'}"
+        )
+    return chosen
+
+
 @cli.command("render")
 @click.argument("input_file", type=click.Path(exists=True, path_type=Path))
 @click.option(
@@ -165,6 +182,14 @@ def generate(
     "view_key",
     default=None,
     help="Only render this view key.",
+)
+@click.option(
+    "--panels",
+    default=None,
+    help=(
+        "Render these views side by side as one SVG, a heading over each: "
+        "view keys separated by commas, or the name of a c4studio.panels set."
+    ),
 )
 @click.option(
     "--padding",
@@ -217,6 +242,7 @@ def render(
     input_file: Path,
     output: Path | None,
     view_key: str | None,
+    panels: str | None,
     padding: int,
     no_title: bool,
     no_legend: bool,
@@ -234,6 +260,8 @@ def render(
     that needs Node.js installed; set C4STUDIO_NODE if it is not on
     PATH. Views the renderer cannot draw (custom, image) are skipped.
     """
+    if panels is not None and view_key is not None:
+        raise click.UsageError("--panels and --view cannot be used together")
     workspace = _load_workspace(input_file)
     if perspective is not None:
         # Fail on a name nothing carries rather than writing a uniformly
@@ -260,7 +288,27 @@ def render(
     if output is not None:
         output.mkdir(parents=True, exist_ok=True)
     names = _file_names(view.key for view in views)
+    chosen = _chosen_panels(workspace, panels) if panels is not None else None
     try:
+        if chosen is not None:
+            svg = render_panels(
+                workspace,
+                chosen.views,
+                padding=padding,
+                show_title=not no_title,
+                show_legend=not no_legend,
+                perspective=perspective,
+                layout_source=None if no_layout else input_file,
+                layout_engine=layout_engine.lower() if layout_engine else None,
+            )
+            if output is None:
+                click.echo(svg, nl=False)
+                return
+            [name] = _file_names([chosen.name]).values()
+            out_path = output / f"{name}.svg"
+            out_path.write_text(svg, encoding="utf-8")
+            click.echo(f"Written: {out_path}")
+            return
         for view in views:
             svg = render_view(
                 workspace,

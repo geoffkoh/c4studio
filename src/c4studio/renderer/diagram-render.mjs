@@ -13361,6 +13361,48 @@ function toFlow(payload) {
 * the same code.
 */
 async function renderSvg(payload, options = {}) {
+	const drawn = await drawView(payload, options);
+	if (!drawn) return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>`;
+	return svgDocument(drawn.width, drawn.height, options.title ?? "", [drawn.payload], drawn.markup, options);
+}
+var PANEL_RULE = "#dfe3ea";
+/**
+* Several views side by side in one document, a heading over each
+* (PP-385): the same drawing as `renderSvg`, so a panel is the view as it
+* is drawn alone. Definitions are shared, each written once.
+*/
+async function renderPanels(panels, options = {}) {
+	const drawn = [];
+	for (const { title, payload } of panels) {
+		const view = await drawView(payload, {
+			...options,
+			title
+		});
+		if (view) drawn.push(view);
+	}
+	let width = 0;
+	const height = Math.max(0, ...drawn.map((view) => view.height));
+	const parts = drawn.map((view, index) => {
+		const x = width;
+		width += view.width;
+		return (index ? `<line x1="${x + .5}" y1="0" x2="${x + .5}" y2="${height}" stroke="${PANEL_RULE}"/>` : "") + `<g class="c4-panel" transform="translate(${x},0)">${view.markup}</g>`;
+	});
+	const title = options.title ?? panels.map((panel) => panel.title).join(" | ");
+	return svgDocument(width, height, title, drawn.map((view) => view.payload), parts.join(""), options);
+}
+function svgDocument(width, height, title, payloads, markup, options) {
+	const background = options.background === null ? "" : `<rect width="100%" height="100%" fill="${options.background ?? "#ffffff"}"/>`;
+	const nodes = payloads.flatMap((payload) => payload.nodes);
+	const edges = payloads.flatMap((payload) => payload.edges);
+	const legend = payloads.flatMap((payload) => payload.legend ?? []);
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">` + (title ? `<title>${escapeXml(title)}</title>` : "") + `<defs>${arrowMarkerDefs(edges)}${tintFilterDefs(nodes)}${hatchDefs({
+		nodes,
+		edges,
+		legend
+	})}</defs>` + background + markup + `</svg>\n`;
+}
+/** Lay out and paint one view, or null when it draws nothing. */
+async function drawView(payload, options) {
 	const padding = options.padding ?? 24;
 	if (options.perspective) payload = applyPerspective(payload, options.perspective);
 	const { nodes, edges } = toFlow(payload);
@@ -13381,7 +13423,7 @@ async function renderSvg(payload, options = {}) {
 	} else positioned = await normalizeStoredPositions(nodes, edges);
 	const placed = place(positioned);
 	const boxes = [...placed.values()];
-	if (boxes.length === 0) return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>`;
+	if (boxes.length === 0) return null;
 	const title = options.title ?? "";
 	const drawTitle = title !== "" && options.showTitle !== false;
 	const entries = payload.legend ?? [];
@@ -13428,15 +13470,19 @@ async function renderSvg(payload, options = {}) {
 		legendAt ? paintLegend(entries, notes, legendAt[0], legendAt[1]).markup : ""
 	].join("");
 	const heading = drawTitle && !draggedTitle ? paintTitle(title, logo, padding, padding) : "";
-	const background = options.background === null ? "" : `<rect width="100%" height="100%" fill="${options.background ?? "#ffffff"}"/>`;
-	const titleTag = title ? `<title>${escapeXml(title)}</title>` : "";
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">` + titleTag + `<defs>${arrowMarkerDefs(payload.edges)}${tintFilterDefs(payload.nodes)}${hatchDefs(payload)}</defs>` + background + heading + `<g transform="${shift}">${body}</g></svg>\n`;
+	return {
+		width,
+		height,
+		payload,
+		markup: heading + `<g transform="${shift}">${body}</g>`
+	};
 }
 // src/cli.ts
 /**
 * The Node entry point `c4 render` drives.
 *
-* Reads a view graph payload as JSON on stdin and writes an SVG document
+* Reads a view graph payload as JSON on stdin, or `{panels: [{title,
+* payload}]}` for several views in one drawing, and writes an SVG document
 * to stdout — one process per diagram, no server, no browser. Python owns
 * parsing and view semantics; this owns layout and painting, so neither
 * side re-implements the other.
@@ -13473,8 +13519,11 @@ async function main() {
 	const options = parseArgs(process.argv.slice(2));
 	const raw = await readStdin();
 	if (!raw.trim()) throw new Error("no graph payload on stdin");
-	const payload = JSON.parse(raw);
-	process.stdout.write(await renderSvg(payload, {
+	const given = JSON.parse(raw);
+	process.stdout.write("panels" in given ? await renderPanels(given.panels, {
+		...options,
+		loadElk
+	}) : await renderSvg(given, {
 		...options,
 		loadElk
 	}));

@@ -564,6 +564,7 @@ uv run c4 render architecture.dsl -v Containers  # one view to stdout
 Each diagram carries its own title and a legend of the styles it actually
 uses, so an exported file explains itself to someone who did not build it.
 Pass `--no-title` or `--no-legend` to leave either out.
+`--panels Today,Target` draws several views side by side as one SVG.
 
 Auto-layout uses dagre unless a view or the workspace asks for ELK with
 the `c4studio.layout.engine` property; `--layout-engine elk` (or `dagre`)

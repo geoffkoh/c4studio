@@ -197,6 +197,7 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
     views {
         properties {
             "scope" "Payments hub"
+            "c4studio.panels.Transition" "Today, Interim, Target"
         }
 
         systemContext hub Context {

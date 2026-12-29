@@ -1233,6 +1233,87 @@ export async function renderSvg(
   payload: GraphPayload,
   options: RenderOptions = {},
 ): Promise<string> {
+  const drawn = await drawView(payload, options);
+  if (!drawn) return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>`;
+  return svgDocument(drawn.width, drawn.height, options.title ?? "", [drawn.payload], drawn.markup, options);
+}
+
+/** One view of a set, with its own heading. */
+export interface Panel {
+  title: string;
+  payload: GraphPayload;
+}
+
+const PANEL_RULE = "#dfe3ea";
+
+/**
+ * Several views side by side in one document, a heading over each
+ * (PP-385): the same drawing as `renderSvg`, so a panel is the view as it
+ * is drawn alone. Definitions are shared, each written once.
+ */
+export async function renderPanels(
+  panels: readonly Panel[],
+  options: RenderOptions = {},
+): Promise<string> {
+  const drawn: DrawnView[] = [];
+  for (const { title, payload } of panels) {
+    const view = await drawView(payload, { ...options, title });
+    if (view) drawn.push(view);
+  }
+  let width = 0;
+  const height = Math.max(0, ...drawn.map((view) => view.height));
+  const parts = drawn.map((view, index) => {
+    const x = width;
+    width += view.width;
+    return (
+      (index
+        ? `<line x1="${x + 0.5}" y1="0" x2="${x + 0.5}" y2="${height}" stroke="${PANEL_RULE}"/>`
+        : "") + `<g class="c4-panel" transform="translate(${x},0)">${view.markup}</g>`
+    );
+  });
+  const title = options.title ?? panels.map((panel) => panel.title).join(" | ");
+  return svgDocument(width, height, title, drawn.map((view) => view.payload), parts.join(""), options);
+}
+
+/** A view painted from 0,0, and what its definitions are made from. */
+interface DrawnView {
+  width: number;
+  height: number;
+  payload: GraphPayload;
+  markup: string;
+}
+
+function svgDocument(
+  width: number,
+  height: number,
+  title: string,
+  payloads: GraphPayload[],
+  markup: string,
+  options: RenderOptions,
+): string {
+  const background =
+    options.background === null
+      ? ""
+      : `<rect width="100%" height="100%" fill="${options.background ?? "#ffffff"}"/>`;
+  const nodes = payloads.flatMap((payload) => payload.nodes);
+  const edges = payloads.flatMap((payload) => payload.edges);
+  const legend = payloads.flatMap((payload) => payload.legend ?? []);
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +
+    `viewBox="0 0 ${width} ${height}" font-family="${FONT}">` +
+    (title ? `<title>${escapeXml(title)}</title>` : "") +
+    `<defs>${arrowMarkerDefs(edges)}${tintFilterDefs(nodes)}${hatchDefs({ nodes, edges, legend })}</defs>` +
+    background +
+    markup +
+    `</svg>\n`
+  );
+}
+
+/** Lay out and paint one view, or null when it draws nothing. */
+async function drawView(
+  payload: GraphPayload,
+  options: RenderOptions,
+): Promise<DrawnView | null> {
   const padding = options.padding ?? 24;
   if (options.perspective) {
     payload = applyPerspective(payload, options.perspective);
@@ -1257,9 +1338,7 @@ export async function renderSvg(
 
   const placed = place(positioned);
   const boxes = [...placed.values()];
-  if (boxes.length === 0) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>`;
-  }
+  if (boxes.length === 0) return null;
 
   const title = options.title ?? "";
   const drawTitle = title !== "" && options.showTitle !== false;
@@ -1349,20 +1428,10 @@ export async function renderSvg(
   const heading =
     drawTitle && !draggedTitle ? paintTitle(title, logo, padding, padding) : "";
 
-  const background =
-    options.background === null
-      ? ""
-      : `<rect width="100%" height="100%" fill="${options.background ?? "#ffffff"}"/>`;
-  const titleTag = title ? `<title>${escapeXml(title)}</title>` : "";
-
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +
-    `viewBox="0 0 ${width} ${height}" font-family="${FONT}">` +
-    titleTag +
-    `<defs>${arrowMarkerDefs(payload.edges)}${tintFilterDefs(payload.nodes)}${hatchDefs(payload)}</defs>` +
-    background +
-    heading +
-    `<g transform="${shift}">${body}</g>` +
-    `</svg>\n`
-  );
+  return {
+    width,
+    height,
+    payload,
+    markup: heading + `<g transform="${shift}">${body}</g>`,
+  };
 }

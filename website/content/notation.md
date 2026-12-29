@@ -294,6 +294,40 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## Views side by side
+
+A change is easier to follow when its steps are next to each other. `c4 render` draws several views as one SVG, with each view's title over it:
+
+```bash
+c4 render workspace.dsl --panels Today,Interim,Target -o diagrams/
+```
+
+Give a set a name in the workspace to use it again:
+
+```dsl
+workspace "Panels" {
+    model {
+        batch = softwareSystem "Payments batch"
+        hub = softwareSystem "Payments hub"
+    }
+    views {
+        properties {
+            "c4studio.panels.Migration" "Today, Target"
+        }
+        systemLandscape Today {
+            title "Today"
+            include batch
+        }
+        systemLandscape Target {
+            title "From July"
+            include hub
+        }
+    }
+}
+```
+
+`c4 render workspace.dsl --panels Migration` then draws it, and `c4 publish` adds a page for it after the views, with each heading linked to the view's own page. A saved layout, `--perspective`, `--no-title` and `--no-legend` apply to every panel. `c4 lint` reports a key that is not a view.
+
 ## A title from properties
 
 A set of views that show one thing at different moments can share a title pattern. `${name}` in a title is replaced by the property of that name:
