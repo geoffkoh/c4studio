@@ -106,10 +106,10 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
         settle = softwareSystem "Settle payment" "Send it and book it." {
             tags "Function" "Process step"
         }
-        arrives = softwareSystem "Payment arrives" {
+        arrives = softwareSystem "Payment arrives" "A customer or a file sends an instruction." {
             tags "Function" "Event"
         }
-        booked = softwareSystem "Payment booked" {
+        booked = softwareSystem "Payment booked" "The ledger has it." {
             tags "Function" "Event" "End event"
         }
         payment = softwareSystem "Payment" "One instruction to move money." {
