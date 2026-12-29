@@ -38,6 +38,7 @@ Both print one finding per line, with the file and line number, and exit with st
 | `invalid-layout-engine` | A [`c4studio.layout.engine`](extensions.html#layout-engine-c4studiolayoutengine) value that is not `dagre` or `elk`. |
 | `invalid-notation` | A [drawing property](notation.html) with a value c4studio cannot use, such as a `c4studio.strokeWidth` that is not a number. Your theme files are checked too. |
 | `naming-convention` | An element whose name does not match the pattern you configured for its type. Off until you configure one. |
+| `unbacked-dependency` | Something in scope that relies on something planned, with [no assumption or risk recorded](#relying-on-what-is-not-there-yet). |
 
 The built-in checks are **warnings**. A model that breaks them still draws, and how much each one matters is for your team to decide.
 
@@ -61,8 +62,40 @@ Put a file named `c4studio.lint.json` beside the workspace, and `c4 lint` reads 
 | `ignore` | Checks to skip, by name. |
 | `select` | When not empty, run only these checks. |
 | `naming` | Element type (`person`, `softwareSystem`, `container`, `component`) to a regular expression its names must match. This switches `naming-convention` on. |
+| `unbacked-dependency` | The tags and badges [that check](#relying-on-what-is-not-there-yet) goes by. |
 
 The same settings are available as options for a single run: `c4 lint --ignore missing-technology`, `--select orphan-element`, or `--config other.json` for a file somewhere else.
+
+## Relying on what is not there yet
+
+A change often leans on something another project has still to deliver. `unbacked-dependency` checks that somebody wrote that down. It looks at every relationship from an element tagged `In scope` to one tagged `planned`, and reports it unless the relationship or the planned element has a [badge](notation.html#badges-c4studiobadges) that starts with `ASM-` or `RSK-`:
+
+```dsl
+// in: model
+router = softwareSystem "Payment router" "Sends each payment." {
+    tags "In scope"
+}
+directory = softwareSystem "Scheme directory" "Due in June." {
+    tags "planned"
+}
+router -> directory "Looks up the bank" "HTTPS" {
+    properties {
+        "c4studio.badges" "ASM-012"
+    }
+}
+```
+
+What is inside an element in scope is in scope too, and what is inside a planned one is planned. A model that does not use the two tags gets no findings. To use your own tags and badges, name them in `c4studio.lint.json`; leave out what you do not change:
+
+```json
+{
+  "unbacked-dependency": {
+    "inScope": "In scope",
+    "planned": "planned",
+    "badges": ["ASM-", "RSK-"]
+  }
+}
+```
 
 ## Your own rules: a model schema
 

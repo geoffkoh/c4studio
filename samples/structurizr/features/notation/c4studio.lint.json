@@ -1,3 +1,8 @@
 {
-  "ignore": ["orphan-element"]
+  "ignore": ["orphan-element"],
+  "unbacked-dependency": {
+    "inScope": "In scope",
+    "planned": "planned",
+    "badges": ["ASM-", "RSK-"]
+  }
 }

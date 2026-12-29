@@ -174,6 +174,18 @@
       }
     },
     {
+      "unique-id": "directory",
+      "node-type": "system",
+      "name": "Scheme directory",
+      "description": "Which bank takes which scheme. Due in June.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "planned"
+        ]
+      }
+    },
+    {
       "unique-id": "clear",
       "node-type": "capability",
       "name": "Clear payments",
@@ -548,6 +560,29 @@
           "OPN-002",
           "OPN-007",
           "ASM-008"
+        ]
+      }
+    },
+    {
+      "unique-id": "looks-up",
+      "description": "Looks up the bank",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "router"
+          },
+          "destination": {
+            "node": "directory"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Control flow",
+          "In scope line"
+        ],
+        "c4studio.badges": [
+          "ASM-012"
         ]
       }
     },

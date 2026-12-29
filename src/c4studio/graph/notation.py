@@ -266,7 +266,7 @@ RELATIONSHIP_STYLE: tuple[Setting, ...] = (
     GLYPH,
 )
 
-_BADGES = Setting(
+BADGES = Setting(
     "c4studio.badges",
     "badges",
     _texts,
@@ -335,7 +335,7 @@ def with_identifier(properties: Mapping[str, str], own: str) -> Mapping[str, str
 
 #: Written on an element itself, not in a style.
 ELEMENT_MARKS: tuple[Setting, ...] = (
-    _BADGES,
+    BADGES,
     GLYPH,
     TYPE,
     Setting(
@@ -360,7 +360,7 @@ def _reference(value: str) -> int | None:
 
 #: Written on a relationship itself.
 RELATIONSHIP_MARKS: tuple[Setting, ...] = (
-    _BADGES,
+    BADGES,
     GLYPH,
     Setting("c4studio.ref", "ref", _reference, f"a whole number from 1 to {_MAX_REF}"),
     Setting("c4studio.initiator", "initiator", *_one_of("source", "target")),

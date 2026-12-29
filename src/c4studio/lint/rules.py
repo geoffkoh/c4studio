@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -30,6 +30,7 @@ from typing import Any, Protocol
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.graph.highlight import unmatched
 from c4studio.graph.notation import (
+    BADGES,
     ELEMENT_MARKS,
     ELEMENT_STYLE,
     HIGHLIGHT,
@@ -56,7 +57,7 @@ from c4studio.graph.view_graph import (
     group_wildcard_matches,
     icon_tint_is_valid,
 )
-from c4studio.lint.model import ModelIndex
+from c4studio.lint.model import ModelElement, ModelIndex
 from c4studio.lint.schema import Schema, check_schema
 from c4studio.models import (
     Component,
@@ -77,6 +78,21 @@ IMPLICIT_TAGS: dict[type, str] = {
 }
 
 
+@dataclass(frozen=True)
+class DependencyConfig:
+    """What ``unbacked-dependency`` goes by (PP-414).
+
+    Attributes:
+        in_scope: The tag of what the change is about.
+        planned: The tag of what does not exist yet.
+        badges: How the badges that say it is known start.
+    """
+
+    in_scope: str = "In scope"
+    planned: str = "planned"
+    badges: tuple[str, ...] = ("ASM-", "RSK-")
+
+
 @dataclass
 class LintConfig:
     """What to check, and how strictly.
@@ -88,11 +104,13 @@ class LintConfig:
             ``container``, …) that element names must match. Rules with no
             pattern configured do not run — a naming convention nobody
             wrote down is not a standard.
+        dependency: The tags and badges ``unbacked-dependency`` reads.
     """
 
     ignore: set[str] = field(default_factory=set)
     select: set[str] = field(default_factory=set)
     naming: dict[str, str] = field(default_factory=dict)
+    dependency: DependencyConfig = DependencyConfig()
 
     def wants(self, code: str) -> bool:
         """Whether a rule should run under this configuration."""
@@ -101,19 +119,53 @@ class LintConfig:
         return not self.select or code in self.select
 
 
+def _dependency_config(written: Any) -> DependencyConfig:
+    """The ``unbacked-dependency`` object of a lint configuration."""
+    if written is None:
+        return DependencyConfig()
+    where = "unbacked-dependency"
+    if not isinstance(written, dict):
+        raise ValueError(f"{where} must be an object")
+    unknown = written.keys() - {"inScope", "planned", "badges"}
+    if unknown:
+        names = ", ".join(sorted(map(repr, unknown)))
+        raise ValueError(f"{where} has inScope, planned and badges, not {names}")
+
+    def tag(name: str, default: str) -> str:
+        value = written.get(name, default)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{where}: {name} must be a tag")
+        return value.strip()
+
+    badges = written.get("badges", list(DependencyConfig.badges))
+    if (
+        not isinstance(badges, list)
+        or not badges
+        or not all(isinstance(b, str) and b.strip() for b in badges)
+    ):
+        raise ValueError(f'{where}: badges must be a list, such as ["ASM-", "RSK-"]')
+    return DependencyConfig(
+        in_scope=tag("inScope", DependencyConfig.in_scope),
+        planned=tag("planned", DependencyConfig.planned),
+        badges=tuple(b.strip() for b in badges),
+    )
+
+
 def load_config(path: Path) -> LintConfig:
     """Read a lint configuration from JSON.
 
     Args:
         path: File holding ``{"ignore": [...], "select": [...],
-            "naming": {"container": "^[A-Z]"}}``. Missing keys are
-            defaults; a file that is not an object is treated as empty.
+            "naming": {"container": "^[A-Z]"}, "unbacked-dependency":
+            {"inScope": …, "planned": …, "badges": [...]}}``. Missing keys
+            are defaults; a file that is not an object is treated as empty.
 
     Returns:
         The configuration.
 
     Raises:
-        ValueError: If the file is not valid JSON.
+        ValueError: If the file is not valid JSON, or its
+            ``unbacked-dependency`` cannot be used.
     """
     data: Any = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -122,6 +174,7 @@ def load_config(path: Path) -> LintConfig:
         ignore={str(code) for code in data.get("ignore", [])},
         select={str(code) for code in data.get("select", [])},
         naming={str(k): str(v) for k, v in (data.get("naming") or {}).items()},
+        dependency=_dependency_config(data.get(UnbackedDependency.code)),
     )
 
 
@@ -573,6 +626,63 @@ class NamingConvention:
                 yield element.id, message
 
 
+class UnbackedDependency:
+    """In-scope work that relies on something planned, and does not say so.
+
+    What the change is about may depend on what another project has yet to
+    deliver, as long as somebody wrote that down: a badge for the assumption
+    or the risk, on the line or on what it leads to (PP-414).
+
+    Something inside an in-scope element is in scope, and inside a planned
+    one is planned; a badge on that planned one counts for what it holds.
+    Tags are compared in any case. A model without the two tags has no
+    findings.
+    """
+
+    code = "unbacked-dependency"
+    summary = "in-scope element depends on a planned one with no assumption or risk"
+
+    def __init__(self, config: DependencyConfig) -> None:
+        self._config = config
+
+    def _backed(self, properties: Mapping[str, str]) -> bool:
+        badges = read_settings((BADGES,), properties).get(BADGES.field, [])
+        return any(str(badge).startswith(self._config.badges) for badge in badges)
+
+    def check(self, workspace: Workspace) -> Iterable[tuple[str, str]]:
+        model = ModelIndex(workspace)
+
+        def tagged(element_id: str, tag: str) -> list[ModelElement]:
+            """The element and what holds it, up to the one with the tag."""
+            element = model.by_id.get(element_id)
+            chain = [element, *model.ancestors(element_id)] if element else []
+            wanted = tag.casefold()
+            for depth, at in enumerate(chain, start=1):
+                if any(wanted == own.casefold() for own in at.tags):
+                    return chain[:depth]
+            return []
+
+        for relationship in model.relationships:
+            if relationship.derived:
+                continue
+            source = tagged(relationship.source_id, self._config.in_scope)
+            target = tagged(relationship.destination_id, self._config.planned)
+            if not source or not target:
+                continue
+            if self._backed(relationship.properties) or any(
+                self._backed(element.properties) for element in target
+            ):
+                continue
+            wanted = " or ".join(self._config.badges)
+            article = "an" if wanted[0] in "AEIOU" else "a"
+            message = (
+                f"{source[0].name!r} depends on {target[0].name!r}, which is "
+                f"{self._config.planned}: neither it nor the relationship has "
+                f"{article} {wanted} badge"
+            )
+            yield relationship.source_id, message
+
+
 def default_rules(config: LintConfig) -> list[Rule]:
     """Every rule, in report order, honouring ``config``."""
     rules: list[Rule] = [
@@ -586,6 +696,7 @@ def default_rules(config: LintConfig) -> list[Rule]:
         InvalidLayoutEngine(),
         InvalidNotation(),
         NamingConvention(config.naming),
+        UnbackedDependency(config.dependency),
     ]
     return [rule for rule in rules if config.wants(rule.code)]
 
