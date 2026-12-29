@@ -3,7 +3,8 @@
   "description": "Hue is the layer, fill is whose it is, weight is scope, and red is only ever a record's ID.",
   "elements": [
     { "tag": "Element", "color": "#111827", "background": "#ffffff", "stroke": "#5b6474",
-      "properties": { "c4studio.strokeWidth": "1.5", "c4studio.color.secondary": "#2f3744" } },
+      "properties": { "c4studio.strokeWidth": "1.5", "c4studio.color.secondary": "#2f3744",
+        "c4studio.badges.color": "#b3261e" } },
 
     { "tag": "Function", "shape": "Box", "stroke": "#7a5600",
       "properties": { "c4studio.legend": "Function" } },
@@ -51,9 +52,11 @@
       "properties": { "c4studio.shape": "Node" } },
 
     { "tag": "Zone", "stroke": "#9aa3b2", "background": "#f3f4f6", "color": "#2f3744",
-      "properties": { "c4studio.boundary.style": "zone", "c4studio.fill.opacity": "1" } },
+      "properties": { "c4studio.boundary.style": "zone", "c4studio.boundary.tab": "#e5e7eb",
+        "c4studio.fill.opacity": "1" } },
     { "tag": "Group", "stroke": "#9aa3b2", "background": "#f3f4f6", "color": "#2f3744",
-      "properties": { "c4studio.boundary.style": "zone", "c4studio.fill.opacity": "1" } },
+      "properties": { "c4studio.boundary.style": "zone", "c4studio.boundary.tab": "#e5e7eb",
+        "c4studio.fill.opacity": "1" } },
     { "tag": "Boundary", "stroke": "#2443aa", "background": "#93abee", "color": "#2443aa",
       "properties": {
         "c4studio.strokeWidth": "4",
@@ -63,7 +66,7 @@
   ],
   "relationships": [
     { "tag": "Relationship", "color": "#5b6474", "style": "Solid",
-      "properties": { "c4studio.thickness": "1.5" } },
+      "properties": { "c4studio.thickness": "1.5", "c4studio.badges.color": "#b3261e" } },
     { "tag": "Data flow", "style": "Solid",
       "properties": { "c4studio.arrowhead": "filled", "c4studio.legend": "Data" } },
     { "tag": "Control flow", "style": "Dashed",

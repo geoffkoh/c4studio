@@ -72,7 +72,7 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
         batch = softwareSystem "Payments batch" "Sends payments once a night." {
             tags "System" "Retiring"
             properties {
-                "c4studio.glyph" "cross"
+                "c4studio.glyph" "-, cross"
             }
         }
         scheme = softwareSystem "Card network" "Settles card payments." {

@@ -16,6 +16,7 @@ from c4studio.languages.base import (
     StylePlan,
     StyleRequest,
     Timeline,
+    is_theme,
 )
 from c4studio.languages.calm import (
     LOCKED_REASON,
@@ -59,11 +60,16 @@ class Calm(Language):
 
         ``$schema`` is never trusted on its own: a CALM *pattern* names the
         CALM meta-schema too, and an architecture generated from a pattern
-        often names the pattern.
+        often names the pattern. A theme file has ``relationships`` too, and
+        is told apart by its rules' tags.
         """
-        return isinstance(data, dict) and (
-            isinstance(data.get("nodes"), list)
-            or isinstance(data.get("relationships"), list)
+        return (
+            isinstance(data, dict)
+            and not is_theme(data)
+            and (
+                isinstance(data.get("nodes"), list)
+                or isinstance(data.get("relationships"), list)
+            )
         )
 
     def describe(self, data: dict[str, Any]) -> str | None:

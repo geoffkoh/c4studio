@@ -166,6 +166,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
     ),
     Setting("c4studio.badges.color", "badgesColor", _colour, _COLOUR_EXPECTS),
     Setting("c4studio.boundary.style", "boundaryStyle", *_one_of("zone", "outline")),
+    Setting("c4studio.boundary.tab", "tabColor", _colour, _COLOUR_EXPECTS),
 )
 
 RELATIONSHIP_STYLE: tuple[Setting, ...] = (

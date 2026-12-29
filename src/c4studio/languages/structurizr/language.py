@@ -18,6 +18,7 @@ from c4studio.languages.base import (
     StylePlan,
     StyleRefusedError,
     StyleRequest,
+    is_theme,
 )
 from c4studio.languages.structurizr import locations
 from c4studio.languages.structurizr.dsl import (
@@ -126,6 +127,11 @@ class StructurizrJson(Language):
             or isinstance(candidate.get("views"), dict)
             for candidate in (data, inner if isinstance(inner, dict) else {})
         )
+
+    def describe(self, data: dict[str, Any]) -> str | None:
+        if is_theme(data):
+            return "it is a theme, a set of styles for a workspace to name"
+        return None
 
     def load(self, path: Path) -> Workspace:
         return parse_json(path.read_text(encoding="utf-8"))

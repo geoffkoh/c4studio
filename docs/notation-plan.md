@@ -1,6 +1,7 @@
 # Plan: a house notation c4studio can draw
 
-Status: **in progress** (PP-362 … PP-388, agreed 28 December 2026).
+Status: **complete** (PP-362 … PP-388, agreed 28 December, finished
+29 December 2026).
 
 A house notation (hue for the layer, fill for the owner, line weight for
 scope, badges for records) drawn from a theme file and per-element

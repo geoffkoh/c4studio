@@ -1,0 +1,460 @@
+{
+  "$schema": "https://calm.finos.org/release/1.2/meta/calm.json",
+  "nodes": [
+    {
+      "unique-id": "analyst",
+      "node-type": "actor",
+      "name": "Payments analyst",
+      "description": "Clears payments the hub could not match.",
+      "metadata": {
+        "c4studio.tags": [
+          "Function",
+          "Role"
+        ]
+      }
+    },
+    {
+      "unique-id": "hub",
+      "node-type": "system",
+      "name": "Payments hub",
+      "description": "Accepts, checks and routes every payment.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "New system",
+          "In scope"
+        ],
+        "c4studio.label.id": true,
+        "c4studio.badges": [
+          "OPN-002",
+          "ASM-008",
+          "RSK-011"
+        ]
+      }
+    },
+    {
+      "unique-id": "console",
+      "node-type": "webclient",
+      "name": "Operations console",
+      "description": "Shows payments waiting for a person.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "User interface",
+          "New system",
+          "In scope"
+        ],
+        "c4studio.glyph": "+"
+      }
+    },
+    {
+      "unique-id": "router",
+      "node-type": "service",
+      "name": "Payment router",
+      "description": "Picks a scheme and sends the payment.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "New system",
+          "In scope"
+        ],
+        "c4studio.tags.show": [
+          "SaaS",
+          "on-prem"
+        ],
+        "c4studio.badges": [
+          "ASM-008"
+        ],
+        "c4studio.glyph": "~"
+      }
+    },
+    {
+      "unique-id": "ledger",
+      "node-type": "database",
+      "name": "Payment ledger",
+      "description": "Every payment and its state.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "Tables",
+          "New system",
+          "In scope"
+        ],
+        "c4studio.label.id": true
+      }
+    },
+    {
+      "unique-id": "events",
+      "node-type": "service",
+      "name": "Payment events",
+      "description": "One message per change of state.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "Queue",
+          "In scope"
+        ],
+        "c4studio.proposed": true
+      }
+    },
+    {
+      "unique-id": "archive",
+      "node-type": "data-asset",
+      "name": "Statement files",
+      "description": "Daily files for the regulator.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "Files",
+          "Interim"
+        ],
+        "c4studio.glyph": "hourglass",
+        "c4studio.badges": [
+          "OPN-004"
+        ]
+      }
+    },
+    {
+      "unique-id": "core",
+      "node-type": "system",
+      "name": "Core banking",
+      "description": "Holds accounts and balances.",
+      "metadata": {
+        "c4studio.tags": [
+          "System"
+        ]
+      }
+    },
+    {
+      "unique-id": "batch",
+      "node-type": "system",
+      "name": "Payments batch",
+      "description": "Sends payments once a night.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "Retiring"
+        ],
+        "c4studio.glyph": [
+          "-",
+          "cross"
+        ]
+      }
+    },
+    {
+      "unique-id": "scheme",
+      "node-type": "system",
+      "name": "Card network",
+      "description": "Settles card payments.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "Third party"
+        ]
+      }
+    },
+    {
+      "unique-id": "fraud",
+      "node-type": "system",
+      "name": "Fraud scoring",
+      "description": "Scores each payment. The supplier is not chosen.",
+      "metadata": {
+        "c4studio.tags": [
+          "System",
+          "Not yet named"
+        ],
+        "c4studio.glyph": "?",
+        "c4studio.badges": [
+          "OPN-002",
+          "OPN-007"
+        ]
+      }
+    },
+    {
+      "unique-id": "payments-network",
+      "node-type": "network",
+      "name": "Payments network",
+      "description": "Where the services run.",
+      "metadata": {
+        "c4studio.tags": [
+          "Zone"
+        ]
+      }
+    },
+    {
+      "unique-id": "office-network",
+      "node-type": "network",
+      "name": "Office network",
+      "description": "Where people work.",
+      "metadata": {
+        "c4studio.tags": [
+          "Zone"
+        ]
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "hub-parts",
+      "description": "What the hub is made of",
+      "relationship-type": {
+        "composed-of": {
+          "container": "hub",
+          "nodes": [
+            "console",
+            "router",
+            "ledger",
+            "events",
+            "archive"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "in-payments-network",
+      "description": "What runs in the payments network",
+      "relationship-type": {
+        "deployed-in": {
+          "container": "payments-network",
+          "nodes": [
+            "router",
+            "ledger",
+            "events",
+            "archive"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "in-office-network",
+      "description": "What runs in the office network",
+      "relationship-type": {
+        "deployed-in": {
+          "container": "office-network",
+          "nodes": [
+            "console"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "clears-exceptions",
+      "description": "Clears exceptions",
+      "relationship-type": {
+        "interacts": {
+          "actor": "analyst",
+          "nodes": [
+            "console"
+          ]
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Control flow",
+          "In scope line"
+        ]
+      }
+    },
+    {
+      "unique-id": "releases",
+      "description": "Releases payments",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "console"
+          },
+          "destination": {
+            "node": "router"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Control flow",
+          "In scope line"
+        ]
+      }
+    },
+    {
+      "unique-id": "books",
+      "description": "Books payments",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "router"
+          },
+          "destination": {
+            "node": "ledger"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Data flow",
+          "In scope line"
+        ],
+        "c4studio.ref": 1,
+        "Volume": "4 million a day"
+      }
+    },
+    {
+      "unique-id": "publishes",
+      "description": "Publishes changes",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "router"
+          },
+          "destination": {
+            "node": "events"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Data flow",
+          "In scope line"
+        ],
+        "c4studio.ref": 2
+      }
+    },
+    {
+      "unique-id": "fills",
+      "description": "Fills daily files",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "events"
+          },
+          "destination": {
+            "node": "archive"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Data flow",
+          "Interim line"
+        ],
+        "c4studio.glyph": "hourglass"
+      }
+    },
+    {
+      "unique-id": "sends-card",
+      "description": "Sends card payments",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "router"
+          },
+          "destination": {
+            "node": "scheme"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Data flow",
+          "In scope line"
+        ],
+        "c4studio.initiator": "source",
+        "c4studio.badges": [
+          "RSK-011"
+        ]
+      }
+    },
+    {
+      "unique-id": "instructs",
+      "description": "Sends instructions",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "core"
+          },
+          "destination": {
+            "node": "router"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Data flow",
+          "In scope line"
+        ],
+        "c4studio.initiator": "target"
+      }
+    },
+    {
+      "unique-id": "scores",
+      "description": "Asks for a score",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "router"
+          },
+          "destination": {
+            "node": "fraud"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Control flow"
+        ],
+        "c4studio.badges": [
+          "OPN-002",
+          "OPN-007",
+          "ASM-008"
+        ]
+      }
+    },
+    {
+      "unique-id": "queues",
+      "description": "Queues payments",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "core"
+          },
+          "destination": {
+            "node": "batch"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Data flow",
+          "Retiring line"
+        ],
+        "c4studio.glyph": "cross"
+      }
+    },
+    {
+      "unique-id": "nightly",
+      "description": "Sends a nightly file",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "batch"
+          },
+          "destination": {
+            "node": "scheme"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Data flow",
+          "Retiring line"
+        ],
+        "c4studio.glyph": "cross"
+      }
+    }
+  ],
+  "metadata": {
+    "name": "Payments hub",
+    "description": "The house notation, from CALM metadata: hue is the layer, fill is whose it is, weight is scope.",
+    "c4studio.calm.theme": "notation_v05.theme.json",
+    "c4studio.legend.mode": "cues"
+  }
+}

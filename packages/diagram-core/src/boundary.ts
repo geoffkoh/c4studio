@@ -192,6 +192,8 @@ function aboutLine(data: BoundaryData, width: number): string {
   return about && width > 0 ? (wrap(about, width, SECOND_LINE_SIZE, 1)[0] ?? "") : "";
 }
 
+const tabColour = (data: BoundaryData): string =>
+  data.notation?.tabColor ?? paintOf(data).stroke;
 const zoneName = (data: BoundaryData): string => (data.label ?? "").toUpperCase();
 const tabWidth = (data: BoundaryData): number =>
   measureText(zoneName(data), TAB_SIZE, true) +
@@ -208,7 +210,7 @@ export function boundaryMinWidth(data: BoundaryData): number {
 
 /** A zone's tab, and its type and description beside it. */
 function zoneLabel(data: BoundaryData, { x, y, width }: Box): Prim[] {
-  const { stroke } = paintOf(data);
+  const fill = tabColour(data);
   const tab = tabWidth(data);
   const about = aboutLine(data, width - tab - TAB_PAD - 40);
   const second = secondPaint(data);
@@ -219,11 +221,11 @@ function zoneLabel(data: BoundaryData, { x, y, width }: Box): Prim[] {
         `M ${round(x)} ${round(bottom)} V ${round(y + r)} Q ${round(x)} ${round(y)} ` +
         `${round(x + r)} ${round(y)} H ${round(right)} V ${round(bottom - r)} ` +
         `Q ${round(right)} ${round(bottom)} ${round(right - r)} ${round(bottom)} Z`,
-      fill: stroke,
+      fill,
     }),
-    textPrim(zoneName(data), x + TAB_PAD, y + 14, TAB_SIZE, inkOn(stroke), { fontWeight: 600 }),
+    textPrim(zoneName(data), x + TAB_PAD, y + 14, TAB_SIZE, inkOn(fill), { fontWeight: 600 }),
     ...(data.marks?.proposed
-      ? [ringPrim(right - TAB_PAD - RING_SIZE, y + 14 - TAB_SIZE * 0.36, inkOn(stroke))]
+      ? [ringPrim(right - TAB_PAD - RING_SIZE, y + 14 - TAB_SIZE * 0.36, inkOn(fill))]
       : []),
     ...(about
       ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, second.fill, { opacity: second.opacity })]
@@ -299,7 +301,7 @@ export function boundarySwatchPrims(
   if (isMachine(data)) return machinePrims(data, { x, y, width: size, height: size }, 0.45, dash);
   const prims = [
     ...(isZone(data)
-      ? [prim("rect", { x, y, width: size * 0.6, height: size * 0.35, fill: paint.stroke })]
+      ? [prim("rect", { x, y, width: size * 0.6, height: size * 0.35, fill: tabColour(data) })]
       : []),
     prim("rect", {
       ...box,

@@ -28,7 +28,8 @@ extension is versioned and released separately.
   `c4studio.boundary.label` moves the label to the top. A style that already
   named such a tag was ignored on boundaries and is now drawn.
 - `c4studio.boundary.style` `zone` draws a boundary as a place, such as a
-  network or an account: a thin line, and its name on a filled tab.
+  network or an account: a thin line, and its name on a filled tab, whose
+  colour `c4studio.boundary.tab` sets.
 - `c4studio.shape` in an element style draws shapes Structurizr has no
   keyword for: `Pill`, which grows wider for a long name,
   `Chevron`, `Document`, `Parallelogram`, `Card` and
@@ -52,6 +53,8 @@ extension is versioned and released separately.
   per style rule in use, each showing only what that rule sets.
 - A view's title can include its own or the workspace's properties, as in
   `title "${scope}: ${moment}"`.
+- A theme file with rules for relationships is no longer listed, or opened, as
+  a FINOS CALM architecture.
 - `c4 render --panels a,b,c` draws several views side by side as one SVG, a
   heading over each. `c4studio.panels.<name>` names such a set, which
   `c4 publish` also gives a page.

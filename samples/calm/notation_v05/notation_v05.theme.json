@@ -1,0 +1,168 @@
+{
+  "name": "Standardized architecture notation v0.5, for CALM",
+  "description": "The rules of the Structurizr sample's theme that a CALM architecture's c4studio.tags name.",
+  "elements": [
+    {
+      "tag": "Element",
+      "color": "#111827",
+      "background": "#ffffff",
+      "stroke": "#5b6474",
+      "properties": {
+        "c4studio.strokeWidth": "1.5",
+        "c4studio.color.secondary": "#2f3744",
+        "c4studio.badges.color": "#b3261e"
+      }
+    },
+    {
+      "tag": "Function",
+      "shape": "Box",
+      "stroke": "#7a5600",
+      "properties": {
+        "c4studio.legend": "Function"
+      }
+    },
+    {
+      "tag": "System",
+      "shape": "RoundedBox",
+      "stroke": "#2443aa",
+      "properties": {
+        "c4studio.legend": "System"
+      }
+    },
+    {
+      "tag": "New system",
+      "background": "#93abee",
+      "properties": {
+        "c4studio.legend": "System introduced by this change"
+      }
+    },
+    {
+      "tag": "Third party",
+      "background": "#d4d8de",
+      "properties": {
+        "c4studio.legend": "A third party's"
+      }
+    },
+    {
+      "tag": "Not yet named",
+      "border": "Dashed",
+      "properties": {
+        "c4studio.fill.opacity": "0",
+        "c4studio.legend": "Not yet named"
+      }
+    },
+    {
+      "tag": "In scope",
+      "properties": {
+        "c4studio.strokeWidth": "4",
+        "c4studio.legend": "In scope"
+      }
+    },
+    {
+      "tag": "Interim",
+      "border": "Dotted",
+      "properties": {
+        "c4studio.legend": "Interim"
+      }
+    },
+    {
+      "tag": "Retiring",
+      "properties": {
+        "c4studio.fill.pattern": "hatch",
+        "c4studio.legend": "Retiring"
+      }
+    },
+    {
+      "tag": "Role",
+      "shape": "Person"
+    },
+    {
+      "tag": "Tables",
+      "shape": "Cylinder"
+    },
+    {
+      "tag": "Queue",
+      "shape": "Pipe"
+    },
+    {
+      "tag": "Files",
+      "shape": "Folder"
+    },
+    {
+      "tag": "User interface",
+      "shape": "WebBrowser"
+    },
+    {
+      "tag": "Zone",
+      "stroke": "#9aa3b2",
+      "background": "#f3f4f6",
+      "color": "#2f3744",
+      "properties": {
+        "c4studio.boundary.style": "zone",
+        "c4studio.boundary.tab": "#e5e7eb",
+        "c4studio.fill.opacity": "1"
+      }
+    },
+    {
+      "tag": "Boundary",
+      "stroke": "#2443aa",
+      "background": "#93abee",
+      "color": "#2443aa",
+      "properties": {
+        "c4studio.strokeWidth": "4",
+        "c4studio.fill.opacity": "0.16",
+        "c4studio.boundary.label": "top-left"
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "tag": "Relationship",
+      "color": "#5b6474",
+      "style": "Solid",
+      "properties": {
+        "c4studio.thickness": "1.5",
+        "c4studio.badges.color": "#b3261e"
+      }
+    },
+    {
+      "tag": "Data flow",
+      "style": "Solid",
+      "properties": {
+        "c4studio.arrowhead": "filled",
+        "c4studio.legend": "Data"
+      }
+    },
+    {
+      "tag": "Control flow",
+      "style": "Dashed",
+      "properties": {
+        "c4studio.arrowhead": "open",
+        "c4studio.legend": "Control"
+      }
+    },
+    {
+      "tag": "In scope line",
+      "color": "#111827",
+      "properties": {
+        "c4studio.thickness": "3",
+        "c4studio.label.color": "line",
+        "c4studio.legend": "In scope"
+      }
+    },
+    {
+      "tag": "Interim line",
+      "style": "Dotted",
+      "properties": {
+        "c4studio.legend": "Interim"
+      }
+    },
+    {
+      "tag": "Retiring line",
+      "opacity": 50,
+      "properties": {
+        "c4studio.legend": "Retiring"
+      }
+    }
+  ]
+}
