@@ -666,3 +666,26 @@ def test_the_initiator_dot_is_20_from_its_end(end: str, routing: str) -> None:
 
 def test_a_line_that_says_nothing_has_no_dot() -> None:
     assert "c4-initiator" not in _line("")
+
+
+def test_a_sign_beside_a_label_is_inside_its_box() -> None:
+    svg = _line('"c4studio.glyph" "cross"')
+    box = re.search(
+        r'<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="4"',
+        svg,
+    )
+    sign = re.search(
+        r'translate\(([-\d.]+) ([-\d.]+)\) scale\(0.75\)"><g class="c4-glyph"', svg
+    )
+    assert box and sign
+    left, top, width, height = map(float, box.groups())
+    x, y = map(float, sign.groups())
+    assert left < x - 6 and x + 6 < left + width
+    assert y == pytest.approx(top + height / 2, abs=0.1)
+
+
+def test_a_sign_with_no_words_is_on_the_line_without_a_box() -> None:
+    svg = _line('"c4studio.glyph" "cross"', extra="description false")
+    assert re.search(r'scale\(1\)"><g class="c4-glyph"', svg)
+    assert ">Uses<" not in svg
+    assert not re.search(r'<rect [^>]*rx="4" ry="4"', svg)

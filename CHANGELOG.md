@@ -43,6 +43,7 @@ extension is versioned and released separately.
   and identifier lines apart from the name.
 - `c4studio.initiator` on a relationship draws a dot at the end that starts the
   exchange.
+- `c4studio.glyph` works on a relationship too, beside its label or on the line.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as

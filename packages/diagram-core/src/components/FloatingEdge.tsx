@@ -324,7 +324,8 @@ function EdgeLabel({
         (animState === "active" ? " edge-label--active" : "") +
         (animState === "future" || dimmed ? " edge-label--future" : "") +
         (hovered ? " edge-label--hovered" : "") +
-        (draggable ? " edge-label--draggable" : "")
+        (draggable ? " edge-label--draggable" : "") +
+        (!perspective && edgeLabelLayout(label).bare ? " edge-label--bare" : "")
       }
       style={{
         transform: `translate(-50%, -50%) translate(${x}px, ${y}px)`,

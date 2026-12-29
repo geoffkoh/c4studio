@@ -46,6 +46,8 @@ export interface ElementMarks {
 /** What a relationship's own `c4studio.*` properties put on its line. */
 export interface RelationshipMarks {
   badges?: string[];
+  /** The same signs an element can have (PP-380). */
+  glyph?: GlyphMarks;
   /** `c4studio.initiator`: the end with a dot, "source" or "target". */
   initiator?: string;
 }

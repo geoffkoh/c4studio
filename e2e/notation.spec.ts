@@ -394,3 +394,16 @@ test("the initiator's dot is on its line, in its colour", async ({ page }) => {
     expect(off.same).toBe(true);
   }
 });
+
+test("a line's sign is in its label", async ({ page }) => {
+  await open(page, "Containers");
+  const label = page.locator(".edge-label", { hasText: "Fills daily files" });
+  const [box, sign] = [
+    (await label.boundingBox())!,
+    (await label.locator(".c4-glyph").boundingBox())!,
+  ];
+  expect(sign.x).toBeGreaterThan(box.x);
+  expect(sign.x + sign.width).toBeLessThan(box.x + box.width);
+  expect(sign.y).toBeGreaterThanOrEqual(box.y);
+  expect(sign.y + sign.height).toBeLessThanOrEqual(box.y + box.height + 0.5);
+});
