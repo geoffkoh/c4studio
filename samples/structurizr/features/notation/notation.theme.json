@@ -4,7 +4,7 @@
   "elements": [
     { "tag": "Element", "color": "#111827", "background": "#ffffff", "stroke": "#5b6474",
       "properties": { "c4studio.strokeWidth": "1.5", "c4studio.color.secondary": "#2f3744",
-        "c4studio.badges.color": "#b3261e" } },
+        "c4studio.badges.color": "#b3261e, ASM: #e8741c" } },
 
     { "tag": "Function", "shape": "Box", "stroke": "#7a5600",
       "properties": { "c4studio.legend": "Function" } },
@@ -66,7 +66,7 @@
   ],
   "relationships": [
     { "tag": "Relationship", "color": "#5b6474", "style": "Solid",
-      "properties": { "c4studio.thickness": "1.5", "c4studio.badges.color": "#b3261e" } },
+      "properties": { "c4studio.thickness": "1.5", "c4studio.badges.color": "#b3261e, ASM: #e8741c" } },
     { "tag": "Data flow", "style": "Solid",
       "properties": { "c4studio.arrowhead": "filled", "c4studio.legend": "Data" } },
     { "tag": "Control flow", "style": "Dashed",

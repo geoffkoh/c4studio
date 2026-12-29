@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { BADGE_COLOUR, inkOn } from "@c4studio/diagram-core";
+import { badgeColour, inkOn, type BadgeColours } from "@c4studio/diagram-core";
 
 import { PropertyList } from "./PropertyList";
 
@@ -44,7 +44,7 @@ interface ElementDetailsProps {
   description?: string;
   tags?: string[];
   /** Its `c4studio.badges`, in full, where the drawing may say `+n`. */
-  badges?: { texts: string[]; colour?: string };
+  badges?: { texts: string[]; colours?: BadgeColours };
   properties?: Record<string, string>;
   relationships?: DetailsRelationship[];
   views?: DetailsView[];
@@ -108,8 +108,8 @@ export function ElementDetails({
               key={index}
               className="details__badge"
               style={{
-                background: badges.colour ?? BADGE_COLOUR,
-                color: inkOn(badges.colour ?? BADGE_COLOUR),
+                background: badgeColour(text, badges.colours),
+                color: inkOn(badgeColour(text, badges.colours)),
               }}
             >
               {text}

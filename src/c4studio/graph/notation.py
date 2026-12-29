@@ -127,6 +127,34 @@ def _line_colour(value: str) -> str | None:
     return "line" if value.lower() == "line" else _colour(value)
 
 
+def _badge_colours(value: str) -> str | dict[str, str] | None:
+    """A colour, or colours by the letters a badge starts with.
+
+    ``"#b3261e, ASM: #e8741c"``: the plain colour, under the empty prefix,
+    is for every badge no prefix names.
+    """
+    found: dict[str, str] = {}
+    for part in value.split(","):
+        prefix, _, colour = part.rpartition(":")
+        read = _colour(colour.strip())
+        if read is None or (":" in part and not prefix.strip()):
+            return None
+        found[prefix.strip()] = read
+    return _simplest(found)
+
+
+def _simplest(colours: dict[str, str]) -> str | dict[str, str]:
+    return colours[""] if colours.keys() == {""} else colours
+
+
+def _merged_colours(
+    under: str | dict[str, str], over: str | dict[str, str]
+) -> str | dict[str, str]:
+    """Two rules' badge colours: the later wins prefix by prefix."""
+    each = [c if isinstance(c, dict) else {"": c} for c in (under, over)]
+    return _simplest({**each[0], **each[1]})
+
+
 _COLOUR_EXPECTS = "a #rgb or #rrggbb colour"
 _WIDTH_EXPECTS = f"a width in pixels, such as 1.5 (at most {_MAX_WIDTH})"
 
@@ -140,6 +168,13 @@ SHAPE = Setting(
 
 FILL_PATTERN = Setting(
     "c4studio.fill.pattern", "fillPattern", *_one_of("hatch", "none")
+)
+
+BADGES_COLOUR = Setting(
+    "c4studio.badges.color",
+    "badgesColor",
+    _badge_colours,
+    f'{_COLOUR_EXPECTS}, or colours by prefix, such as "#b3261e, ASM: #e8741c"',
 )
 
 ELEMENT_STYLE: tuple[Setting, ...] = (
@@ -164,7 +199,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
         "boundaryLabel",
         *_one_of("top-left", "bottom-left"),
     ),
-    Setting("c4studio.badges.color", "badgesColor", _colour, _COLOUR_EXPECTS),
+    BADGES_COLOUR,
     Setting("c4studio.boundary.style", "boundaryStyle", *_one_of("zone", "outline")),
     Setting("c4studio.boundary.tab", "tabColor", _colour, _COLOUR_EXPECTS),
 )
@@ -188,7 +223,7 @@ RELATIONSHIP_STYLE: tuple[Setting, ...] = (
         _line_colour,
         f"{_COLOUR_EXPECTS}, or line for the line's own",
     ),
-    Setting("c4studio.badges.color", "badgesColor", _colour, _COLOUR_EXPECTS),
+    BADGES_COLOUR,
 )
 
 _BADGES = Setting(
@@ -326,6 +361,9 @@ def apply_style(
         if setting.replaces and standard.get(setting.replaces) is not None:
             drawn.pop(setting.field, None)
     values = read_settings(settings, properties)
+    badges = BADGES_COLOUR.field
+    if badges in values and badges in drawn:
+        values[badges] = _merged_colours(drawn[badges], values[badges])
     drawn.update(values)
     for setting in settings:
         if setting.replaces and setting.field in values:

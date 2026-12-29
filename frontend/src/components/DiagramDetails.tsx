@@ -218,7 +218,7 @@ export function DiagramDetails({
         technology={node.data.technology}
         description={node.data.description}
         tags={node.data.tags}
-        badges={{ texts: node.data.marks?.badges ?? [], colour: node.data.notation?.badgesColor }}
+        badges={{ texts: node.data.marks?.badges ?? [], colours: node.data.notation?.badgesColor }}
         properties={node.data.properties}
         relationships={(payload?.edges ?? [])
           .filter((e) => e.source === id || e.target === id)
@@ -268,7 +268,7 @@ export function DiagramDetails({
         kind="Relationship"
         technology={rel?.technology}
         description={rel ? rel.description : edge.label}
-        badges={{ texts: edge.marks?.badges ?? [], colour: edge.notation?.badgesColor }}
+        badges={{ texts: edge.marks?.badges ?? [], colours: edge.notation?.badgesColor }}
         properties={rel?.properties}
         onClose={onClose}
       >

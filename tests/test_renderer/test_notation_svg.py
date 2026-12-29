@@ -102,7 +102,7 @@ def test_badges_are_pills_on_the_top_edge() -> None:
 def test_three_badges_collapse_and_keep_the_whole_list() -> None:
     svg = _render("features/notation/workspace.dsl", "Context")
     assert ">OPN-002 +2</text>" in _node(svg, "hub")
-    assert "<title>OPN-002, ASM-008, RSK-011</title>" in _node(svg, "hub")
+    assert "<title>OPN-002, RSK-011, ASM-008</title>" in _node(svg, "hub")
 
 
 def test_a_lines_badge_follows_its_label() -> None:
@@ -884,3 +884,68 @@ workspace {
         assert all('stroke-linecap="round"' in tag for tag in dotted), colour
     # The key's box, whose outline is drawn dark enough to see.
     assert 'stroke-width="1.25" stroke-dasharray="0 2.5" stroke-linecap="round"' in svg
+
+
+def _pills(svg: str) -> list[tuple[str, str, str]]:
+    """Each badge drawn: its fill, its letters' colour and its text."""
+    return [
+        (fill, ink, text)
+        for row in re.findall(r'<g class="c4-badges">(.*?)</g>', svg)
+        for fill, ink, text in re.findall(
+            r'<rect[^>]* fill="(#\w+)"/><text[^>]* fill="(#\w+)">([^<]*)<', row
+        )
+    ]
+
+
+def test_badges_are_coloured_by_prefix_the_plain_colour_first() -> None:
+    svg = _draw("""
+workspace {
+    model {
+        few = softwareSystem "Few" {
+            properties {
+                "c4studio.badges" "ASM-1, RSK-2"
+            }
+        }
+        many = softwareSystem "Many" {
+            properties {
+                "c4studio.badges" "ASM-3, DEC-4, OPN-5"
+            }
+        }
+        few -> many "Feeds" {
+            properties {
+                "c4studio.badges" "ASM-6"
+            }
+        }
+    }
+    views {
+        systemLandscape V {
+            include *
+        }
+        styles {
+            element "Element" {
+                properties {
+                    "c4studio.badges.color" "#b3261e, DEC: #2443aa"
+                }
+            }
+            element "Software System" {
+                properties {
+                    "c4studio.badges.color" "ASM: #E8741C"
+                }
+            }
+            relationship "Relationship" {
+                properties {
+                    "c4studio.badges.color" "ASM: #E8741C"
+                }
+            }
+        }
+    }
+}
+""")
+    assert sorted(_pills(svg)) == [
+        ("#b3261e", "#ffffff", "OPN-5 +2"),
+        ("#b3261e", "#ffffff", "RSK-2"),
+        ("#e8741c", "#111827", "ASM-1"),
+        ("#e8741c", "#111827", "ASM-6"),
+    ]
+    assert svg.index("RSK-2</text>") < svg.index("ASM-1</text>")
+    assert "<title>OPN-5, DEC-4, ASM-3</title>" in svg

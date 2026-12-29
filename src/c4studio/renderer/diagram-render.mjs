@@ -144,8 +144,6 @@ function swatchDash(style, width) {
 }
 /** A paint as markup, for a line written as text. */
 var dashMarkup = ({ strokeDasharray, strokeLinecap }) => (strokeDasharray ? ` stroke-dasharray="${strokeDasharray}"` : "") + (strokeLinecap ? ` stroke-linecap="${strokeLinecap}"` : "");
-// src/badges.ts
-var BADGE_COLOUR = "#b3261e";
 /** Every platform's own fixed-width font, so one width fits them all. */
 var MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
 /** A fixed-width character per pixel of font size; the widest of those. */
@@ -179,10 +177,19 @@ function badgePills(badges, size, room = Number.POSITIVE_INFINITY) {
 	const [first] = badges;
 	return [(first.length <= letters ? first : `${first.slice(0, Math.max(1, letters - 1))}…`) + rest];
 }
+/** The badge's colour, and where its colour comes in the order they are
+drawn: the plain colour first, then the prefixes as written (PP-400). */
+function colourOf(badge, colours) {
+	if (typeof colours !== "object") return [colours ?? "#b3261e", 0];
+	const prefixes = Object.keys(colours).filter(Boolean);
+	const found = prefixes.filter((prefix) => badge.toLowerCase().startsWith(prefix.toLowerCase())).sort((a, b) => b.length - a.length)[0];
+	return found ? [colours[found], 1 + prefixes.indexOf(found)] : [colours[""] ?? "#b3261e", 0];
+}
 /** Pills in a row from `x`, their middle on `y`, with every badge in full
 as the tooltip; and how wide the row is. */
-function badgeRow(badges, size, colour = BADGE_COLOUR, room) {
-	const pills = badgePills(badges ?? [], size, room);
+function badgeRow(badges, size, colours, room) {
+	const sorted = [...badges ?? []].sort((a, b) => colourOf(a, colours)[1] - colourOf(b, colours)[1]);
+	const pills = badgePills(sorted, size, room);
 	if (pills.length === 0) return {
 		width: 0,
 		prims: () => []
@@ -191,10 +198,11 @@ function badgeRow(badges, size, colour = BADGE_COLOUR, room) {
 		width: rowWidth(pills, size),
 		prims: (x, y) => {
 			let at = x;
-			return [group({ className: "c4-badges" }, [prim("title", {}, (badges ?? []).join(", ")), ...pills.flatMap((text) => {
+			return [group({ className: "c4-badges" }, [prim("title", {}, sorted.join(", ")), ...pills.flatMap((text, i) => {
 				const width = pillWidth(text, size);
 				const left = at;
 				at += width + GAP$2;
+				const [colour] = colourOf(sorted[i], colours);
 				return [prim("rect", {
 					x: left,
 					y: y - size.height / 2,

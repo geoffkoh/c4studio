@@ -301,6 +301,16 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+One kind of record can have its own colour. Name the letters its ids start with, on their own or beside the colour for the rest:
+
+| `c4studio.badges.color` | What it does |
+| --- | --- |
+| `#7a1fa2` | Every badge is purple. |
+| `ASM: #e8741c` | Badges starting `ASM` are orange. The others keep the colour they had. |
+| `#b3261e, ASM: #e8741c, DEC: #2443aa` | Badges starting `ASM` are orange, `DEC` blue, and the rest red. |
+
+The letters are white or dark, whichever can be read. Badges in the plain colour come first, then the others in the order you list them, so the one shown before a count such as `+2` is never an assumption while a red one is hidden behind it.
+
 ## Views side by side
 
 A change is easier to follow when its steps are next to each other. `c4 render` draws several views as one SVG, with each view's title over it:

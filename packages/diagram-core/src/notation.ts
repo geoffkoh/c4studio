@@ -1,6 +1,10 @@
 // What a style's `c4studio.*` drawing properties set, as the server sends it
 // (`graph/notation.py` holds the keys and reads their values).
 
+/** One colour for every badge, or colours by the letters it starts with, the
+    plain one under "" (PP-400). */
+export type BadgeColours = string | Record<string, string>;
+
 /** What `c4studio.*` keys in an element's styles ask for
     (`graph/notation.py`); absent when no rule sets one. */
 export interface ElementNotation {
@@ -22,7 +26,7 @@ export interface ElementNotation {
   /** `c4studio.boundary.tab`: a zone's tab; the line's colour when absent. */
   tabColor?: string;
   /** `c4studio.badges.color` (PP-367). */
-  badgesColor?: string;
+  badgesColor?: BadgeColours;
 }
 
 /** `c4studio.glyph`: at most one sign of each kind (PP-368). */
@@ -64,5 +68,5 @@ export interface RelationshipNotation {
   /** "filled" | "open" | "hollow" | "none" (PP-366). */
   arrowhead?: string;
   /** `c4studio.badges.color` (PP-367). */
-  badgesColor?: string;
+  badgesColor?: BadgeColours;
 }
