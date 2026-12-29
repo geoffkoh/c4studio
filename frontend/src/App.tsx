@@ -42,6 +42,7 @@ import type {
 } from "./types";
 import { completionModel } from "./dslComplete";
 import { anyDirty, isDirty } from "./sourceBuffers";
+import { storedEditorLayout, storeEditorLayout, type EditorLayout } from "./editorLayout";
 import { buildTrail } from "./navigation";
 import { isTypingTarget } from "./shortcuts";
 import { DocsPane } from "./components/DocsPane";
@@ -81,12 +82,15 @@ const SIDEBAR_AUTO_HIDE_PX = 900;
     swapped sides, so an old "closed" meant the *diagram* was hidden and an
     old ratio was the editor's share. */
 const EDITOR_KEY = "c4studio.editorOpen";
-const EDITOR_RATIO_KEY = "c4studio.diagramRatio";
+const EDITOR_RATIO_KEYS = {
+  side: "c4studio.diagramRatio",
+  stacked: "c4studio.diagramHeightRatio",
+};
 
 /** The diagram's share of the split. At 1440px with the sidebar open, 0.6
     leaves the diagram wide enough (≥640px) for the details card to sit
     beside the controls rather than over the canvas. */
-const DIAGRAM_RATIO = 0.6;
+const DIAGRAM_RATIOS = { side: 0.6, stacked: 0.6 };
 
 /** Closed unless the user left it open: the page is the diagram first. */
 function storedEditorOpen(): boolean {
@@ -138,6 +142,10 @@ export default function App() {
   const [diagnostics, setDiagnostics] = useState<DslDiagnostic[]>([]);
   const [page, setPage] = useState<AppPage>("diagrams");
   const [editorOpen, setEditorOpen] = useState(storedEditorOpen);
+  const [editorLayout, setEditorLayout] = useState(storedEditorLayout);
+  // Only one of the diagram and the editor can be seen: by choice, or for
+  // want of room.
+  const [tabbed, setTabbed] = useState(false);
   const [codeFocus, setCodeFocus] = useState<CodeFocus | null>(null);
   const [openRequest, setOpenRequest] = useState<OpenRequest | null>(null);
   const [newWorkspaceOpen, setNewWorkspaceOpen] = useState(false);
@@ -499,6 +507,21 @@ export default function App() {
     else setEditorOpen((open) => !open);
   }, [page, showEditor]);
 
+  const handleEditorLayout = useCallback((layout: EditorLayout) => {
+    setEditorLayout(layout);
+    storeEditorLayout(layout);
+  }, []);
+
+  /** A view picked in the sidebar is a view to look at, so it comes out
+      from behind the editor's tab. */
+  const handlePickView = useCallback(
+    (view: ViewInfo) => {
+      setSelectedView(view);
+      if (tabbed) setEditorOpen(false);
+    },
+    [tabbed],
+  );
+
   /** Show definition, from the tree, the Explorer or the details card:
       open the editor beside the diagram at the element's definition. */
   const handleShowDefinition = useCallback(
@@ -583,10 +606,13 @@ export default function App() {
   );
 
   /** "Appears in" link in the Explorer: jump to the view's diagram. */
-  const handleOpenView = useCallback((view: ViewInfo) => {
-    setSelectedView(view);
-    setPage("diagrams");
-  }, []);
+  const handleOpenView = useCallback(
+    (view: ViewInfo) => {
+      handlePickView(view);
+      setPage("diagrams");
+    },
+    [handlePickView],
+  );
 
   const handleSelectFile = useCallback(async (path: string) => {
     // Read before the await, so it cannot depend on when React commits the
@@ -735,6 +761,12 @@ export default function App() {
                 open: page === "diagrams" && editorOpen,
                 unsaved,
                 onToggle: handleToggleEditor,
+                // Only while there is a page to divide; as tabs, always,
+                // or the diagram's tab would hide the way back.
+                layout:
+                  page === "diagrams" && (editorOpen || editorLayout === "tabs")
+                    ? { current: editorLayout, onChange: handleEditorLayout }
+                    : undefined,
               }
             : undefined
         }
@@ -810,7 +842,7 @@ export default function App() {
           <ViewList
             views={views}
             selectedKey={selectedView?.key ?? null}
-            onSelect={setSelectedView}
+            onSelect={handlePickView}
           />
           <ElementTree
             workspace={workspace}
@@ -828,16 +860,18 @@ export default function App() {
             // diagram; with no file loaded there is nothing to edit.
             currentPath ? (
               <SplitPane
-                leftLabel="diagram"
-                rightLabel="Source"
+                firstLabel="Diagram"
+                secondLabel="Source"
+                layout={editorLayout}
                 open={editorOpen}
                 onOpenChange={setEditorOpen}
-                rightBadge={unsaved ? "Unsaved changes" : undefined}
-                rightTitle="Show the source  (e)"
-                ratioKey={EDITOR_RATIO_KEY}
-                defaultRatio={DIAGRAM_RATIO}
-                left={diagram}
-                right={
+                onTabbedChange={setTabbed}
+                secondBadge={unsaved ? "Unsaved changes" : undefined}
+                secondTitle="Show the source  (e)"
+                ratioKeys={EDITOR_RATIO_KEYS}
+                defaultRatios={DIAGRAM_RATIOS}
+                first={diagram}
+                second={
                   <SourcePane
                     source={source}
                     focus={codeFocus}

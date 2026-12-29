@@ -101,9 +101,9 @@ test.describe("source editor panel", () => {
       .first()
       .dblclick();
     await expect(editor(page)).toBeVisible();
-    // The diagram is the rail it can be swapped back to.
-    await page.getByRole("button", { name: "diagram", exact: true }).click();
-    await expect(editor(page)).toHaveCount(0);
+    // The diagram is the other tab.
+    await page.getByRole("button", { name: "Diagram", exact: true }).click();
+    await expect(editor(page)).toBeHidden();
     await expect(page.locator(".react-flow")).toBeVisible();
   });
 

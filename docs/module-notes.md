@@ -75,6 +75,8 @@ The viewer an interactive `c4 publish` site loads (PP-314): dependency-free Type
 
 The SPA.
 
+**The page's split** (PP-394). `components/SplitPane.tsx` puts the diagram and the editor side by side, stacked or in tabs. The diagram's pane keeps one place in the tree in every layout, because a remount loses its zoom, selection and graph. Behind the editor's tab it is `inert` and transparent at full size, not `display: none` (React Flow measures its container) nor `visibility: hidden` (React Flow makes its boxes visible itself). Window-level keys that act on the canvas must check `isDiagramBehind()`.
+
 **The canvas** (split in PP-356). `components/GraphPane.tsx` holds the state everything shares, loads a view's graph and draws the React Flow element, with `GraphToolbar.tsx`, `Breadcrumb.tsx` and `StepPlayer.tsx` beside it. Each other concern is one hook in `graph/`: `useExpansion`, `useDetailsCard`, `useImpact`, `useStepPlayer`, `useCanvasToggles`, `useNodeTween` (the move between two layouts), `useLayoutSaver`, `useArrange` (align, distribute, nudge; the arrow keys are `components/NudgeKeys.tsx`, which keeps them from React Flow), `useEdgeEditing` (labels, bends, routes, the line's menu), `useLiveValues` and `usePaintedGraph`. `flow.ts` (payload to nodes and edges) and `settings.ts` (what the browser remembers) hold no React state. Three rules:
 
 **Seeing it in other colours** (PP-387): `graph/vision.tsx` is an SVG filter on `.react-flow__renderer`, an ancestor of the viewport `exportDiagram` copies, so no export can carry it. Not remembered on purpose.

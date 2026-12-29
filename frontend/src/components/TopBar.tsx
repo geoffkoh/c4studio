@@ -1,3 +1,5 @@
+import { EDITOR_LAYOUTS, type EditorLayout } from "../editorLayout";
+
 export type AppPage =
   | "diagrams"
   | "explorer"
@@ -33,10 +35,48 @@ interface TopBarProps {
     open: boolean;
     unsaved: boolean;
     onToggle: () => void;
+    /** How it shares the page with the diagram (PP-394), when it does. */
+    layout?: { current: EditorLayout; onChange: (layout: EditorLayout) => void };
   };
   /** The assistant's chat window (PP-301); absent when the server does
       not have the assistant on. */
   assistant?: { open: boolean; onToggle: () => void };
+}
+
+/** Each layout as a small picture of the page: its outline, and the lines
+    that divide it. */
+const LAYOUT_LINES: Record<EditorLayout, string> = {
+  side: "M9 2.5V13.5",
+  stacked: "M1.5 9H14.5",
+  tabs: "M1.5 6H14.5M8 2.5V6",
+};
+
+function LayoutPicker({
+  current,
+  onChange,
+}: {
+  current: EditorLayout;
+  onChange: (layout: EditorLayout) => void;
+}) {
+  return (
+    <div className="topbar__layouts" role="group" aria-label="Layout">
+      {EDITOR_LAYOUTS.map(({ id, label }) => (
+        <button
+          key={id}
+          className="topbar__layout"
+          aria-pressed={id === current}
+          aria-label={label}
+          title={label}
+          onClick={() => onChange(id)}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+            <path d={LAYOUT_LINES[id]} />
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -147,6 +187,7 @@ export function TopBar({
           Assistant
         </button>
       ) : null}
+      {source?.layout ? <LayoutPicker {...source.layout} /> : null}
       {source ? (
         <button
           className="topbar__source"

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useReactFlow } from "reactflow";
 
 import { exportDiagram } from "@c4studio/diagram-core";
-import { isTypingTarget } from "../shortcuts";
+import { isDiagramBehind, isTypingTarget } from "../shortcuts";
 
 interface KeyboardShortcutsProps {
   viewKey: string;
@@ -40,7 +40,7 @@ export function KeyboardShortcuts({
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.target) || isDiagramBehind()) return;
       switch (event.key) {
         case "f":
           fitView({ duration: 250, padding: 0.15 });
