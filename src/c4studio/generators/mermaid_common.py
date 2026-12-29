@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 
+from c4studio.graph.titles import shown_title
 from c4studio.graph.view_graph import GraphNode
 from c4studio.models import View, ViewType, Workspace
 
@@ -49,7 +50,7 @@ def children_by_parent(
 def view_title(workspace: Workspace, view: View) -> str:
     """The view's own title, else one derived from its type and subject."""
     if view.title:
-        return view.title
+        return shown_title(workspace, view)
     if view.type == ViewType.SYSTEM_LANDSCAPE:
         return "System Landscape"
     if view.type == ViewType.FILTERED:

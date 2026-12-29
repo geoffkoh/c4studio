@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from c4studio.graph.react_flow import is_supported
+from c4studio.graph.titles import shown_title
 from c4studio.graph.view_graph import build_view_graph
 from c4studio.lint.model import IMPLICIT_KIND_TAGS, ModelIndex
 from c4studio.markdown import render as render_markdown
@@ -166,7 +167,7 @@ def view_pages(workspace: Workspace) -> list[tuple[View, Page]]:
             continue
         page = Page(
             path=f"views/{slugify(view.key)}.html",
-            title=view.title or view.key,
+            title=shown_title(workspace, view) or view.key,
             group="Views",
             subtitle=view.type.value,
         )

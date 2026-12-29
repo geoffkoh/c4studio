@@ -38,6 +38,7 @@ from typing import Any
 
 from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.graph.notation import SHAPE, read_settings
+from c4studio.graph.titles import shown_title
 from c4studio.models import (
     Component,
     Container,
@@ -447,11 +448,12 @@ class _Exporter:
                         )
                     )
                 continue
+            title = shown_title(self.workspace, view) or view.key
             self.flows.append(
                 {
                     "unique-id": self._fresh(view.key),
-                    "name": view.title or view.key,
-                    "description": view.description or view.title or view.key,
+                    "name": title,
+                    "description": view.description or title,
                     "transitions": transitions,
                 }
             )
