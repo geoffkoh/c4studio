@@ -60,7 +60,8 @@ def _graph(key: str) -> JsonDict:
 
 
 def _node(data: JsonDict, node_id: str) -> JsonDict:
-    return next(n for n in data["nodes"] if n["id"] == node_id)
+    found: JsonDict = next(n for n in data["nodes"] if n["id"] == node_id)
+    return found
 
 
 def test_element_property_lands_on_its_boundary() -> None:

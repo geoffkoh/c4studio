@@ -83,7 +83,8 @@ def _write_sidecar(source: Path, document: dict[str, Any]) -> None:
 
 
 def _node(payload: dict[str, Any], node_id: str) -> dict[str, Any]:
-    return next(n for n in payload["nodes"] if n["id"] == node_id)
+    found: dict[str, Any] = next(n for n in payload["nodes"] if n["id"] == node_id)
+    return found
 
 
 class TestWithoutASidecar:

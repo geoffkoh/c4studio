@@ -126,13 +126,15 @@ def _graph(workspace: Workspace, key: str, **kwargs: Any) -> JsonDict:
 
 
 def _node(data: JsonDict, node_id: str) -> JsonDict:
-    return next(n for n in data["nodes"] if n["id"] == node_id)
+    found: JsonDict = next(n for n in data["nodes"] if n["id"] == node_id)
+    return found
 
 
 def _edge(data: JsonDict, source: str, target: str) -> JsonDict:
-    return next(
+    found: JsonDict = next(
         e for e in data["edges"] if (e["source"], e["target"]) == (source, target)
     )
+    return found
 
 
 def test_names_cover_elements_and_relationships_sorted(workspace: Workspace) -> None:
