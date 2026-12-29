@@ -9,7 +9,8 @@ open right now, and what to do next.
 when you finish a run of work, not when you remember.
 
 Last updated: **29 December 2026**, after the house-notation run
-(`docs/notation-plan.md`: PP-362 … PP-388); before that **25 December 2026**, after a code review of the whole repo and the 0.9.1 release that fixed what it found (PP-338 … PP-353); before that **22 December 2026**, after the 0.9 run (`docs/0.9-plan.md`: PP-329 … PP-337); earlier the same day, after CALM editing in the Studio (PP-321 … PP-326, `docs/calm-editing-plan.md`), fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.1 release (PP-327);
+(`docs/notation-plan.md`: PP-362 … PP-388), the organised samples and editor
+layouts (PP-390 … PP-394) and the 0.9.2 release that carries them (PP-395); before that **25 December 2026**, after a code review of the whole repo and the 0.9.1 release that fixed what it found (PP-338 … PP-353); before that **22 December 2026**, after the 0.9 run (`docs/0.9-plan.md`: PP-329 … PP-337); earlier the same day, after CALM editing in the Studio (PP-321 … PP-326, `docs/calm-editing-plan.md`), fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.1 release (PP-327);
 earlier the same day, after the interactive, themeable
 portal for `c4 publish` (PP-313 … PP-317); earlier the same day, after
 publish templates and the Architecture View template (PP-306 …
@@ -39,11 +40,11 @@ folded into Diagrams as an editor panel (PP-214).
 
 | | |
 |---|---|
-| PyPI | **0.9.1** — published 25 Dec 2026, tagged `v0.9.1` (PP-353): fixes from the code review. 0.9.0 was 22 Dec 2026 (the 0.9 plan, `0.9-plan.md`). 0.8.1 the same day (CALM editing in the Studio); 0.8.0 was 21 Dec 2026 (ELK by default, publish templates, themes, the interactive portal) |
+| PyPI | **0.9.2** — published 29 Dec 2026, tagged `v0.9.2` (PP-395): the house notation, editor layouts and organised samples. 0.9.1 was 25 Dec 2026 (fixes from the code review). 0.9.0 was 22 Dec 2026 (the 0.9 plan, `0.9-plan.md`). 0.8.1 the same day (CALM editing in the Studio); 0.8.0 was 21 Dec 2026 (ELK by default, publish templates, themes, the interactive portal) |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on Windows and Python 3.14, and on macOS after each merge only (PP-389) |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | Waiting under "Unreleased" in the changelog: the house notation (PP-362 … PP-388) and the fixes PP-357 and PP-361. Then the owner's 1.0 review |
+| Next release | Nothing waiting since 0.9.2. Next: the owner's 1.0 review |
 | Open `PP` tickets | PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Two live examples: `example/` (this codebase's model) and `example-bank/` (`meridian_bank` with `architecture-portal`, PP-317) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
@@ -55,6 +56,17 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### Samples, editor layouts and 0.9.2 (PP-390 … PP-395)
+
+- **Samples** are one folder each, by purpose (PP-391). `samples/README.md`
+  lists them with their sizes, and a test holds it true (PP-392).
+- **`SplitPane`** has three layouts (PP-394). Its rules are in
+  `module-notes.md`: the diagram is never remounted, and is transparent
+  rather than hidden behind the editor's tab.
+- Seen while looking at the notation samples, and not done: the key repeats
+  "In scope" once per shape and line style, and a line can run through a
+  boundary's title.
 
 ### A house notation (PP-362 … PP-388)
 
