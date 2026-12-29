@@ -279,8 +279,11 @@ project; leave it alone.
 CI runs the standing gate on every PR (`.github/workflows/checks.yml`):
 ruff, mypy, pytest, a rebuild of the frontend that **fails if the committed
 bundle is stale**, the Playwright layout assertions, and `vsce package` for
-the extension. A `platforms` job (PP-334) runs pytest on macOS and Windows (Python
-3.13) and on Linux with Python 3.14. Windows runs the tests in UTF-8 mode,
+the extension. A `platforms` job (PP-334) runs pytest on Windows (Python
+3.13) and on Linux with Python 3.14, and on macOS (Python 3.13) **only on
+pushes to `main`** (PP-389), because pull requests were waiting up to half an
+hour for a macOS runner. So run pytest on a Mac before opening a PR, and look
+at `main`'s run after a merge. Windows runs the tests in UTF-8 mode,
 because they read files without naming an encoding; `tests/test_encoding.py`
 holds the package itself to naming UTF-8 on every `read_text`,
 `write_text`, `open` and text-mode `subprocess.run`, the bug Windows found
