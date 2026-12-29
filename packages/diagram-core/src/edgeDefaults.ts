@@ -35,16 +35,6 @@ export const EDGE_WIDTH = 2;
 /** Upstream's default, and unchanged. */
 export const EDGE_LINE_STYLE: EdgeLineStyle = "dashed";
 
-/**
- * Dash pattern for a line style, scaled to the stroke width — the same
- * ratios `svg.ts` uses for element borders, so dashes look alike
- * everywhere. `undefined` means a solid line.
- */
-export function edgeDashArray(
-  width: number,
-  lineStyle: EdgeLineStyle,
-): string | undefined {
-  if (lineStyle === "dashed") return `${width * 5} ${width * 3}`;
-  if (lineStyle === "dotted") return `${width} ${width * 2.5}`;
-  return undefined;
-}
+/** The line style a relationship's style names, or the default. */
+export const asEdgeLineStyle = (value: unknown): EdgeLineStyle =>
+  value === "solid" || value === "dashed" || value === "dotted" ? value : EDGE_LINE_STYLE;

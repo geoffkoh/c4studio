@@ -6,7 +6,7 @@
 // Studio puts the same drawing behind the text instead (PP-363).
 
 import type { ElementNotation } from "./notation";
-import { dashes, prim, round, type Prim } from "./drawing";
+import { dashPaint, swatchDash, prim, round, type Prim } from "./drawing";
 import { hatched, isHatched } from "./hatch";
 import { outlineOf, type Box, type Outline } from "./outlines";
 import { isPersonNode, PERSON_HEAD, PERSON_HEAD_DROP, type NodeTextData } from "./nodeMetrics";
@@ -38,6 +38,8 @@ export function isDrawn(data: ShapeData): boolean {
     isWindow(data.shape) ||
     data.notation?.strokeWidth !== undefined ||
     data.notation?.fillOpacity !== undefined ||
+    // A browser draws and spaces CSS dots its own way.
+    data.border?.toLowerCase() === "dotted" ||
     isHatched(data)
   );
 }
@@ -54,7 +56,7 @@ function paintOf(data: ShapeData, fill: string): Prim["attrs"] {
     ...fillPaint(data, fill),
     stroke: data.stroke || NODE_STROKE,
     strokeWidth: width,
-    strokeDasharray: dashes(data.border, width),
+    ...dashPaint(data.border, width),
   };
 }
 
@@ -401,7 +403,7 @@ export function shapeSwatchPrims(
   const stroke = {
     stroke: patterned ? "#1c2b4a" : NODE_STROKE,
     strokeWidth: patterned ? 1.25 : 1,
-    strokeDasharray: patterned ? (entry.border === "Dashed" ? "3 2" : "1 2") : undefined,
+    ...swatchDash(entry.border, 1.25),
   };
   const lines = own.lines?.(box, scale);
   const prims = [

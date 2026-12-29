@@ -3,7 +3,7 @@
 // Pure, so the selection rule can be exercised without a canvas: which
 // edges march is a question about the node tree, not about rendering.
 
-import { EDGE_WIDTH, edgeDashArray } from "@c4studio/diagram-core";
+import { dashPaint, EDGE_WIDTH } from "@c4studio/diagram-core";
 
 interface TreeNode {
   id: string;
@@ -62,7 +62,7 @@ export function marchingStyle(
   const dash =
     typeof style?.strokeDasharray === "string" && style.strokeDasharray
       ? style.strokeDasharray
-      : (edgeDashArray(width, "dashed") ?? "");
+      : (dashPaint("dashed", width).strokeDasharray ?? "");
   const period = dash
     .split(/[\s,]+/)
     .map(Number)

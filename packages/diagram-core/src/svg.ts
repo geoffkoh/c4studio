@@ -30,7 +30,7 @@ import { boundaryMarkPrims, markPrims, perspectiveInset } from "./marks";
 import { edgeLabelLayout, hasLabel, labelColour } from "./edgeLabel";
 import {
   EDGE_COLOUR,
-  EDGE_LINE_STYLE,
+  asEdgeLineStyle,
   EDGE_WIDTH,
 } from "./edgeDefaults";
 import {
@@ -63,7 +63,7 @@ import {
   titleBackground,
   titlePlatePrims,
 } from "./boundary";
-import { escapeXml, FONT, round, textPrim, toMarkup } from "./drawing";
+import { dashMarkup, dashPaint, escapeXml, FONT, swatchDash, round, textPrim, toMarkup } from "./drawing";
 import { fitMono, MONO } from "./badges";
 import { ringPrim } from "./ring";
 import { labelBox, lineMarkPrims } from "./lineMarks";
@@ -786,20 +786,8 @@ function paintEdge(
 
   const colour = edge.color || EDGE_COLOUR;
   const strokeWidth = edge.thickness ?? EDGE_WIDTH;
-  const lineStyleOfStroke =
-    edge.lineStyle === "solid" ||
-    edge.lineStyle === "dashed" ||
-    edge.lineStyle === "dotted"
-      ? edge.lineStyle
-      : EDGE_LINE_STYLE;
-  // Same width-scaled ratios as element borders, so dashes look alike
-  // everywhere (and match edgePaint.ts's edgeDashArray).
-  const dash =
-    lineStyleOfStroke === "dashed"
-      ? ` stroke-dasharray="${round(strokeWidth * 5)} ${round(strokeWidth * 3)}"`
-      : lineStyleOfStroke === "dotted"
-        ? ` stroke-dasharray="${round(strokeWidth)} ${round(strokeWidth * 2.5)}"`
-        : "";
+  // As element borders and `edgePaint.ts` have it, so dashes look alike.
+  const dash = dashMarkup(dashPaint(asEdgeLineStyle(edge.lineStyle), strokeWidth));
   const opacity =
     edge.opacity !== undefined ? ` opacity="${edge.opacity / 100}"` : "";
   const kind = asArrowhead(edge.notation?.arrowhead);
@@ -945,13 +933,6 @@ function roundPath(d: string): string {
 /** Widest line a 14px swatch can show and still read as a line. */
 const LEGEND_LINE_MAX_WIDTH = 3;
 
-/** Dash patterns at swatch scale, keyed by line style. */
-const LEGEND_LINE_DASH: Record<string, string> = {
-  dashed: ' stroke-dasharray="3 2"',
-  dotted: ' stroke-dasharray="1 2"',
-  solid: "",
-};
-
 /**
  * A miniature relationship: the line as styled, with an arrowhead.
  *
@@ -961,17 +942,11 @@ const LEGEND_LINE_DASH: Record<string, string> = {
 function legendLineSwatch(entry: LegendEntry, x: number, y: number): string {
   const colour = entry.colour || EDGE_COLOUR;
   const width = Math.min(entry.thickness ?? EDGE_WIDTH, LEGEND_LINE_MAX_WIDTH);
-  const lineStyle =
-    entry.lineStyle === "solid" ||
-    entry.lineStyle === "dashed" ||
-    entry.lineStyle === "dotted"
-      ? entry.lineStyle
-      : EDGE_LINE_STYLE;
   // Swatch-scale dashes, not the edge's width-scaled ones: an 18px line
   // at the real ratios fits a single dash and reads as solid, which is
   // the one thing the row exists to distinguish. Same patterns the
   // element border swatch uses. The geometry is the Studio's 18x12 SVG.
-  const dash = LEGEND_LINE_DASH[lineStyle];
+  const dash = dashMarkup(swatchDash(asEdgeLineStyle(entry.lineStyle), width));
   const kind = asArrowhead(entry.notation?.arrowhead);
   if (kind) {
     return (
@@ -1012,9 +987,7 @@ function plainSwatch(entry: LegendEntry, x: number, y: number): string {
   const stroke =
     entry.border === "Dashed" || entry.border === "Dotted"
       ? ` stroke="${LEGEND_LABEL_COLOUR}" stroke-width="1.25"` +
-        (entry.border === "Dashed"
-          ? ' stroke-dasharray="3 2"'
-          : ' stroke-dasharray="1 2"')
+        dashMarkup(swatchDash(entry.border, 1.25))
       : ` stroke="${NODE_STROKE}" stroke-width="1"`;
   switch (entry.shape) {
     case "Boundary":

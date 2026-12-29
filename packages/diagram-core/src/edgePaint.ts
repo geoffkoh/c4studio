@@ -17,15 +17,15 @@ import {
   EDGE_COLOUR,
   EDGE_LINE_STYLE,
   EDGE_WIDTH,
-  edgeDashArray,
+  asEdgeLineStyle,
   type EdgeLineStyle,
 } from "./edgeDefaults";
+import { dashPaint } from "./drawing";
 
 export {
   EDGE_COLOUR,
   EDGE_LINE_STYLE,
   EDGE_WIDTH,
-  edgeDashArray,
   type EdgeLineStyle,
 };
 
@@ -61,13 +61,6 @@ export interface EdgePaintOverrides {
 export function edgePaint(overrides: EdgePaintOverrides = {}) {
   const colour = overrides.color || EDGE_COLOUR;
   const width = overrides.thickness ?? EDGE_WIDTH;
-  const lineStyle: EdgeLineStyle =
-    overrides.lineStyle === "solid" ||
-    overrides.lineStyle === "dashed" ||
-    overrides.lineStyle === "dotted"
-      ? overrides.lineStyle
-      : EDGE_LINE_STYLE;
-  const dash = edgeDashArray(width, lineStyle);
   return {
     markerEnd: {
       type: MarkerType.ArrowClosed,
@@ -79,7 +72,7 @@ export function edgePaint(overrides: EdgePaintOverrides = {}) {
     style: {
       stroke: colour,
       strokeWidth: width,
-      ...(dash ? { strokeDasharray: dash } : {}),
+      ...dashPaint(asEdgeLineStyle(overrides.lineStyle), width),
       ...(overrides.opacity !== undefined
         ? { opacity: overrides.opacity / 100 }
         : {}),

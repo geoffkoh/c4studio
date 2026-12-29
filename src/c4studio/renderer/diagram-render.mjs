@@ -116,17 +116,34 @@ function toMarkup(prims) {
 		return inner ? `<${tag}${written}>${inner}</${tag}>` : `<${tag}${written}/>`;
 	}).join("");
 }
+/** Dashes of no length with round ends: dots as wide as the line, one
+line's width apart (PP-399). */
+var dots = (width) => ({
+	strokeDasharray: `0 ${round(width * 2)}`,
+	strokeLinecap: "round"
+});
 /**
-* Dash pattern for a Structurizr `border` or line style, scaled to the
-* width so a thick dashed line does not read as solid.
+* The paint for a Structurizr `border` or line style, scaled to the width
+* so a thick dashed line does not read as solid.
 */
-function dashes(style, width) {
+function dashPaint(style, width) {
 	switch (style?.toLowerCase()) {
-		case "dashed": return `${round(width * 5)} ${round(width * 3)}`;
-		case "dotted": return `${round(width)} ${round(width * 2.5)}`;
-		default: return;
+		case "dashed": return { strokeDasharray: `${round(width * 5)} ${round(width * 3)}` };
+		case "dotted": return dots(width);
+		default: return {};
 	}
 }
+/** The same in a legend's swatch, where a dash at its real length would
+fill the line and read as solid. */
+function swatchDash(style, width) {
+	switch (style?.toLowerCase()) {
+		case "dashed": return { strokeDasharray: "3 2" };
+		case "dotted": return dots(width);
+		default: return {};
+	}
+}
+/** A paint as markup, for a line written as text. */
+var dashMarkup = ({ strokeDasharray, strokeLinecap }) => (strokeDasharray ? ` stroke-dasharray="${strokeDasharray}"` : "") + (strokeLinecap ? ` stroke-linecap="${strokeLinecap}"` : "");
 // src/badges.ts
 var BADGE_COLOUR = "#b3261e";
 /** Every platform's own fixed-width font, so one width fits them all. */
@@ -1522,7 +1539,7 @@ function paintOf$1(data, fill) {
 		...fillPaint(data, fill),
 		stroke: data.stroke || "rgba(0,0,0,0.12)",
 		strokeWidth: width,
-		strokeDasharray: dashes(data.border, width)
+		...dashPaint(data.border, width)
 	};
 }
 /** A rectangle with its own radius at each corner, clockwise from the
@@ -1866,7 +1883,7 @@ function shapeSwatchPrims(entry, x, y, size) {
 	const stroke = {
 		stroke: patterned ? "#1c2b4a" : NODE_STROKE,
 		strokeWidth: patterned ? 1.25 : 1,
-		strokeDasharray: patterned ? entry.border === "Dashed" ? "3 2" : "1 2" : void 0
+		...swatchDash(entry.border, 1.25)
 	};
 	const lines = own.lines?.(box, scale);
 	const prims = [
@@ -2008,6 +2025,8 @@ function edgeLabelLayout(data) {
 var EDGE_COLOUR = "#707070";
 /** Upstream's default, and unchanged. */
 var EDGE_LINE_STYLE = "dashed";
+/** The line style a relationship's style names, or the default. */
+var asEdgeLineStyle = (value) => value === "solid" || value === "dashed" || value === "dotted" ? value : EDGE_LINE_STYLE;
 // ../../node_modules/lodash/_listCacheClear.js
 var require__listCacheClear = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/**
@@ -11111,7 +11130,7 @@ function machinePrims(data, box, scale, dash) {
 	const line = {
 		stroke: paint.stroke,
 		strokeWidth: scale ? Math.min(paint.strokeWidth, 1.5) : paint.strokeWidth,
-		strokeDasharray: scale ? dash : dashes(border, paint.strokeWidth)
+		...scale ? dash : dashPaint(border, paint.strokeWidth)
 	};
 	return [
 		prim("path", {
@@ -11159,7 +11178,7 @@ function plainBoundaryPrims(data, { x, y, width, height }) {
 	return [prim("rect", {
 		...box,
 		...paint,
-		strokeDasharray: dashes(border, paint.strokeWidth)
+		...dashPaint(border, paint.strokeWidth)
 	})];
 }
 /** The label's colour: the style's, unless it cannot be read on the wash.
@@ -11349,10 +11368,7 @@ function boundarySwatchPrims(entry, x, y, size) {
 		strokeDasharray: "3 2"
 	})];
 	const { border, ...paint } = paintOf(data);
-	const dash = {
-		Dashed: "3 2",
-		Dotted: "1 2"
-	}[border];
+	const dash = swatchDash(border, Math.min(paint.strokeWidth, 2));
 	if (isMachine(data)) return machinePrims(data, {
 		x,
 		y,
@@ -11369,7 +11385,7 @@ function boundarySwatchPrims(entry, x, y, size) {
 		...box,
 		...paint,
 		strokeWidth: Math.min(paint.strokeWidth, 2),
-		strokeDasharray: dash
+		...dash
 	})];
 	return isHatched(data) ? hatched(prims, paint.fill) : prims;
 }
@@ -12376,10 +12392,7 @@ function cueSwatchPrims(entry, x, y, size) {
 		fillOpacity: strength === void 0 || strength === 1 ? void 0 : strength,
 		stroke: entry.stroke ?? PLAIN_STROKE,
 		strokeWidth: width,
-		strokeDasharray: {
-			Dashed: "3 2",
-			Dotted: "1 2"
-		}[entry.border ?? ""],
+		...swatchDash(entry.border, width),
 		opacity: entry.opacity === void 0 ? void 0 : entry.opacity / 100
 	};
 	const outline = shapeOf(entry.shape, box, size).map(([tag, attrs]) => prim(tag, {
@@ -12814,8 +12827,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const d = roundPath(geometry.path);
 	const colour = edge.color || "#707070";
 	const strokeWidth = edge.thickness ?? 2;
-	const lineStyleOfStroke = edge.lineStyle === "solid" || edge.lineStyle === "dashed" || edge.lineStyle === "dotted" ? edge.lineStyle : EDGE_LINE_STYLE;
-	const dash = lineStyleOfStroke === "dashed" ? ` stroke-dasharray="${round(strokeWidth * 5)} ${round(strokeWidth * 3)}"` : lineStyleOfStroke === "dotted" ? ` stroke-dasharray="${round(strokeWidth)} ${round(strokeWidth * 2.5)}"` : "";
+	const dash = dashMarkup(dashPaint(asEdgeLineStyle(edge.lineStyle), strokeWidth));
 	const opacity = edge.opacity !== void 0 ? ` opacity="${edge.opacity / 100}"` : "";
 	const kind = asArrowhead(edge.notation?.arrowhead);
 	const marker = kind ? arrowheadId(kind, colour, strokeWidth) : arrowMarkerId(colour);
@@ -12900,12 +12912,6 @@ function roundPath(d) {
 }
 /** Widest line a 14px swatch can show and still read as a line. */
 var LEGEND_LINE_MAX_WIDTH = 3;
-/** Dash patterns at swatch scale, keyed by line style. */
-var LEGEND_LINE_DASH = {
-	dashed: " stroke-dasharray=\"3 2\"",
-	dotted: " stroke-dasharray=\"1 2\"",
-	solid: ""
-};
 /**
 * A miniature relationship: the line as styled, with an arrowhead.
 *
@@ -12915,7 +12921,7 @@ var LEGEND_LINE_DASH = {
 function legendLineSwatch(entry, x, y) {
 	const colour = entry.colour || "#707070";
 	const width = Math.min(entry.thickness ?? 2, LEGEND_LINE_MAX_WIDTH);
-	const dash = LEGEND_LINE_DASH[entry.lineStyle === "solid" || entry.lineStyle === "dashed" || entry.lineStyle === "dotted" ? entry.lineStyle : EDGE_LINE_STYLE];
+	const dash = dashMarkup(swatchDash(asEdgeLineStyle(entry.lineStyle), width));
 	const kind = asArrowhead(entry.notation?.arrowhead);
 	if (kind) return `<path d="M${round(x)} ${round(y + 6)} H${round(x + (kind === "none" ? 18 : 14))}" fill="none" stroke="${colour}" stroke-width="${width}"${dash}/>` + toMarkup(legendHeadPrims(kind, colour, x, y));
 	return `<path d="M${round(x)} ${round(y + 6)} H${round(x + 11)}" fill="none" stroke="${colour}" stroke-width="${width}"${dash}/><path d="M${round(x + 10)} ${round(y + 2.5)} L${round(x + 17)} ${round(y + 6)} L${round(x + 10)} ${round(y + 9.5)} Z" fill="${colour}"/>`;
@@ -12935,7 +12941,7 @@ function plainSwatch(entry, x, y) {
 	const size = LEGEND_SWATCH;
 	const half = size / 2;
 	const fill = entry.colour || FALLBACK_FILL;
-	const stroke = entry.border === "Dashed" || entry.border === "Dotted" ? ` stroke="${LEGEND_LABEL_COLOUR}" stroke-width="1.25"` + (entry.border === "Dashed" ? " stroke-dasharray=\"3 2\"" : " stroke-dasharray=\"1 2\"") : ` stroke="${NODE_STROKE}" stroke-width="1"`;
+	const stroke = entry.border === "Dashed" || entry.border === "Dotted" ? ` stroke="${LEGEND_LABEL_COLOUR}" stroke-width="1.25"` + dashMarkup(swatchDash(entry.border, 1.25)) : ` stroke="${NODE_STROKE}" stroke-width="1"`;
 	switch (entry.shape) {
 		case "Boundary": return toMarkup(boundarySwatchPrims(entry, x, y, size));
 		case "Person":
