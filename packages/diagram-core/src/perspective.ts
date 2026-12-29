@@ -256,3 +256,20 @@ export function applyPerspective(
     legend: entries,
   };
 }
+
+/**
+ * A payload with what the view's `c4studio.highlight` leaves out faded
+ * (PP-413), as a perspective fades it. The server says what that is, and
+ * adds the key's row; a perspective shown instead has its own idea of both.
+ */
+export function applyHighlight(payload: GraphPayload): GraphPayload {
+  return {
+    ...payload,
+    nodes: payload.nodes.map((node) =>
+      node.data.muted ? { ...node, data: { ...node.data, opacity: FADED_OPACITY } } : node,
+    ),
+    edges: payload.edges.map((edge) =>
+      edge.muted ? { ...edge, opacity: FADED_OPACITY, dimmed: true } : edge,
+    ),
+  };
+}

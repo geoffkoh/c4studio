@@ -388,8 +388,21 @@ GLYPHS_HIDE = Setting(
     f'some of {", ".join(_GLYPHS)}, such as "+, ~, -", or none',
 )
 
+
+def _terms(value: str) -> list[str] | None:
+    return [] if value.lower() == "none" else _texts(value)
+
+
+#: What a view is about: all else in it is faded (PP-413).
+HIGHLIGHT = Setting(
+    "c4studio.highlight",
+    "highlight",
+    _terms,
+    'a tag, as "tag:Retiring", or elements, as "hub, ledger", or none',
+)
+
 #: Written on a view, or on the workspace for every view.
-VIEW_SETTINGS: tuple[Setting, ...] = (LEGEND_MODE, GLYPHS_HIDE)
+VIEW_SETTINGS: tuple[Setting, ...] = (LEGEND_MODE, GLYPHS_HIDE, HIGHLIGHT)
 
 
 def read_settings(

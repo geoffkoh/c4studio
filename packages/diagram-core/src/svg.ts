@@ -53,7 +53,7 @@ import {
 } from "./edgePath";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "./logo";
 import { keyDisc, markerWidthOf, noteLine, noteMarker, type MergedNote } from "./notes";
-import { applyPerspective, type Perspective } from "./perspective";
+import { applyHighlight, applyPerspective, type Perspective } from "./perspective";
 import { arrowheadId, arrowheadMarker, asArrowhead, legendHeadPrims } from "./arrowheads";
 import {
   boundaryLabelPrims,
@@ -143,6 +143,8 @@ export interface GraphPayloadNode {
     notation?: ElementNotation;
     /** What the element's own `c4studio.*` properties add (PP-367 on). */
     marks?: ElementMarks;
+    /** Left out by the view's highlight (PP-413). */
+    muted?: boolean;
     /** Perspectives the element carries, with any `Perspective:` style
         already resolved by the server. */
     perspectives?: Perspective[];
@@ -185,6 +187,8 @@ export interface GraphPayloadEdge {
   notation?: RelationshipNotation;
   /** What its own `c4studio.*` properties add (PP-367 on). */
   marks?: RelationshipMarks;
+  /** Left out by the view's highlight (PP-413). */
+  muted?: boolean;
   /** Percentage, as Structurizr spells it (0–100). */
   opacity?: number;
   /** Faded for want of the shown perspective: the label fades too, as
@@ -1352,6 +1356,8 @@ async function drawView(
   const padding = options.padding ?? 24;
   if (options.perspective) {
     payload = applyPerspective(payload, options.perspective);
+  } else {
+    payload = applyHighlight(payload);
   }
   const { nodes, edges } = toFlow(payload);
 

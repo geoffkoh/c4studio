@@ -204,7 +204,8 @@ export function usePaintedGraph({
           pathStyle: edgeStyle,
           animState,
           hoverState: hovered ? ("hovered" as const) : undefined,
-          dimmed: overlay !== null && !shown,
+          // An overlay you open is shown instead of the view's own highlight.
+          dimmed: overlay !== null ? !shown : Boolean(edge.data?.muted),
           perspective: shown,
           onHoverChange: hoverEmphasis ? setHoveredEdgeId : undefined,
           onWaypointDrag: handleWaypointDrag,
@@ -270,7 +271,8 @@ export function usePaintedGraph({
 
   const restyledNodes = useMemo(() => {
     const animating = isDynamic && animStep !== null;
-    if (!animating && overlay === null) return nodes;
+    const highlighted = overlay === null && nodes.some((node) => node.data.muted);
+    if (!animating && overlay === null && !highlighted) return nodes;
     // Upstream fades the boundaries too once anything is faded, so the
     // eye is left on what carries the perspective.
     const anyFaded =
@@ -310,6 +312,9 @@ export function usePaintedGraph({
           // A styled boundary's box is drawn outside its node (PP-365).
           if (node.type === "boundary") data = { ...node.data, faded: true };
         }
+      } else if (node.data.muted) {
+        classes.push("perspective-faded");
+        if (node.type === "boundary") data = { ...node.data, faded: true };
       }
       return {
         ...node,

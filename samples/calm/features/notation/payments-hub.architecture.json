@@ -850,6 +850,24 @@
         }
       },
       {
+        "key": "retiring",
+        "type": "landscape",
+        "title": "Payments hub: what goes when the hub is live",
+        "include": [
+          "core",
+          "batch",
+          "scheme",
+          "hub"
+        ],
+        "direction": "lr",
+        "properties": {
+          "c4studio.highlight": [
+            "tag:Retiring",
+            "tag:Retiring line"
+          ]
+        }
+      },
+      {
         "key": "traceability",
         "type": "landscape",
         "title": "Payments hub: from requirement to test",

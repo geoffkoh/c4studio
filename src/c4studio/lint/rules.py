@@ -28,9 +28,11 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from c4studio.diagnostics import Diagnostic, Severity
+from c4studio.graph.highlight import unmatched
 from c4studio.graph.notation import (
     ELEMENT_MARKS,
     ELEMENT_STYLE,
+    HIGHLIGHT,
     RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
     TAGS_PROTECTED,
@@ -50,6 +52,7 @@ from c4studio.graph.view_graph import (
     LAYOUT_ENGINE_PROPERTY,
     LAYOUT_ENGINES,
     WORKSPACE_ICON_TAG,
+    build_view_graph,
     group_wildcard_matches,
     icon_tint_is_valid,
 )
@@ -512,6 +515,12 @@ class InvalidNotation:
         for view in workspace.views:
             for problem in problems(VIEW_SETTINGS, view.properties):
                 yield "", f"view {view.key!r}: {problem}"
+            asked = read_settings((HIGHLIGHT,), view.properties)
+            if asked.get(HIGHLIGHT.field):
+                drawn = build_view_graph(workspace, view)
+                for term in unmatched(workspace, drawn, asked[HIGHLIGHT.field]):
+                    message = f"{HIGHLIGHT.key}: {term!r} is nothing in the view"
+                    yield "", f"view {view.key!r}: {message}"
             for name in unset_names(workspace, view):
                 message = f"its title has ${{{name}}}, which no property sets"
                 yield "", f"view {view.key!r}: {message}"

@@ -799,3 +799,39 @@ systemLandscape Now {
 ```
 
 List the signs to hide. On the workspace it is for every view, and a view with a list of its own, or `none`, goes by that instead. A sign left out is not in the key either.
+
+## What a view is about: `c4studio.highlight`
+
+A view can point at part of itself. What the property names keeps its look, and everything else is drawn faint:
+
+```dsl
+workspace "Highlight" {
+    model {
+        core = softwareSystem "Core banking"
+        batch = softwareSystem "Payments batch" "" "Retiring"
+        hub = softwareSystem "Payments hub"
+        core -> batch "Queues payments" "" "Retiring"
+        core -> hub "Sends instructions"
+    }
+    views {
+        systemLandscape Retiring {
+            include *
+            properties {
+                "c4studio.highlight" "tag:Retiring"
+            }
+        }
+    }
+}
+```
+
+Write one or more, separated by commas:
+
+| Term | What it names |
+| --- | --- |
+| `tag:Retiring` | Every element and every line with that tag. |
+| `batch` | One element, by its identifier or its name. |
+| `group:Payments network` | A group. |
+
+A named group, or a system or container drawn as a boundary, keeps everything in it. A line is kept when it is named, and its two ends with it, or when both its ends are. The key says that the faint things are not highlighted.
+
+It looks the same in the Studio, in an image exported from it, in `c4 render` and on a published site. A perspective or an impact you open in the Studio is shown instead. On the workspace the property is for every view, and a view undoes it with `none`. When nothing in a view goes by the names you gave, the view is drawn as usual, and `c4 lint` reports it.
