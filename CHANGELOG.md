@@ -32,8 +32,8 @@ it, apart from what the [upgrade guide](docs/MIGRATION.md) lists.
   `c4studio.tags` gives it tags for a theme's rules to match.
 - Outlines and lines can have widths such as 1.5, with
   `c4studio.strokeWidth` and `c4studio.thickness` in a style's properties.
-  A fraction in `strokeWidth` or `thickness` itself, which was cut down to a
-  whole number, is now reported.
+  A fraction in `strokeWidth` or `thickness` itself was cut down to a whole
+  number, and is now ignored with a warning.
 - Boundaries can be styled: by `Boundary`, `Boundary:SoftwareSystem` and the
   like, `Group`, `Group:<name>`, or a tag on the system, container or
   deployment node. `c4studio.fill.opacity` sets how strong the fill is, and

@@ -36,11 +36,13 @@ only the boxes, give them a tag of their own.
 and a bar in the element's own colour. They are the same size, so no layout
 moves.
 
-### Fractional widths are reported
+### Fractional widths are ignored, and reported
 
-`strokeWidth 1.5` and `thickness 1.5` were cut down to a whole number without
-a word. They still are, as Structurizr takes only whole numbers, and are now
-reported. `c4studio.strokeWidth` and `c4studio.thickness` take fractions.
+`strokeWidth 3.5` was drawn as 3 without a word, and so was `thickness 3.5`.
+Structurizr takes only whole numbers there, so such a value is now ignored
+with a warning, and the default width is drawn. Write a whole number, or set
+the `c4studio.strokeWidth` or `c4studio.thickness` property, which take
+fractions.
 
 ### Modules moved inside the Python package
 
