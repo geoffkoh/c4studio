@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import html
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -26,6 +27,7 @@ from c4studio.models.enums import ViewType
 
 if TYPE_CHECKING:
     from c4studio.publish.sections import Summary
+    from c4studio.render import Panel
 
 
 @dataclass(frozen=True)
@@ -222,6 +224,7 @@ class Site:
         summaries: What each section holds, in the template's order, for
             a ``dashboard`` (PP-316). Filled once every section has
             planned.
+        timeline: As ``publish``'s ``timeline``.
     """
 
     workspace: Workspace
@@ -239,6 +242,7 @@ class Site:
     traces: dict[str, list[tuple[str, Page]]] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     summaries: list[Summary] = field(default_factory=list)
+    timeline: tuple[str, Sequence[Panel]] | None = None
 
     def trace(self, element_id: str, title: str, page: Page) -> None:
         """List ``page`` on the page of the element ``element_id`` stands

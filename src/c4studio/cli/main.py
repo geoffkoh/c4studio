@@ -19,11 +19,17 @@ from c4studio.generators.mermaid import MermaidGenerator
 from c4studio.graph.panels import PanelSet, panel_set, panel_sets
 from c4studio.graph.react_flow import is_supported, views_index
 from c4studio.graph.view_graph import LAYOUT_ENGINES, perspective_names
+from c4studio.languages.base import Timeline
 from c4studio.languages.registry import EXPORT_FORMATS
 from c4studio.languages.structurizr.dsl import UnsupportedFeatureWarning
 from c4studio.models import Workspace
-from c4studio.render import RenderError, render_panels, render_view
-from c4studio.sources import WorkspaceLoadError, load_workspace
+from c4studio.moments import moment_panels
+from c4studio.render import Panel, RenderError, render_panels, render_view
+from c4studio.sources import (
+    WorkspaceLoadError,
+    load_timeline,
+    load_workspace,
+)
 
 
 def _read_stdin_text() -> str:
@@ -151,13 +157,51 @@ def generate(
             click.echo(f"Written: {out_path}")
 
 
+def _load_timeline(path: Path) -> Timeline | None:
+    """The timeline in ``path``, if it is one, with a CLI-friendly error."""
+    try:
+        return load_timeline(path)
+    except WorkspaceLoadError as exc:
+        raise click.BadParameter(str(exc)) from exc
+
+
+def _keys(written: str) -> list[str]:
+    """The distinct keys in a comma-separated option."""
+    return list(dict.fromkeys(key for key in map(str.strip, written.split(",")) if key))
+
+
+def _check_perspective(perspective: str | None, *workspaces: Workspace) -> None:
+    """Fail on a name nothing carries rather than write a uniformly faded
+    diagram: at the command line there is no picker to show what the model
+    actually offers."""
+    if perspective is None:
+        return
+    offered = sorted({name for w in workspaces for name in perspective_names(w)})
+    if perspective not in offered:
+        raise click.ClickException(
+            f"No perspective named '{perspective}' in this workspace. "
+            f"Available: {', '.join(offered) or '(none)'}"
+        )
+
+
+def _write_drawing(svg: str, name: str, output: Path | None) -> None:
+    """Print ``svg``, or write it into the folder ``output`` as ``name``."""
+    if output is None:
+        click.echo(svg, nl=False)
+        return
+    output.mkdir(parents=True, exist_ok=True)
+    [safe] = _file_names([name]).values()
+    path = output / f"{safe}.svg"
+    path.write_text(svg, encoding="utf-8")
+    click.echo(f"Written: {path}")
+
+
 def _chosen_panels(workspace: Workspace, written: str) -> PanelSet:
     """The set ``--panels`` asks for: one the workspace names, or keys."""
     named = {found.name: found for found in panel_sets(workspace)}
     chosen = named.get(written.strip())
     if chosen is None:
-        keys = [key for key in map(str.strip, written.split(",")) if key]
-        chosen = panel_set(workspace, "-".join(dict.fromkeys(keys)), written)
+        chosen = panel_set(workspace, "-".join(_keys(written)), written)
     if chosen.unknown or not chosen.views:
         available = ", ".join(v.key for v in workspace.views if is_supported(v))
         missing = ", ".join(chosen.unknown) or written
@@ -188,7 +232,8 @@ def _chosen_panels(workspace: Workspace, written: str) -> PanelSet:
     default=None,
     help=(
         "Render these views side by side as one SVG, a heading over each: "
-        "view keys separated by commas, or the name of a c4studio.panels set."
+        "view keys separated by commas, or the name of a c4studio.panels set. "
+        "For a CALM timeline, the moments to draw."
     ),
 )
 @click.option(
@@ -259,20 +304,38 @@ def render(
     ignores it. This is the only command
     that needs Node.js installed; set C4STUDIO_NODE if it is not on
     PATH. Views the renderer cannot draw (custom, image) are skipped.
+
+    A CALM timeline is drawn as one SVG, a panel for each moment; --view
+    says which view of each.
     """
+    engine = layout_engine.lower() if layout_engine else None
+    timeline = _load_timeline(input_file)
+    if timeline is not None:
+        try:
+            moments = moment_panels(
+                timeline,
+                view_key=view_key,
+                only=_keys(panels) if panels else None,
+                use_layouts=not no_layout,
+            )
+            _check_perspective(perspective, *(panel.workspace for panel in moments))
+            svg = render_panels(
+                moments,
+                padding=padding,
+                title=timeline.title,
+                show_title=not no_title,
+                show_legend=not no_legend,
+                perspective=perspective,
+                layout_engine=engine,
+            )
+        except (RenderError, WorkspaceLoadError) as exc:
+            raise click.ClickException(str(exc)) from exc
+        _write_drawing(svg, input_file.stem, output)
+        return
     if panels is not None and view_key is not None:
         raise click.UsageError("--panels and --view cannot be used together")
     workspace = _load_workspace(input_file)
-    if perspective is not None:
-        # Fail on a name nothing carries rather than writing a uniformly
-        # faded diagram: at the command line there is no picker to show
-        # what the model actually offers.
-        offered = perspective_names(workspace)
-        if perspective not in offered:
-            raise click.ClickException(
-                f"No perspective named '{perspective}' in this workspace. "
-                f"Available: {', '.join(offered) or '(none)'}"
-            )
+    _check_perspective(perspective, workspace)
     views = [v for v in workspace.views if is_supported(v)]
     if view_key:
         views = [v for v in views if v.key == view_key]
@@ -291,23 +354,16 @@ def render(
     chosen = _chosen_panels(workspace, panels) if panels is not None else None
     try:
         if chosen is not None:
+            source = None if no_layout else input_file
             svg = render_panels(
-                workspace,
-                chosen.views,
+                [Panel(workspace, view, "", source) for view in chosen.views],
                 padding=padding,
                 show_title=not no_title,
                 show_legend=not no_legend,
                 perspective=perspective,
-                layout_source=None if no_layout else input_file,
-                layout_engine=layout_engine.lower() if layout_engine else None,
+                layout_engine=engine,
             )
-            if output is None:
-                click.echo(svg, nl=False)
-                return
-            [name] = _file_names([chosen.name]).values()
-            out_path = output / f"{name}.svg"
-            out_path.write_text(svg, encoding="utf-8")
-            click.echo(f"Written: {out_path}")
+            _write_drawing(svg, chosen.name, output)
             return
         for view in views:
             svg = render_view(
@@ -320,7 +376,7 @@ def render(
                 # The arrangement made in the Studio, unless asked for a
                 # fresh one. Sidecars sit beside the root source file.
                 layout_source=None if no_layout else input_file,
-                layout_engine=layout_engine.lower() if layout_engine else None,
+                layout_engine=engine,
             )
             if output is None:
                 click.echo(svg, nl=False)
@@ -938,6 +994,9 @@ def publish_command(
     with a switcher, so a link to a diagram survives being pasted into a
     ticket.
 
+    For a CALM timeline, the site is of the current moment's architecture,
+    with a page showing every moment side by side.
+
     The result has no external references — diagrams are inlined SVG and
     theme icons are embedded as data: URIs — so it works from a file://
     path, on an air-gapped machine, or on any static host.
@@ -948,6 +1007,17 @@ def publish_command(
     from c4studio.publish.theme import resolve_theme
     from c4studio.render import RenderError
 
+    timeline = _load_timeline(input_file)
+    moments: list[Panel] = []
+    if timeline is not None:
+        # The site is of what is true now, with a page for the timeline.
+        try:
+            moments = moment_panels(timeline, use_layouts=not no_layout)
+        except WorkspaceLoadError as exc:
+            raise click.ClickException(str(exc)) from exc
+        input_file = next(
+            moment.path for moment in timeline.moments if moment.key == timeline.current
+        )
     workspace = _load_workspace(input_file)
     try:
         template = resolve_template(template_choice, workspace, input_file.parent)
@@ -974,6 +1044,7 @@ def publish_command(
             source_dir=input_file.parent,
             warn=lambda message: click.echo(f"warning: {message}", err=True),
             theme=theme,
+            timeline=(timeline.title, moments) if timeline is not None else None,
         )
     except (OutputFolderError, RenderError, TemplateError) as exc:
         raise click.ClickException(str(exc)) from exc

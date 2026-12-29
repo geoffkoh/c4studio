@@ -55,6 +55,8 @@ extension is versioned and released separately.
 - `c4 render --panels a,b,c` draws several views side by side as one SVG, a
   heading over each. `c4studio.panels.<name>` names such a set, which
   `c4 publish` also gives a page.
+- `c4 render` and `c4 publish` take a CALM timeline: one panel for each moment,
+  headed by its name and date.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as

@@ -122,6 +122,24 @@ _PANEL_HEADING_STYLE = (
 )
 
 
+TIMELINE_PATH = "panels/timeline-moments.html"
+
+
+def _side_by_side(title: str, panels: list[tuple[str, str]]) -> str:
+    """A page of drawings in a row; each a heading, as HTML, and an SVG."""
+    # Styled here, so a template's own stylesheet need not know of it. Wide
+    # enough to read; more of them than fit are scrolled to.
+    return (
+        f'<h1>{html.escape(title)}</h1><div class="panels" style="{_PANELS_STYLE}">'
+        + "".join(
+            f'<section class="panel"><h2 style="{_PANEL_HEADING_STYLE}">{heading}</h2>'
+            f'<div class="diagram">{svg}</div></section>'
+            for heading, svg in panels
+        )
+        + "</div>"
+    )
+
+
 class ViewsSection(Section):
     """The views a template's section selects, a page each; every view a
     renderer can draw when it selects nothing."""
@@ -129,6 +147,7 @@ class ViewsSection(Section):
     def __init__(self, group: str = "Views", spec: SectionSpec | None = None) -> None:
         self.group = group
         self.spec = spec
+        self.timeline: Page | None = None
 
     def _views(self, site: Site) -> list[tuple[View, Page]]:
         return [
@@ -158,18 +177,26 @@ class ViewsSection(Section):
         return [
             *(page for _, page in self._views(site)),
             *(page for page, _ in self._panels(site)),
+            *self._timeline_page(site),
         ]
+
+    def _timeline_page(self, site: Site) -> list[Page]:
+        """The page for ``site.timeline``, in the first section of views."""
+        if site.timeline is None or any(p.path == TIMELINE_PATH for p in site.pages):
+            return []
+        self.timeline = Page(
+            path=TIMELINE_PATH,
+            title=site.timeline[0],
+            group=self.group,
+            subtitle="over time",
+        )
+        return [self.timeline]
 
     def _write_panels(
         self, page: Page, views: list[tuple[View, Page]], site: Site, emit: Emit
     ) -> None:
         """One drawing a view, side by side, each linked to its own page."""
-        parts = [
-            f"<h1>{html.escape(page.title)}</h1>",
-            # Styled here, so a template's own stylesheet need not know of it.
-            # Wide enough to read; more of them than fit are scrolled to.
-            f'<div class="panels" style="{_PANELS_STYLE}">',
-        ]
+        parts = []
         for view, own in views:
             svg = render_view(
                 site.workspace,
@@ -185,18 +212,38 @@ class ViewsSection(Section):
                     site.zoom,
                 ),
             )
-            parts.append(
-                f'<section class="panel"><h2 style="{_PANEL_HEADING_STYLE}">'
+            heading = (
                 f'<a style="color:inherit" href="{href(page.path, own.path)}">'
-                f"{html.escape(own.title)}</a></h2>"
-                f'<div class="diagram">{svg}</div></section>'
+                f"{html.escape(own.title)}</a>"
             )
-        parts.append("</div>")
-        emit(page, "".join(parts))
+            parts.append((heading, svg))
+        emit(page, _side_by_side(page.title, parts))
+
+    def _write_timeline(self, site: Site, emit: Emit) -> None:
+        """Each moment's drawing. Nothing in one is a link: the site's
+        pages are about the current moment, and not what a box was then."""
+        if self.timeline is None or site.timeline is None:
+            return
+        title, panels = site.timeline
+        parts = [
+            (
+                html.escape(panel.heading),
+                render_view(
+                    panel.workspace,
+                    panel.view,
+                    layout_source=panel.layout_source,
+                    perspective=site.perspective,
+                    show_title=False,
+                ),
+            )
+            for panel in panels
+        ]
+        emit(self.timeline, _side_by_side(title, parts))
 
     def write(self, site: Site, emit: Emit) -> None:
         for panels, members in self._panels(site):
             self._write_panels(panels, members, site, emit)
+        self._write_timeline(site, emit)
         index = site.index
         for view, page in self._views(site):
             svg = render_view(

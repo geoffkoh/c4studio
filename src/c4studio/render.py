@@ -19,6 +19,7 @@ import os
 import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -200,36 +201,57 @@ def render_view(
     return _run(payload, options, view.key)
 
 
+@dataclass(frozen=True)
+class Panel:
+    """One view to draw beside others.
+
+    Attributes:
+        workspace: The workspace the view belongs to.
+        view: The view.
+        title: Its heading; the view's own title when empty.
+        layout_source: As :func:`render_view`'s.
+    """
+
+    workspace: Workspace
+    view: View
+    title: str = ""
+    layout_source: Path | None = None
+
+    @property
+    def heading(self) -> str:
+        return self.title or shown_title(self.workspace, self.view) or self.view.key
+
+
 def render_panels(
-    workspace: Workspace,
-    views: Sequence[View],
+    panels: Sequence[Panel],
     *,
     padding: int = 24,
     title: str | None = None,
     show_title: bool = True,
     show_legend: bool = True,
     perspective: str | None = None,
-    layout_source: Path | None = None,
     layout_engine: str | None = None,
 ) -> str:
-    """Render ``views`` side by side as one SVG, a heading over each (PP-385).
+    """Render ``panels`` side by side as one SVG, a heading over each (PP-385).
 
     Each panel is the view as :func:`render_view` draws it, its own legend
     included, and the arguments mean what they mean there. ``title`` is the
-    document's; the panels' headings are the views' own titles.
+    document's; each panel has its own heading.
 
     Raises:
         RenderError: As :func:`render_view`.
     """
-    panels = [
+    drawn = [
         {
-            "title": shown_title(workspace, view) or view.key,
-            "payload": _prepared(workspace, view, layout_source, layout_engine, None),
+            "title": panel.heading,
+            "payload": _prepared(
+                panel.workspace, panel.view, panel.layout_source, layout_engine, None
+            ),
         }
-        for view in views
+        for panel in panels
     ]
     options = _options(padding, title, show_title, show_legend, perspective)
-    return _run({"panels": panels}, options, ", ".join(view.key for view in views))
+    return _run({"panels": drawn}, options, ", ".join(p.heading for p in panels))
 
 
 def _prepared(
