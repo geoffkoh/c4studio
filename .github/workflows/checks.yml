@@ -84,15 +84,23 @@ jobs:
     # (PP-334): macOS and Windows on the supported Python, and the newest
     # Python on Linux. Tests only: formatting, types and the bundle check
     # are the same everywhere, so the gate runs them once.
+    #
+    # macOS runs on pushes to main only (PP-389): its runners can take half
+    # an hour to arrive, and every pull request was waiting for one. A
+    # macOS-only failure therefore shows on main, after the merge. A newer
+    # merge cancels the older run, so the latest one is what counts.
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: macos-latest, python: "3.13" }
-          - { os: windows-latest, python: "3.13" }
-          - { os: ubuntu-latest, python: "3.14" }
+        include: >-
+          ${{ fromJSON(github.event_name == 'push'
+          && '[{"os": "windows-latest", "python": "3.13"},
+          {"os": "ubuntu-latest", "python": "3.14"},
+          {"os": "macos-latest", "python": "3.13"}]'
+          || '[{"os": "windows-latest", "python": "3.13"},
+          {"os": "ubuntu-latest", "python": "3.14"}]') }}
     steps:
       - uses: actions/checkout@v7
 

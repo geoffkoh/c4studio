@@ -40,7 +40,7 @@ folded into Diagrams as an editor panel (PP-214).
 |---|---|
 | PyPI | **0.9.1** — published 25 Dec 2026, tagged `v0.9.1` (PP-353): fixes from the code review. 0.9.0 was 22 Dec 2026 (the 0.9 plan, `0.9-plan.md`). 0.8.1 the same day (CALM editing in the Studio); 0.8.0 was 21 Dec 2026 (ELK by default, publish templates, themes, the interactive portal) |
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
-| `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on macOS, Windows and Python 3.14 |
+| `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on Windows and Python 3.14, and on macOS after each merge only (PP-389) |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
 | Next release | Nothing waiting since 0.9.1. Next: the owner's 1.0 review |
 | Open `PP` tickets | PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
