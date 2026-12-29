@@ -29,7 +29,7 @@ from typing import Any
 from c4studio.graph.titles import shown_title
 from c4studio.graph.view_graph import shown_properties
 from c4studio.publish.sections import Section
-from c4studio.publish.site import Page, Site, kind_name
+from c4studio.publish.site import Page, Site, badges_of, kind_name
 from c4studio.publish.template import Template
 
 #: Bumped when the shape of ``model.js`` changes incompatibly.
@@ -119,6 +119,7 @@ def _elements(site: Site) -> dict[str, dict[str, Any]]:
                 "description": element.description,
                 "technology": element.technology,
                 "tags": list(element.tags),
+                "badges": badges_of(element.properties),
                 "properties": shown_properties(element.properties),
                 "parent": element.parent_id,
                 "instanceOf": element.instance_of,
@@ -148,6 +149,7 @@ def _relationships(site: Site) -> list[dict[str, Any]]:
                 "description": relationship.description,
                 "technology": relationship.technology,
                 "tags": list(relationship.tags),
+                "badges": badges_of(relationship.properties),
                 "properties": shown_properties(relationship.properties),
                 "derived": relationship.derived or None,
             }

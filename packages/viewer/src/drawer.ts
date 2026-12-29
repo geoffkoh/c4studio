@@ -7,7 +7,7 @@
  */
 
 import { ICONS, button, h } from "./dom";
-import type { Capability, RelationshipData, SiteIndex } from "./model";
+import type { Capability, RecordData, RelationshipData, SiteIndex } from "./model";
 
 /** What the drawer can show besides an element: a line. */
 export interface LineSubject {
@@ -124,22 +124,13 @@ export class Drawer {
     body.push(...this.relationships(targetId));
     body.push(...this.data(targetId));
     body.push(...this.related(element.related ?? []));
+    // One with a record is listed with the records above.
+    body.push(...this.badges((element.badges ?? []).filter((b) => !site.record(b))));
 
     const properties = Object.entries(element.properties ?? {});
     if (properties.length) {
       body.push(
-        this.section(
-          "Properties",
-          h(
-            "table",
-            { class: "c4v-properties" },
-            h(
-              "tbody",
-              {},
-              properties.map(([key, value]) => h("tr", {}, h("th", { scope: "row" }, key), h("td", {}, this.value(value)))),
-            ),
-          ),
-        ),
+        this.section("Properties", this.table(properties)),
       );
     }
     if (element.tags?.length) {
@@ -264,6 +255,66 @@ export class Drawer {
     return [...groups].map(([title, items]) => this.section(title, h("ul", { class: "c4v-list" }, items)));
   }
 
+  // --- badges ----------------------------------------------------------------
+
+  /** What the badges clicked stand for: one record, or each in turn. */
+  showRecords(badges: string[], host: DrawerHost): void {
+    const records = badges.map((badge) => ({ badge, record: this.site.record(badge) }));
+    const [only] = records;
+    if (records.length === 1 && only) {
+      const { badge, record } = only;
+      this.open(host, this.recordHeading(badge, record), this.recordBody(record));
+      return;
+    }
+    this.open(
+      host,
+      [h("div", { class: "c4v-kind" }, "Badges"), h("h2", {}, badges.join(", "))],
+      records.map(({ badge, record }) =>
+        h("section", { class: "c4v-record" }, this.recordHeading(badge, record), this.recordBody(record)),
+      ),
+    );
+  }
+
+  private recordHeading(badge: string, record: RecordData | undefined): Node[] {
+    return [
+      h("div", { class: "c4v-kind" }, [badge, record?.type?.replace(/[-_]+/g, " ")].filter(Boolean).join(" · ")),
+      h("h2", {}, record?.title ?? badge),
+      ...(record?.status ? [h("span", { class: "c4v-status" }, record.status)] : []),
+    ];
+  }
+
+  private recordBody(record: RecordData | undefined): Node[] {
+    if (!record) return [h("p", { class: "c4v-muted" }, "No record explains this badge.")];
+    const body: Node[] = [];
+    if (record.description) body.push(h("p", { class: "c4v-description" }, record.description));
+    const page = this.site.url(record.page);
+    if (page) body.push(h("div", { class: "c4v-actions" }, this.action("Open record", page)));
+    const properties = Object.entries(record.properties ?? {});
+    if (properties.length) body.push(this.section("Details", this.table(properties)));
+    const used = [
+      ...(record.elements ?? []).map((id) => h("li", {}, this.elementRef(id))),
+      ...(record.lines ?? []).map((l) => h("li", {}, this.elementRef(l.source), " → ", this.elementRef(l.target))),
+    ];
+    if (used.length) body.push(this.section("Where it applies", h("ul", { class: "c4v-list" }, used)));
+    return body;
+  }
+
+  /** Badges as a list: each with its record's title, when it has one. */
+  private badges(badges: string[]): Node[] {
+    if (!badges.length) return [];
+    const items = badges.map((badge) => {
+      const record = this.site.record(badge);
+      return h(
+        "li",
+        {},
+        h("span", { class: "c4v-verb" }, badge),
+        record ? this.link(record.title, record.page) : null,
+        record?.status ? h("span", { class: "c4v-status" }, record.status) : null,
+      );
+    });
+    return [this.section("Badges", h("ul", { class: "c4v-list" }, items))];
+  }
+
   // --- a line ----------------------------------------------------------------
 
   showLine(line: LineSubject, host: DrawerHost): void {
@@ -288,20 +339,14 @@ export class Drawer {
         ),
       ),
     );
+    body.push(...this.badges(rel?.badges ?? []));
     const flows = site.flowsBetween(line.source, line.target);
     const carried = [...new Set(flows.flatMap((f) => f.data ?? []))];
     if (carried.length) body.push(this.section("Data carried", h("p", {}, this.concepts(carried))));
     const properties = Object.entries(rel?.properties ?? {});
     if (properties.length) {
       body.push(
-        this.section(
-          "Properties",
-          h(
-            "table",
-            { class: "c4v-properties" },
-            h("tbody", {}, properties.map(([k, v]) => h("tr", {}, h("th", { scope: "row" }, k), h("td", {}, this.value(v))))),
-          ),
-        ),
+        this.section("Properties", this.table(properties)),
       );
     }
     if (rel?.tags?.length) {
@@ -314,6 +359,14 @@ export class Drawer {
 
   private section(title: string, ...content: Node[]): HTMLElement {
     return h("section", { class: "c4v-section" }, h("h3", {}, title), content);
+  }
+
+  private table(rows: [string, string][]): Node {
+    return h(
+      "table",
+      { class: "c4v-properties" },
+      h("tbody", {}, rows.map(([key, value]) => h("tr", {}, h("th", { scope: "row" }, key), h("td", {}, this.value(value))))),
+    );
   }
 
   private link(text: string, path: string): Node {

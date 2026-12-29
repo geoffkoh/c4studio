@@ -1,0 +1,71 @@
+{
+  "records": [
+    {
+      "unique-id": "OPN-002",
+      "record-type": "open-point",
+      "name": "Which fraud supplier?",
+      "description": "Two suppliers are shortlisted. The box stands for whichever is chosen.",
+      "status": "Open",
+      "metadata": {
+        "owner": "Risk",
+        "due": "2027-03-31"
+      }
+    },
+    {
+      "unique-id": "OPN-004",
+      "record-type": "open-point",
+      "name": "How long are statement files kept?",
+      "description": "Seven years meets the rule. Finance has asked for ten.",
+      "status": "Open",
+      "metadata": {
+        "owner": "Finance",
+        "due": "2027-02-26"
+      }
+    },
+    {
+      "unique-id": "OPN-007",
+      "record-type": "open-point",
+      "name": "May payment data leave the country?",
+      "description": "Depends on where the chosen fraud supplier runs its service.",
+      "status": "In review",
+      "metadata": {
+        "owner": "Compliance",
+        "due": "2027-04-30"
+      }
+    },
+    {
+      "unique-id": "ASM-008",
+      "record-type": "assumption",
+      "name": "Instructions arrive within a second",
+      "description": "The router is sized for a score and a routing decision inside one second. Load tests in April will say.",
+      "status": "Assumed",
+      "metadata": {
+        "owner": "Platform",
+        "checked by": "Load test, April 2027"
+      }
+    },
+    {
+      "unique-id": "ASM-012",
+      "record-type": "assumption",
+      "name": "The scheme directory is ready in June",
+      "description": "Another project delivers it. Until then the hub uses the list the batch uses today.",
+      "status": "Assumed",
+      "metadata": {
+        "owner": "Schemes"
+      }
+    },
+    {
+      "unique-id": "RSK-011",
+      "record-type": "risk",
+      "name": "The card network may reject the new format",
+      "description": "The network certifies one release a quarter, so a failed test costs three months.",
+      "status": "Open",
+      "metadata": {
+        "owner": "Payments",
+        "likelihood": "Medium",
+        "impact": "High",
+        "mitigation": "Certify against the test network in May"
+      }
+    }
+  ]
+}

@@ -44,6 +44,10 @@ sections:
     kind: records
     source: requirements
     optional: true
+  - title: Records
+    kind: records
+    source: records.json
+    optional: true
   - title: Decisions
     kind: decisions
   - title: Documentation

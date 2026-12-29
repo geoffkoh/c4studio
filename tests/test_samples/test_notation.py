@@ -29,7 +29,10 @@ from c4studio.graph.notation import (
 from c4studio.graph.panels import panel_sets
 from c4studio.graph.react_flow import react_flow_graph
 from c4studio.lint import lint
+from c4studio.lint.model import ModelIndex
 from c4studio.models import Workspace
+from c4studio.publish.records import load_records
+from c4studio.publish.site import badge_uses
 from c4studio.sources import load_workspace
 from c4studio.themes import theme_styles
 
@@ -232,3 +235,11 @@ def test_both_languages_use_the_one_theme() -> None:
     styles = [theme_styles(load_workspace(path)) for path in (DSL, CALM)]
     assert styles[0].element_styles and styles[0].relationship_styles
     assert styles[0] == styles[1]
+
+
+def test_every_badge_has_a_record_in_both() -> None:
+    """``records.json`` explains every badge, and has none left over."""
+    ids = {r.id for r in load_records(DSL.with_name("records.json"))}
+    for path in (DSL, CALM):
+        uses = badge_uses(ModelIndex(load_workspace(path)))
+        assert {use.text for use in uses.values()} == ids

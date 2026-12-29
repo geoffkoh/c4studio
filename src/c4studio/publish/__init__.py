@@ -162,6 +162,7 @@ def publish(
     # before the output folder is touched.
     for _, section in sections:
         section.prepare(site)
+    site.check_badges()
     # Every page carries the whole navigation, so plan it all first.
     for _, section in sections:
         site.pages.extend(section.plan(site))

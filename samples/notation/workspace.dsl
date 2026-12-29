@@ -16,6 +16,8 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
         "c4studio.legend.mode" "cues"
         // Whatever else a box shows, it shows these when it has them.
         "c4studio.tags.protected" "AI, EUC, Secret"
+        // What the badges stand for is in records.json, which this reads.
+        "c4studio.publish.template" "architecture-portal"
     }
 
     model {
