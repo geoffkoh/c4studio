@@ -29,6 +29,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.legend.mode` | View or workspace property | `cues`: the key has [one row per style rule](notation.html#one-row-per-rule-c4studiolegendmode) in use, not one per combination. |
 | `${name}` in a view's `title` | View title | Filled in from the [view's or the workspace's properties](notation.html#a-title-from-properties). |
 | `c4studio.panels.<name>` | Workspace or `views` property | Names a [set of views to show side by side](notation.html#views-side-by-side), by key, such as `c4studio.panels.Migration`. |
+| `c4studio.timeline.view` | CALM timeline metadata | The view to draw of [each moment](notation.html#a-calm-timeline), by key. |
 | `c4studio.badges` | Element or relationship property | Short texts, such as record ids, drawn as [badges](notation.html#badges-c4studiobadges). |
 | `c4studio.glyph` | Element or relationship property | A [small sign](notation.html#signs-in-the-corners-c4studioglyph) for an element's state or change: `?`, `hourglass`, `cross`, `+`, `~` or `-`. |
 | `c4studio.badges.color` | Style property | The colour of those badges. |

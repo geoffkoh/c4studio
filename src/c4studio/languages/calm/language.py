@@ -15,6 +15,7 @@ from c4studio.languages.base import (
     StyleLocation,
     StylePlan,
     StyleRequest,
+    Timeline,
 )
 from c4studio.languages.calm import (
     LOCKED_REASON,
@@ -29,6 +30,7 @@ from c4studio.languages.calm import (
 )
 from c4studio.languages.calm.locations import calm_locations
 from c4studio.languages.calm.style_plan import plan_style
+from c4studio.languages.calm.timeline import is_timeline, read_timeline
 from c4studio.languages.calm.writer import CalmExportError, export_calm
 from c4studio.models import Workspace
 
@@ -67,6 +69,11 @@ class Calm(Language):
     def describe(self, data: dict[str, Any]) -> str | None:
         if "calm.finos.org" not in str(data.get("$schema", "")):
             return None
+        if is_timeline(data):
+            return (
+                "it is a CALM timeline, which `c4 render` and `c4 publish` "
+                "draw, one panel a moment"
+            )
         if "transitions" in data:
             return "it is a CALM flow document, which belongs to an architecture"
         if any(key in data for key in ("properties", "prefixItems", "allOf")):
@@ -77,6 +84,9 @@ class Calm(Language):
         if "node-types" in data:
             return "it is a CALM C4 mapping"
         return "it names a CALM schema, but has no nodes or relationships"
+
+    def timeline(self, data: Any, path: Path) -> Timeline | None:
+        return read_timeline(data, path) if is_timeline(data) else None
 
     def load(self, path: Path) -> Workspace:
         return load_calm(path)

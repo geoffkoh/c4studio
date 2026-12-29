@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from c4studio.languages.base import Language, SourceError
+from c4studio.languages.base import Language, SourceError, Timeline
 from c4studio.languages.registry import (
     LANGUAGES,
     describe_json,
@@ -140,6 +140,28 @@ def load_workspace(path: Path) -> Workspace:
         f"Unsupported file type: {path.suffix or '(none)'}. "
         f"Use {', '.join(known)} or .json"
     )
+
+
+def load_timeline(path: Path) -> Timeline | None:
+    """The timeline in ``path``, or ``None`` when it holds something else.
+
+    Raises:
+        WorkspaceLoadError: It is a timeline, and cannot be used.
+    """
+    if path.suffix.lower() != ".json" or is_layout_file(path):
+        return None
+    data = _read_json(path, None)
+    # An architecture is a workspace, whatever else is in the file.
+    if data is _UNREADABLE or language_of_json(data) is not None:
+        return None
+    for language in LANGUAGES:
+        try:
+            timeline = language.timeline(data, path)
+        except SourceError as exc:
+            raise WorkspaceLoadError(f"{path}: {exc}") from exc
+        if timeline is not None:
+            return timeline
+    return None
 
 
 def watched_files(path: Path) -> list[Path]:

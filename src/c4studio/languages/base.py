@@ -136,6 +136,40 @@ class StylePlan:
 StyleLocation = tuple[str, str, Path, int]
 
 
+@dataclass(frozen=True)
+class Moment:
+    """One architecture in a :class:`Timeline`.
+
+    Attributes:
+        key: Its id in the timeline.
+        name: What it is called.
+        path: The architecture's file.
+        since: When it became, or becomes, true, as written; or empty.
+    """
+
+    key: str
+    name: str
+    path: Path
+    since: str = ""
+
+
+@dataclass(frozen=True)
+class Timeline:
+    """Architectures of one thing at different moments, each its own file.
+
+    Attributes:
+        title: What the timeline is called.
+        moments: In the order the file lists them.
+        current: The key of the moment that is true now; else the last.
+        view: The key of the view it asks to show each moment in, or empty.
+    """
+
+    title: str
+    moments: tuple[Moment, ...]
+    current: str
+    view: str = ""
+
+
 class Language(ABC):
     """One language an architecture can be written in."""
 
@@ -171,6 +205,14 @@ class Language(ABC):
     def describe(self, data: dict[str, Any]) -> str | None:
         """Say what a JSON document of this language that is not a
         workspace is, such as a schema; ``None`` when it is not one."""
+        return None
+
+    def timeline(self, data: Any, path: Path) -> Timeline | None:
+        """The timeline parsed JSON describes, or ``None`` when it is none.
+
+        Raises:
+            SourceError: It is one, and cannot be used.
+        """
         return None
 
     def is_fragment(self, head: str) -> bool:

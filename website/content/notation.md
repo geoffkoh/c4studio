@@ -328,6 +328,18 @@ workspace "Panels" {
 
 `c4 render workspace.dsl --panels Migration` then draws it, and `c4 publish` adds a page for it after the views, with each heading linked to the view's own page. A saved layout, `--perspective`, `--no-title` and `--no-legend` apply to every panel. `c4 lint` reports a key that is not a view.
 
+### A CALM timeline
+
+A FINOS CALM timeline is already such a set: each of its moments names an architecture file. Give the timeline itself to `c4 render`, and it draws one panel for each moment, headed by the moment's name and its `valid-from` date:
+
+```bash
+c4 render calm.timeline.json --view containers-architecture -o diagrams/
+```
+
+`--view` says which view of each architecture to draw, the first one by default; a moment whose architecture has no such view is left out. To choose it in the file, set `"c4studio.timeline.view"` in the timeline's `metadata`. `--panels calm-1,calm-4` draws only those moments.
+
+`c4 publish calm.timeline.json` publishes the architecture of the `current-moment`, with a page showing every moment side by side. The files must be on disk: c4studio downloads nothing a CALM file names. The Studio opens the architectures one at a time, not the timeline.
+
 ## A title from properties
 
 A set of views that show one thing at different moments can share a title pattern. `${name}` in a title is replaced by the property of that name:

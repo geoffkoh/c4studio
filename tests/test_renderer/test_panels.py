@@ -14,7 +14,7 @@ from c4studio.languages.structurizr.dsl import parse_dsl_file
 from c4studio.lint import lint
 from c4studio.models import Workspace
 from c4studio.publish import publish
-from c4studio.render import render_panels, render_view
+from c4studio.render import Panel, render_panels, render_view
 
 SAMPLE = Path(__file__).parents[2] / "samples/structurizr/notation_v0.5.dsl"
 
@@ -33,7 +33,7 @@ def _size(svg: str) -> tuple[int, int]:
 def test_each_panel_is_the_view_as_it_is_drawn_alone(workspace: Workspace) -> None:
     [found] = panel_sets(workspace)
     alone = [render_view(workspace, view) for view in found.views]
-    together = render_panels(workspace, found.views)
+    together = render_panels([Panel(workspace, view) for view in found.views])
     for svg in alone:
         body = svg.split('fill="#ffffff"/>', 1)[1].removesuffix("</svg>\n")
         assert body in together
@@ -43,7 +43,10 @@ def test_each_panel_is_the_view_as_it_is_drawn_alone(workspace: Workspace) -> No
 
 def test_a_definition_is_written_once(workspace: Workspace) -> None:
     [found] = panel_sets(workspace)
-    ids = re.findall(r' id="([^"]+)"', render_panels(workspace, found.views))
+    ids = re.findall(
+        r' id="([^"]+)"',
+        render_panels([Panel(workspace, view) for view in found.views]),
+    )
     assert ids and len(ids) == len(set(ids))
 
 

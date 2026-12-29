@@ -110,6 +110,8 @@ The top bar then says **CALM · locked**, the source cannot be typed into and th
 
 `c4 render`, `c4 publish`, `c4 generate` and `c4 list-views` take a CALM architecture as they take a `.dsl` file. The diagrams match the Studio's, including your saved arrangement. `c4 publish` writes a static site with a page per view and a page per node, where a node's diagram boxes link to the view that zooms into it, ready for GitHub Pages; see [CI and automation](ci.html) for doing that on every merge.
 
+Both also take a [CALM timeline](notation.html#a-calm-timeline), and draw its moments side by side.
+
 ## Documentation and decisions
 
 Structurizr DSL attaches documentation with `!docs` and decision records with `!adrs`. In a CALM architecture, name the folders in the top-level `metadata`, by paths relative to the architecture:

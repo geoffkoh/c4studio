@@ -32,7 +32,7 @@ from __future__ import annotations
 import html
 import importlib.resources
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from importlib.resources.abc import Traversable
 from pathlib import Path
 
@@ -49,6 +49,7 @@ from c4studio.publish.sitedata import model_script, site_data
 from c4studio.publish.template import Template, resolve_template
 from c4studio.publish.theme import Theme, resolve_theme, theme_files
 from c4studio.publish.yamlfile import TemplateError
+from c4studio.render import Panel
 
 __all__ = [
     "OutputFolderError",
@@ -98,6 +99,7 @@ def publish(
     source_dir: Path | None = None,
     warn: Callable[[str], None] | None = None,
     theme: Theme | str | None = None,
+    timeline: tuple[str, Sequence[Panel]] | None = None,
 ) -> list[Path]:
     """Write a self-contained site for ``workspace``.
 
@@ -126,6 +128,8 @@ def publish(
             ``c4 publish --theme`` takes. ``None`` uses the workspace's
             ``c4studio.publish.theme``, else the template's ``theme``,
             else none.
+        timeline: A title, and drawings to show side by side on a page of
+            that name after the first section of views (PP-386).
 
     Returns:
         Every file written, in the order it was written.
@@ -152,6 +156,7 @@ def publish(
         catalogue=template.has("catalogue"),
         source_dir=source_dir,
     )
+    site.timeline = timeline
     sections = sections_for(template)
     # Read the project folder first: a mistake there must stop the run
     # before the output folder is touched.
