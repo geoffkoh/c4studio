@@ -192,6 +192,8 @@ A site has a page for each Markdown file and decision record the workspace names
 
 **Images** are copied into the site. Name one by its path from the Markdown file, such as `![Stages](images/cut-over.svg)`: a PNG, JPEG, GIF, WebP or SVG file in the workspace's folder or beside the text. One that is missing, or outside both, is a warning. An image on the web is left as a link to the web, so it does not show offline.
 
+**Links** to another of these files, such as `[the decision](../decisions/0001-use-one-hub.md)`, go to its page. This works between documentation, decisions and records kept as Markdown files. A link to a Markdown file the site makes no page of is a warning.
+
 ## Records: requirements and the like
 
 A `records` section publishes records kept in the project folder, such as requirements, risks or constraints: a table of them all, and a page each. Its `source`, relative to the workspace's folder, is a folder of Markdown files, a CSV file, or a JSON or YAML file:

@@ -25,7 +25,7 @@ from c4studio.lint.model import IMPLICIT_KIND_TAGS, ModelIndex, ModelRelationshi
 from c4studio.markdown import render as render_markdown
 from c4studio.models import View, Workspace, endpoint_group
 from c4studio.models.enums import ViewType
-from c4studio.publish.images import SiteImages
+from c4studio.publish.prose import SiteFiles
 
 if TYPE_CHECKING:
     from c4studio.publish.records import Record
@@ -267,8 +267,7 @@ class Site:
             in lower case (PP-418).
         records: Every record a section read, with its page, by its id in
             lower case: what a badge with that text stands for.
-        images: The images the site's prose shows, filled as pages are
-            written.
+        files: The images and pages the site's prose points at.
         warnings: What a reader of the site should fix but need not stop
             a publish, such as a record naming no element.
         summaries: What each section holds, in the template's order, for
@@ -292,7 +291,7 @@ class Site:
     traces: dict[str, list[tuple[str, Page]]] = field(default_factory=dict)
     badges: dict[str, BadgeUse] = field(default_factory=dict)
     records: dict[str, tuple[Record, Page]] = field(default_factory=dict)
-    images: SiteImages = field(default_factory=SiteImages)
+    files: SiteFiles = field(default_factory=SiteFiles)
     warnings: list[str] = field(default_factory=list)
     summaries: list[Summary] = field(default_factory=list)
     timeline: tuple[str, Sequence[Panel]] | None = None
@@ -306,10 +305,8 @@ class Site:
 
     def prose(self, text: str, folder: str, current: str) -> str:
         """Markdown read from a file in ``folder`` as HTML for the page
-        ``current``, the images it shows copied into the site."""
-        return self.images.place(
-            render_markdown(text), folder, self.source_dir, current
-        )
+        ``current``, its images and links pointing into the site."""
+        return self.files.place(render_markdown(text), folder, self.source_dir, current)
 
     def check_badges(self) -> None:
         """Warn of badges no record explains, once every section has read

@@ -1,4 +1,4 @@
-"""Images shown by a site's prose are copied into it (PP-419)."""
+"""What a site's prose points at: images (PP-419), other files (PP-420)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from c4studio.publish import publish
-from c4studio.publish.images import SiteImages
+from c4studio.publish.prose import SiteFiles
 from c4studio.sources import load_workspace
 
 PNG = b"\x89PNG not really"
@@ -78,7 +78,58 @@ def test_local_images_are_copied_and_pointed_at(
 
 
 def test_prose_from_no_file_is_left_alone() -> None:
-    images = SiteImages()
+    images = SiteFiles()
     body = '<img src="a.png" alt="">'
     assert images.place(body, "", None, "docs/x.html") == body
     assert not images.copies and not images.problems
+
+
+@pytest.mark.usefixtures("stubbed_render")
+def test_a_link_to_a_markdown_file_goes_to_its_page(tmp_path: Path) -> None:
+    folder = tmp_path / "project"
+    _write(
+        folder / "docs/01.md",
+        "# One\n\n[two](02%20b.md#part) [why](../adrs/0001-x.md) "
+        "[rule](../requirements/r.md) [gone](gone.md) [file](x.pdf) "
+        "[web](https://example.com/a.md)\n",
+    )
+    _write(folder / "docs/02 b.md", "# Two\n\n[back](./01.md)\n")
+    _write(folder / "adrs/0001-x.md", "# 1. X\n\n[doc](../docs/01.md)\n")
+    _write(folder / "requirements/r.md", "---\nid: R-1\n---\n[doc](../docs/01.md)\n")
+    _write(
+        folder / "tpl/template.yaml",
+        "name: T\nlayout: tabs\nsections:\n"
+        "  - {title: Documentation, kind: docs}\n"
+        "  - {title: Decisions, kind: decisions}\n"
+        "  - {title: Rules, kind: records, source: requirements}\n",
+    )
+    _write(
+        folder / "w.dsl",
+        'workspace {\n!docs docs\n!adrs adrs\nmodel {\ns = softwareSystem "S"\n}\n}\n',
+    )
+    out = tmp_path / "site"
+    warnings: list[str] = []
+    publish(
+        load_workspace(folder / "w.dsl"),
+        out,
+        template="tpl",
+        source_dir=folder,
+        warn=warnings.append,
+    )
+
+    def hrefs(page: str) -> str:
+        return (out / page).read_text(encoding="utf-8")
+
+    one = hrefs("docs/01-one.html")
+    assert '<a href="../docs/02-two.html">two</a>' in one
+    assert '<a href="../decisions/1.html">why</a>' in one
+    assert '<a href="../records/rules/r-1.html">rule</a>' in one
+    assert '<a href="gone.md">gone</a>' in one
+    assert '<a href="x.pdf">file</a>' in one
+    assert '<a href="https://example.com/a.md">web</a>' in one
+    assert '<a href="../docs/01-one.html">back</a>' in hrefs("docs/02-two.html")
+    assert '<a href="../docs/01-one.html">doc</a>' in hrefs("decisions/1.html")
+    assert '<a href="../../docs/01-one.html">doc</a>' in hrefs("records/rules/r-1.html")
+    assert [w[w.index("link") :].split(" in ")[0] for w in warnings] == [
+        "link 'gone.md'"
+    ]

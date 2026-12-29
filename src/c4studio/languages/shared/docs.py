@@ -224,6 +224,7 @@ def _load_madr(paths: list[Path]) -> list[Decision]:
             date=_front_matter_value(front, "date"),
             status=_front_matter_value(front, "status") or "accepted",
             content=body,
+            filename=path.name,
             folder=str(path.parent),
         )
         links[decision.id] = [
@@ -274,6 +275,7 @@ def _load_log4brains(paths: list[Path]) -> list[Decision]:
             date=date or f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:]}",
             status=status,
             content=content,
+            filename=path.name,
             folder=str(path.parent),
         )
         links[decision.id] = own
@@ -318,6 +320,7 @@ def _load_adrtools(paths: list[Path]) -> list[Decision]:
                 date=date_match.group("date") if date_match else "",
                 status=status_match.group("status").strip() if status_match else "",
                 content=content,
+                filename=path.name,
                 folder=str(path.parent),
             )
         )

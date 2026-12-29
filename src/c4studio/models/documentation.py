@@ -34,7 +34,10 @@ class DecisionLink:
 
 @dataclass
 class Decision:
-    """An architecture decision record (ADR); ``folder`` as a section's."""
+    """An architecture decision record (ADR); ``folder`` as a section's.
+
+    ``filename`` is not exported either: Structurizr's has no such field.
+    """
 
     id: str
     title: str = ""
@@ -44,6 +47,7 @@ class Decision:
     format: Format = Format.MARKDOWN
     element_id: str = ""
     links: list[DecisionLink] = field(default_factory=list)
+    filename: str = ""
     folder: str = ""
 
 

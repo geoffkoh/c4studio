@@ -44,7 +44,10 @@ class DecisionsSection(Section):
         ]
 
     def plan(self, site: Site) -> list[Page]:
-        return [page for _, page in self._pages(site)]
+        pages = self._pages(site)
+        for decision, page in pages:
+            site.files.add_page(decision.folder, decision.filename, page.path)
+        return [page for _, page in pages]
 
     def summary(self, site: Site) -> Summary | None:
         """The decisions by status."""

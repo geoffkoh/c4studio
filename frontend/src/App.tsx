@@ -894,7 +894,7 @@ export default function App() {
               onShowDefinition={handleShowDefinition}
             />
           ) : (
-            <DocsPane workspace={workspace} mode={page} />
+            <DocsPane workspace={workspace} mode={page} onMode={setPage} />
           )}
         </main>
       </div>

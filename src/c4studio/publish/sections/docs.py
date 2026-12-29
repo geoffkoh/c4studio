@@ -30,7 +30,10 @@ class DocsSection(Section):
         ]
 
     def plan(self, site: Site) -> list[Page]:
-        return [page for _, page in self._pages(site)]
+        pages = self._pages(site)
+        for section, page in pages:
+            site.files.add_page(section.folder, section.filename, page.path)
+        return [page for _, page in pages]
 
     def write(self, site: Site, emit: Emit) -> None:
         for section, page in self._pages(site):

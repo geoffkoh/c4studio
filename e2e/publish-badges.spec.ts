@@ -83,3 +83,13 @@ test("documentation shows its image, and decisions link to each other", async ({
   await page.getByRole("link", { name: "the earlier decision" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Call each system after a payment");
 });
+
+test("a document links to another, and to a decision (PP-420)", async ({ page }) => {
+  const overview = pathToFileURL(join(site, "docs/01-overview.html")).href;
+  await page.goto(overview);
+  await page.locator("main").getByRole("link", { name: "a payment, step by step", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A payment, step by step");
+  await page.goto(overview);
+  await page.getByRole("link", { name: "send payments as they arrive" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Send payments as they arrive");
+});

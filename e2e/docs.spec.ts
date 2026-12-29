@@ -99,3 +99,25 @@ test("documentation shows an image kept beside it (PP-419)", async ({ page }) =>
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 });
+
+test("links between documents and decisions open them here (PP-420)", async ({ page }) => {
+  await page.goto(NOTATION_URL);
+  const rail = page.locator(".rail--left");
+  if (await rail.isVisible()) await rail.click();
+  await openFile(page, "workspace.dsl");
+  await page.getByRole("button", { name: /^Documentation/ }).click();
+  const text = page.locator(".docs__markdown");
+  const heading = text.locator("h1");
+
+  await text.getByRole("link", { name: "a payment, step by step" }).click();
+  await expect(heading).toHaveText("A payment, step by step");
+  await page.locator(".docs__toc-item", { hasText: "Overview" }).click();
+
+  // To the other list, and between two decisions there.
+  await text.getByRole("link", { name: "send payments as they arrive" }).click();
+  await expect(heading).toHaveText("1. Send payments as they arrive");
+  await page.locator(".docs__toc-item", { hasText: "Publish payment events" }).last().click();
+  await text.getByRole("link", { name: "the earlier decision" }).click();
+  await expect(heading).toHaveText("2. Call each system after a payment");
+  expect(page.context().pages()).toHaveLength(1);
+});
