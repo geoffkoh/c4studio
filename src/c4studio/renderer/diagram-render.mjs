@@ -1035,9 +1035,11 @@ function metaLine(data) {
 }
 /**
 * The bracketed part of a boundary's label: what it is, and its
-* technology when it has one, as `[Deployment Node: Pod]` (PP-260).
+* technology when it has one, as `[Deployment Node: Pod]` (PP-260). Empty
+* when the style leaves it out.
 */
 function boundaryMeta(data) {
+	if (data.notation?.boundaryType === false) return "";
 	if (data.marks?.type) return data.marks.type;
 	const type = data.boundaryLabel ?? data.boundaryType ?? "";
 	return data.technology ? `${type}: ${data.technology}` : type;

@@ -103,6 +103,7 @@
       "properties": {
         "c4studio.boundary.style": "zone",
         "c4studio.boundary.tab": "#e5e7eb",
+        "c4studio.boundary.type": "false",
         "c4studio.fill.opacity": "1"
       }
     },

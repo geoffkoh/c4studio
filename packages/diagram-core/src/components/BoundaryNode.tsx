@@ -276,7 +276,7 @@ function BoundaryNodeComponent({ id, data, selected }: NodeProps<BoundaryNodeDat
           onClick={select}
         >
           {data.label}
-          <span className="boundary__type">[{meta}]</span>
+          {meta ? <span className="boundary__type">[{meta}]</span> : null}
         </div>
       )}
       {/* A relationship can end at a group (PP-289, a CALM ecosystem).

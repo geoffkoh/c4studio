@@ -1024,6 +1024,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.boundary.label` | In an **element** style's `properties` | Where a boundary's label sits: `bottom-left` (the default) or `top-left`, which adds the description. |
 | `c4studio.boundary.style` | In an **element** style's `properties` | `zone` draws a boundary as a place: a thin line, and the name in capitals on a tab. `outline` is the ordinary one. |
 | `c4studio.boundary.tab` | In an **element** style's `properties` | The colour of a zone's tab, as `#rrggbb`. Without it, the outline's. |
+| `c4studio.boundary.type` | In an **element** style's `properties` | `false` leaves the type, such as `[Group]` or `[Deployment Node: Pod]`, off a boundary's label; `true` puts it back. |
 | `c4studio.tags.show` | On an element | One or two short texts drawn as small outlined pills under the type line, comma separated. They need not be the element's tags. |
 | `c4studio.type` | On an element, or in an element style's `properties` | The words for the type line: `L4 function` is drawn as `[L4 function]`, in place of the kind and technology. An element's own wins. |
 | `c4studio.label.id` | On an element | A small fixed-width line above the name: `true` prints the element's identifier (its `unique-id` in CALM), any other text prints as written, `false` prints none. |

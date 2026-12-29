@@ -157,6 +157,10 @@ def _merged_colours(
     return _simplest({**each[0], **each[1]})
 
 
+def _switch(value: str) -> bool | None:
+    return {"true": True, "false": False}.get(value.lower())
+
+
 _COLOUR_EXPECTS = "a #rgb or #rrggbb colour"
 _WIDTH_EXPECTS = f"a width in pixels, such as 1.5 (at most {_MAX_WIDTH})"
 
@@ -203,6 +207,11 @@ BADGES_COLOUR = Setting(
     f'{_COLOUR_EXPECTS}, or colours by prefix, such as "#b3261e, ASM: #e8741c"',
 )
 
+#: False for a boundary whose name says enough without ``[Group]`` (PP-408).
+BOUNDARY_TYPE = Setting(
+    "c4studio.boundary.type", "boundaryType", _switch, "true or false"
+)
+
 ELEMENT_STYLE: tuple[Setting, ...] = (
     SHAPE,
     Setting(
@@ -229,6 +238,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
     BADGES_COLOUR,
     GLYPH,
     TYPE,
+    BOUNDARY_TYPE,
     Setting("c4studio.boundary.style", "boundaryStyle", *_one_of("zone", "outline")),
     Setting("c4studio.boundary.tab", "tabColor", _colour, _COLOUR_EXPECTS),
 )
@@ -270,10 +280,6 @@ _MAX_TAGS = 2
 def _tags(value: str) -> list[str] | None:
     tags = _texts(value) or []
     return tags if 0 < len(tags) <= _MAX_TAGS else None
-
-
-def _switch(value: str) -> bool | None:
-    return {"true": True, "false": False}.get(value.lower())
 
 
 #: Prints an identifier above the name. `with_identifier` says whose.

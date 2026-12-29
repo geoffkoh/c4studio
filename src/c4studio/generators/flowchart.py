@@ -30,7 +30,12 @@ from c4studio.generators.mermaid_common import (
     safe_id,
     view_title,
 )
-from c4studio.graph.notation import MARKS, TYPE
+from c4studio.graph.notation import (
+    BOUNDARY_TYPE,
+    MARKS,
+    NOTATION,
+    TYPE,
+)
 from c4studio.graph.view_graph import (
     KIND_COLOURS,
     GraphEdge,
@@ -263,11 +268,12 @@ class FlowchartGenerator:
                 )
                 palette.assign(node_id, *_colours(node_data))
 
-    def _boundary_label(self, node_data: dict[str, object]) -> str:
+    def _boundary_label(self, node_data: Mapping[str, Any]) -> str:
         """Boundary label: its name plus the kind of boundary it is."""
         label = _escape(str(node_data.get("label", "")))
         kind = str(node_data.get("boundaryLabel", ""))
-        if not kind or kind == "Group":
+        hidden = node_data.get(NOTATION, {}).get(BOUNDARY_TYPE.field) is False
+        if hidden or not kind or kind == "Group":
             return label
         detail = _type_line(node_data, kind)
         return f"{label}<br/>[{detail}]"

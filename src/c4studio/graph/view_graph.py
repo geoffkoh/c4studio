@@ -21,6 +21,7 @@ from typing import Any
 
 from c4studio.graph.notation import (
     BADGES_COLOUR,
+    BOUNDARY_TYPE,
     ELEMENT_MARKS,
     ELEMENT_STYLE,
     FILL_PATTERN,
@@ -1015,7 +1016,7 @@ def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
     """The row for one boundary: ``Boundary``, or the style that draws it."""
     drawn = ("stroke", "background", "border", "strokeWidth")
     # What is written on it, and in what colour, says nothing about the box.
-    words = {BADGES_COLOUR.field, GLYPH.field, TYPE.field}
+    words = {s.field for s in (BADGES_COLOUR, BOUNDARY_TYPE, GLYPH, TYPE)}
     notation = {k: v for k, v in data.get(NOTATION, {}).items() if k not in words}
     if not notation and not any(data.get(field) for field in drawn):
         return {"kind": "element", **BOUNDARY_LEGEND}
