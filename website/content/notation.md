@@ -565,6 +565,23 @@ workspace "Secondary colour" {
 
 It is drawn exactly as you give it, with nothing faded. A boundary uses it too, where it can be read.
 
+## Your own words for the type: `c4studio.type`
+
+Under a name is what the element is in C4: `[Software System]`, `[Container: Java]`. When the boxes stand for something else, such as the levels of a function map, say so:
+
+```dsl
+// in: views
+styles {
+    element "L4" {
+        properties {
+            "c4studio.type" "L4 function"
+        }
+    }
+}
+```
+
+Everything tagged `L4` now reads `[L4 function]`. It takes the place of the whole line, technology included, on boxes and on boundaries. The same property on an element wins over its styles. A style with `metadata false` still removes the line. The details card goes on saying what the element is in the model.
+
 ## Not agreed yet: `c4studio.proposed`
 
 `true` draws a small ring just after the element's name, for something suggested and not yet decided:

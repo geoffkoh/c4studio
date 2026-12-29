@@ -21,13 +21,16 @@ edge can create a stray node outside its subgraph.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 from c4studio.generators.mermaid_common import (
     children_by_parent,
     safe_id,
     view_title,
 )
+from c4studio.graph.notation import MARKS, TYPE
 from c4studio.graph.view_graph import (
     KIND_COLOURS,
     GraphEdge,
@@ -266,8 +269,7 @@ class FlowchartGenerator:
         kind = str(node_data.get("boundaryLabel", ""))
         if not kind or kind == "Group":
             return label
-        technology = _escape(str(node_data.get("technology", "")))
-        detail = f"{kind}: {technology}" if technology else kind
+        detail = _type_line(node_data, kind)
         return f"{label}<br/>[{detail}]"
 
     def _element_label(self, node_data: dict[str, object]) -> str:
@@ -280,10 +282,8 @@ class FlowchartGenerator:
         kind_label = _KIND_LABELS.get(str(node_data.get("kind", "")))
         if node_data.get("showMetadata") is False:
             kind_label = None
-        technology = _escape(str(node_data.get("technology", "")))
         if kind_label:
-            detail = f"{kind_label}: {technology}" if technology else kind_label
-            parts.append(f"[{detail}]")
+            parts.append(f"[{_type_line(node_data, kind_label)}]")
         description = _escape(str(node_data.get("description", "")))
         if description:
             parts.append(description)
@@ -358,3 +358,12 @@ def _shape(node_data: dict[str, object]) -> _Delimiters:
     if isinstance(shape, str) and shape in _STYLE_SHAPES:
         return _STYLE_SHAPES[shape]
     return _KIND_SHAPES.get(str(node_data.get("kind", "")), _BOX)
+
+
+def _type_line(node_data: Mapping[str, Any], kind: str) -> str:
+    """``Kind: Technology``, or the words ``c4studio.type`` has for it."""
+    words = node_data.get(MARKS, {}).get(TYPE.field)
+    if words:
+        return _escape(str(words))
+    technology = _escape(str(node_data.get("technology", "")))
+    return f"{kind}: {technology}" if technology else kind

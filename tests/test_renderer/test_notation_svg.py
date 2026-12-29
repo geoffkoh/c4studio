@@ -1060,3 +1060,38 @@ def test_a_diamond_holds_its_text_when_it_fits(size: int, under: bool) -> None:
     assert (_numbers(name[0], "y")[0] > bottom[1]) is under
     # The line leaves from its right-hand point.
     assert _start(svg) == [*right]
+
+
+def test_a_type_is_the_houses_own_words_the_elements_first() -> None:
+    svg = _draw("""
+workspace {
+    model {
+        a = softwareSystem "Clear payments" "" "Step"
+        b = softwareSystem "Match" "" "Step" {
+            properties {
+                "c4studio.type" "[L5 function]"
+            }
+        }
+        shop = softwareSystem "Shop" "" "Step" {
+            web = container "Web" "" "Java"
+        }
+    }
+    views {
+        container shop V {
+            include a b web
+        }
+        styles {
+            element "Step" {
+                properties {
+                    "c4studio.type" "L4 function"
+                }
+            }
+        }
+    }
+}
+""")
+    assert ">[L4 function]</text>" in _node(svg, "a")
+    assert ">[L5 function]</text>" in _node(svg, "b")
+    assert ">[Container: Java]</text>" in svg
+    # The boundary round the web container has it too.
+    assert "Software System" not in svg and " [L4 function]</tspan>" in svg

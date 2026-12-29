@@ -20,6 +20,7 @@ from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 from c4studio.graph.notation import (
+    BADGES_COLOUR,
     ELEMENT_MARKS,
     ELEMENT_STYLE,
     FILL_PATTERN,
@@ -32,6 +33,7 @@ from c4studio.graph.notation import (
     RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
     SIZED_SHAPES,
+    TYPE,
     VIEW_SETTINGS,
     apply_style,
     over_sign,
@@ -992,8 +994,9 @@ _BOUNDARY_TAG = re.compile(r"(Boundary|Group)(:|$)")
 def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
     """The row for one boundary: ``Boundary``, or the style that draws it."""
     drawn = ("stroke", "background", "border", "strokeWidth")
-    # What colour the badges are says nothing about the box.
-    notation = data.get(NOTATION, {}).keys() - {"badgesColor"}
+    # What is written on it, and in what colour, says nothing about the box.
+    words = {BADGES_COLOUR.field, GLYPH.field, TYPE.field}
+    notation = {k: v for k, v in data.get(NOTATION, {}).items() if k not in words}
     if not notation and not any(data.get(field) for field in drawn):
         return {"kind": "element", **BOUNDARY_LEGEND}
     entry: dict[str, Any] = {
@@ -1004,9 +1007,10 @@ def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
         "border": str(data.get("border") or "Solid"),
         "stroke": str(data.get("stroke") or KIND_COLOURS["boundary"]),
     }
-    for field in ("strokeWidth", NOTATION):
-        if field in data:
-            entry[field] = data[field]
+    if "strokeWidth" in data:
+        entry["strokeWidth"] = data["strokeWidth"]
+    if notation:
+        entry[NOTATION] = notation
     return entry
 
 
@@ -1479,7 +1483,7 @@ def _attach_marks(workspace: Workspace, nodes: list[GraphNode]) -> None:
     for node in nodes:
         found = read_settings(ELEMENT_MARKS, index.get(node["id"], {}))
         # What is switched off is not there; a sign's `none` also undoes a
-        # style's, which `_settle_signs` sees to.
+        # style's, which `_settle_marks` sees to.
         marks = {k: v for k, v in found.items() if v or k == GLYPH.field}
         if marks:
             node["data"][MARKS] = marks
@@ -1489,8 +1493,8 @@ def _shown(sign: Mapping[str, str], hidden: Collection[str]) -> dict[str, str]:
     return {corner: name for corner, name in sign.items() if name not in hidden}
 
 
-def _settle_signs(data: GraphData, hidden: Collection[str]) -> None:
-    """Move the signs styles give to the marks, under the item's own.
+def _settle_marks(data: GraphData, hidden: Collection[str]) -> None:
+    """Move the signs and types styles give to the marks, under the item's own.
 
     Both ways of asking for one then draw the same thing (PP-403), less the
     ``hidden`` ones (PP-404).
@@ -1498,6 +1502,7 @@ def _settle_signs(data: GraphData, hidden: Collection[str]) -> None:
     for item in (*data["nodes"], *data["edges"]):
         facts = item["data"]
         styled = facts.get(NOTATION, {}).pop(GLYPH.field, None)
+        words = facts.get(NOTATION, {}).pop(TYPE.field, None)
         if not facts.get(NOTATION, True):
             del facts[NOTATION]
         marks = facts.get(MARKS, {})
@@ -1505,6 +1510,8 @@ def _settle_signs(data: GraphData, hidden: Collection[str]) -> None:
         sign = _shown((styled or {}) if own is None else over_sign(styled, own), hidden)
         if sign:
             marks[GLYPH.field] = sign
+        if words:
+            marks.setdefault(TYPE.field, words)
         if marks:
             facts[MARKS] = marks
         else:
@@ -2027,7 +2034,7 @@ def build_view_graph(
     _key_references(data)
     settings = read_settings(VIEW_SETTINGS, {**workspace.properties, **view.properties})
     hidden = settings.get(GLYPHS_HIDE.field, ())
-    _settle_signs(data, hidden)
+    _settle_marks(data, hidden)
     if settings.get(LEGEND_MODE.field) == "cues":
         data["legend"] = _cue_entries(workspace, data, hidden)
     _attach_layout_hints(workspace, view, data)

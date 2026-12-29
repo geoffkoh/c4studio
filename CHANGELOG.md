@@ -34,6 +34,8 @@ extension is versioned and released separately.
   a tag. An element's own sign wins, and `none` removes it.
 - `c4studio.glyphs.hide` on a view leaves signs out of it, so change markers
   such as `+` and `~` can show only in the view about the change.
+- `c4studio.type`, on an element or in a style, replaces the line under a name:
+  `L4 function` is drawn as `[L4 function]` where it said `[Software System]`.
 
 ## 0.9.2 (2026-12-29)
 

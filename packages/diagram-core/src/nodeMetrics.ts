@@ -295,6 +295,7 @@ const KIND_LABELS: Record<string, string> = {
  */
 export function metaLine(data: NodeTextData): string | null {
   if (data.showMetadata === false) return null;
+  if (data.marks?.type) return `[${data.marks.type}]`;
   const kindLabel = KIND_LABELS[data.kind ?? ""] ?? data.kind ?? "";
   if (!kindLabel) return null;
   return data.technology ? `[${kindLabel}: ${data.technology}]` : `[${kindLabel}]`;
@@ -308,7 +309,9 @@ export function boundaryMeta(data: {
   boundaryLabel?: string;
   boundaryType?: string;
   technology?: string;
+  marks?: ElementMarks;
 }): string {
+  if (data.marks?.type) return data.marks.type;
   const type = data.boundaryLabel ?? data.boundaryType ?? "";
   return data.technology ? `${type}: ${data.technology}` : type;
 }
@@ -329,6 +332,7 @@ export function boundaryLabelWidth(data: {
   boundaryLabel?: string;
   boundaryType?: string;
   technology?: string;
+  marks?: ElementMarks;
 }): number {
   const meta = boundaryMeta(data);
   const name = measureText(data.label ?? "", BOUNDARY_LABEL_SIZE, true);
