@@ -127,8 +127,10 @@ def test_the_views_the_notation_was_asked_for() -> None:
     }
     [panels] = panel_sets(workspace)
     assert [view.key for view in panels.views] == ["Today", "Interim", "Target"]
-    [mode] = VIEW_SETTINGS
-    assert workspace.properties[mode.key] == "cues"
+    written = {**workspace.properties}
+    for view in workspace.views:
+        written.update(view.properties)
+    assert {setting.key for setting in VIEW_SETTINGS} <= written.keys()
 
 
 def test_a_box_is_drawn_the_same_from_either_language(

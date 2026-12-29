@@ -900,3 +900,76 @@ workspace {
     [row] = react_flow_graph(workspace, workspace.views[0])["legend"]
     assert row["label"] == "Retiring"
     assert row["notation"] == {"glyph": {"state": "cross"}}
+
+
+@pytest.mark.parametrize(
+    ("whole", "view", "drawn"),
+    [
+        ("", "+, ~, -", {"state": "cross"}),
+        ("cross, +", "", None),
+        ("cross, +", "none", {"state": "cross", "change": "+"}),
+        ("", "plus", {"state": "cross", "change": "+"}),
+    ],
+)
+def test_a_view_hides_signs(
+    whole: str, view: str, drawn: dict[str, str] | None
+) -> None:
+    def hide(value: str) -> str:
+        return _properties(**{"glyphs.hide": value}) if value else ""
+
+    workspace = parse_dsl(f"""
+workspace {{
+    {hide(whole)}
+    model {{
+        a = softwareSystem "A" {{ {_properties(glyph="+")} }}
+        b = softwareSystem "B"
+        a -> b "Calls" {{ {_properties(glyph="+")} }}
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+            {hide(view)}
+        }}
+        styles {{
+            element "Element" {{ {_properties(glyph="cross")} }}
+            relationship "Relationship" {{ {_properties(glyph="cross")} }}
+        }}
+    }}
+}}
+""")
+    payload = react_flow_graph(workspace, workspace.views[0])
+    node = next(n["data"] for n in payload["nodes"] if n["id"] == "a")
+    [edge] = payload["edges"]
+    for item in (node, edge):
+        assert item.get("marks", {}).get("glyph") == drawn
+
+
+def test_a_hidden_sign_is_not_in_the_key() -> None:
+    def legend(hidden: str) -> list[str]:
+        settings = {"legend.mode": "cues", "glyphs.hide": hidden}
+        workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        a = softwareSystem "A" "" "New,Going"
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+            {_properties(**settings)}
+        }}
+        styles {{
+            element "New" {{ {_properties(glyph="+", legend="Added")} }}
+            element "Going" {{
+                background #eeeeee
+                {_properties(glyph="cross", legend="Retiring")}
+            }}
+        }}
+    }}
+}}
+""")
+        rows = react_flow_graph(workspace, workspace.views[0])["legend"]
+        return [row["label"] for row in rows]
+
+    assert legend("none") == ["Added", "Retiring"]
+    # The row for a colour stays; the one for the sign alone has nothing.
+    assert legend("+, cross") == ["Retiring"]

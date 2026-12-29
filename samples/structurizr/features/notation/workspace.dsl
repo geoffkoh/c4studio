@@ -221,6 +221,10 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             title "${scope}: where it runs"
             include *
             autoLayout tb
+            properties {
+                // What changed is for the other views.
+                "c4studio.glyphs.hide" "+, ~, -"
+            }
         }
 
         systemLandscape Traceability {
