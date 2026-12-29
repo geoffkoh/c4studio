@@ -8,7 +8,7 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
-## Unreleased
+## 0.9.3 (2026-12-29)
 
 - The key says each `c4studio.legend` text once for a colour and outline. It
   repeated the text for every shape, dash pattern and arrowhead that other
@@ -68,9 +68,19 @@ extension is versioned and released separately.
 - The buttons that expand and collapse are both top right and look alike.
 - A collapsed group is the size of a box, not of the open group, and saving the
   layout while it is collapsed keeps its open size and where its members are.
-A published site explains its badges. Keep what they stand for in `records.json` beside the workspace (or YAML), in the words CALM uses for a node, and a click on a badge such as `ASM-008`, on a box or a line, opens its record: title, status, description, details and where it applies. Element pages list their badges, records list everything that has their badge, and a badge with no record is a warning. The `architecture-portal` and `architecture-view` templates read the file as a Records tab (PP-418).
-Images in documentation and decision records are shown. `c4 publish` copies each one into the site, where before the page pointed at a file that was not there, and warns of one that is missing or outside the workspace's folder. The Studio shows them too (PP-419).
-A link from one document or decision to another Markdown file opens it, in a published site and in the Studio, where a link between two decisions did nothing either. `c4 publish` warns of a link to a Markdown file it makes no page of (PP-420).
+- A published site explains its badges. Keep what they stand for in
+  `records.json` beside the workspace, in the words CALM uses for a node, and a
+  click on a badge such as `ASM-008`, on a box or a line, opens its record:
+  title, status, description, details and where it applies. Element pages list
+  their badges, and a badge with no record is a warning.
+- A `records` section of a publish template reads JSON and YAML files too. The
+  `architecture-portal` and `architecture-view` templates read `records.json`
+  as a Records tab.
+- Images in documentation and decision records are shown, in the Studio and on
+  a published site. `c4 publish` copies them into the site, and warns of one
+  that is missing or outside the workspace's folder.
+- A link from one document or decision to another opens it, in the Studio and
+  on a published site.
 
 ## 0.9.2 (2026-12-29)
 
