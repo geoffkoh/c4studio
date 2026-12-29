@@ -315,6 +315,15 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             }
         }
 
+        systemLandscape Retiring {
+            title "${scope}: what goes when the hub is live"
+            include core batch scheme hub
+            autoLayout lr 140 70
+            properties {
+                "c4studio.highlight" "tag:Retiring, tag:Retiring line"
+            }
+        }
+
         theme "notation.theme.json"
     }
 }

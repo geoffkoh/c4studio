@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from c4studio.graph.highlight import MUTED
 from c4studio.graph.notation import MARKS, NOTATION
 from c4studio.graph.tag_counts import element_tag_counts, relationship_tag_counts
 from c4studio.graph.titles import shown_title
@@ -286,6 +287,7 @@ def react_flow_graph(
             "styleRouting",
             NOTATION,
             MARKS,
+            MUTED,
         ):
             if field in edge_data:
                 edge[field] = edge_data[field]

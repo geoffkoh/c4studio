@@ -123,6 +123,7 @@ def test_the_views_the_notation_was_asked_for() -> None:
         "Today",
         "Interim",
         "Target",
+        "Retiring",
     }
     [panels] = panel_sets(workspace)
     assert [view.key for view in panels.views] == ["Today", "Interim", "Target"]
@@ -142,6 +143,7 @@ def test_calm_defines_the_views_it_does_not_get() -> None:
         "context-hub",
         "containers-hub",
         "change",
+        "retiring",
         "deployment",
         "traceability",
         "process",
@@ -153,6 +155,7 @@ def test_calm_defines_the_views_it_does_not_get() -> None:
     [
         ("containers-hub", "Containers"),
         ("traceability", "Traceability"),
+        ("retiring", "Retiring"),
         ("process", "Process"),
     ],
 )
@@ -171,6 +174,19 @@ def test_the_same_boxes_and_zones_from_either_language(
         }
 
     assert boxes(calm[theirs]) == boxes(dsl[ours])
+
+
+@pytest.mark.parametrize("language", ["dsl", "calm"])
+def test_one_view_is_about_what_retires(
+    language: str, request: pytest.FixtureRequest
+) -> None:
+    payloads = request.getfixturevalue(language)
+    lit = {
+        key: {n["data"]["label"] for n in found["nodes"] if "muted" not in n["data"]}
+        for key, found in payloads.items()
+        if any("muted" in item for item in (*found["edges"],))
+    }
+    assert list(lit.values()) == [{"Core banking", "Payments batch", "Card network"}]
 
 
 def test_only_the_change_view_marks_what_changed(

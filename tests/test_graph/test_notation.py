@@ -1137,3 +1137,87 @@ def test_no_protected_tags_is_a_mistake() -> None:
         f"workspace {{ {_properties(**{'tags.protected': ' , '})}\n model {{ }} }}"
     )
     assert "c4studio.tags.protected" in _found(workspace)[0]
+
+
+@pytest.mark.parametrize(
+    ("asked", "lit", "lines"),
+    [
+        ("web", {"web"}, set()),
+        ("Web, Database", {"web", "db"}, {"Reads", "Writes"}),
+        ("tag:Going", {"web"}, set()),
+        # A line is lit with its ends, but not another between them.
+        ("tag:Old line", {"web", "db"}, {"Writes"}),
+        # A boundary, or a group, keeps what it holds.
+        ("group:Store", {"db", "Store"}, set()),
+        ("a", {"a", "web", "db", "Store"}, {"Reads", "Writes"}),
+        ("tag:Going, bank", {"web", "bank"}, {"Pays"}),
+        ("none", None, None),
+        # Nothing by that name here: the view is left as it is.
+        ("nobody", None, None),
+        ("tag:Absent", None, None),
+    ],
+)
+def test_a_highlight_fades_the_rest(
+    asked: str, lit: set[str] | None, lines: set[str] | None
+) -> None:
+    workspace = _highlighted(_properties(highlight=asked))
+    payload = react_flow_graph(workspace, workspace.views[0])
+    names = {
+        n["id"]: n["data"]["label"] if "groupPath" in n["data"] else n["id"]
+        for n in payload["nodes"]
+    }
+    shown = {names[n["id"]] for n in payload["nodes"] if "muted" not in n["data"]}
+    drawn = {e["label"] for e in payload["edges"] if "muted" not in e}
+    everything = {"a", "web", "db", "Store", "bank"}
+    assert shown == (everything if lit is None else lit)
+    assert drawn == ({"Reads", "Writes", "Pays"} if lines is None else lines)
+    rows = [row["label"] for row in payload["legend"]]
+    assert rows.count("Not highlighted") == (0 if lit is None else 1)
+    # Its own rows stay: what is lit has the colours it always had.
+    assert len(rows) > 1
+    assert bool(_found(workspace)) == (asked in ("nobody", "tag:Absent"))
+
+
+def _highlighted(view: str, whole: str = "") -> Workspace:
+    return parse_dsl(f"""
+workspace {{
+    {whole}
+    model {{
+        bank = softwareSystem "Bank"
+        a = softwareSystem "A" {{
+            web = container "Web" "" "" "Going"
+            group "Store" {{
+                db = container "Database"
+            }}
+        }}
+        web -> db "Reads"
+        web -> db "Writes" "" "Old line"
+        web -> bank "Pays"
+        deploymentEnvironment "Live" {{
+            deploymentNode "Host" {{
+                containerInstance web
+                containerInstance db
+            }}
+        }}
+    }}
+    views {{
+        container a V {{
+            include *
+            {view}
+        }}
+        deployment a "Live" D {{
+            include *
+        }}
+    }}
+}}
+""")
+
+
+def test_the_workspaces_highlight_reaches_instances_and_a_view_undoes_it() -> None:
+    workspace = _highlighted(
+        _properties(highlight="none"), _properties(highlight="web")
+    )
+    containers, deployment = (react_flow_graph(workspace, v) for v in workspace.views)
+    assert not any("muted" in n["data"] for n in containers["nodes"])
+    lit = {n["data"]["label"] for n in deployment["nodes"] if "muted" not in n["data"]}
+    assert lit == {"Web"}

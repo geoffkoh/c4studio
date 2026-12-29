@@ -19,6 +19,7 @@ import re
 from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
+from c4studio.graph.highlight import highlight
 from c4studio.graph.notation import (
     BADGES_COLOUR,
     BOUNDARY_TYPE,
@@ -27,6 +28,7 @@ from c4studio.graph.notation import (
     FILL_PATTERN,
     GLYPH,
     GLYPHS_HIDE,
+    HIGHLIGHT,
     LABEL_POSITION,
     LEGEND_MODE,
     MARKS,
@@ -1302,6 +1304,8 @@ def _edge_facts(rel: Relationship) -> dict[str, Any]:
     entries = _perspective_entries(rel.perspectives)
     marks = read_settings(RELATIONSHIP_MARKS, rel.properties)
     return {
+        # For a highlight; the payload does not carry them.
+        **({"tags": list(rel.tags)} if rel.tags else {}),
         **({"perspectives": entries} if entries else {}),
         **({MARKS: marks} if marks else {}),
         # For the key, where a numbered line's facts are listed (PP-382).
@@ -2098,6 +2102,8 @@ def build_view_graph(
     _settle_marks(data, hidden)
     if settings.get(LEGEND_MODE.field) == "cues":
         data["legend"] = _cue_entries(workspace, data, hidden)
+    if HIGHLIGHT.field in settings:
+        highlight(workspace, data, settings[HIGHLIGHT.field])
     _attach_layout_hints(workspace, view, data)
     return data
 

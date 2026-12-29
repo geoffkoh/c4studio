@@ -633,3 +633,16 @@ test("protected tags come first, and the box grows for a second row", async ({ p
   await expect(router.locator(".node__tags text")).toHaveText(["Secret", "SaaS", "on-prem"]);
   await expectSameHeights(page, "Containers");
 });
+
+test("a highlight fades the rest of the view", async ({ page }) => {
+  await open(page, "Retiring");
+  const faded = page.locator(".react-flow__node-element.perspective-faded");
+  await expect(faded).toHaveCount(1);
+  await expect(faded).toContainText("Payments hub");
+  await expect(faded).toHaveCSS("opacity", "0.1");
+  await expect(page.locator(".legend__label", { hasText: "Not highlighted" })).toBeVisible();
+  const faint = page.locator(".react-flow__edge-path").evaluateAll(
+    (paths) => paths.filter((path) => getComputedStyle(path).opacity === "0.1").length,
+  );
+  expect(await faint).toBe(2);
+});

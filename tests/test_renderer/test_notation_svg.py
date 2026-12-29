@@ -12,6 +12,7 @@ import pytest
 
 from c4studio.languages.structurizr.dsl import parse_dsl, parse_dsl_file
 from c4studio.render import RenderError, node_executable, render_view
+from c4studio.sources import load_workspace
 
 SAMPLES = Path(__file__).parents[2] / "samples" / "structurizr"
 
@@ -1194,3 +1195,16 @@ workspace {
         r'<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="13"', node
     ):
         assert float(x) > 11 and float(x) + float(width) < 189
+
+
+def test_what_a_highlight_leaves_out_is_faint_in_the_svg() -> None:
+    workspace = load_workspace(SAMPLES / "features/notation/workspace.dsl")
+    view = next(v for v in workspace.views if v.key == "Retiring")
+    svg = render_view(workspace, view)
+    assert '<g opacity="0.1">' in _node(svg, "hub")
+    assert 'opacity="0.1"' not in _node(svg, "batch")
+    assert ">Not highlighted<" in svg
+    # A perspective is shown instead of the highlight, not over it.
+    shown = render_view(workspace, view, perspective="Nothing")
+    assert '<g opacity="0.1">' in _node(shown, "batch")
+    assert ">Not highlighted<" not in shown
