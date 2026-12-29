@@ -17,6 +17,17 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
+## The next release
+
+Nothing needs action. Three shapes and lines look different:
+
+- **`Diamond` is a diamond.** It was a rounded box. It is 56 pixels across,
+  with its text under it, unless the style's `width` and `height` make it big
+  enough to hold the text.
+- **`Circle` and `Ellipse` have the size their style gives.** `width` and
+  `height` were ignored. A name with no room inside goes under the shape.
+- **Dotted lines and borders are round dots.**
+
 ## 0.9.2: a house notation
 
 New drawing settings, all opt-in (see [House notation](../website/content/notation.md)).

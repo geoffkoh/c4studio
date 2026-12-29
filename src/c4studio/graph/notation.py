@@ -176,7 +176,7 @@ LABEL_POSITION = Setting(
 
 #: Shapes drawn at the size their style gives; any shape is when its text is
 #: under it (PP-401).
-SIZED_SHAPES = frozenset({"Circle", "Ellipse"})
+SIZED_SHAPES = frozenset({"Circle", "Ellipse", "Diamond"})
 
 BADGES_COLOUR = Setting(
     "c4studio.badges.color",

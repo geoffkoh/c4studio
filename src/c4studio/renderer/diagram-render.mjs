@@ -1096,12 +1096,16 @@ var UNDER_SIZE = {
 is inside the rectangle their text can use. */
 var INSCRIBED = {
 	Circle: .7,
-	Ellipse: .7
+	Ellipse: .7,
+	Diamond: .5
 };
+/** A gateway's, when no style sizes it: too small for most names, which go
+under it. */
+var DIAMOND_SIZE = 56;
 /** The size a style gives a shape that keeps it; one side alone is both. */
 function styledSize(data) {
 	const { width, height } = data.styleSize ?? {};
-	const either = width ?? height;
+	const either = width ?? height ?? (data.shape === "Diamond" ? DIAMOND_SIZE : void 0);
 	return either && INSCRIBED[data.shape ?? ""] ? {
 		width: width ?? either,
 		height: height ?? either
@@ -1123,7 +1127,9 @@ grows with it. */
 function shapeSize(data) {
 	if (!textBelow(data)) return styledSize(data);
 	const { width, height } = data.styleSize ?? {};
-	const either = INSCRIBED[data.shape ?? ""] !== void 0 ? width ?? height ?? UNDER_SIZE.height : void 0;
+	const round = INSCRIBED[data.shape ?? ""] !== void 0;
+	const usual = data.shape === "Diamond" ? DIAMOND_SIZE : UNDER_SIZE.height;
+	const either = round ? width ?? height ?? usual : void 0;
 	return {
 		width: width ?? either ?? UNDER_SIZE.width,
 		height: height ?? either ?? UNDER_SIZE.height
@@ -1532,6 +1538,35 @@ var OUTLINES = {
 		swatch: .8
 	},
 	Chevron: chevron,
+	Diamond: {
+		path: ({ x, y, width, height }) => polygon([
+			[x + width / 2, y],
+			[x + width, y + height / 2],
+			[x + width / 2, y + height],
+			[x, y + height / 2]
+		]),
+		gap(side, at, { width, height }) {
+			const [along, across] = side === "left" || side === "right" ? [height, width] : [width, height];
+			return across / 2 * Math.min(1, Math.abs(at - along / 2) / (along / 2));
+		},
+		top: ({ width }) => ({
+			left: width / 2,
+			right: width / 2
+		}),
+		glyph: ({ width, height }, half) => {
+			const inset = half / Math.sin(Math.atan2(height, width)) + 4;
+			return {
+				left: inset,
+				right: inset,
+				dy: height / 2
+			};
+		},
+		controls: {
+			left: 0,
+			right: 0
+		},
+		swatch: 1
+	},
 	Document: document,
 	Node: {
 		path({ x, y, width, height }, scale = 1) {
@@ -1896,7 +1931,8 @@ function topCorner(data, box) {
 	const own = outlineOf(data.shape);
 	if (own) return {
 		...own.top(box),
-		drop: 0
+		drop: 0,
+		centred: data.shape === "Diamond"
 	};
 	const { inset, ...rest } = evenCorner(data, box);
 	return {

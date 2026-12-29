@@ -100,6 +100,9 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
         check = softwareSystem "Check payment" "Score it and match it." {
             tags "Function" "Process step" "New function" "In scope"
         }
+        matched = softwareSystem "Matched?" {
+            tags "Function" "Decision"
+        }
         settle = softwareSystem "Settle payment" "Send it and book it." {
             tags "Function" "Process step"
         }
@@ -181,7 +184,8 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
         // The process
         arrives -> receive "" "" "Sequence"
         receive -> check "" "" "Sequence"
-        check -> settle "" "" "Sequence"
+        check -> matched "" "" "Sequence"
+        matched -> settle "Yes" "" "Sequence"
         settle -> booked "" "" "Sequence"
 
         // Traceability
@@ -241,7 +245,7 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
 
         systemLandscape Process {
             title "Clearing a payment"
-            include arrives receive check settle booked
+            include arrives receive check matched settle booked
             autoLayout lr 60 60
         }
 

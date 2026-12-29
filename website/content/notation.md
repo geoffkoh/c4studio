@@ -227,7 +227,7 @@ Give the style a plain `shape` too: Structurizr draws that one, and c4studio dra
 
 ## Small shapes: `c4studio.label.position`
 
-A box grows to hold its text. A `Circle` or an `Ellipse` can have a size of its own instead: the `width` and `height` of its style, in pixels. A name that does not fit inside then goes under the shape.
+A box grows to hold its text. A `Circle`, an `Ellipse` or a `Diamond` can have a size of its own instead: the `width` and `height` of its style, in pixels. A diamond is 56 by 56 without them, the size of a decision in a business process. A name that does not fit inside then goes under the shape.
 
 `c4studio.label.position` puts it there whether or not it fits, for any shape. That is how a business process draws its events:
 
@@ -249,9 +249,9 @@ styles {
 | Value | What it does |
 | --- | --- |
 | `below` | The identifier, name, type, tags and description are under the shape, in a readable colour. An icon stays in it. Lines end on the shape. |
-| `inside` | They stay inside a circle that has a size, which grows taller if it must. |
+| `inside` | They stay inside a circle or diamond that has a size, which grows taller if it must. |
 
-A shape other than a circle or an ellipse uses `width` and `height` only when its text is `below`; without them it is 72 by 48. Everywhere else `c4 check` says that the size is not drawn.
+Any other shape uses `width` and `height` only when its text is `below`; without them it is 72 by 48. Everywhere else `c4 check` says that the size is not drawn.
 
 ## Arrowheads: `c4studio.arrowhead`
 
