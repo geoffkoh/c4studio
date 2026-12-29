@@ -67,7 +67,7 @@ import { dashMarkup, dashPaint, escapeXml, FONT, swatchDash, round, textPrim, to
 import { fitMono, MONO } from "./badges";
 import { ringPrim } from "./ring";
 import { labelBox, lineMarkPrims } from "./lineMarks";
-import { cueSwatchPrims, isCue, signPrims } from "./legendCue";
+import { cueSwatchPrims, isCue } from "./legendCue";
 import { tagRowPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { inkOnCanvas } from "./colour";
@@ -218,6 +218,8 @@ export interface LegendEntry {
   /** Relationship rows only; absent fields fall back to the line defaults. */
   lineStyle?: string;
   thickness?: number;
+  /** More swatches, for other rules with this label (PP-406). */
+  also?: LegendEntry[];
 }
 
 export interface GraphPayload {
@@ -949,10 +951,6 @@ const LEGEND_LINE_MAX_WIDTH = 3;
  * row does not depend on a marker def existing for this colour.
  */
 function legendLineSwatch(entry: LegendEntry, x: number, y: number): string {
-  return lineSwatch(entry, x, y) + toMarkup(signPrims(entry.notation?.glyph, x + 9, y + 6));
-}
-
-function lineSwatch(entry: LegendEntry, x: number, y: number): string {
   const colour = entry.colour || EDGE_COLOUR;
   const width = Math.min(entry.thickness ?? EDGE_WIDTH, LEGEND_LINE_MAX_WIDTH);
   // Swatch-scale dashes, not the edge's width-scaled ones: an 18px line
@@ -1052,6 +1050,22 @@ export interface LegendLayout {
   markerWidth: number;
 }
 
+/** A row's swatches: more than one when rules share its words (PP-406). */
+const swatchesOf = (entry: LegendEntry): LegendEntry[] => [entry, ...(entry.also ?? [])];
+/** `.legend__swatches`'s gap between them. */
+const SWATCHES_GAP = 4;
+
+const swatchSize = (entry: LegendEntry) =>
+  entry.kind === "relationship" ? LEGEND_LINE_SWATCH : { width: LEGEND_SWATCH, height: LEGEND_SWATCH };
+
+function swatchesSize(entry: LegendEntry): { width: number; height: number } {
+  const sizes = swatchesOf(entry).map(swatchSize);
+  return {
+    width: sizes.reduce((sum, { width }) => sum + width, SWATCHES_GAP * (sizes.length - 1)),
+    height: Math.max(...sizes.map(({ height }) => height)),
+  };
+}
+
 /**
  * The legend's size and grid, worked out as the browser lays out
  * `.legend` (PP-264): `e2e/render-fidelity.spec.ts` holds it to the
@@ -1060,10 +1074,6 @@ export interface LegendLayout {
  * image's height.
  */
 export function legendLayout(entries: LegendEntry[], notes: MergedNote[]): LegendLayout {
-  const swatch = (entry: LegendEntry) =>
-    entry.kind === "relationship"
-      ? LEGEND_LINE_SWATCH
-      : { width: LEGEND_SWATCH, height: LEGEND_SWATCH };
   const labels = entries.map((entry) =>
     wrap(entry.label, LEGEND_LABEL_MAX_WIDTH, LEGEND_LABEL_SIZE, Number.POSITIVE_INFINITY),
   );
@@ -1077,7 +1087,7 @@ export function legendLayout(entries: LegendEntry[], notes: MergedNote[]): Legen
   entries.forEach((entry, index) => {
     const column = Math.floor(index / LEGEND_MAX_ROWS);
     const row = index % LEGEND_MAX_ROWS;
-    const cell = swatch(entry);
+    const cell = swatchesSize(entry);
     columns[column] = Math.max(
       columns[column] ?? 0,
       cell.width + LEGEND_SWATCH_GAP + labelWidth(labels[index]),
@@ -1150,11 +1160,13 @@ function paintLegend(
     const cellX = left + offset(columns, column, LEGEND_COLUMN_GAP);
     const cellY = top + offset(rows, row, LEGEND_ROW_GAP);
     // `.legend__row` centres the swatch and the label in the row.
-    const swatch =
-      entry.kind === "relationship"
-        ? LEGEND_LINE_SWATCH
-        : { width: LEGEND_SWATCH, height: LEGEND_SWATCH };
-    parts.push(legendSwatch(entry, cellX, cellY + (rows[row] - swatch.height) / 2));
+    const swatch = swatchesSize(entry);
+    let swatchX = cellX;
+    for (const shown of swatchesOf(entry)) {
+      const { width: wide, height: tall } = swatchSize(shown);
+      parts.push(legendSwatch(shown, swatchX, cellY + (rows[row] - tall) / 2));
+      swatchX += wide + SWATCHES_GAP;
+    }
     const textTop = cellY + (rows[row] - labels[index].length * LEGEND_LEADING) / 2;
     labels[index].forEach((line, lineIndex) => {
       parts.push(
@@ -1316,7 +1328,7 @@ function svgDocument(
       : `<rect width="100%" height="100%" fill="${options.background ?? "#ffffff"}"/>`;
   const nodes = payloads.flatMap((payload) => payload.nodes);
   const edges = payloads.flatMap((payload) => payload.edges);
-  const legend = payloads.flatMap((payload) => payload.legend ?? []);
+  const legend = payloads.flatMap((payload) => (payload.legend ?? []).flatMap(swatchesOf));
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +
     `viewBox="0 0 ${width} ${height}" font-family="${FONT}">` +

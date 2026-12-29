@@ -4128,6 +4128,13 @@ button {
   gap: 8px;
 }
 
+.legend__swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .legend__label {
   font-size: 11px;
   color: #44546f;

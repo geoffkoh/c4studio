@@ -11,7 +11,7 @@ import { swatchDash } from "../drawing";
 import { asArrowhead, legendHeadPrims } from "../arrowheads";
 import { boundarySwatchPrims } from "../boundary";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "../logo";
-import { cueSwatchPrims, isCue, signPrims } from "../legendCue";
+import { cueSwatchPrims, isCue } from "../legendCue";
 import { keyDisc, markerWidthOf, noteLine, noteMarker, type MergedNote } from "../notes";
 import { HATCH_CSS, isHatched } from "../hatch";
 import { outlineOf } from "../outlines";
@@ -57,6 +57,8 @@ export interface LegendEntryData {
   /** Relationship rows only; absent fields fall back to the line defaults. */
   lineStyle?: string;
   thickness?: number;
+  /** More swatches, for other rules with this label (PP-406). */
+  also?: LegendEntryData[];
 }
 
 export interface ChromeNodeData {
@@ -94,7 +96,6 @@ function LineSwatch({ entry }: { entry: LegendEntryData }) {
       width="18"
       height="12"
       aria-hidden="true"
-      overflow="visible"
       opacity={entry.opacity === undefined ? undefined : entry.opacity / 100}
     >
       <path
@@ -109,7 +110,6 @@ function LineSwatch({ entry }: { entry: LegendEntryData }) {
       ) : (
         <path d="M10 2.5 L17 6 L10 9.5 Z" fill={colour} />
       )}
-      <Drawing prims={signPrims(entry.notation?.glyph, 9, 6)} />
     </svg>
   );
 }
@@ -224,7 +224,15 @@ function ChromeNodeComponent({ data }: NodeProps<ChromeNodeData>) {
             // Rows can share a label and colour and differ only by shape,
             // border or kind, so the position is part of the identity.
             <div className="legend__row" key={`${entry.label}-${index}`}>
-              <Swatch entry={entry} />
+              {entry.also ? (
+                <span className="legend__swatches">
+                  {[entry, ...entry.also].map((shown, at) => (
+                    <Swatch entry={shown} key={at} />
+                  ))}
+                </span>
+              ) : (
+                <Swatch entry={entry} />
+              )}
               <span className="legend__label">{entry.label}</span>
             </div>
           ))}

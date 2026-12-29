@@ -12627,6 +12627,8 @@ var MAX_STROKE = 3;
 /** Whether the row is drawn here; a boundary's has its own swatch. */
 var isCue = (entry) => Boolean(entry.cue) && entry.shape !== "Boundary";
 function cueSwatchPrims(entry, x, y, size) {
+	const glyph = entry.notation?.glyph;
+	if (glyph) return (glyph.state ? stateGlyph : changeGlyph)(glyph, x + size / 2, y + size / 2);
 	const width = Math.min(entry.strokeWidth ?? 1, MAX_STROKE);
 	const box = {
 		x: x + width / 2,
@@ -12649,15 +12651,11 @@ function cueSwatchPrims(entry, x, y, size) {
 		fill: attrs.fill ?? paint.fill
 	}));
 	const prims = isHatched(entry) ? hatched(outline, paint.fill) : outline;
-	const sign = signPrims(entry.notation?.glyph, x + size / 2, y + size / 2);
-	if (sign.length) return !entry.colour && !entry.stroke && !entry.shape && !entry.border && !entry.strokeWidth && !isHatched(entry) ? sign : [...prims, ...sign];
 	return entry.textColour && !entry.colour && !entry.stroke && !entry.shape && !entry.border ? [...prims, textPrim("a", x + size / 2, y + size / 2 + 3, 10, entry.textColour, {
 		fontWeight: 600,
 		textAnchor: "middle"
 	})] : prims;
 }
-/** The sign a row's rule gives; of two, the state's. */
-var signPrims = (glyph, cx, cy) => glyph?.state ? stateGlyph(glyph, cx, cy) : changeGlyph(glyph, cx, cy);
 function shapeOf(shape, { x, y, width, height }, size) {
 	const own = outlineOf(shape);
 	if (own) {
@@ -13175,9 +13173,6 @@ var LEGEND_LINE_MAX_WIDTH = 3;
 * row does not depend on a marker def existing for this colour.
 */
 function legendLineSwatch(entry, x, y) {
-	return lineSwatch(entry, x, y) + toMarkup(signPrims(entry.notation?.glyph, x + 9, y + 6));
-}
-function lineSwatch(entry, x, y) {
 	const colour = entry.colour || "#707070";
 	const width = Math.min(entry.thickness ?? 2, LEGEND_LINE_MAX_WIDTH);
 	const dash = dashMarkup(swatchDash(asEdgeLineStyle(entry.lineStyle), width));
@@ -13224,6 +13219,21 @@ function plainSwatch(entry, x, y) {
 			return `<rect x="${round(x)}" y="${round(y)}" width="${size}" height="${size}" rx="3" fill="${fill}"${stroke}/>`;
 	}
 }
+/** A row's swatches: more than one when rules share its words (PP-406). */
+var swatchesOf = (entry) => [entry, ...entry.also ?? []];
+/** `.legend__swatches`'s gap between them. */
+var SWATCHES_GAP = 4;
+var swatchSize = (entry) => entry.kind === "relationship" ? LEGEND_LINE_SWATCH : {
+	width: LEGEND_SWATCH,
+	height: LEGEND_SWATCH
+};
+function swatchesSize(entry) {
+	const sizes = swatchesOf(entry).map(swatchSize);
+	return {
+		width: sizes.reduce((sum, { width }) => sum + width, SWATCHES_GAP * (sizes.length - 1)),
+		height: Math.max(...sizes.map(({ height }) => height))
+	};
+}
 /**
 * The legend's size and grid, worked out as the browser lays out
 * `.legend` (PP-264): `e2e/render-fidelity.spec.ts` holds it to the
@@ -13232,10 +13242,6 @@ function plainSwatch(entry, x, y) {
 * image's height.
 */
 function legendLayout(entries, notes) {
-	const swatch = (entry) => entry.kind === "relationship" ? LEGEND_LINE_SWATCH : {
-		width: LEGEND_SWATCH,
-		height: LEGEND_SWATCH
-	};
 	const labels = entries.map((entry) => wrap(entry.label, LEGEND_LABEL_MAX_WIDTH, LEGEND_LABEL_SIZE, Number.POSITIVE_INFINITY));
 	const labelWidth = (lines) => lines.length > 1 ? LEGEND_LABEL_MAX_WIDTH : Math.min(LEGEND_LABEL_MAX_WIDTH, measureText(lines[0] ?? "", LEGEND_LABEL_SIZE));
 	const columns = [];
@@ -13243,7 +13249,7 @@ function legendLayout(entries, notes) {
 	entries.forEach((entry, index) => {
 		const column = Math.floor(index / LEGEND_MAX_ROWS);
 		const row = index % LEGEND_MAX_ROWS;
-		const cell = swatch(entry);
+		const cell = swatchesSize(entry);
 		columns[column] = Math.max(columns[column] ?? 0, cell.width + LEGEND_SWATCH_GAP + labelWidth(labels[index]));
 		rows[row] = Math.max(rows[row] ?? 0, cell.height, labels[index].length * LEGEND_LEADING);
 	});
@@ -13277,11 +13283,13 @@ function paintLegend(entries, notes, x, y) {
 		const row = index % LEGEND_MAX_ROWS;
 		const cellX = left + offset(columns, column, LEGEND_COLUMN_GAP);
 		const cellY = top + offset(rows, row, LEGEND_ROW_GAP);
-		const swatch = entry.kind === "relationship" ? LEGEND_LINE_SWATCH : {
-			width: LEGEND_SWATCH,
-			height: LEGEND_SWATCH
-		};
-		parts.push(legendSwatch(entry, cellX, cellY + (rows[row] - swatch.height) / 2));
+		const swatch = swatchesSize(entry);
+		let swatchX = cellX;
+		for (const shown of swatchesOf(entry)) {
+			const { width: wide, height: tall } = swatchSize(shown);
+			parts.push(legendSwatch(shown, swatchX, cellY + (rows[row] - tall) / 2));
+			swatchX += wide + SWATCHES_GAP;
+		}
 		const textTop = cellY + (rows[row] - labels[index].length * LEGEND_LEADING) / 2;
 		labels[index].forEach((line, lineIndex) => {
 			parts.push(textLine(line, cellX + swatch.width + LEGEND_SWATCH_GAP, textTop + lineIndex * LEGEND_LEADING + baseline, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 400, "start"));
@@ -13377,7 +13385,7 @@ function svgDocument(width, height, title, payloads, markup, options) {
 	const background = options.background === null ? "" : `<rect width="100%" height="100%" fill="${options.background ?? "#ffffff"}"/>`;
 	const nodes = payloads.flatMap((payload) => payload.nodes);
 	const edges = payloads.flatMap((payload) => payload.edges);
-	const legend = payloads.flatMap((payload) => payload.legend ?? []);
+	const legend = payloads.flatMap((payload) => (payload.legend ?? []).flatMap(swatchesOf));
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">` + (title ? `<title>${escapeXml(title)}</title>` : "") + `<defs>${arrowMarkerDefs(edges)}${tintFilterDefs(nodes)}${hatchDefs({
 		nodes,
 		edges,
