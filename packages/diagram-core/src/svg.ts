@@ -59,6 +59,7 @@ import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./bounda
 import { escapeXml, FONT, round, textPrim, toMarkup } from "./drawing";
 import { fitMono, MONO } from "./badges";
 import { ringPrim } from "./ring";
+import { lineMarkPrims } from "./lineMarks";
 import { tagRowPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { endRect, outlineOf } from "./outlines";
@@ -773,7 +774,8 @@ function paintEdge(
     { id: edge.id, source: edge.source, target: edge.target, order: edge.order },
     `<path d="${d}" fill="none" stroke="${colour}" ` +
       `stroke-width="${strokeWidth}"${dash}${opacity}` +
-      (kind === "none" ? "/>" : ` marker-end="url(#${marker})"/>`),
+      (kind === "none" ? "/>" : ` marker-end="url(#${marker})"/>`) +
+      toMarkup(lineMarkPrims(edge.marks, geometry.path, colour)),
   );
 
   // What the line covers, so the document is sized to hold it (PP-312): a

@@ -46,6 +46,8 @@ export interface ElementMarks {
 /** What a relationship's own `c4studio.*` properties put on its line. */
 export interface RelationshipMarks {
   badges?: string[];
+  /** `c4studio.initiator`: the end with a dot, "source" or "target". */
+  initiator?: string;
 }
 
 /** The drawing settings a relationship style can carry. */

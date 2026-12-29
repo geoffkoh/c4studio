@@ -12484,6 +12484,84 @@ function legendHeadPrims(kind, colour, x, y) {
 	const [shape] = headShape(kind, colour, 1.5);
 	return [group({ transform: `translate(${round(x + 7.6)} ${round(y + 1.2)}) scale(0.8)` }, [shape])];
 }
+// src/alongPath.ts
+var STEPS = 24;
+/** The line as short straight runs. Reads what `edgeGeometry` writes:
+absolute M, L, Q and C. */
+function flatten(path) {
+	const points = [];
+	for (const [, command, rest] of path.matchAll(/([MLQC])([^MLQC]*)/g)) {
+		const n = (rest.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number);
+		const at = (i) => ({
+			x: n[i],
+			y: n[i + 1]
+		});
+		if (command === "M" || command === "L") {
+			for (let i = 0; i + 1 < n.length; i += 2) points.push(at(i));
+			continue;
+		}
+		const from = points[points.length - 1];
+		const third = (end, c) => ({
+			x: end.x + (c.x - end.x) * 2 / 3,
+			y: end.y + (c.y - end.y) * 2 / 3
+		});
+		const to = command === "Q" ? at(2) : at(4);
+		const [a, b] = command === "Q" ? [third(from, at(0)), third(to, at(0))] : [at(0), at(2)];
+		for (let i = 1; i <= STEPS; i += 1) {
+			const t = i / STEPS;
+			const u = 1 - t;
+			const mix = (axis) => u * u * u * from[axis] + 3 * u * u * t * a[axis] + 3 * u * t * t * b[axis] + t * t * t * to[axis];
+			points.push({
+				x: mix("x"),
+				y: mix("y")
+			});
+		}
+	}
+	return points;
+}
+var span = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+var lengthOf = (points) => points.slice(1).reduce((sum, p, i) => sum + span(points[i], p), 0);
+/** The point `distance` along the line, no further than its end. */
+function pointAt(points, distance) {
+	let left = distance;
+	for (let i = 1; i < points.length; i += 1) {
+		const [a, b] = [points[i - 1], points[i]];
+		const length = span(a, b);
+		if (length > 0 && left <= length) {
+			const t = left / length;
+			return {
+				x: a.x + (b.x - a.x) * t,
+				y: a.y + (b.y - a.y) * t
+			};
+		}
+		left -= length;
+	}
+	return points[points.length - 1];
+}
+// src/lineMarks.ts
+var RING = 1.5;
+/** From the end of the line to the middle of the dot: clear of the head. */
+var FROM_END = 20;
+/** Everything drawn on the line, over it. */
+function lineMarkPrims(marks, path, colour) {
+	if (!marks?.initiator) return [];
+	const points = flatten(path);
+	const length = lengthOf(points);
+	const inset = Math.min(FROM_END, length / 2);
+	const at = pointAt(points, marks.initiator === "source" ? inset : length - inset);
+	return [{
+		...prim("circle", {
+			className: "c4-initiator",
+			cx: at.x,
+			cy: at.y,
+			r: 5.25,
+			fill: colour,
+			stroke: "#ffffff",
+			strokeWidth: RING
+		}),
+		children: [prim("title", {}, "Starts the exchange")]
+	}];
+}
 // src/tags.ts
 var SIZE = 9.5;
 var GAP = 4;
@@ -12837,7 +12915,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 		source: edge.source,
 		target: edge.target,
 		order: edge.order
-	}, `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${dash}${opacity}` + (kind === "none" ? "/>" : ` marker-end="url(#${marker})"/>`));
+	}, `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${dash}${opacity}` + (kind === "none" ? "/>" : ` marker-end="url(#${marker})"/>`) + toMarkup(lineMarkPrims(edge.marks, geometry.path, colour)));
 	const reach = ARROW / 2 + strokeWidth;
 	const extent = pathPoints(geometry.path).map(([x, y]) => ({
 		x: x - reach,

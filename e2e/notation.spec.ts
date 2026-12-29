@@ -368,3 +368,29 @@ test("the smaller text has the style's colour, unfaded", async ({ page }) => {
   }
   await expect(box.locator(".node__label")).toHaveCSS("color", "rgb(17, 24, 39)");
 });
+
+test("the initiator's dot is on its line, in its colour", async ({ page }) => {
+  await open(page, "Containers");
+  const dots = page.locator(".c4-initiator");
+  expect(await dots.count()).toBeGreaterThan(0);
+  for (const dot of await dots.all()) {
+    const off = await dot.evaluate((circle) => {
+      const at = new DOMPoint(
+        Number(circle.getAttribute("cx")),
+        Number(circle.getAttribute("cy")),
+      );
+      const path = circle.closest(".react-flow__edge")!.querySelector<SVGPathElement>(
+        ".react-flow__edge-path",
+      )!;
+      const length = path.getTotalLength();
+      let nearest = Infinity;
+      for (let i = 0; i <= length; i += 0.5) {
+        const p = path.getPointAtLength(i);
+        nearest = Math.min(nearest, Math.hypot(p.x - at.x, p.y - at.y));
+      }
+      return { nearest, same: getComputedStyle(path).stroke === getComputedStyle(circle).fill };
+    });
+    expect(off.nearest).toBeLessThan(0.5);
+    expect(off.same).toBe(true);
+  }
+});

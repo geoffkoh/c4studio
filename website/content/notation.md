@@ -294,6 +294,31 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## Who starts it: `c4studio.initiator`
+
+An arrow shows which way the data goes. Who opens the connection can be the other end: a system that polls a queue receives what it asked for. `source` or `target` puts a dot on the line near that end:
+
+```dsl
+workspace "Initiator" {
+    model {
+        core = softwareSystem "Core banking"
+        hub = softwareSystem "Payments hub"
+        core -> hub "Sends instructions" "MQ" {
+            properties {
+                "c4studio.initiator" "target"
+            }
+        }
+    }
+    views {
+        systemLandscape Exchange {
+            include *
+        }
+    }
+}
+```
+
+The dot is the line's colour, with a white ring, and stays on the line whichever way it is routed.
+
 ## The smaller text's colour: `c4studio.color.secondary`
 
 Structurizr's `color` paints all of a box's text, and the type and description are drawn a little fainter than the name. On a coloured box, that can be too faint to read. Choose their colour yourself:
