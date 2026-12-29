@@ -27,7 +27,7 @@ import type {
   RelationshipNotation,
 } from "./notation";
 import { boundaryMarkPrims, markPrims, perspectiveInset } from "./marks";
-import { edgeLabelLayout, hasLabel } from "./edgeLabel";
+import { edgeLabelLayout, hasLabel, labelColour } from "./edgeLabel";
 import {
   EDGE_COLOUR,
   EDGE_LINE_STYLE,
@@ -807,6 +807,7 @@ function paintEdge(
     ? measureText(badge, EDGE_LABEL_SIZE, true) + 2 * EDGE_BADGE_PAD
     : 0;
   const last = lines.length - 1;
+  const ink = labelColour(edge, colour) ?? EDGE_LABEL_COLOUR;
   const rows = lines.map((line, i) => {
     const text = measureText(line, EDGE_LABEL_SIZE);
     // The relationship's own badges follow its first line (PP-367).
@@ -830,11 +831,11 @@ function paintEdge(
     rows
       .map((row, i) => {
         if (!row.after && !row.pill) {
-          return textLine(row.line, cx, baseline(i), EDGE_LABEL_SIZE, EDGE_LABEL_COLOUR);
+          return textLine(row.line, cx, baseline(i), EDGE_LABEL_SIZE, ink);
         }
         const left = cx - row.width / 2;
         return row.line
-          ? textLine(row.line, left, baseline(i), EDGE_LABEL_SIZE, EDGE_LABEL_COLOUR, 1, 400, "start")
+          ? textLine(row.line, left, baseline(i), EDGE_LABEL_SIZE, ink, 1, 400, "start")
           : "";
       })
       .join("") +

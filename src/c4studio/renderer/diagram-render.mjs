@@ -1907,6 +1907,8 @@ function boundaryMarkPrims(data, box) {
 		...glyph?.change ? changeGlyph(glyph, place(16) + HALF$1, box.y) : []
 	];
 }
+/** The colour the style chose for the label's words, if it did. */
+var labelColour = (data, line) => data.notation?.labelColor === "line" ? line : data.notation?.labelColor;
 /** A glyph beside words is no taller than their line. */
 var SMALL = .75;
 var GLYPH_GAP = 3;
@@ -12964,6 +12966,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const badge = edge.perspectiveBadge;
 	const badgeWidth = badge ? measureText(badge, 10, true) + 10 : 0;
 	const last = lines.length - 1;
+	const ink = labelColour(edge, colour) ?? EDGE_LABEL_COLOUR;
 	const rows = lines.map((line, i) => {
 		const text = measureText(line, 10);
 		const after = i === 0 ? box.after : 0;
@@ -12981,9 +12984,9 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const middle = (i) => top + 2 + 12 * i + 6;
 	const baseline = (i) => middle(i) + 3.5;
 	const label = (box.bare && !badge ? "" : `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>`) + rows.map((row, i) => {
-		if (!row.after && !row.pill) return textLine(row.line, cx, baseline(i), 10, EDGE_LABEL_COLOUR);
+		if (!row.after && !row.pill) return textLine(row.line, cx, baseline(i), 10, ink);
 		const left = cx - row.width / 2;
-		return row.line ? textLine(row.line, left, baseline(i), 10, EDGE_LABEL_COLOUR, 1, 400, "start") : "";
+		return row.line ? textLine(row.line, left, baseline(i), 10, ink, 1, 400, "start") : "";
 	}).join("") + toMarkup(box.afterPrims(cx - rows[0].width / 2 + rows[0].text, middle(0))) + (badge ? (() => {
 		const row = rows[last];
 		const x = cx - row.width / 2 + row.text + row.after + EDGE_BADGE_GAP;

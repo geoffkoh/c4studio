@@ -23,6 +23,10 @@ export interface EdgeLabelData {
   notation?: RelationshipNotation;
 }
 
+/** The colour the style chose for the label's words, if it did. */
+export const labelColour = (data: EdgeLabelData, line: string): string | undefined =>
+  data.notation?.labelColor === "line" ? line : data.notation?.labelColor;
+
 /** A glyph beside words is no taller than their line. */
 const SMALL = EDGE_LABEL_LEADING / GLYPH_SIZE;
 const GLYPH_GAP = 3;

@@ -123,6 +123,10 @@ def _glyph(value: str) -> dict[str, str] | None:
     return found if len(found) == len(signs) else None
 
 
+def _line_colour(value: str) -> str | None:
+    return "line" if value.lower() == "line" else _colour(value)
+
+
 _COLOUR_EXPECTS = "a #rgb or #rrggbb colour"
 _WIDTH_EXPECTS = f"a width in pixels, such as 1.5 (at most {_MAX_WIDTH})"
 
@@ -176,6 +180,12 @@ RELATIONSHIP_STYLE: tuple[Setting, ...] = (
         "c4studio.arrowhead",
         "arrowhead",
         *_one_of("filled", "open", "hollow", "none"),
+    ),
+    Setting(
+        "c4studio.label.color",
+        "labelColor",
+        _line_colour,
+        f"{_COLOUR_EXPECTS}, or line for the line's own",
     ),
     Setting("c4studio.badges.color", "badgesColor", _colour, _COLOUR_EXPECTS),
 )

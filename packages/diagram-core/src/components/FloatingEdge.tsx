@@ -14,7 +14,7 @@ import {
 } from "reactflow";
 
 import type { RelationshipMarks, RelationshipNotation } from "../notation";
-import { edgeLabelLayout, hasLabel, type EdgeLabelData } from "../edgeLabel";
+import { edgeLabelLayout, hasLabel, labelColour, type EdgeLabelData } from "../edgeLabel";
 import { edgeGeometry, type EdgeRouting, type LineStyle } from "../edgePath";
 import { EDGE_LABEL_LEADING, EDGE_LABEL_MAX_WIDTH } from "../nodeMetrics";
 import { lineMarkPrims } from "../lineMarks";
@@ -229,6 +229,8 @@ function WaypointHandle({
 interface EdgeLabelProps {
   id: string;
   label: EdgeLabelData;
+  /** What the style chose for its words; the emphasised label has its own. */
+  colour?: string;
   x: number;
   y: number;
   offset?: [number, number];
@@ -286,6 +288,7 @@ function LabelText({ label }: { label: EdgeLabelData }) {
 function EdgeLabel({
   id,
   label,
+  colour,
   x,
   y,
   offset,
@@ -331,6 +334,7 @@ function EdgeLabel({
         transform: `translate(-50%, -50%) translate(${x}px, ${y}px)`,
         pointerEvents: "all",
         zIndex: hovered ? 1000 : undefined,
+        color: hovered || animState === "active" ? undefined : colour,
         // Shared with `c4 render`, which wraps at the same width (PP-222).
         // Rows of their own are already broken, and what follows the first
         // may be wider.
@@ -675,6 +679,7 @@ export function FloatingEdge({
           <EdgeLabel
             id={id}
             label={data}
+            colour={labelColour(data, String(style?.stroke ?? EDGE_COLOUR))}
             x={labelX + (data.labelOffset?.[0] ?? 0)}
             y={labelY + (data.labelOffset?.[1] ?? 0)}
             offset={data.labelOffset}
