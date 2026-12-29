@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { openFile } from "./helpers";
+import { fitView, openFile } from "./helpers";
 
 /**
  * Expanding in place tweens the diagram to its new shape. Each frame must
@@ -25,6 +25,8 @@ async function openContainers(page: Page) {
   await openFile(page, "features/full-dsl-tour/workspace.dsl");
   await page.getByRole("button", { name: /Delivery Platform – Containers/ }).click();
   await expect(page.locator('[title="Expand components in place"]').first()).toBeVisible({ timeout: 20_000 });
+  // The toggle can start under the minimap.
+  await fitView(page);
 }
 
 /**

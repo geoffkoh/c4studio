@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { openFile } from "./helpers";
+import { fitView, openFile } from "./helpers";
 
 /**
  * A node's canvas controls stay out of an exported image (PP-227).
@@ -54,6 +54,7 @@ test("the drill and expand marks are not exported", async ({ page }) => {
 
 test("a boundary's collapse button is not exported", async ({ page }) => {
   await open(page);
+  await fitView(page);
   await page.locator(".node__expand").first().click();
   await expect(page.locator(".boundary__collapse").first()).toBeAttached();
   expectNoControls(await exportedSvg(page));
