@@ -213,6 +213,9 @@ def test_box_rules_never_reach_a_boundary() -> None:
         ("Group", {"Net", "Inner"}, "container shop V"),
         ("Group:Inner", {"Inner"}, "container shop V"),
         ("Group:Net/Inner", {"Inner"}, "container shop V"),
+        ("Group:In*", {"Inner"}, "container shop V"),
+        ("Group:Net*", {"Net", "Inner"}, "container shop V"),
+        ("Group:Net/*", {"Inner"}, "container shop V"),
         ("Machine", {"Host"}, 'deployment shop "Live" V'),
     ],
 )
@@ -227,6 +230,31 @@ def test_a_boundary_is_styled_by_its_tags(
         r for r in rows if r["label"] == tag
     ).items()
     assert not [d for d in drawn["lint"] if d.code == "unused-style"]
+
+
+def test_a_wildcard_is_between_every_group_and_one() -> None:
+    drawn = _boundaries("""
+        element "Group:Inner" { stroke #333333 }
+        element "Group:Inn*" { stroke #222222
+            background #bbbbbb
+        }
+        element "Group:I*" { background #aaaaaa
+            color #444444
+        }
+        element "Group" { stroke #111111
+            color #555555
+        }
+        element "Group:Other*" { stroke #666666 }
+        element "Sh*" { stroke #777777 }
+    """)
+    inner = drawn["Inner"]
+    colours = (inner["stroke"], inner["background"], inner["textColor"])
+    assert colours == ("#333333", "#bbbbbb", "#444444")
+    assert drawn["Net"]["stroke"] == "#111111"
+    assert "stroke" not in drawn["Shop"]
+    unused = [d.message for d in drawn["lint"] if d.code == "unused-style"]
+    assert len(unused) == 2
+    assert "'Group:Other*'" in unused[0] and "'Sh*'" in unused[1]
 
 
 def test_a_boundarys_rules_go_from_its_tags_to_its_type() -> None:

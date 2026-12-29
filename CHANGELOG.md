@@ -49,6 +49,8 @@ extension is versioned and released separately.
 - CALM: `c4studio.calm.views` in the architecture's metadata defines views of its
   own, as `{key, type, scope, include}`, for traceability, change views and
   whatever else the standard set does not show.
+- A style rule for groups can end in a wildcard: `Group:BA-PRC-*` styles every
+  group whose name starts with `BA-PRC-`.
 
 ## 0.9.2 (2026-12-29)
 

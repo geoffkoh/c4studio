@@ -45,6 +45,7 @@ from c4studio.graph.view_graph import (
     LAYOUT_ENGINE_PROPERTY,
     LAYOUT_ENGINES,
     WORKSPACE_ICON_TAG,
+    group_wildcard_matches,
     icon_tint_is_valid,
 )
 from c4studio.lint.model import ModelIndex
@@ -389,7 +390,9 @@ class UnusedStyle:
             # Nor is the workspace logo's: it is read for its icon (PP-237).
             if style.tag == WORKSPACE_ICON_TAG:
                 continue
-            if style.tag not in element_tags:
+            if style.tag not in element_tags and not any(
+                group_wildcard_matches(style.tag, tag) for tag in element_tags
+            ):
                 yield "", f"element style {style.tag!r} matches no element"
         for rel_style in styles.relationship_styles:
             if rel_style.tag.startswith("Perspective:"):

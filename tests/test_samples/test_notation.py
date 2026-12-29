@@ -118,6 +118,7 @@ def test_the_views_the_notation_was_asked_for() -> None:
         "Deployment",
         "Traceability",
         "Process",
+        "Functions",
         "Today",
         "Interim",
         "Target",

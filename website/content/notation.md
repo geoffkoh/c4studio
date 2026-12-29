@@ -103,9 +103,10 @@ A boundary is what c4studio draws around things: a software system around its co
 | `Boundary:SoftwareSystem`, `Boundary:Container`, `Boundary:Enterprise` | Those of one type. |
 | `Group` | Every group. |
 | `Group:Payments` | The group named Payments. For a group inside another, its path works too, such as `Group:Bank/Payments`. |
+| `Group:BA-PRC-*` | Every group whose name, or path, starts with `BA-PRC-`. |
 | A tag you gave the element | That system's, container's or deployment node's boundary. |
 
-The names are Structurizr's own. Rules for `Element` and for a type, such as `Software System`, are written for boxes and do not reach boundaries.
+The names are Structurizr's own. The `*` is c4studio's: it goes at the end of a `Group:` rule, for groups named by a scheme. It wins over `Group`, and a rule for the group's full name wins over it. Rules for `Element` and for a type, such as `Software System`, are written for boxes and do not reach boundaries.
 
 The usual style settings apply: `background`, `stroke`, `strokeWidth`, `border`, `color` for the label, and `opacity`. An outline is solid unless `border` says dashed or dotted. Two properties go further:
 
