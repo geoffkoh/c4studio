@@ -14,6 +14,8 @@ import { boundaryMinWidth, boundaryPads } from "./boundary";
 import {
   nodeWidth,
   nodeDrawnBox,
+  shapeBox,
+  textBelow,
   type NodeTextData,
 } from "./nodeMetrics";
 
@@ -25,6 +27,7 @@ export interface ElkGraphNode {
   width?: number;
   height?: number;
   layoutOptions?: Record<string, string>;
+  labels?: { text: string; width: number; height: number }[];
   children?: ElkGraphNode[];
   edges?: ElkGraphEdge[];
 }
@@ -200,10 +203,32 @@ export async function elkPlacement(
   };
 
   const elkNodes = new Map<string, ElkGraphNode>();
+  // Nodes whose text is under their shape: their whole size, and how far in
+  // the shape ELK is given starts.
+  const under = new Map<string, { x: number; width: number; height: number }>();
   function build(node: Node, around: Direction): ElkGraphNode {
     const children = childrenOf.get(node.id);
     if (!children || children.length === 0) {
       const leaf = { id: node.id, ...leafSize(node) };
+      const data = (node.data ?? {}) as NodeTextData;
+      if (textBelow(data)) {
+        // Lines go to the shape; its text is a label ELK leaves room for.
+        const shape = shapeBox(data, { x: 0, y: 0, ...leaf });
+        const height = shape.y + shape.height;
+        const own: ElkGraphNode = {
+          id: node.id,
+          width: shape.width,
+          height,
+          labels: [{ text: data.label ?? "", width: leaf.width, height: leaf.height - height }],
+          layoutOptions: {
+            "elk.nodeLabels.placement": "[H_CENTER, V_BOTTOM, OUTSIDE]",
+            "elk.spacing.labelNode": "0",
+          },
+        };
+        under.set(node.id, { ...leaf, x: shape.x });
+        elkNodes.set(node.id, own);
+        return own;
+      }
       elkNodes.set(node.id, leaf);
       return leaf;
     }
@@ -315,14 +340,15 @@ export async function elkPlacement(
       });
     }
     for (const child of parent.children ?? []) {
-      const x = child.x ?? 0;
+      const whole = under.get(child.id);
+      const x = (child.x ?? 0) - (whole?.x ?? 0);
       const y = child.y ?? 0;
       positions.set(child.id, { x, y });
       boxes.set(child.id, {
         x: originX + x,
         y: originY + y,
-        width: child.width ?? 0,
-        height: child.height ?? 0,
+        width: whole?.width ?? child.width ?? 0,
+        height: whole?.height ?? child.height ?? 0,
       });
       if (child.children && child.children.length > 0) {
         groupSizes.set(child.id, { width: child.width ?? 0, height: child.height ?? 0 });

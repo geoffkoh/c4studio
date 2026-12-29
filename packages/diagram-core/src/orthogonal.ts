@@ -23,6 +23,8 @@ export interface Rect {
   height: number;
   /** For a shape whose outline is not the box: see `Gap`. */
   gap?: Gap;
+  /** Text under the shape: a line at the bottom starts below it. */
+  below?: { width: number; height: number };
 }
 
 /** How far inside `box` its outline is, `at` along `side` from the side's

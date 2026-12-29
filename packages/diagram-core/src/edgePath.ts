@@ -99,8 +99,9 @@ function sideOf(r: Rect, p: Pt): Side {
 /** From a point on `rect`'s border straight in to the outline of a shape
     that does not fill its box; the point itself for one that does. */
 function reach(rect: Rect, p: Pt): Pt {
-  if (!rect.gap) return p;
   const side = sideOf(rect, p);
+  if (rect.below && side === "bottom") return { x: p.x, y: p.y + rect.below.height };
+  if (!rect.gap) return p;
   const upright = side === "left" || side === "right";
   const depth = rect.gap(side, upright ? p.y - rect.y : p.x - rect.x, rect);
   if (!depth) return p;
@@ -120,9 +121,21 @@ function within(rect: Rect, p: Pt): boolean {
   );
 }
 
+/** Out from `p`, on the bottom of `r`, along the line from its centre to
+    where that leaves the text under it. */
+function pastText(r: Rect, text: { width: number; height: number }, p: Pt): Pt {
+  const c = centre(r);
+  const [dx, dy] = [p.x - c.x, p.y - c.y];
+  const down = text.height / dy;
+  const across = dx ? (text.width / 2 - Math.abs(dx)) / Math.abs(dx) : Infinity;
+  const t = Math.max(0, Math.min(down, across));
+  return { x: Math.round((p.x + dx * t) * 100) / 100, y: Math.round((p.y + dy * t) * 100) / 100 };
+}
+
 /** `borderIntersection`, carried on along the same line to the outline. */
 function outlineIntersection(r: Rect, aimAt: Pt): Pt {
   const p = borderIntersection(r, aimAt);
+  if (r.below && sideOf(r, p) === "bottom") return pastText(r, r.below, p);
   if (!r.gap || within(r, p)) return p;
   const c = centre(r);
   let [outside, inside] = [0, 1];
@@ -309,11 +322,17 @@ export function edgeGeometry(input: EdgeGeometryInput): EdgeGeometry {
       route: [],
     };
   }
-  const s = borderIntersection(source, targetCentre);
-  const t = borderIntersection(target, sourceCentre);
-  const curve = bezier(s, sideOf(source, s), t, sideOf(target, t));
+  const [sAt, tAt] = [borderIntersection(source, targetCentre), borderIntersection(target, sourceCentre)];
+  const [sSide, tSide] = [sideOf(source, sAt), sideOf(target, tAt)];
+  // Under a shape's text, the whole curve starts lower.
+  const clear = (r: Rect, side: Side, p: Pt) => (r.below && side === "bottom" ? reach(r, p) : p);
+  const [s, t] = [clear(source, sSide, sAt), clear(target, tSide, tAt)];
+  const curve = bezier(s, sSide, t, tSide);
   // The curve leaves and arrives square to the box, so it runs on straight.
-  const [from, to] = [reach(source, s), reach(target, t)];
+  const [from, to] = [
+    s === sAt ? reach(source, s) : s,
+    t === tAt ? reach(target, t) : t,
+  ];
   if (from !== s) curve.path = curve.path.replace("M", `M${from.x},${from.y} L`);
   if (to !== t) curve.path += ` L${to.x},${to.y}`;
   return curve;

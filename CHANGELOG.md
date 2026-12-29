@@ -22,6 +22,11 @@ extension is versioned and released separately.
 - `c4studio.badges.color` can colour one kind of record: `"#b3261e, ASM: #e8741c"`
   makes the badges starting `ASM` orange. Badges in the plain colour come
   first.
+- A `Circle` or `Ellipse` is drawn at the `width` and `height` its style gives,
+  which were ignored. A name with no room inside goes under it.
+- `c4studio.label.position` `below` in a style puts the text under any shape, for
+  the events of a business process.
+- Lines end on a circle or ellipse, not on the rectangle round it.
 
 ## 0.9.2 (2026-12-29)
 

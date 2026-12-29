@@ -20,7 +20,7 @@ import { EDGE_LABEL_LEADING, EDGE_LABEL_MAX_WIDTH } from "../nodeMetrics";
 import { labelBox, lineMarkPrims } from "../lineMarks";
 import { arrowheadMarker, asArrowhead } from "../arrowheads";
 import { EDGE_COLOUR, EDGE_WIDTH } from "../edgeDefaults";
-import { endRect } from "../outlines";
+import { endRect, nodeEnd } from "../outlines";
 import { Drawing } from "./Drawing";
 import { EDGE_HOVER_COLOUR, EDGE_HOVER_WIDTH } from "../edgePaint";
 import {
@@ -130,7 +130,9 @@ function rectOf(node: Node): Rect {
     width: node.width ?? 0,
     height: node.height ?? 0,
   };
-  return endRect(box, node.type === "boundary" ? node.data?.notation?.shape : node.data?.shape);
+  return node.type === "boundary"
+    ? endRect(box, node.data?.notation?.shape)
+    : nodeEnd(box, node.data ?? {});
 }
 
 /** How far along the line, from the node, an end handle sits. */

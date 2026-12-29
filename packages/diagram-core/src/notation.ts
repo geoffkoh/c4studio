@@ -17,6 +17,9 @@ export interface ElementNotation {
   fillOpacity?: number;
   /** `c4studio.color.secondary`: the text that is not the name. */
   secondaryColor?: string;
+  /** `c4studio.label.position`: "below" puts the text under the shape,
+      "inside" keeps it in (PP-401). */
+  labelPosition?: string;
   /** "hatch" | "none", over the fill. */
   fillPattern?: string;
   /** Where a boundary's label sits; the bottom left when absent. */

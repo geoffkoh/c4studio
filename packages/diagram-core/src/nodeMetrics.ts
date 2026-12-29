@@ -8,7 +8,7 @@
 // description of lines until it fitted. Both failure modes come from the
 // same missing number, so it is computed once, here.
 //
-import type { ElementMarks } from "./notation";
+import type { ElementMarks, ElementNotation } from "./notation";
 import { GLYPH_CHARS, GLYPH_WIDTHS } from "./glyphWidths";
 
 // The constants mirror `.node` and its children in the web app's
@@ -169,6 +169,9 @@ export interface NodeTextData {
       placed (PP-228); absent, the node uses c4studio's own type. */
   fontSize?: number;
   marks?: ElementMarks;
+  notation?: ElementNotation;
+  /** The style's `width` and `height`, for a shape drawn at its own size. */
+  styleSize?: { width?: number; height?: number };
 }
 
 /** What a glyph in a top corner takes from the name's column, on each side
@@ -186,7 +189,9 @@ const GLYPH_AT_SIDE = new Set(["Circle", "Ellipse", "Hexagon", "Pill"]);
 
 /** How far in from the text column a node's name is set, at each side. */
 export const labelInset = (data: NodeTextData): number =>
-  // A document's name keeps off its fold.
+  data.notation?.labelPosition === "below"
+    ? 0
+    : // A document's name keeps off its fold.
   data.shape === "Document" && !data.marks?.glyph
     ? 5
     : data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "")
@@ -391,6 +396,77 @@ export function isPersonNode(data: NodeTextData): boolean {
   );
 }
 
+/** Between a shape and the text under it (PP-401). */
+export const UNDER_GAP = 6;
+/** The least column that text gets: a shape may be far narrower. */
+const UNDER_WIDTH = 140;
+/** A shape with its text under it, when no style sizes it. */
+const UNDER_SIZE = { width: 72, height: 48 };
+
+/** Shapes that keep the size a style gives them, and how much of each side
+    is inside the rectangle their text can use. */
+const INSCRIBED: Record<string, number> = { Circle: 0.7, Ellipse: 0.7 };
+
+type Size = { width: number; height: number };
+
+/** The size a style gives a shape that keeps it; one side alone is both. */
+function styledSize(data: NodeTextData): Size | undefined {
+  const { width, height } = data.styleSize ?? {};
+  const either = width ?? height;
+  return either && INSCRIBED[data.shape ?? ""]
+    ? { width: width ?? either, height: height ?? either }
+    : undefined;
+}
+
+/** Whether a node's text is under its shape: where a style puts it, and
+    where a shape of a given size has no room for it. */
+export function textBelow(data: NodeTextData): boolean {
+  const wanted = data.notation?.labelPosition;
+  if (wanted) return wanted === "below";
+  const size = styledSize(data);
+  if (!size) return false;
+  const share = INSCRIBED[data.shape ?? ""];
+  const column = size.width * share;
+  const cut = Object.values(nodeTextLines(data, column))
+    .flat()
+    .some((line) => line.endsWith("…"));
+  return cut || textHeight(data, column) > size.height * share;
+}
+
+/** The size a node's shape has whatever its text; undefined for a box that
+    grows with it. */
+export function shapeSize(data: NodeTextData): Size | undefined {
+  if (!textBelow(data)) return styledSize(data);
+  const { width, height } = data.styleSize ?? {};
+  const round = INSCRIBED[data.shape ?? ""] !== undefined;
+  const either = round ? (width ?? height ?? UNDER_SIZE.height) : undefined;
+  return {
+    width: width ?? either ?? UNDER_SIZE.width,
+    height: height ?? either ?? UNDER_SIZE.height,
+  };
+}
+
+/** How big an icon is in a shape with its text under it. */
+export const underIcon = (shape: Size): number =>
+  Math.min(ICON_SIZE, Math.min(shape.width, shape.height) * 0.6);
+
+/** Where a node's shape is drawn: the whole node, less what rises above it
+    and any text under it. Made larger by hand, the shape grows. */
+export function shapeBox(data: NodeTextData, node: Size & { x: number; y: number }) {
+  const { above } = nodeInsets(data);
+  const y = node.y + above;
+  const size = shapeSize(data);
+  if (!size || !textBelow(data)) {
+    return { x: node.x, y, width: node.width, height: node.height - above };
+  }
+  const room = node.height - above - UNDER_GAP - textHeight(data, node.width, false);
+  // A browser's own rounding is not a resize.
+  const scale =
+    room > size.height + 2 ? Math.max(1, Math.min(room / size.height, node.width / size.width)) : 1;
+  const [width, height] = [size.width * scale, size.height * scale];
+  return { x: node.x + (node.width - width) / 2, y, width, height };
+}
+
 /** As wide as a shape that follows its name gets, before the name wraps. */
 export const NODE_MAX_WIDTH = 320;
 const GROWING = new Set(["Pill"]);
@@ -400,6 +476,8 @@ const GROWING = new Set(["Pill"]);
  * but for a shape that grows to keep its name on one line (PP-369).
  */
 export function nodeWidth(data: NodeTextData): number {
+  const size = shapeSize(data);
+  if (size) return textBelow(data) ? Math.max(size.width, UNDER_WIDTH) : size.width;
   if (!GROWING.has(data.shape ?? "")) return NODE_WIDTH;
   const beside = NODE_WIDTH - textWidth(data, NODE_WIDTH);
   const name =
@@ -411,6 +489,8 @@ export function nodeWidth(data: NodeTextData): number {
 /** Width of the text column inside a node of the given shape: `.node`'s
     width less its padding and border, as `box-sizing: border-box` has it. */
 export function textWidth(data: NodeTextData, width: number = nodeWidth(data)): number {
+  if (textBelow(data)) return width;
+  if (styledSize(data)) return width * INSCRIBED[data.shape ?? ""];
   const extra = SHAPE_EXTRA_PAD_X[data.shape ?? ""] ?? 0;
   return width - 2 * (NODE_PAD_X + NODE_BORDER + extra);
 }
@@ -448,8 +528,12 @@ export function nodeTextLines(
  * be resized to (PP-224) without clipping it.
  */
 export function nodeContentHeight(data: NodeTextData, width: number = nodeWidth(data)): number {
-  const lines = nodeTextLines(data, textWidth(data, width) / MEASURE_MARGIN);
   const person = isPersonNode(data);
+  if (shapeSize(data)) {
+    const { height, bodyTop } = nodeDrawnBox(data, width);
+    return Math.ceil(height - (person ? bodyTop : 0));
+  }
+  const lines = nodeTextLines(data, textWidth(data, width) / MEASURE_MARGIN);
   const type = nodeTypography(data);
 
   let height = (person ? PERSON_PAD_TOP : NODE_PAD_TOP) + NODE_PAD_BOTTOM;
@@ -513,14 +597,45 @@ export function nodeInsets(
   const css = (!person && SHAPE_CSS[data.shape ?? ""]) || {};
   // An outline from an element style is set inline, on every side.
   const outlined = data.border || data.stroke || data.strokeWidth !== undefined;
+  const above = person ? PERSON_HEAD_DROP : (css.above ?? 0);
+  const size = shapeSize(data);
+  if (size) {
+    // Its text is under it, or centred in it.
+    const below = textBelow(data);
+    return {
+      border: 0,
+      padTop: below ? size.height + UNDER_GAP : 0,
+      padBottom: 0,
+      above,
+      minHeight: below ? 0 : insideHeight(data, size, size.width),
+    };
+  }
   return {
     border: outlined ? (data.strokeWidth ?? 1) : (css.border ?? NODE_BORDER),
     padTop: person ? PERSON_PAD_TOP : (css.padTop ?? NODE_PAD_TOP),
     padBottom: css.padBottom ?? NODE_PAD_BOTTOM,
-    above: person ? PERSON_HEAD_DROP : (css.above ?? 0),
+    above,
     minHeight: css.minHeight ?? 0,
   };
 }
+
+/** How tall a node's lines of text are, at the CSS line-heights, which the
+    leadings above round to whole pixels. */
+export function textHeight(data: NodeTextData, column: number, icon = true): number {
+  const lines = nodeTextLines(data, column);
+  const type = nodeTypography(data);
+  let text = icon && data.icon ? ICON_ALLOWANCE : 0;
+  text += lines.label.length * type.label * 1.25;
+  if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
+  if (lines.description.length) {
+    text += type.descriptionGap + lines.description.length * type.description * 1.35;
+  }
+  return text + tagRoom(data) + idRoom(data);
+}
+
+/** A sized shape told to keep its text grows taller only when it must. */
+const insideHeight = (data: NodeTextData, size: Size, width: number): number =>
+  Math.max(size.height, textHeight(data, textWidth(data, width)) / INSCRIBED[data.shape ?? ""]);
 
 /**
  * The node exactly as the Studio's CSS draws it, for an element with no
@@ -540,17 +655,17 @@ export function nodeDrawnBox(
 ): DrawnBox {
   const { border, padTop, padBottom, above, minHeight } = nodeInsets(data);
 
-  const lines = nodeTextLines(data, textWidth(data, width));
-  const type = nodeTypography(data);
-  // The CSS line-heights, which the leadings above round to whole pixels.
-  let text = data.icon ? ICON_ALLOWANCE : 0;
-  text += lines.label.length * type.label * 1.25;
-  if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
-  if (lines.description.length) {
-    text += type.descriptionGap + lines.description.length * type.description * 1.35;
+  const size = shapeSize(data);
+  const below = textBelow(data);
+  const text = textHeight(data, textWidth(data, width), !below);
+  if (size && below) {
+    const textTop = size.height + UNDER_GAP;
+    return { height: above + textTop + text, bodyTop: above, textTop };
   }
-
-  text += tagRoom(data) + idRoom(data);
+  if (size) {
+    const box = insideHeight(data, size, width);
+    return { height: box, bodyTop: 0, textTop: (box - text) / 2 };
+  }
 
   const natural = 2 * border + padTop + padBottom + text;
   const box = Math.max(natural, minHeight);
@@ -575,7 +690,10 @@ export function nodeHeight(data: NodeTextData, width: number = nodeWidth(data)):
 
 /** The full box a node occupies in the layout. */
 export function nodeBox(data: NodeTextData): { width: number; height: number } {
-  return { width: nodeWidth(data), height: nodeHeight(data) };
+  const width = nodeWidth(data);
+  // One with a size of its own needs no slack: its text is measured to fit.
+  if (shapeSize(data)) return { width, height: Math.ceil(nodeDrawnBox(data, width).height) };
+  return { width, height: nodeHeight(data) };
 }
 
 /**

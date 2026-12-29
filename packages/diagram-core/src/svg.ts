@@ -70,7 +70,8 @@ import { labelBox, lineMarkPrims } from "./lineMarks";
 import { cueSwatchPrims, isCue } from "./legendCue";
 import { tagRowPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
-import { endRect, outlineOf } from "./outlines";
+import { inkOnCanvas } from "./colour";
+import { endRect, nodeEnd, outlineOf } from "./outlines";
 import { NODE_STROKE, nodeShapePrims, shapeSwatchPrims } from "./shapes";
 import {
   EDGE_LABEL_LEADING,
@@ -86,6 +87,12 @@ import {
   isPersonNode,
   measureText,
   nodeDrawnBox,
+  shapeBox,
+  shapeSize,
+  textBelow,
+  textHeight,
+  UNDER_GAP,
+  underIcon,
   nodeTextLines,
   nodeTypography,
   nodeWidth,
@@ -338,9 +345,6 @@ interface Placed {
   /** From the node's top to its first line of text; absent on a box with
       a size of its own, which centres its text as Structurizr does. */
   textTop?: number;
-  /** From the node's top to its box's: a person's head, or the room a
-      cylinder's cap, a folder's tab or a browser's bar is drawn in. */
-  bodyTop: number;
   data: GraphPayloadNode["data"];
 }
 
@@ -448,7 +452,6 @@ function place(nodes: Node[]): Map<string, Placed> {
     // A box with no size of its own is drawn as the Studio draws it: as
     // tall as its text, at the top of the slot dagre reserved (PP-257).
     const drawn = isBoundary || node.style?.height ? undefined : nodeDrawnBox(data, width);
-    const bodyTop = isBoundary ? 0 : (drawn ?? nodeDrawnBox(data, width)).bodyTop;
     placed.set(node.id, {
       id: node.id,
       parent: node.parentNode,
@@ -458,7 +461,6 @@ function place(nodes: Node[]): Map<string, Placed> {
       height: Number(node.style?.height ?? drawn?.height ?? 0),
       isBoundary,
       isPerson,
-      bodyTop,
       ...(drawn ? { textTop: drawn.bodyTop + drawn.textTop } : {}),
       data,
     });
@@ -483,17 +485,20 @@ const LINE_BOX_BASELINE = 0.952 - (0.952 + 0.241) / 2;
 
 function paintNode(node: Placed): string {
   const fill = fillOf(node.data);
-  const colour = node.data.textColor || TEXT_COLOUR;
+  const below = textBelow(node.data);
+  const sized = shapeSize(node.data) !== undefined;
+  const colour = below ? inkOnCanvas(node.data.textColor) : node.data.textColor || TEXT_COLOUR;
   // A colour chosen for the smaller text is drawn as chosen; the name's,
   // used for it otherwise, a little fainter than the name.
-  const chosen = node.data.notation?.secondaryColor;
+  const secondary = node.data.notation?.secondaryColor;
+  const chosen = below && secondary ? inkOnCanvas(secondary) : secondary;
   const second = chosen ?? colour;
   const faint = (opacity: number) => (chosen ? 1 : opacity);
   const parts: string[] = [];
 
   // The box, and a person's head above it (`.person__head`: 38px, pulled
   // 16px into the box).
-  const body: Placed = { ...node, y: node.y + node.bodyTop, height: node.height - node.bodyTop };
+  const body: Placed = { ...node, ...shapeBox(node.data, node) };
   parts.push(toMarkup(nodeShapePrims(node.data, body, fill)));
 
   const centreX = node.x + node.width / 2;
@@ -527,9 +532,11 @@ function paintNode(node: Placed): string {
   // The baselines below were tuned from the padding's edge, inside the
   // 1px border the Studio's text also sits within.
   let cursor = node.textTop !== undefined ? node.y + node.textTop - 1 : body.y + padTop;
+  if (below) cursor = body.y + body.height + UNDER_GAP - 1;
+  else if (sized) cursor = body.y + (body.height - textHeight(node.data, innerWidth)) / 2 - 1;
   // A box Structurizr sized keeps its text centred in it, as Structurizr
   // draws it (PP-228); every other box grew to fit its text, top down.
-  if (node.data.fontSize) {
+  else if (node.data.fontSize) {
     const icon = node.data.icon?.startsWith("data:") ? ICON_ALLOWANCE : 0;
     const text =
       icon +
@@ -548,12 +555,14 @@ function paintNode(node: Placed): string {
   const icon = node.data.icon;
   if (icon && icon.startsWith("data:")) {
     const tint = node.data.iconTint ? ` filter="url(#${tintFilterId(node.data.iconTint)})"` : "";
+    const size = below ? underIcon(body) : ICON_SIZE;
+    const top = below ? body.y + (body.height - size) / 2 : cursor + ICON_MARGIN_TOP;
     parts.push(
-      `<image x="${round(centreX - ICON_SIZE / 2)}" y="${round(cursor + ICON_MARGIN_TOP)}" ` +
-        `width="${ICON_SIZE}" height="${ICON_SIZE}" preserveAspectRatio="xMidYMid meet" ` +
+      `<image x="${round(centreX - size / 2)}" y="${round(top)}" ` +
+        `width="${round(size)}" height="${round(size)}" preserveAspectRatio="xMidYMid meet" ` +
         `href="${escapeXml(icon)}"${tint}/>`,
     );
-    cursor += ICON_MARGIN_TOP + ICON_SIZE + ICON_MARGIN_BOTTOM;
+    if (!below) cursor += ICON_MARGIN_TOP + ICON_SIZE + ICON_MARGIN_BOTTOM;
   }
   const { labelId } = node.data.marks ?? {};
   if (labelId) {
@@ -771,7 +780,7 @@ function paintEdge(
   // The canvas's own geometry (PP-222): the same line style, the same
   // offset between parallel lines, the same label point.
   const end = (node: Placed) => 
-    endRect(node, node.isBoundary ? node.data.notation?.shape : node.data.shape);
+    node.isBoundary ? endRect(node, node.data.notation?.shape) : nodeEnd(node, node.data);
   const geometry = edgeGeometry({
     source: end(source),
     target: end(target),

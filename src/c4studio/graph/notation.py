@@ -170,6 +170,14 @@ FILL_PATTERN = Setting(
     "c4studio.fill.pattern", "fillPattern", *_one_of("hatch", "none")
 )
 
+LABEL_POSITION = Setting(
+    "c4studio.label.position", "labelPosition", *_one_of("below", "inside")
+)
+
+#: Shapes drawn at the size their style gives; any shape is when its text is
+#: under it (PP-401).
+SIZED_SHAPES = frozenset({"Circle", "Ellipse"})
+
 BADGES_COLOUR = Setting(
     "c4studio.badges.color",
     "badgesColor",
@@ -193,6 +201,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
         "a number from 0 (no fill) to 1",
     ),
     FILL_PATTERN,
+    LABEL_POSITION,
     Setting("c4studio.color.secondary", "secondaryColor", _colour, _COLOUR_EXPECTS),
     Setting(
         "c4studio.boundary.label",

@@ -7,7 +7,8 @@
 // of its own for them.
 
 import { round } from "./drawing";
-import type { Gap, Side } from "./orthogonal";
+import { shapeBox, textBelow, type NodeTextData } from "./nodeMetrics";
+import type { Gap, Rect, Side } from "./orthogonal";
 
 export interface Box {
   x: number;
@@ -285,9 +286,27 @@ const OUTLINES: Record<string, Outline> = {
 export const outlineOf = (shape: string | undefined): Outline | undefined =>
   OUTLINES[shape ?? ""];
 
+/** How far an ellipse's edge is inside its box. */
+const roundGap: Gap = (side, at, { width, height }) => {
+  const [along, across] = side === "left" || side === "right" ? [height, width] : [width, height];
+  const off = Math.min(1, Math.abs(at - along / 2) / (along / 2));
+  return (across / 2) * (1 - Math.sqrt(1 - off * off));
+};
+
+const isRound = (shape: string | undefined): boolean => shape === "Circle" || shape === "Ellipse";
+
 /** `box` as a line's end sees it: with its outline, where that is not the
     box itself. */
 export function endRect<T extends Box>(box: T, shape: string | undefined): T & { gap?: Gap } {
-  const outline = outlineOf(shape);
-  return outline ? { ...box, gap: outline.gap } : box;
+  const gap = isRound(shape) ? roundGap : outlineOf(shape)?.gap;
+  return gap ? { ...box, gap } : box;
+}
+
+/** The same for an element: its shape alone, when its text is under it. */
+export function nodeEnd<T extends Box>(box: T, data: NodeTextData): T & Pick<Rect, "gap" | "below"> {
+  if (!textBelow(data)) return endRect(box, data.shape);
+  const shape = shapeBox(data, box);
+  const height = shape.y + shape.height - box.y;
+  const below = { width: box.width, height: box.height - height };
+  return endRect({ ...box, x: shape.x, width: shape.width, height, below }, data.shape);
 }

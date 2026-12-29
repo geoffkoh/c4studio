@@ -23,11 +23,13 @@ from c4studio.graph.notation import (
     ELEMENT_MARKS,
     ELEMENT_STYLE,
     FILL_PATTERN,
+    LABEL_POSITION,
     LEGEND_MODE,
     MARKS,
     NOTATION,
     RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
+    SIZED_SHAPES,
     apply_style,
     read_settings,
     with_identifier,
@@ -664,6 +666,7 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
         # once every rule has applied, since `true` means the final text
         # colour (PP-234).
         icon_tint = ""
+        size: dict[str, int] = {}
         applied = [pair for tag in ordered for pair in by_tag.get(tag, ())]
         for index, style in applied:
             if style.tag not in matched:
@@ -700,6 +703,8 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
                 data["textColor"] = style.color
             if style.shape is not None:
                 data["shape"] = style.shape.value
+            sides = {"width": style.width, "height": style.height}
+            size.update({side: n for side, n in sides.items() if n and n > 0})
             if style.icon:
                 data["icon"] = style.icon
                 # The path as written, for the details card (PP-232): what
@@ -731,6 +736,10 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
                 show_description = style.description
         if matched:
             data["matchedStyles"] = matched
+        # Every other box is as big as its text needs.
+        position = data.get(NOTATION, {}).get(LABEL_POSITION.field)
+        if size and (data.get("shape") in SIZED_SHAPES or position == "below"):
+            data["styleSize"] = size
         if origins:
             data["styleOrigins"] = origins
         # An icon drawn in `currentColor` asks for the colour around it,

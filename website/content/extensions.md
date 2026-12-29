@@ -32,7 +32,8 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.timeline.view` | CALM timeline metadata | The view to draw of [each moment](notation.html#a-calm-timeline), by key. |
 | `c4studio.badges` | Element or relationship property | Short texts, such as record ids, drawn as [badges](notation.html#badges-c4studiobadges). |
 | `c4studio.glyph` | Element or relationship property | A [small sign](notation.html#signs-in-the-corners-c4studioglyph) for an element's state or change: `?`, `hourglass`, `cross`, `+`, `~` or `-`. |
-| `c4studio.badges.color` | Style property | The colour of those badges. |
+| `c4studio.badges.color` | Style property | The colour of those badges, or [colours by prefix](notation.html#badges-c4studiobadges). |
+| `c4studio.label.position` | Element style property | `below` puts an element's text [under its shape](notation.html#small-shapes-c4studiolabelposition), as for the events of a business process. |
 | Theme files | `theme` with a path | Inlined at parse time, so they work offline. Icons become `data:` URIs. |
 | `c4studio.lint.json` | File beside the workspace | Which built-in checks `c4 lint` runs. See [Linting and model rules](linting.html). |
 | `c4studio.schema` | Workspace property | Names a model schema: your own rules, such as "every firewall rule has an id", checked by `c4 lint` and marked in the Studio. See [Linting and model rules](linting.html#your-own-rules-a-model-schema). |

@@ -21,6 +21,8 @@ traps, for whoever is about to change the module.
 
 **Marks** (PP-367): what an element's or a relationship's *own* properties draw travels as `data["marks"]`, apart from what styles set (`notation`). An instance shows its element's, its own winning; a line lifted onto a boundary or merged by collapsing a group stands for several relationships and has none, like perspectives. `marks.ts` draws them on the outline (`topCorner` in `shapes.ts` says where a shape's edge is), and `edgeLabel.ts` lays out a line's label with them, for both renderers and both layout engines.
 
+**A shape of a fixed size** (PP-401): `shapeSize` in `nodeMetrics.ts` says a `Circle` or `Ellipse` has its style's size, and `textBelow` that the text is under the shape, asked for or because it does not fit. The React Flow node is still the whole of it, shape and text; `shapeBox` is where in it the shape is drawn, and `nodeEnd` (`outlines.ts`) what a line ends on, so a line at the bottom starts below the text (`Rect.below`). ELK is given the shape alone, with the text as a label outside it, or its ports would spread down the side of the text.
+
 **What is written in a box** besides its name (PP-375 … PP-378): `tags.ts` draws the row of small tags, `ring.ts` the ring after a proposed element's name, and the identifier line is text above it. All of them count in the height `nodeMetrics.ts` measures, so both layout engines leave room.
 
 **What is on a line** (PP-379 … PP-382): `lineMarks.ts` puts the starting dot and the numbered disc on the line, finding the place with `alongPath.ts`, which walks any path the way it is drawn, whatever its style. `notes.ts` is the one numbering for the key: merged lines' notes take numbers no `c4studio.ref` uses (`_key_references` in `view_graph.py`).
