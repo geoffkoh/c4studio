@@ -1046,6 +1046,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.glyph` | On an element or a relationship, or in a style's `properties` | A sign in a top corner: `?`, `hourglass` or `cross` in a disc on the right, `+`, `~` or `-` in a square on the left, or one of each, comma separated. An element's own wins over its style's, corner by corner; `none` removes both. |
 | `c4studio.label.position` | In an **element** style's `properties` | `below`: the text goes under the shape, which takes the style's `width` and `height` (72 by 48 without them). `inside` keeps it in a `Circle`, `Ellipse` or `Diamond` that has a size; without either, it goes below when it does not fit. |
 | `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. `ASM: #e8741c` colours the badges starting `ASM`, alone or after the colour for the rest. Badges in the plain colour come first. |
+| `c4studio.badges.style` | In an element or relationship style's `properties` | `solid` (the default), `outline` or `dashed`, for all of them or by prefix: `ASM: outline, OPN: dashed`. |
 
 ```dsl
 workspace "Extensions" {

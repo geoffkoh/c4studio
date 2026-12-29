@@ -357,6 +357,17 @@ One kind of record can have its own colour. Name the letters its ids start with,
 
 The letters are white or dark, whichever can be read. Badges in the plain colour come first, then the others in the order you list them, so the one shown before a count such as `+2` is never an assumption while a red one is hidden behind it.
 
+Colour alone is lost in a black-and-white print, and some readers cannot tell red from orange. `c4studio.badges.style` changes how the pill is drawn, and is written the same way:
+
+| `c4studio.badges.style` | What it does |
+| --- | --- |
+| `solid` | A filled pill, which is what you get without it. |
+| `outline` | A white pill with a line in the badge's colour. |
+| `dashed` | The same with a dashed line. |
+| `ASM: outline, OPN: dashed` | Assumptions are outlined and open points dashed. The others stay as they were. |
+
+The text of an outlined badge is in the badge's colour, or dark where that colour is too pale to read on white. The two properties are independent, so a kind of record can have a colour, a style or both.
+
 ## Views side by side
 
 A change is easier to follow when its steps are next to each other. `c4 render` draws several views as one SVG, with each view's title over it:

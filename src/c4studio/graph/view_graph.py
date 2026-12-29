@@ -21,7 +21,9 @@ from typing import Any
 
 from c4studio.graph.highlight import highlight
 from c4studio.graph.notation import (
+    BADGES,
     BADGES_COLOUR,
+    BADGES_STYLE,
     BOUNDARY_TYPE,
     ELEMENT_MARKS,
     ELEMENT_STYLE,
@@ -42,6 +44,7 @@ from c4studio.graph.notation import (
     VIEW_SETTINGS,
     WORKSPACE_SETTINGS,
     apply_style,
+    badge_look,
     over_sign,
     read_settings,
     tags_shown,
@@ -1052,7 +1055,7 @@ def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
     """The row for one boundary: ``Boundary``, or the style that draws it."""
     drawn = ("stroke", "background", "border", "strokeWidth")
     # What is written on it, and in what colour, says nothing about the box.
-    words = {s.field for s in (BADGES_COLOUR, BOUNDARY_TYPE, GLYPH, TYPE)}
+    words = {s.field for s in (BADGES_COLOUR, BADGES_STYLE, BOUNDARY_TYPE, GLYPH, TYPE)}
     notation = {k: v for k, v in data.get(NOTATION, {}).items() if k not in words}
     if not notation and not any(data.get(field) for field in drawn):
         return {"kind": "element", **BOUNDARY_LEGEND}
@@ -1552,6 +1555,36 @@ def _attach_marks(workspace: Workspace, nodes: list[GraphNode]) -> None:
         marks = {k: v for k, v in found.items() if v or k == GLYPH.field}
         if marks:
             node["data"][MARKS] = marks
+
+
+def _attach_badge_looks(workspace: Workspace, nodes: list[GraphNode]) -> None:
+    """Draw a boundary's badges as the same element's box has them (PP-416).
+
+    The rules for ``Element`` and for a kind do not reach a boundary, whose
+    fill is not a box's (see `boundary_tags`), but a record's badge is the
+    same badge wherever the element is drawn.
+    """
+    badged = [
+        node["data"]
+        for node in nodes
+        if node["data"].get("kind") == "boundary"
+        and node["data"].get(MARKS, {}).get(BADGES.field)
+    ]
+    if not badged:
+        return
+    styles = [
+        *theme_styles(workspace).element_styles,
+        *workspace.views.configuration.styles.element_styles,
+    ]
+    for data in badged:
+        look: dict[str, Any] = {}
+        for tag in ("Element", str(data.get("boundaryLabel", ""))):
+            for style in styles:
+                if style.tag == tag and style.color_scheme != ColorScheme.DARK:
+                    own = read_settings((BADGES_COLOUR, BADGES_STYLE), style.properties)
+                    look = badge_look(look, own)
+        if notation := badge_look(look, data.get(NOTATION, {})):
+            data[NOTATION] = notation
 
 
 def _shown(sign: Mapping[str, str], hidden: Collection[str]) -> dict[str, str]:
@@ -2096,6 +2129,7 @@ def build_view_graph(
         data["legend"] = legend_entries(data["nodes"], data["edges"])
     _attach_perspectives(workspace, data)
     _attach_marks(workspace, data["nodes"])
+    _attach_badge_looks(workspace, data["nodes"])
     _key_references(data)
     settings = read_settings(VIEW_SETTINGS, {**workspace.properties, **view.properties})
     hidden = settings.get(GLYPHS_HIDE.field, ())

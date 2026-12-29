@@ -45,7 +45,7 @@ folded into Diagrams as an editor panel (PP-214).
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on Windows and Python 3.14, and on macOS after each merge only (PP-389) |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | The notation extension (PP-399 … PP-414) is merged and **not released**. Then the owner's 1.0 review |
+| Next release | The notation extension (PP-399 … PP-416) is merged and **not released**. Then the owner's 1.0 review |
 | Open `PP` tickets | PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Two live examples: `example/` (this codebase's model) and `example-bank/` (`meridian_bank` with `architecture-portal`, PP-317) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
@@ -58,7 +58,7 @@ The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
 
-### The notation extension (PP-399 … PP-414)
+### The notation extension (PP-399 … PP-416)
 
 Sixteen additions to the house notation, listed in `notation-plan.md`.
 
@@ -70,8 +70,8 @@ Sixteen additions to the house notation, listed in `notation-plan.md`.
   boxes or fewer or names a layout itself.
 - **`calm validate` was not run** on the changed CALM notation sample: the
   CLI is not on this machine.
-- **The owner's own regression set** (`examples/notation-v0.5/render.sh`, 47
-  views) is not in this repo, so the samples were compared instead.
+- **`samples/notation/`** has the model in both languages and one theme
+  (PP-415). The brief's `examples/notation-v0.5` never existed here.
 
 ### Samples, editor layouts and 0.9.2 (PP-390 … PP-395)
 

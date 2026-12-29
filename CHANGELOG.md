@@ -63,6 +63,8 @@ extension is versioned and released separately.
   tags and badges.
 - The notation sample is one folder, `samples/notation/`: the same model in
   Structurizr DSL and in CALM, with one theme file for both.
+- `c4studio.badges.style` draws badges `solid`, `outline` or `dashed`, for all of
+  them or by how they start, such as `ASM: outline, OPN: dashed`.
 
 ## 0.9.2 (2026-12-29)
 

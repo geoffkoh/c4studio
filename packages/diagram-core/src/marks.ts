@@ -49,7 +49,7 @@ export function markPrims(data: MarkedData, box: Box, taken = 0): Prim[] {
   const row = badgeRow(
     data.marks?.badges,
     BOX_PILL,
-    data.notation?.badgesColor,
+    data.notation,
     below ? nodeWidth(data) : end - box.x - Math.max(corner.left, 8) - taken,
   );
   return [
@@ -66,7 +66,7 @@ export function markPrims(data: MarkedData, box: Box, taken = 0): Prim[] {
     label, or the Studio's collapse control. */
 export function boundaryMarkPrims(data: MarkedData, box: Box): Prim[] {
   const glyph = data.marks?.glyph;
-  const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, box.width / 2);
+  const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation, box.width / 2);
   let at = box.x + box.width - 14;
   const place = (width: number): number => {
     at -= width;

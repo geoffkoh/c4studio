@@ -180,18 +180,55 @@ function badgePills(badges, size, room = Number.POSITIVE_INFINITY) {
 	const [first] = badges;
 	return [(first.length <= letters ? first : `${first.slice(0, Math.max(1, letters - 1))}…`) + rest];
 }
-/** The badge's colour, and where its colour comes in the order they are
-drawn: the plain colour first, then the prefixes as written (PP-400). */
-function colourOf(badge, colours) {
-	if (typeof colours !== "object") return [colours ?? "#b3261e", 0];
-	const prefixes = Object.keys(colours).filter(Boolean);
+/** The value for a badge: that of the longest prefix it starts with, and
+which one that is as written, or the plain value and -1. */
+function forBadge(badge, values) {
+	if (typeof values !== "object") return [values, -1];
+	const prefixes = Object.keys(values).filter(Boolean);
 	const found = prefixes.filter((prefix) => badge.toLowerCase().startsWith(prefix.toLowerCase())).sort((a, b) => b.length - a.length)[0];
-	return found ? [colours[found], 1 + prefixes.indexOf(found)] : [colours[""] ?? "#b3261e", 0];
+	return found ? [values[found], prefixes.indexOf(found)] : [values[""], -1];
 }
-/** Pills in a row from `x`, their middle on `y`, with every badge in full
+/** How one badge is drawn. An outlined one is white, so it reads the same
+on any box, and its text is its colour where that can be read. */
+function badgePaint(badge, look = {}) {
+	const colour = forBadge(badge, look.badgesColor)[0] ?? "#b3261e";
+	const style = forBadge(badge, look.badgesStyle)[0] ?? "solid";
+	return style === "solid" ? {
+		fill: colour,
+		line: colour,
+		ink: inkOn(colour),
+		dashed: false
+	} : {
+		fill: "#ffffff",
+		line: colour,
+		ink: inkOnCanvas(colour),
+		dashed: style === "dashed"
+	};
+}
+/** An outlined pill's line, which is inside the size a solid one has. */
+var PILL_LINE = 1.2;
+function pillPrim(x, y, width, height, badge, look) {
+	const { fill, line, dashed } = badgePaint(badge, look);
+	const inset = fill === line ? 0 : PILL_LINE / 2;
+	return prim("rect", {
+		x: x + inset,
+		y: y - height / 2 + inset,
+		width: width - 2 * inset,
+		height: height - 2 * inset,
+		rx: height / 2 - inset,
+		fill,
+		...inset ? {
+			stroke: line,
+			strokeWidth: PILL_LINE
+		} : {},
+		...dashed ? { strokeDasharray: "3 2" } : {}
+	});
+}
+/** Badges come in the order their colours do: the plain colour first, then
+the prefixes as written (PP-400). Pills in a row from `x`, their middle on `y`, with every badge in full
 as the tooltip; and how wide the row is. */
-function badgeRow(badges, size, colours, room) {
-	const sorted = [...badges ?? []].sort((a, b) => colourOf(a, colours)[1] - colourOf(b, colours)[1]);
+function badgeRow(badges, size, look, room) {
+	const sorted = [...badges ?? []].sort((a, b) => forBadge(a, look?.badgesColor)[1] - forBadge(b, look?.badgesColor)[1]);
 	const pills = badgePills(sorted, size, room);
 	if (pills.length === 0) return {
 		width: 0,
@@ -205,15 +242,7 @@ function badgeRow(badges, size, colours, room) {
 				const width = pillWidth(text, size);
 				const left = at;
 				at += width + GAP$1;
-				const [colour] = colourOf(sorted[i], colours);
-				return [prim("rect", {
-					x: left,
-					y: y - size.height / 2,
-					width,
-					height: size.height,
-					rx: size.height / 2,
-					fill: colour
-				}), textPrim(text, left + width / 2, y + size.font * .35, size.font, inkOn(colour), {
+				return [pillPrim(left, y, width, size.height, sorted[i], look), textPrim(text, left + width / 2, y + size.font * .35, size.font, badgePaint(sorted[i], look).ink, {
 					fontFamily: MONO,
 					fontWeight: 700,
 					textAnchor: "middle"
@@ -2163,7 +2192,7 @@ function markPrims(data, box, taken = 0) {
 	const disc = glyph?.state && dyRight < box.height / 2 ? right + HALF$1 + GAP : 0;
 	const end = box.x + box.width - Math.max(corner.right, 8, disc);
 	const below = textBelow(data);
-	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, below ? nodeWidth(data) : end - box.x - Math.max(corner.left, 8) - taken);
+	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation, below ? nodeWidth(data) : end - box.x - Math.max(corner.left, 8) - taken);
 	return [
 		...changeGlyph(glyph, box.x + left, box.y + dy),
 		...stateGlyph(glyph, box.x + box.width - right, box.y + dyRight),
@@ -2174,7 +2203,7 @@ function markPrims(data, box, taken = 0) {
 label, or the Studio's collapse control. */
 function boundaryMarkPrims(data, box) {
 	const glyph = data.marks?.glyph;
-	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, box.width / 2);
+	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation, box.width / 2);
 	let at = box.x + box.width - 14;
 	const place = (width) => {
 		at -= width;
@@ -2224,7 +2253,7 @@ function edgeLabelLayout(data) {
 		width: 12,
 		height: 16
 	};
-	const row = badgeRow(data.marks?.badges, LINE_PILL, data.notation?.badgesColor);
+	const row = badgeRow(data.marks?.badges, LINE_PILL, data.notation);
 	const signs = glyphRow(data.marks, SMALL);
 	const gap = (row.width || signs.width) && data.label ? 6 : 0;
 	const between = row.width && signs.width ? GLYPH_GAP : 0;

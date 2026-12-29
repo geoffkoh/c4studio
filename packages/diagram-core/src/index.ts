@@ -142,8 +142,8 @@ export type {
   RelationshipMarks,
   RelationshipNotation,
 } from "./notation";
-export { badgeColour } from "./badges";
-export { type BadgeColours } from "./notation";
+export { badgePaint } from "./badges";
+export { type BadgeLook } from "./notation";
 export { inkOn } from "./colour";
 export { HatchDefs } from "./components/HatchDefs";
 export { dashPaint } from "./drawing";

@@ -82,7 +82,7 @@ export function edgeLabelLayout(data: EdgeLabelData): EdgeLabelLayout {
   const box = data.label
     ? edgeLabelBox(data.label)
     : { lines: [""], width: 2 * EDGE_LABEL_INSET_X, height: EDGE_LABEL_LEADING + 4 };
-  const row = badgeRow(data.marks?.badges, LINE_PILL, data.notation?.badgesColor);
+  const row = badgeRow(data.marks?.badges, LINE_PILL, data.notation);
   const signs = glyphRow(data.marks, SMALL);
   const gap = (row.width || signs.width) && data.label ? LABEL_GAP : 0;
   const between = row.width && signs.width ? GLYPH_GAP : 0;

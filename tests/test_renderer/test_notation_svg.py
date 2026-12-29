@@ -91,14 +91,16 @@ def test_badges_are_pills_on_the_top_edge() -> None:
     svg = _render("notation/workspace.dsl", "Context")
     fraud = _node(svg, "fraud")
     assert "<title>OPN-002, OPN-007</title>" in fraud
+    # Dashed ones: the line is inside the 14 px a filled one has.
     box = re.search(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"', fraud)
     pills = re.findall(
-        r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="14" rx="7"', fraud
+        r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="12.8" rx="6.4"',
+        fraud,
     )
     assert box and len(pills) == 2
     left, top, width = map(float, box.groups())
     for x, y, w in ([float(v) for v in pill] for pill in pills):
-        assert y == pytest.approx(top - 7, abs=0.02)  # astride the edge
+        assert y == pytest.approx(top - 6.4, abs=0.02)  # astride the edge
         assert left < x and x + w < left + width
 
 
@@ -1210,3 +1212,67 @@ def test_what_a_highlight_leaves_out_is_faint_in_the_svg() -> None:
     shown = render_view(workspace, view, perspective="Nothing")
     assert '<g opacity="0.1">' in _node(shown, "batch")
     assert ">Not highlighted<" not in shown
+
+
+def test_a_badge_is_filled_outlined_or_dashed_by_its_prefix() -> None:
+    svg = _draw("""
+workspace {
+    model {
+        a = softwareSystem "A" {
+            properties {
+                "c4studio.badges" "ASM-1, OPN-2"
+            }
+        }
+        b = softwareSystem "B" {
+            properties {
+                "c4studio.badges" "DEC-3"
+            }
+        }
+        a -> b "Feeds" {
+            properties {
+                "c4studio.badges" "RSK-4"
+            }
+        }
+    }
+    views {
+        systemLandscape V {
+            include *
+        }
+        styles {
+            element "Element" {
+                properties {
+                    "c4studio.badges.color" "#b3261e, ASM: #e8741c"
+                    "c4studio.badges.style" "ASM: outline"
+                }
+            }
+            element "Software System" {
+                properties {
+                    "c4studio.badges.style" "opn: dashed"
+                }
+            }
+            relationship "Relationship" {
+                properties {
+                    "c4studio.badges.style" "outline"
+                }
+            }
+        }
+    }
+}
+""")
+
+    def pill(text: str) -> dict[str, str]:
+        found = re.search(rf"<rect ([^>]*)/><text ([^>]*)>{text}</text>", svg)
+        assert found
+        names = ("fill", "stroke", "stroke-dasharray")
+        read = {n: re.search(rf'(?:^| ){n}="([^"]+)"', found[1]) for n in names}
+        ink = re.search(r' fill="([^"]+)"', found[2])
+        assert ink
+        return {**{n: m[1] for n, m in read.items() if m}, "ink": ink[1]}
+
+    # Orange cannot be read on white, so its text is dark.
+    orange = {"fill": "#ffffff", "stroke": "#e8741c", "ink": "#111827"}
+    red = {"fill": "#ffffff", "stroke": "#b3261e", "ink": "#b3261e"}
+    assert pill("ASM-1") == orange
+    assert pill("OPN-2") == {**red, "stroke-dasharray": "3 2"}
+    assert pill("DEC-3") == {"fill": "#b3261e", "ink": "#ffffff"}
+    assert pill("RSK-4") == red

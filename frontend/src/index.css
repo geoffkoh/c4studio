@@ -2907,8 +2907,9 @@ button {
 }
 
 .details__badge {
+  border: 1px solid;
   border-radius: 9px;
-  padding: 2px 8px;
+  padding: 1px 7px;
   font: 700 11px/14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 

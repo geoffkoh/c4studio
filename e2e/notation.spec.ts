@@ -236,7 +236,7 @@ test("badges sit on the box's edge, cost it no room, and are listed in its detai
   await page.getByRole("button", { name: "Details", exact: true }).click();
   await expect(page.locator(".details__badge")).toHaveText(["OPN-002", "ASM-008", "RSK-011"]);
   // One kind of record has a colour of its own, here and on the box.
-  await expect(page.locator(".details__badge").nth(1)).toHaveCSS("background-color", "rgb(232, 116, 28)");
+  await expect(page.locator(".details__badge").nth(1)).toHaveCSS("border-color", "rgb(232, 116, 28)");
 });
 
 test("a line's badges follow the first line of its label", async ({ page }) => {
@@ -645,4 +645,16 @@ test("a highlight fades the rest of the view", async ({ page }) => {
     (paths) => paths.filter((path) => getComputedStyle(path).opacity === "0.1").length,
   );
   expect(await faint).toBe(2);
+});
+
+test("a badge's style is on the box and in its details", async ({ page }) => {
+  await open(page, "Containers");
+  const pill = node(page, "hub.router").locator(".c4-badges rect");
+  await expect(pill).toHaveAttribute("fill", "#ffffff");
+  await expect(pill).toHaveAttribute("stroke", "#e8741c");
+  await page.getByRole("button", { name: "Details" }).click();
+  await node(page, "hub.router").click();
+  const listed = page.locator(".details__badge", { hasText: "ASM-008" });
+  await expect(listed).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(listed).toHaveCSS("border-color", "rgb(232, 116, 28)");
 });

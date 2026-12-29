@@ -1,8 +1,8 @@
 // Badges: short texts such as record ids, on a box's top edge or beside a
 // line's label (`c4studio.badges`, PP-367).
 
-import type { BadgeColours } from "./notation";
-import { inkOn } from "./colour";
+import type { BadgeLook } from "./notation";
+import { inkOn, inkOnCanvas } from "./colour";
 import { group, prim, textPrim, type Prim } from "./drawing";
 
 export const BADGE_COLOUR = "#b3261e";
@@ -51,32 +51,62 @@ export function badgePills(
   return [(first.length <= letters ? first : `${first.slice(0, Math.max(1, letters - 1))}…`) + rest];
 }
 
-/** The badge's colour, and where its colour comes in the order they are
-    drawn: the plain colour first, then the prefixes as written (PP-400). */
-function colourOf(badge: string, colours: BadgeColours | undefined): [colour: string, place: number] {
-  if (typeof colours !== "object") return [colours ?? BADGE_COLOUR, 0];
-  const prefixes = Object.keys(colours).filter(Boolean);
+/** The value for a badge: that of the longest prefix it starts with, and
+    which one that is as written, or the plain value and -1. */
+function forBadge(
+  badge: string,
+  values: string | Record<string, string> | undefined,
+): [value: string | undefined, place: number] {
+  if (typeof values !== "object") return [values, -1];
+  const prefixes = Object.keys(values).filter(Boolean);
   const found = prefixes
     .filter((prefix) => badge.toLowerCase().startsWith(prefix.toLowerCase()))
     .sort((a, b) => b.length - a.length)[0];
-  return found
-    ? [colours[found], 1 + prefixes.indexOf(found)]
-    : [colours[""] ?? BADGE_COLOUR, 0];
+  return found ? [values[found], prefixes.indexOf(found)] : [values[""], -1];
 }
 
-export const badgeColour = (badge: string, colours?: BadgeColours): string =>
-  colourOf(badge, colours)[0];
+/** How one badge is drawn. An outlined one is white, so it reads the same
+    on any box, and its text is its colour where that can be read. */
+export function badgePaint(
+  badge: string,
+  look: BadgeLook = {},
+): { fill: string; line: string; ink: string; dashed: boolean } {
+  const colour = forBadge(badge, look.badgesColor)[0] ?? BADGE_COLOUR;
+  const style = forBadge(badge, look.badgesStyle)[0] ?? "solid";
+  return style === "solid"
+    ? { fill: colour, line: colour, ink: inkOn(colour), dashed: false }
+    : { fill: "#ffffff", line: colour, ink: inkOnCanvas(colour), dashed: style === "dashed" };
+}
 
-/** Pills in a row from `x`, their middle on `y`, with every badge in full
+/** An outlined pill's line, which is inside the size a solid one has. */
+const PILL_LINE = 1.2;
+
+function pillPrim(x: number, y: number, width: number, height: number, badge: string, look?: BadgeLook): Prim {
+  const { fill, line, dashed } = badgePaint(badge, look);
+  const inset = fill === line ? 0 : PILL_LINE / 2;
+  return prim("rect", {
+    x: x + inset,
+    y: y - height / 2 + inset,
+    width: width - 2 * inset,
+    height: height - 2 * inset,
+    rx: height / 2 - inset,
+    fill,
+    ...(inset ? { stroke: line, strokeWidth: PILL_LINE } : {}),
+    ...(dashed ? { strokeDasharray: "3 2" } : {}),
+  });
+}
+
+/** Badges come in the order their colours do: the plain colour first, then
+    the prefixes as written (PP-400). Pills in a row from `x`, their middle on `y`, with every badge in full
     as the tooltip; and how wide the row is. */
 export function badgeRow(
   badges: readonly string[] | undefined,
   size: PillSize,
-  colours?: BadgeColours,
+  look?: BadgeLook,
   room?: number,
 ): { width: number; prims: (x: number, y: number) => Prim[] } {
   const sorted = [...(badges ?? [])].sort(
-    (a, b) => colourOf(a, colours)[1] - colourOf(b, colours)[1],
+    (a, b) => forBadge(a, look?.badgesColor)[1] - forBadge(b, look?.badgesColor)[1],
   );
   const pills = badgePills(sorted, size, room);
   if (pills.length === 0) return { width: 0, prims: () => [] };
@@ -91,18 +121,10 @@ export function badgeRow(
             const width = pillWidth(text, size);
             const left = at;
             at += width + GAP;
-            // The first and a count is the first's colour.
-            const [colour] = colourOf(sorted[i], colours);
+            // The first and a count is drawn as the first.
             return [
-              prim("rect", {
-                x: left,
-                y: y - size.height / 2,
-                width,
-                height: size.height,
-                rx: size.height / 2,
-                fill: colour,
-              }),
-              textPrim(text, left + width / 2, y + size.font * 0.35, size.font, inkOn(colour), {
+              pillPrim(left, y, width, size.height, sorted[i], look),
+              textPrim(text, left + width / 2, y + size.font * 0.35, size.font, badgePaint(sorted[i], look).ink, {
                 fontFamily: MONO,
                 fontWeight: 700,
                 textAnchor: "middle",
