@@ -36,8 +36,7 @@ async function open(
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(file);
-  // The file list says so beside a CALM file's name.
-  await openFile(page, base === CALM_URL ? `${file} CALM` : file);
+  await openFile(page, file);
   const views = (await (await page.request.get(new URL("/api/views", page.url()).href)).json()) as {
     key: string;
     title: string;

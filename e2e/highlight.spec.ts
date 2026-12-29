@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFile } from "./helpers";
 
 // A forwarded request still in flight when a test ends would otherwise fail
 // the next one.
@@ -38,8 +39,7 @@ async function openSource(
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(path);
-  const file = path.split("/").pop() as string;
-  await page.getByRole("button", { name: file, exact: true }).click();
+  await openFile(page, path);
   await page.locator(".topbar__source").click();
   await expect(page.locator(".editor__surface .cm-editor")).toBeVisible();
   // Switching files while another workspace is loaded swaps the buffer

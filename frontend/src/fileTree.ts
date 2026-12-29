@@ -16,7 +16,7 @@ export interface TreeRow {
   name: string;
   depth: number;
   kind: "dir" | SourceKind;
-  /** Files only: a workspace's format, so the tree can mark CALM. */
+  /** Files only: a workspace's format, so the tree can say its language. */
   format?: SourceEntry["format"];
   /** Folders only: whether this row is open. */
   expanded?: boolean;

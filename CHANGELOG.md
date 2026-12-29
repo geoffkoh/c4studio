@@ -81,6 +81,8 @@ extension is versioned and released separately.
   `complete/insurance-claims/`.
   `samples/README.md` lists them all, and internet banking is there in both
   languages to compare.
+- The Studio's file list says what each file is written in: DSL, JSON
+  (Structurizr's) or CALM. Only CALM files were marked.
 
 ## 0.9.1 (2026-12-25)
 

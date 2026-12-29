@@ -69,7 +69,7 @@ async function open(page: Page, file: string, view: RegExp) {
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(file);
-  await page.getByRole("button", { name: "workspace.dsl", exact: true }).click();
+  await page.getByRole("button", { name: "workspace.dsl DSL", exact: true }).click();
   // The previous file may have a view the pattern matches too, so wait for
   // this one before looking for its views.
   await expect(page.locator("header")).toContainText(file);
