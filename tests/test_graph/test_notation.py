@@ -724,3 +724,83 @@ def test_merged_lines_number_on_from_the_references() -> None:
 def test_a_reference_is_a_small_whole_number(written: str) -> None:
     marks, found = _line_marks(f'"c4studio.ref" "{written}"')
     assert not marks and "from 1 to 99" in found[0]
+
+
+_CUES = """
+workspace {
+    model {
+        a = softwareSystem "A" "One." {
+            tags "New" "In scope"
+        }
+        b = softwareSystem "B" "Two." {
+            tags "In scope"
+        }
+        a -> b "Uses" "HTTP" "Late"
+    }
+    views {
+        systemLandscape V {
+            include *
+            properties {
+                "c4studio.legend.mode" "MODE"
+            }
+        }
+        styles {
+            element "Element" {
+                background #ffffff
+            }
+            element "In scope" {
+                properties {
+                    "c4studio.strokeWidth" "4"
+                    "c4studio.legend" "In scope"
+                }
+            }
+            element "New" {
+                background #93abee
+                properties {
+                    "c4studio.legend" "Introduced here"
+                }
+            }
+            element "Retiring" {
+                border Dashed
+                properties {
+                    "c4studio.legend" "On its way out"
+                }
+            }
+            relationship "Late" {
+                style Dotted
+                properties {
+                    "c4studio.legend" "Overnight"
+                }
+            }
+        }
+    }
+}
+"""
+
+
+def test_a_key_of_cues_has_a_row_per_rule_in_use_showing_only_that_rule() -> None:
+    legend = _graph(parse_dsl(_CUES.replace("MODE", "cues")), "V")["legend"]
+    assert [row["label"] for row in legend] == [
+        "In scope",
+        "Introduced here",
+        "Overnight",
+    ]
+    scope, new, late = legend
+    assert scope["strokeWidth"] == 4 and "colour" not in scope
+    assert new["colour"] == "#93abee" and "strokeWidth" not in new
+    assert late["lineStyle"] == "dotted" and "colour" not in late
+    assert late["notation"] == {"arrowhead": "none"}
+
+
+def test_the_key_is_otherwise_one_row_per_look() -> None:
+    legend = _graph(parse_dsl(_CUES.replace("MODE", "styles")), "V")["legend"]
+    assert (
+        legend
+        == _graph(parse_dsl(_CUES.replace("legend.mode", "legend.none")), "V")["legend"]
+    )
+    assert not any(row.get("cue") for row in legend)
+
+
+def test_an_unknown_key_mode_is_reported() -> None:
+    [found] = _found(parse_dsl(_CUES.replace("MODE", "rules")))
+    assert "view 'V'" in found and "styles, cues" in found

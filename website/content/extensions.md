@@ -26,6 +26,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.initiator` | Relationship property | `source` or `target`: a [dot at the end that starts the exchange](notation.html#who-starts-it-c4studioinitiator). |
 | `c4studio.label.color` | Relationship style property | The [colour of a line's label](notation.html#a-lines-label-c4studiolabelcolor): `line` for the line's own, or a colour. |
 | `c4studio.ref` | Relationship property | A [number on the line](notation.html#numbered-lines-c4studioref), from 1 to 99, listed in the key with what the relationship says. |
+| `c4studio.legend.mode` | View or workspace property | `cues`: the key has [one row per style rule](notation.html#one-row-per-rule-c4studiolegendmode) in use, not one per combination. |
 | `c4studio.badges` | Element or relationship property | Short texts, such as record ids, drawn as [badges](notation.html#badges-c4studiobadges). |
 | `c4studio.glyph` | Element or relationship property | A [small sign](notation.html#signs-in-the-corners-c4studioglyph) for an element's state or change: `?`, `hourglass`, `cross`, `+`, `~` or `-`. |
 | `c4studio.badges.color` | Style property | The colour of those badges. |

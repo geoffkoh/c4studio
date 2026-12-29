@@ -48,6 +48,8 @@ extension is versioned and released separately.
   line's own colour if you like.
 - `c4studio.ref` on a relationship puts a number on its line and lists the
   number in the key with its description, technology and properties.
+- `c4studio.legend.mode: cues` on a view or the workspace gives the key one row
+  per style rule in use, each showing only what that rule sets.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as

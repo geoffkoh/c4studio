@@ -33,6 +33,7 @@ from c4studio.graph.notation import (
     ELEMENT_STYLE,
     RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
+    VIEW_SETTINGS,
     problems,
 )
 from c4studio.graph.view_graph import (
@@ -489,6 +490,11 @@ class InvalidNotation:
             for line in styles.relationship_styles:
                 for problem in problems(RELATIONSHIP_STYLE, line.properties):
                     yield "", f"relationship style {line.tag!r}: {problem}"
+        for problem in problems(VIEW_SETTINGS, workspace.properties):
+            yield "", f"workspace: {problem}"
+        for view in workspace.views:
+            for problem in problems(VIEW_SETTINGS, view.properties):
+                yield "", f"view {view.key!r}: {problem}"
         model = ModelIndex(workspace)
         for element in model.elements:
             for problem in problems(ELEMENT_MARKS, element.properties):

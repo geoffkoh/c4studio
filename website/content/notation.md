@@ -294,6 +294,46 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## One row per rule: `c4studio.legend.mode`
+
+By default the key has a row for each different look in the view. When styles are meant to be combined, one for the layer, one for what is new, one for what is in scope, that repeats every caption. `cues` gives each rule one row, and draws only what that rule sets:
+
+```dsl
+workspace "Cues" {
+    model {
+        hub = softwareSystem "Payments hub" {
+            tags "New" "In scope"
+        }
+        core = softwareSystem "Core banking"
+        core -> hub "Sends instructions"
+    }
+    views {
+        systemLandscape Cues {
+            include *
+            properties {
+                "c4studio.legend.mode" "cues"
+            }
+        }
+        styles {
+            element "New" {
+                background #93abee
+                properties {
+                    "c4studio.legend" "Introduced by this change"
+                }
+            }
+            element "In scope" {
+                properties {
+                    "c4studio.strokeWidth" "4"
+                    "c4studio.legend" "In scope"
+                }
+            }
+        }
+    }
+}
+```
+
+A rule has a row when it has a [`c4studio.legend`](extensions.html#legend-labels-c4studiolegend) text and something in the view uses it. Rows follow the order of the rules, a theme's first. On the workspace, the property applies to every view that does not set its own.
+
 ## Numbered lines: `c4studio.ref`
 
 Some lines have more to say than a label has room for. Give one a number, and the key lists what the relationship says, with its technology and its properties:

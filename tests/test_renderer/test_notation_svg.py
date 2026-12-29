@@ -740,3 +740,43 @@ workspace {
     assert not (
         left < x + 9 and x - 9 < left + width and top < y + 9 and y - 9 < top + height
     )
+
+
+def test_a_cues_swatch_is_plain_but_for_its_rule() -> None:
+    workspace = parse_dsl("""
+workspace {
+    model {
+        a = softwareSystem "A" "One." {
+            tags "Heavy" "New"
+        }
+    }
+    views {
+        systemLandscape V {
+            include *
+            properties {
+                "c4studio.legend.mode" "cues"
+            }
+        }
+        styles {
+            element "Heavy" {
+                properties {
+                    "c4studio.strokeWidth" "4"
+                    "c4studio.legend" "Heavy"
+                }
+            }
+            element "New" {
+                background #93abee
+                properties {
+                    "c4studio.legend" "New"
+                }
+            }
+        }
+    }
+}
+""")
+    svg = render_view(workspace, next(iter(workspace.views)))
+    swatches = re.findall(r'<rect [^>]*rx="3" [^>]*stroke="#8590a2"[^>]*>', svg)
+    assert len(swatches) == 2
+    heavy, new = swatches
+    assert 'stroke-width="3"' in heavy and 'fill="#ffffff"' in heavy
+    assert 'stroke-width="1"' in new and 'fill="#93abee"' in new

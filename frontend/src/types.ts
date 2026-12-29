@@ -136,6 +136,10 @@ export interface GLegendEntry {
   stroke?: string;
   strokeWidth?: number;
   notation?: ElementNotation & RelationshipNotation;
+  /** The row explains one style rule, which sets only these (PP-383). */
+  cue?: boolean;
+  textColour?: string;
+  opacity?: number;
   lineStyle?: string;
   thickness?: number;
 }

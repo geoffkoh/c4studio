@@ -60,6 +60,7 @@ import { escapeXml, FONT, round, textPrim, toMarkup } from "./drawing";
 import { fitMono, MONO } from "./badges";
 import { ringPrim } from "./ring";
 import { labelBox, lineMarkPrims } from "./lineMarks";
+import { cueSwatchPrims, isCue } from "./legendCue";
 import { tagRowPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { endRect, outlineOf } from "./outlines";
@@ -196,6 +197,10 @@ export interface LegendEntry {
   stroke?: string;
   strokeWidth?: number;
   notation?: ElementNotation & RelationshipNotation;
+  /** The row explains one style rule, which sets only these (PP-383). */
+  cue?: boolean;
+  textColour?: string;
+  opacity?: number;
   /** Relationship rows only; absent fields fall back to the line defaults. */
   lineStyle?: string;
   thickness?: number;
@@ -952,6 +957,10 @@ function legendLineSwatch(entry: LegendEntry, x: number, y: number): string {
 
 /** A miniature of the node shape, so the swatch reads as what it explains. */
 function legendSwatch(entry: LegendEntry, x: number, y: number): string {
+  if (isCue(entry)) return toMarkup(cueSwatchPrims(entry, x, y, LEGEND_SWATCH));
+  if (entry.kind === "relationship" && entry.opacity !== undefined) {
+    return `<g opacity="${entry.opacity / 100}">${legendLineSwatch(entry, x, y)}</g>`;
+  }
   const swatch = plainSwatch(entry, x, y);
   // A boundary's and our own shapes' swatches hatch themselves.
   return isHatched(entry) && entry.shape !== "Boundary" && !outlineOf(entry.shape)
