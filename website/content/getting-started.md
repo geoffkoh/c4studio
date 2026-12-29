@@ -162,7 +162,7 @@ c4 export shop.dsl -f calm -o shop.calm.json # a FINOS CALM architecture
 
 ## Where next
 
-- [Structurizr tutorial](tutorial.html): the DSL from nothing, one step at a time.
+- **Tutorials**, one step at a time: [Structurizr](tutorial.html), [FINOS CALM](tutorial-calm.html), and [publishing a site](tutorial-publishing.html) with documents, decisions and records.
 - [FINOS CALM](calm.html): drawing, checking and publishing CALM architectures.
 - [The Studio](studio.html): editing, arranging diagrams, perspectives, impact analysis and the keyboard shortcuts.
 - [Command line](cli.html): every command and option.

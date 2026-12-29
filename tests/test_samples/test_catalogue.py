@@ -35,10 +35,12 @@ def _samples() -> list[str]:
         *(SAMPLES / "structurizr").glob("*/*"),
         *(SAMPLES / "calm" / "start-here").iterdir(),
     ]
-    # One folder with a model in each language, so its rows are files.
+    # Two folders with a model in each language, so their rows are files.
     both = [
-        *(SAMPLES / "notation").glob("*.dsl"),
-        *(SAMPLES / "notation").glob("*.architecture.json"),
+        path
+        for name in ("notation", "online-shop")
+        for pattern in ("*.dsl", "*.architecture.json")
+        for path in (SAMPLES / name).glob(pattern)
     ]
     found = [*(p for p in folders if p.is_dir()), *both]
     return sorted(p.relative_to(SAMPLES).as_posix() for p in found)

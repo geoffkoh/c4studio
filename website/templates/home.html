@@ -65,7 +65,7 @@
         and in CI. Open source, written in Python, and nothing leaves your machine.</p>
       <div class="cta">
         <a class="btn btn-primary" href="getting-started.html">Get started</a>
-        <a class="btn btn-ghost" href="example/index.html">See a live example</a>
+        <a class="btn btn-ghost" href="#see-it-h">See live examples</a>
       </div>
       <div class="install" data-copy-root>
         <span class="prompt" aria-hidden="true">$$</span>
@@ -102,6 +102,57 @@
         <pre><code><span class="tok-command">c4</span> lint shop.dsl &amp;&amp; <span class="tok-command">c4</span> publish shop.dsl</code></pre>
         <p>Check it against your standards, then publish a static site of every view and its docs.</p>
       </div>
+    </div>
+  </section>
+
+  <section class="wrap features" aria-labelledby="learn-h">
+    <p class="eyebrow">Tutorials</p>
+    <h2 id="learn-h" class="section-h">Learn it by building something.</h2>
+    <p class="section-sub">Three tutorials build one small online shop, a step at a time. Take the language you use, then publish what you made.</p>
+    <div class="grid">
+      <a class="card" href="tutorial.html">
+        <span class="card-icon" aria-hidden="true">1</span>
+        <h3>Structurizr DSL</h3>
+        <p>People, systems, containers, styles and deployment, written by hand and drawn as you save.</p>
+      </a>
+      <a class="card" href="tutorial-calm.html">
+        <span class="card-icon" aria-hidden="true">2</span>
+        <h3>FINOS CALM</h3>
+        <p>The same shop as CALM JSON: nodes, relationships, a flow, a control and where it runs.</p>
+      </a>
+      <a class="card" href="tutorial-publishing.html">
+        <span class="card-icon" aria-hidden="true">3</span>
+        <h3>Publishing a site</h3>
+        <p>Documents with pictures, decision records, requirements, and badges that open the record behind them.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="wrap features" aria-labelledby="see-it-h">
+    <p class="eyebrow">Live examples</p>
+    <h2 id="see-it-h" class="section-h">Sites made with <code>c4 publish</code>.</h2>
+    <p class="section-sub">Each is a folder of static files made from one model. Open one and click around.</p>
+    <div class="grid">
+      <a class="card" href="example-bank/index.html">
+        <span class="card-icon" aria-hidden="true">◫</span>
+        <h3>A retail bank</h3>
+        <p>The largest: a capability map with gaps and overlaps, data lineage, requirements and decisions. Structurizr DSL.</p>
+      </a>
+      <a class="card" href="example-calm/index.html">
+        <span class="card-icon" aria-hidden="true">◆</span>
+        <h3>A payments hub</h3>
+        <p>A house notation with badges that open their open points, assumptions and risks. FINOS CALM.</p>
+      </a>
+      <a class="card" href="example-shop/index.html">
+        <span class="card-icon" aria-hidden="true">⌂</span>
+        <h3>The tutorials' shop</h3>
+        <p>What you have at the end of the tutorials, with documents, decisions and records. Structurizr DSL.</p>
+      </a>
+      <a class="card" href="example/index.html">
+        <span class="card-icon" aria-hidden="true">↻</span>
+        <h3>c4studio itself</h3>
+        <p>The model of this project, down to components, with its documentation and decisions. Structurizr DSL.</p>
+      </a>
     </div>
   </section>
 
@@ -197,7 +248,8 @@
         <li>A file tree that covers every <code>!include</code> fragment</li>
         <li>Saving with ⌘S redraws the diagram; a file that changed on disk is never silently overwritten</li>
         <li><code>--viewer</code> serves the Studio read-only, enforced on the server</li>
-        <li>FINOS CALM files open beside your DSL, read-only, ready to arrange and explore</li>
+        <li>FINOS CALM files open beside your DSL, to edit, arrange and explore, with completion that knows CALM</li>
+        <li>Documentation and decision records, with their pictures and links, beside the diagrams</li>
         <li>An optional assistant that proposes a diff and never writes on its own</li>
       </ul>
       <a class="link-arrow" href="studio.html">Tour the Studio →</a>
@@ -215,7 +267,9 @@
       <p>Everything c4studio adds is an ordinary Structurizr <code>properties</code> entry or a file beside the workspace, so your model still opens in any other Structurizr tool.</p>
       <ul class="ticks">
         <li><code>c4studio.autolayout</code> sets a layout direction for each boundary and group</li>
-        <li><code>c4studio.legend</code> and <code>c4studio.badge</code> control the legend and badges</li>
+        <li>A <a href="notation.html">notation of your own</a>: badges, signs, zones, more shapes and arrowheads, hatched fills</li>
+        <li><code>c4studio.highlight</code> draws what a view is about, and fades the rest</li>
+        <li><code>c4studio.legend</code> puts the key in your own words</li>
         <li>Theme files on disk, inlined and usable offline</li>
         <li><code>c4studio.layout.engine</code> switches to ELK, with right-angled lines and labels beside them</li>
         <li><code>c4studio.schema</code> names your own model rules, checked by <code>c4 lint</code> and marked in the Studio</li>
@@ -262,9 +316,11 @@
         <li>Templates choose the tabs and what each holds; write your own in a few lines of YAML</li>
         <li>A dashboard, capability maps, requirements, data flow and lineage beside the C4 views</li>
         <li>Diagrams to zoom and click, with every detail in a panel at the side</li>
+        <li>Badges that open the assumption, risk or open point they stand for</li>
         <li>Themes for your house style: <code>corporate</code>, <code>slate</code> and <code>midnight</code> included</li>
       </ul>
-      <a class="link-arrow" href="publishing.html">Publishing a site →</a>
+      <a class="link-arrow" href="tutorial-publishing.html">Follow the publishing tutorial →</a>
+      <a class="link-arrow" href="publishing.html">Everything a site can have →</a>
       <a class="link-arrow" href="example-bank/index.html">See the portal example →</a>
     </div>
     <figure class="shot">
@@ -278,7 +334,7 @@
       <div class="split-text">
         <p class="eyebrow">In CI</p>
         <h2 class="section-h">Review architecture like code.</h2>
-        <p>Render the diagrams on every push, post the model diff on every pull request, and publish the model to GitHub Pages on every merge. The live example on this site is published that way.</p>
+        <p>Render the diagrams on every push, post the model diff on every pull request, and publish the model to GitHub Pages on every merge. The live examples on this site are published that way.</p>
         <a class="link-arrow" href="ci.html">Set up CI →</a>
       </div>
       <div class="code code-feature" data-lang="yaml"><pre><code><span class="tok-property">- uses</span>: actions/checkout@v7
@@ -310,6 +366,7 @@
     <div>
       <p class="footer-h">Docs</p>
       <a href="getting-started.html">Getting started</a>
+      <a href="tutorial-publishing.html">Publishing tutorial</a>
       <a href="studio.html">The Studio</a>
       <a href="cli.html">Command line</a>
       <a href="linting.html">Linting and model rules</a>
@@ -318,6 +375,7 @@
     <div>
       <p class="footer-h">Languages</p>
       <a href="calm.html">FINOS CALM</a>
+      <a href="tutorial-calm.html">CALM tutorial</a>
       <a href="calm-mapping.html">CALM to C4 mapping</a>
       <a href="tutorial.html">Structurizr tutorial</a>
       <a href="dsl-reference.html">DSL reference</a>

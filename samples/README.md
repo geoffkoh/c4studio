@@ -1,12 +1,14 @@
 # Samples
 
 Example architectures to open, copy from and compare. The first folder is the
-language, the second is what the sample is for. `notation/` is in both languages.
+language, the second is what the sample is for. `notation/` and `online-shop/` are
+in both languages.
 
 | Folder | Language | Files |
 | --- | --- | --- |
 | [`structurizr/`](structurizr/) | [Structurizr](https://structurizr.com/) DSL | one `workspace.dsl` per sample |
 | [`calm/`](calm/) | [FINOS CALM](https://calm.finos.org/) | JSON, one `<name>.architecture.json` or similar |
+| [`online-shop/`](online-shop/) | both | what the tutorials build, finished |
 | [`notation/`](notation/) | both | the same model in each, with one theme file |
 
 Open one, or a whole folder:
@@ -22,10 +24,11 @@ c4 webapp samples/
 | --- | --- | --- |
 | see a small, complete model | [internet banking](structurizr/start-here/internet-banking/) | [the same model](calm/start-here/internet-banking/) |
 | compare the two languages | open the two above side by side | |
+| follow the tutorials | [online shop](online-shop/workspace.dsl) | [the same shop](online-shop/shop.architecture.json) |
 | give diagrams a house style | [notation](notation/workspace.dsl) | [the same theme](notation/payments-hub.architecture.json) |
 | show what is new or going away | [marking change](structurizr/features/marking-change/) | |
 | describe firewalls and proxies, and check the rules | [network security](structurizr/features/network-security/) | |
-| publish a site with documentation and decisions | [Meridian Bank](structurizr/complete/meridian-bank/) | |
+| publish a site with documentation and decisions | [Meridian Bank](structurizr/complete/meridian-bank/) | [payments hub](notation/payments-hub.architecture.json) |
 | see flows, controls and patterns | | [FINOS's own examples](calm/finos/) |
 
 ## Structurizr DSL
@@ -66,6 +69,17 @@ compare `c4 render` with the Studio; they are not models to copy.
 | [line-styles](structurizr/rendering-checks/line-styles/) | Colours, dashes, thickness, routing, parallel lines, long labels | 11 | 3 |
 | [icons-and-groups](structurizr/rendering-checks/icons-and-groups/) | Icons, a logo, nested groups, a perspective | 10 | 2 |
 | [deployment-flow](structurizr/rendering-checks/deployment-flow/) | Nested deployment nodes, instances and a dynamic view | 30 | 3 |
+
+## The tutorials' shop
+
+What the tutorials on [the project site](https://geoffkoh.github.io/c4studio/)
+build, with documentation, decisions, a requirement and records. See
+[its notes](online-shop/README.md).
+
+| Sample | What it shows | Elements | Views |
+| --- | --- | --- | --- |
+| [workspace.dsl](online-shop/workspace.dsl) | The finished shop in Structurizr DSL | 12 | 4 |
+| [shop.architecture.json](online-shop/shop.architecture.json) | The same shop in FINOS CALM | 12 | 7 |
 
 ## A house notation
 

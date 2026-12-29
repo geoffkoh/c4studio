@@ -6,6 +6,7 @@ workspace "c4studio" "c4studio described in its own DSL, rendered by itself." {
     // Every view is laid out with ELK, stated rather than left to the default.
     properties {
         "c4studio.layout.engine" "elk"
+        "c4studio.publish.template" "architecture-portal"
     }
 
     model {

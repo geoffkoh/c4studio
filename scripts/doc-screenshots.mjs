@@ -17,6 +17,7 @@
  *   docs/images/publish-capability.jpg     a capability page, drawer open
  *   docs/images/publish-flow.jpg           a dynamic view, mid-play
  *   docs/images/publish-midnight.jpg       the same site, midnight theme
+ *   docs/images/publish-record.jpg         a badge's record, from the tutorials' shop
  *
  * Everything is laid out afresh, as CI would: a saved layout file beside
  * a workspace it opens makes the run stop rather than shoot someone's
@@ -33,6 +34,7 @@ import { chromium } from "@playwright/test";
 const ROOT = resolve(import.meta.dirname, "..");
 const SAMPLES = join(ROOT, "samples", "structurizr");
 const BANK = join(SAMPLES, "complete/meridian-bank", "workspace.dsl");
+const SHOP = join(ROOT, "samples", "online-shop", "shop.architecture.json");
 const PORT = 8096;
 const STUDIO = `http://127.0.0.1:${PORT}/`;
 const SITE_ASSETS = join(ROOT, "website", "assets");
@@ -55,6 +57,7 @@ const c4 = (...args) => {
 };
 c4("publish", BANK, "-o", join(work, "bank"), "--clean");
 c4("publish", BANK, "-o", join(work, "midnight"), "--clean", "--theme", "midnight");
+c4("publish", SHOP, "-o", join(work, "shop"), "--clean", "--no-layout");
 
 const server = spawn(
   "uv",
@@ -92,11 +95,11 @@ async function shootStudio() {
 
   async function open(query, name) {
     await search.fill(query);
-    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByRole("button", { name: `${name} DSL`, exact: true }).click();
     // The file's button is disabled while it loads.
     await page.waitForFunction(
       (label) => {
-        const button = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === label);
+        const button = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === `${label}DSL`);
         return button && !button.disabled;
       },
       name,
@@ -242,5 +245,12 @@ async function shootSite() {
 
   await go("midnight", "capabilities/capabilities/customer-management.html");
   await page.screenshot({ path: join(IMAGES, "publish-midnight.jpg"), ...jpeg });
+
+  // A badge's record, open beside the diagram that has the badge.
+  await go("shop", "views/containers-shop.html");
+  await page.locator('g.c4-badges text', { hasText: "RSK-001" }).first().click();
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: join(IMAGES, "publish-record.jpg"), ...jpeg });
   await page.close();
 }

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Encryption at rest",
+  "description": "Stored personal data is encrypted.",
+  "type": "object",
+  "properties": {
+    "algorithm": { "enum": ["AES-256"] }
+  },
+  "required": ["algorithm"]
+}

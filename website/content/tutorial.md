@@ -255,7 +255,22 @@ workspace "Acme Shop" {
 
 Deployment diagrams with many nested nodes and long labels often read better with c4studio's second layout engine, ELK. See [Layout engine](extensions.html#layout-engine-c4studiolayoutengine).
 
-## Step 7: check it, and share it
+## Step 7: a flow
+
+A **dynamic view** tells one story across the boxes you already have, as numbered steps:
+
+```dsl
+// in: views
+dynamic s "Checkout" "From the basket to a paid order" {
+    u -> web "Confirms the basket"
+    web -> api "Places the order"
+    autoLayout lr
+}
+```
+
+In your shop, write `shop` and `customer` where this has `s` and `u`. Each step needs a relationship between the same two elements in the model. On a published site, a player steps through the numbers.
+
+## Step 8: check it, and share it
 
 ```bash
 c4 check shop.dsl     # does the file parse? Points at the line if not
@@ -276,6 +291,9 @@ c4 publish shop.dsl -o site/        # a small website of every view
 
 ## Where next
 
+- [Publishing tutorial](tutorial-publishing.html): add documents, decisions and records to this shop, and publish it as a website. [Here it is, finished](example-shop/index.html).
+- [CALM tutorial](tutorial-calm.html): the same shop in FINOS CALM.
+- [Your own notation](notation.html): badges, zones, shapes and signs beyond the standard styles.
 - [DSL reference](dsl-reference.html): every construct in the language, with examples.
 - [Custom properties](extensions.html): what c4studio adds, such as per-boundary layout and the ELK layout engine.
 - [Linting and model rules](linting.html): checking a model against your standards.

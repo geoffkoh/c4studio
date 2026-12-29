@@ -52,7 +52,7 @@ jobs:
       # model is worse than no rule, and this is where that shows.
       - name: Lint the samples
         run: |
-          for f in samples/structurizr/*/*/workspace.dsl samples/notation/workspace.dsl; do
+          for f in samples/structurizr/*/*/workspace.dsl samples/{notation,online-shop}/workspace.dsl; do
             case "$f" in
               # Deliberately incomplete: it demonstrates lifecycle tags
               # rather than a finished model.
@@ -68,7 +68,7 @@ jobs:
       - name: Lint the CALM samples
         run: |
           set -e
-          for f in samples/calm/start-here/*/*.json samples/notation/*.json samples/calm/finos/*/*.json; do
+          for f in samples/calm/start-here/*/*.json samples/{notation,online-shop}/*.json samples/calm/finos/*/*.json; do
             case "$f" in
               *.pattern.json|*.flow.json|*.timeline.json|*.theme.json) continue ;;
               */c4studio.lint.json|*/records.json|*/url-to-local-file-mapping.json) continue ;;
