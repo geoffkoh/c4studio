@@ -222,8 +222,43 @@ const idRoom = (data: NodeTextData): number => (data.marks?.labelId ? ID_LEADING
 /** A row of tags under the type line (`c4studio.tags.show`, PP-375). */
 export const TAG_HEIGHT = 14;
 export const TAG_GAP = 4;
-const tagRoom = (data: NodeTextData): number =>
-  data.marks?.tags?.length ? TAG_GAP + TAG_HEIGHT : 0;
+export const TAG_SIZE = 9.5;
+export const TAG_PAD = 6;
+/** Between two tags, and between two rows of them. */
+export const TAG_BETWEEN = 4;
+
+/**
+ * The tags by row, in a column `room` wide. One or two share a row, cut to
+ * fit; a box with protected tags (PP-412) can have more, which take the rows
+ * they need so that none is cut to nothing.
+ */
+export function tagRows(tags: readonly string[] | undefined, room: number): string[][] {
+  if (!tags?.length) return [];
+  if (tags.length <= 2) return [[...tags]];
+  const rows: string[][] = [[]];
+  let used = 0;
+  for (const tag of tags) {
+    const width = Math.min(room, measureText(tag, TAG_SIZE) + 2 * TAG_PAD);
+    const row = rows[rows.length - 1];
+    if (row.length && used + TAG_BETWEEN + width > room) {
+      rows.push([tag]);
+      used = width;
+    } else {
+      row.push(tag);
+      used += width + (row.length > 1 ? TAG_BETWEEN : 0);
+    }
+  }
+  return rows;
+}
+
+/** How tall those rows are. */
+export function tagsHeight(tags: readonly string[] | undefined, room: number): number {
+  const rows = tagRows(tags, room).length;
+  return rows && rows * TAG_HEIGHT + (rows - 1) * TAG_BETWEEN;
+}
+
+const tagRoom = (data: NodeTextData, column: number): number =>
+  data.marks?.tags?.length ? TAG_GAP + tagsHeight(data.marks.tags, column) : 0;
 
 /** The sizes a node's three text fields are drawn at, and the space
     between them. */
@@ -560,7 +595,7 @@ export function nodeContentHeight(data: NodeTextData, width: number = nodeWidth(
   if (lines.description.length) {
     height += type.descriptionGap + lines.description.length * type.descriptionLeading;
   }
-  height += tagRoom(data) + idRoom(data);
+  height += tagRoom(data, textWidth(data, width)) + idRoom(data);
   height += SHAPE_EXTRA_HEIGHT[data.shape ?? ""] ?? 0;
   height += HEIGHT_SLACK;
   return Math.ceil(height);
@@ -645,7 +680,7 @@ export function textHeight(data: NodeTextData, column: number, icon = true): num
   if (lines.description.length) {
     text += type.descriptionGap + lines.description.length * type.description * 1.35;
   }
-  return text + tagRoom(data) + idRoom(data);
+  return text + tagRoom(data, column) + idRoom(data);
 }
 
 /** A sized shape told to keep its text grows taller only when it must. */

@@ -1162,3 +1162,35 @@ workspace {{
     for svg in (draw(off), draw(off, own)):
         assert "[Software System]" not in svg and "[Service]" not in svg
         assert "[Container: Java]" in svg
+
+
+def test_more_tags_than_fit_a_row_take_another_uncut() -> None:
+    shown = ["AI", "Secret", "Customer facing", "Restricted region"]
+    workspace = """
+workspace {
+    properties {
+        "c4studio.tags.protected" "AI, Secret, Customer facing"
+    }
+    model {
+        a = softwareSystem "A" "What it does." "Secret,AI,Customer facing" {
+            properties {
+                "c4studio.tags.show" "Restricted region"
+            }
+        }
+    }
+    views {
+        systemLandscape V {
+            include *
+        }
+    }
+}
+"""
+    node = _node(_draw(workspace, "V"), "a")
+    rows = {text: y for _, y, text in _texts_in(node) if text in shown}
+    assert list(rows) == shown
+    assert len(set(rows.values())) == 2
+    assert _texts_in(node)[-1][1] > max(rows.values()) + 10
+    for x, width in re.findall(
+        r'<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="13"', node
+    ):
+        assert float(x) > 11 and float(x) + float(width) < 189

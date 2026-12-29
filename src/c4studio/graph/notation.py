@@ -14,7 +14,7 @@ only when some rule set something.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -277,9 +277,41 @@ _BADGES = Setting(
 _MAX_TAGS = 2
 
 
-def _tags(value: str) -> list[str] | None:
-    tags = _texts(value) or []
-    return tags if 0 < len(tags) <= _MAX_TAGS else None
+#: Which tags an element shows is settled by :func:`tags_shown`.
+TAGS_SHOW = Setting(
+    "c4studio.tags.show",
+    "tags",
+    _texts,
+    'one or two short texts, such as "SaaS, on-prem"',
+)
+
+#: Tags every element that has one shows, whatever else it shows (PP-412).
+#: Written on the workspace: a mark for AI or for secret data is a house's
+#: rule, not something each element may leave out.
+TAGS_PROTECTED = Setting(
+    "c4studio.tags.protected",
+    "protectedTags",
+    _texts,
+    'a list of tags, such as "AI, EUC, Secret"',
+)
+
+#: Written on the workspace alone.
+WORKSPACE_SETTINGS: tuple[Setting, ...] = (TAGS_PROTECTED,)
+
+
+def tags_shown(
+    asked: Sequence[str], carried: Collection[str], protected: Sequence[str]
+) -> tuple[list[str], bool]:
+    """The tags to draw, and whether ``asked`` was usable.
+
+    The protected tags the element carries, or asks for, come first, in the
+    order the workspace lists them; then what it asks for, one or two. More
+    than two is unusable, as ever, and leaves the protected ones.
+    """
+    first = [tag for tag in protected if tag in carried or tag in asked]
+    rest = [tag for tag in asked if tag not in protected]
+    usable = len(rest) <= _MAX_TAGS
+    return [*first, *(rest if usable else [])], usable
 
 
 #: Prints an identifier above the name. `with_identifier` says whose.
@@ -313,12 +345,7 @@ ELEMENT_MARKS: tuple[Setting, ...] = (
         '"true" for the element\'s own identifier, "false", or the text to show',
     ),
     Setting("c4studio.proposed", "proposed", _switch, "true or false"),
-    Setting(
-        "c4studio.tags.show",
-        "tags",
-        _tags,
-        'one or two short texts, such as "SaaS, on-prem"',
-    ),
+    TAGS_SHOW,
 )
 
 #: A reference is a number small enough to print on a line.

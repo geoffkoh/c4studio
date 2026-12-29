@@ -34,11 +34,15 @@ from c4studio.graph.notation import (
     RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
     SIZED_SHAPES,
+    TAGS_PROTECTED,
+    TAGS_SHOW,
     TYPE,
     VIEW_SETTINGS,
+    WORKSPACE_SETTINGS,
     apply_style,
     over_sign,
     read_settings,
+    tags_shown,
     with_identifier,
 )
 from c4studio.icons.images import paints_in_current_color
@@ -1531,8 +1535,14 @@ def _attach_marks(workspace: Workspace, nodes: list[GraphNode]) -> None:
     An instance shows its element's, its own winning (PP-367).
     """
     index = _properties_by_element(workspace)
+    settings = read_settings(WORKSPACE_SETTINGS, workspace.properties)
+    protected = settings.get(TAGS_PROTECTED.field, [])
     for node in nodes:
         found = read_settings(ELEMENT_MARKS, index.get(node["id"], {}))
+        asked = found.pop(TAGS_SHOW.field, [])
+        if node["data"].get("kind") != "boundary":
+            carried = node["data"].get("tags", [])
+            found[TAGS_SHOW.field], _ = tags_shown(asked, carried, protected)
         # What is switched off is not there; a sign's `none` also undoes a
         # style's, which `_settle_marks` sees to.
         marks = {k: v for k, v in found.items() if v or k == GLYPH.field}

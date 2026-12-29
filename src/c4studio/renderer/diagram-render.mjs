@@ -157,7 +157,7 @@ function fitMono(text, size, room) {
 	const letters = Math.floor(room / (size * MONO_WIDTH));
 	return text.length <= letters ? text : `${text.slice(0, Math.max(1, letters - 1))}…`;
 }
-var GAP$2 = 4;
+var GAP$1 = 4;
 var BOX_PILL = {
 	font: 9,
 	height: 14,
@@ -169,7 +169,7 @@ var LINE_PILL = {
 	pad: 4
 };
 var pillWidth = (text, { font, pad }) => monoWidth(text, font) + 2 * pad;
-var rowWidth = (pills, size) => pills.reduce((sum, text) => sum + pillWidth(text, size) + GAP$2, -4);
+var rowWidth = (pills, size) => pills.reduce((sum, text) => sum + pillWidth(text, size) + GAP$1, -4);
 /** The pills to draw: each badge up to two, `FIRST +n` for more or when
 they do not fit in `room`. */
 function badgePills(badges, size, room = Number.POSITIVE_INFINITY) {
@@ -204,7 +204,7 @@ function badgeRow(badges, size, colours, room) {
 			return [group({ className: "c4-badges" }, [prim("title", {}, sorted.join(", ")), ...pills.flatMap((text, i) => {
 				const width = pillWidth(text, size);
 				const left = at;
-				at += width + GAP$2;
+				at += width + GAP$1;
 				const [colour] = colourOf(sorted[i], colours);
 				return [prim("rect", {
 					x: left,
@@ -972,7 +972,36 @@ var FOLD_ROOM = 5;
 var FOLD_ROOM_RINGED = 11;
 var ringRoom = (data) => data.marks?.proposed ? 13 : 0;
 var idRoom = (data) => data.marks?.labelId ? 12 : 0;
-var tagRoom = (data) => data.marks?.tags?.length ? 18 : 0;
+var TAG_SIZE = 9.5;
+/**
+* The tags by row, in a column `room` wide. One or two share a row, cut to
+* fit; a box with protected tags (PP-412) can have more, which take the rows
+* they need so that none is cut to nothing.
+*/
+function tagRows(tags, room) {
+	if (!tags?.length) return [];
+	if (tags.length <= 2) return [[...tags]];
+	const rows = [[]];
+	let used = 0;
+	for (const tag of tags) {
+		const width = Math.min(room, measureText(tag, TAG_SIZE) + 12);
+		const row = rows[rows.length - 1];
+		if (row.length && used + 4 + width > room) {
+			rows.push([tag]);
+			used = width;
+		} else {
+			row.push(tag);
+			used += width + (row.length > 1 ? 4 : 0);
+		}
+	}
+	return rows;
+}
+/** How tall those rows are. */
+function tagsHeight(tags, room) {
+	const rows = tagRows(tags, room).length;
+	return rows && rows * 14 + (rows - 1) * 4;
+}
+var tagRoom = (data, column) => data.marks?.tags?.length ? 4 + tagsHeight(data.marks.tags, column) : 0;
 /** c4studio's own type, as `.node` and its children set it. */
 var DEFAULT_TYPOGRAPHY = {
 	label: 13,
@@ -1220,7 +1249,7 @@ function nodeContentHeight(data, width = nodeWidth(data)) {
 	height += lines.label.length * type.labelLeading;
 	if (lines.meta.length) height += type.metaGap + lines.meta.length * type.metaLeading;
 	if (lines.description.length) height += type.descriptionGap + lines.description.length * type.descriptionLeading;
-	height += tagRoom(data) + idRoom(data);
+	height += tagRoom(data, textWidth(data, width)) + idRoom(data);
 	height += SHAPE_EXTRA_HEIGHT[data.shape ?? ""] ?? 0;
 	height += HEIGHT_SLACK;
 	return Math.ceil(height);
@@ -1299,7 +1328,7 @@ function textHeight(data, column, icon = true) {
 	text += lines.label.length * type.label * 1.25;
 	if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
 	if (lines.description.length) text += type.descriptionGap + lines.description.length * type.description * 1.35;
-	return text + tagRoom(data) + idRoom(data);
+	return text + tagRoom(data, column) + idRoom(data);
 }
 /** A sized shape told to keep its text grows taller only when it must. */
 var insideHeight = (data, size, width) => Math.max(size.height, textHeight(data, textWidth(data, width)) / INSCRIBED[data.shape ?? ""]);
@@ -2106,7 +2135,7 @@ function shapeSwatchPrims(entry, x, y, size) {
 }
 // src/marks.ts
 var HALF$1 = 8;
-var GAP$1 = 4;
+var GAP = 4;
 /** Where a perspective's badge starts on the top edge: past a round
 corner, and past a change glyph, which it would otherwise cover. */
 function perspectiveInset(data, box) {
@@ -2131,7 +2160,7 @@ function markPrims(data, box, taken = 0) {
 	const corner = topCorner(data, box);
 	const glyph = data.marks?.glyph;
 	const { left, right, dy, dyRight = dy } = glyphCentre(data, box, HALF$1);
-	const disc = glyph?.state && dyRight < box.height / 2 ? right + HALF$1 + GAP$1 : 0;
+	const disc = glyph?.state && dyRight < box.height / 2 ? right + HALF$1 + GAP : 0;
 	const end = box.x + box.width - Math.max(corner.right, 8, disc);
 	const below = textBelow(data);
 	const row = badgeRow(data.marks?.badges, BOX_PILL, data.notation?.badgesColor, below ? nodeWidth(data) : end - box.x - Math.max(corner.left, 8) - taken);
@@ -2150,7 +2179,7 @@ function boundaryMarkPrims(data, box) {
 	const place = (width) => {
 		at -= width;
 		const left = at;
-		at -= GAP$1;
+		at -= GAP;
 		return left;
 	};
 	return [
@@ -12578,8 +12607,8 @@ var ARROWHEADS = [
 	"none"
 ];
 var asArrowhead = (value) => ARROWHEADS.find((kind) => kind === value);
-var SIZE$1 = 12;
-var HALF = SIZE$1 / 2;
+var SIZE = 12;
+var HALF = SIZE / 2;
 /** The strokes of an open or hollow head: as heavy as the line, within
 what still reads as a head. */
 var headStroke = (width) => Math.min(Math.max(width, 1.5), 3);
@@ -12594,11 +12623,11 @@ function arrowheadMarker(kind, colour, width) {
 		tag: "marker",
 		attrs: {
 			id: arrowheadId(kind, colour, width),
-			viewBox: `0 0 16 ${SIZE$1}`,
+			viewBox: `0 0 16 ${SIZE}`,
 			refX: tip,
 			refY: HALF,
 			markerWidth: 16,
-			markerHeight: SIZE$1,
+			markerHeight: SIZE,
 			markerUnits: "userSpaceOnUse",
 			orient: "auto-start-reverse"
 		},
@@ -12795,29 +12824,26 @@ function shapeOf(shape, { x, y, width, height }, size) {
 	}
 }
 // src/tags.ts
-var SIZE = 9.5;
-var GAP = 4;
 var OUTLINE = "#5b6474";
 var INK = "#3f4856";
 /** `text`, cut to `room` with an ellipsis. */
 function fitted(text, room) {
-	if (measureText(text, SIZE) <= room) return text;
+	if (measureText(text, 9.5) <= room) return text;
 	let kept = text;
-	while (kept && measureText(`${kept}…`, SIZE) > room) kept = kept.slice(0, -1);
+	while (kept && measureText(`${kept}…`, 9.5) > room) kept = kept.slice(0, -1);
 	return `${kept.trimEnd()}…`;
 }
-/** The row, centred on `cx` with its top at `top`, no wider than `room`. */
-function tagRowPrims(tags, cx, top, room) {
-	if (!tags?.length) return [];
-	const each = (room - GAP * (tags.length - 1)) / tags.length - 12;
-	const pills = (tags.reduce((sum, t) => sum + measureText(t, SIZE) + 12 + GAP, -4) <= room ? [...tags] : tags.map((t) => fitted(t, each))).map((text) => ({
+/** One row's pills, centred on `cx` with their top at `top`. */
+function rowPrims(tags, cx, top, room) {
+	const each = (room - 4 * (tags.length - 1)) / tags.length - 12;
+	const pills = (tags.reduce((sum, t) => sum + measureText(t, 9.5) + 12 + 4, -4) <= room ? tags : tags.map((t) => fitted(t, each))).map((text) => ({
 		text,
-		width: measureText(text, SIZE) + 12
+		width: measureText(text, TAG_SIZE) + 12
 	}));
-	let at = cx - pills.reduce((sum, { width }) => sum + width + GAP, -4) / 2;
-	return [group({ className: "c4-tags" }, [prim("title", {}, tags.join(", ")), ...pills.flatMap(({ text, width }) => {
+	let at = cx - pills.reduce((sum, { width }) => sum + width + 4, -4) / 2;
+	return pills.flatMap(({ text, width }) => {
 		const left = at;
-		at += width + GAP;
+		at += width + 4;
 		return [prim("rect", {
 			x: left + .5,
 			y: top + .5,
@@ -12827,8 +12853,13 @@ function tagRowPrims(tags, cx, top, room) {
 			fill: "#ffffff",
 			stroke: OUTLINE,
 			strokeWidth: 1
-		}), textPrim(text, left + width / 2, top + 7 + SIZE * .36, SIZE, INK, { textAnchor: "middle" })];
-	})])];
+		}), textPrim(text, left + width / 2, top + 7 + TAG_SIZE * .36, TAG_SIZE, INK, { textAnchor: "middle" })];
+	});
+}
+/** The tags, centred on `cx` with their top at `top`, no wider than `room`. */
+function tagPrims(tags, cx, top, room) {
+	if (!tags?.length) return [];
+	return [group({ className: "c4-tags" }, [prim("title", {}, tags.join(", ")), ...tagRows(tags, room).flatMap((row, index) => rowPrims(row, cx, top + index * 18, room))])];
 }
 // src/svg.ts
 var FALLBACK_FILL = "#78909c";
@@ -12967,7 +12998,8 @@ function paintNode(node) {
 	const type = nodeTypography(node.data);
 	const { label: labelLines, meta: metaLines, description: descriptionLines } = nodeTextLines(node.data, innerWidth);
 	const tags = node.data.marks?.tags;
-	const paintTags = (top) => parts.push(toMarkup(tagRowPrims(tags, centreX, top, innerWidth)));
+	const tagsTall = tagsHeight(tags, innerWidth);
+	const paintTags = (top) => parts.push(toMarkup(tagPrims(tags, centreX, top, innerWidth)));
 	const paintName = (line, baseline) => {
 		if (!(node.data.marks?.proposed && line === labelLines[labelLines.length - 1])) {
 			parts.push(textLine(line, centreX, baseline, type.label, colour, 1, 600));
@@ -12982,7 +13014,7 @@ function paintNode(node) {
 	if (below) cursor = body.y + body.height + 6 - 1;
 	else if (sized) cursor = body.y + (body.height - textHeight(node.data, innerWidth)) / 2 - 1;
 	else if (node.data.fontSize) {
-		const text = (node.data.icon?.startsWith("data:") ? 36 : 0) + labelLines.length * type.labelLeading + (metaLines.length ? type.metaGap + metaLines.length * type.metaLeading : 0) + (descriptionLines.length ? type.descriptionGap + descriptionLines.length * type.descriptionLeading : 0) + (tags ? 18 : 0) + (node.data.marks?.labelId ? 12 : 0);
+		const text = (node.data.icon?.startsWith("data:") ? 36 : 0) + labelLines.length * type.labelLeading + (metaLines.length ? type.metaGap + metaLines.length * type.metaLeading : 0) + (descriptionLines.length ? type.descriptionGap + descriptionLines.length * type.descriptionLeading : 0) + (tags ? 4 + tagsTall : 0) + (node.data.marks?.labelId ? 12 : 0);
 		cursor = body.y + Math.max(padTop, (body.height - text) / 2);
 	}
 	const icon = node.data.icon;
@@ -13033,7 +13065,7 @@ function paintNode(node) {
 		for (const [lines, size, leading, gap, opacity, weight] of fields) {
 			if (lines === descriptionLines && tags) {
 				paintTags(cursor + 4);
-				cursor += 18;
+				cursor += 4 + tagsTall;
 			}
 			if (!lines.length) continue;
 			cursor += gap;
@@ -13060,7 +13092,7 @@ function paintNode(node) {
 		if (tags) {
 			const leading = metaLines.length ? type.metaLeading : type.labelLeading;
 			paintTags(cursor - leading + 2 + 4);
-			cursor += 18;
+			cursor += 4 + tagsTall;
 		}
 		if (descriptionLines.length) {
 			cursor += type.descriptionGap - type.descriptionLeading + type.description;

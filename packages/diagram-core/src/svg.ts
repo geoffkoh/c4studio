@@ -68,7 +68,7 @@ import { fitMono, MONO } from "./badges";
 import { ringPrim } from "./ring";
 import { labelBox, lineMarkPrims } from "./lineMarks";
 import { cueSwatchPrims, isCue } from "./legendCue";
-import { tagRowPrims } from "./tags";
+import { tagPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { inkOnCanvas } from "./colour";
 import { endRect, nodeEnd, outlineOf } from "./outlines";
@@ -102,7 +102,7 @@ import {
   ID_SIZE,
   labelInset,
   TAG_GAP,
-  TAG_HEIGHT,
+  tagsHeight,
   textWidth,
   wrap,
 } from "./nodeMetrics";
@@ -517,8 +517,9 @@ function paintNode(node: Placed): string {
   } = nodeTextLines(node.data, innerWidth);
 
   const tags = node.data.marks?.tags;
+  const tagsTall = tagsHeight(tags, innerWidth);
   const paintTags = (top: number) =>
-    parts.push(toMarkup(tagRowPrims(tags, centreX, top, innerWidth)));
+    parts.push(toMarkup(tagPrims(tags, centreX, top, innerWidth)));
 
   // A line of the name; the last has the ring beside it, both centred.
   const paintName = (line: string, baseline: number) => {
@@ -550,7 +551,7 @@ function paintNode(node: Placed): string {
       (descriptionLines.length
         ? type.descriptionGap + descriptionLines.length * type.descriptionLeading
         : 0) +
-      (tags ? TAG_GAP + TAG_HEIGHT : 0) +
+      (tags ? TAG_GAP + tagsTall : 0) +
       (node.data.marks?.labelId ? ID_LEADING : 0);
     cursor = body.y + Math.max(padTop, (body.height - text) / 2);
   }
@@ -596,7 +597,7 @@ function paintNode(node: Placed): string {
     for (const [lines, size, leading, gap, opacity, weight] of fields) {
       if (lines === descriptionLines && tags) {
         paintTags(cursor + TAG_GAP);
-        cursor += TAG_GAP + TAG_HEIGHT;
+        cursor += TAG_GAP + tagsTall;
       }
       if (!lines.length) continue;
       cursor += gap;
@@ -627,7 +628,7 @@ function paintNode(node: Placed): string {
       // `cursor` is where the next line's baseline would be.
       const leading = metaLines.length ? type.metaLeading : type.labelLeading;
       paintTags(cursor - leading + 2 + TAG_GAP);
-      cursor += TAG_GAP + TAG_HEIGHT;
+      cursor += TAG_GAP + tagsTall;
     }
 
     if (descriptionLines.length) {

@@ -626,3 +626,10 @@ test("a zone's tab has the colour its style gives it", async ({ page }) => {
   await expect(page.locator('.react-flow text', { hasText: "PAYMENTS NETWORK" }).first())
     .not.toHaveAttribute("fill", "#ffffff");
 });
+
+test("protected tags come first, and the box grows for a second row", async ({ page }) => {
+  await open(page, "Containers");
+  const router = page.locator(".react-flow__node-element", { hasText: "Payment router" });
+  await expect(router.locator(".node__tags text")).toHaveText(["Secret", "SaaS", "on-prem"]);
+  await expectSameHeights(page, "Containers");
+});

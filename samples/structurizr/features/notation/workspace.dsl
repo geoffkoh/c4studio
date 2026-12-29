@@ -14,6 +14,8 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
     properties {
         // A box here is styled by several rules at once: one key row a rule.
         "c4studio.legend.mode" "cues"
+        // Whatever else a box shows, it shows these when it has them.
+        "c4studio.tags.protected" "AI, EUC, Secret"
     }
 
     model {
@@ -42,7 +44,7 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             }
             group "Payments network" {
                 router = container "Payment router" "Picks a scheme and sends the payment." "Kotlin" {
-                    tags "System" "New system" "In scope"
+                    tags "System" "New system" "In scope" "Secret"
                     properties {
                         "c4studio.tags.show" "SaaS, on-prem"
                         "c4studio.badges" "ASM-008"
@@ -83,7 +85,7 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             tags "System" "Third party"
         }
         fraud = softwareSystem "Fraud scoring" "Scores each payment. The supplier is not chosen." {
-            tags "System" "Not yet named"
+            tags "System" "Not yet named" "AI"
             properties {
                 "c4studio.badges" "OPN-002, OPN-007"
                 "c4studio.type" "Supplier service"

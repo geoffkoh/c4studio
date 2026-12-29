@@ -57,7 +57,8 @@
         "c4studio.tags": [
           "System",
           "New system",
-          "In scope"
+          "In scope",
+          "Secret"
         ],
         "c4studio.tags.show": [
           "SaaS",
@@ -162,7 +163,8 @@
       "metadata": {
         "c4studio.tags": [
           "System",
-          "Not yet named"
+          "Not yet named",
+          "AI"
         ],
         "c4studio.badges": [
           "OPN-002",
@@ -781,6 +783,11 @@
     "description": "The house notation, from CALM metadata: hue is the layer, fill is whose it is, weight is scope.",
     "c4studio.calm.theme": "notation.theme.json",
     "c4studio.legend.mode": "cues",
+    "c4studio.tags.protected": [
+      "AI",
+      "EUC",
+      "Secret"
+    ],
     "c4studio.glyphs.hide": "+, ~, -",
     "c4studio.calm.viewFamilies": [
       "containers",

@@ -16,7 +16,7 @@ import { fitMono, MONO } from "../badges";
 import { inkOnCanvas } from "../colour";
 import { outlineOf, type Box } from "../outlines";
 import { ringPrim } from "../ring";
-import { tagRowPrims } from "../tags";
+import { tagPrims } from "../tags";
 import { FindingsMark, type ModelFinding } from "./ModelFindings";
 
 import {
@@ -26,7 +26,7 @@ import {
   RING_GAP,
   RING_SIZE,
   TAG_GAP,
-  TAG_HEIGHT,
+  tagsHeight,
   PERSON_HEAD_DROP,
   metaLine,
   nodeContentHeight,
@@ -429,8 +429,13 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         </div>
       ) : null}
       {data.marks?.tags ? (
-        <svg className="node__tags" width={column} height={TAG_HEIGHT} style={{ marginTop: TAG_GAP }}>
-          <Drawing prims={tagRowPrims(data.marks.tags, column / 2, 0, column)} />
+        <svg
+          className="node__tags"
+          width={column}
+          height={tagsHeight(data.marks.tags, column)}
+          style={{ marginTop: TAG_GAP }}
+        >
+          <Drawing prims={tagPrims(data.marks.tags, column / 2, 0, column)} />
         </svg>
       ) : null}
       {data.description ? (
