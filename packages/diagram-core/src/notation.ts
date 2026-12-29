@@ -19,6 +19,8 @@ export interface ElementNotation {
   boundaryLabel?: string;
   /** "zone" for a place: a wash, a thin line and a tab with the name. */
   boundaryStyle?: string;
+  /** `c4studio.boundary.tab`: a zone's tab; the line's colour when absent. */
+  tabColor?: string;
   /** `c4studio.badges.color` (PP-367). */
   badgesColor?: string;
 }

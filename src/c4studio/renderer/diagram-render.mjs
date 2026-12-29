@@ -11512,6 +11512,7 @@ function aboutLine(data, width) {
 	const about = [meta ? `[${meta}]` : "", data.description ?? ""].filter(Boolean).join(" ");
 	return about && width > 0 ? wrap(about, width, SECOND_LINE_SIZE, 1)[0] ?? "" : "";
 }
+var tabColour = (data) => data.notation?.tabColor ?? paintOf(data).stroke;
 var zoneName = (data) => (data.label ?? "").toUpperCase();
 var tabWidth = (data) => measureText(zoneName(data), TAB_SIZE, true) + 20 + (data.marks?.proposed ? 11 : 0);
 /** The narrowest a boundary can be and hold its label. */
@@ -11520,7 +11521,7 @@ function boundaryMinWidth(data) {
 }
 /** A zone's tab, and its type and description beside it. */
 function zoneLabel(data, { x, y, width }) {
-	const { stroke } = paintOf(data);
+	const fill = tabColour(data);
 	const tab = tabWidth(data);
 	const about = aboutLine(data, width - tab - TAB_PAD - 40);
 	const second = secondPaint(data);
@@ -11532,10 +11533,10 @@ function zoneLabel(data, { x, y, width }) {
 	return [
 		prim("path", {
 			d: `M ${round(x)} ${round(bottom)} V ${round(y + r)} Q ${round(x)} ${round(y)} ${round(x + r)} ${round(y)} H ${round(right)} V ${round(bottom - r)} Q ${round(right)} ${round(bottom)} ${round(right - r)} ${round(bottom)} Z`,
-			fill: stroke
+			fill
 		}),
-		textPrim(zoneName(data), x + TAB_PAD, y + 14, TAB_SIZE, inkOn(stroke), { fontWeight: 600 }),
-		...data.marks?.proposed ? [ringPrim(right - TAB_PAD - 7, y + 14 - TAB_SIZE * .36, inkOn(stroke))] : [],
+		textPrim(zoneName(data), x + TAB_PAD, y + 14, TAB_SIZE, inkOn(fill), { fontWeight: 600 }),
+		...data.marks?.proposed ? [ringPrim(right - TAB_PAD - 7, y + 14 - TAB_SIZE * .36, inkOn(fill))] : [],
 		...about ? [textPrim(about, right + TAB_PAD, y + 14, SECOND_LINE_SIZE, second.fill, { opacity: second.opacity })] : []
 	];
 }
@@ -11608,7 +11609,7 @@ function boundarySwatchPrims(entry, x, y, size) {
 		y,
 		width: size * .6,
 		height: size * .35,
-		fill: paint.stroke
+		fill: tabColour(data)
 	})] : [], prim("rect", {
 		...box,
 		...paint,

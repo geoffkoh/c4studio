@@ -38,6 +38,7 @@ def _write(path: Path, data: object) -> Path:
         ({"workspace": {"model": {}}}, STRUCTURIZR_JSON),
         (ARCHITECTURE, CALM),
         ({"relationships": []}, CALM),
+        ({"elements": [], "relationships": [{"tag": "Relationship"}]}, None),
         ({"workspace": "x"}, None),
         ({"rules": []}, None),
         ([1, 2], None),
@@ -129,6 +130,7 @@ def test_calm_loads(tmp_path: Path) -> None:
             },
             "CALM flow",
         ),
+        ({"elements": [{"tag": "A"}], "relationships": [{"tag": "B"}]}, "a theme"),
         ({"name": "x"}, "neither a Structurizr `model` nor CALM `nodes`"),
     ],
 )

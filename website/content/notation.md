@@ -6,6 +6,8 @@ Everything here is an ordinary property with a name starting `c4studio.`, so oth
 
 The Studio, `c4 render`, a published site and the VS Code preview all draw these the same way.
 
+For a complete notation to start from, see the payments hub in c4studio's repository, with its theme file beside it: [in Structurizr DSL](https://github.com/geoffkoh/c4studio/blob/main/samples/structurizr/notation_v0.5.dsl) and [in CALM](https://github.com/geoffkoh/c4studio/tree/main/samples/calm/notation_v05).
+
 ## Where each property goes
 
 - **In a style**, in its `properties` block. In a theme file, that is the `properties` object of an entry under `elements` or `relationships`.
@@ -144,7 +146,7 @@ workspace "Boundaries" {
 
 ### Zones: `c4studio.boundary.style`
 
-Set `c4studio.boundary.style` to `zone` for a boundary that is a place rather than a part: a network segment, a security zone, a cloud account. It is drawn with a thin solid line and its name in capitals on a filled tab at the top left, with its type and description beside it. The tab takes the outline's colour, with white or dark letters, whichever can be read. `outline` is the ordinary boundary, for a rule that has to undo another's.
+Set `c4studio.boundary.style` to `zone` for a boundary that is a place rather than a part: a network segment, a security zone, a cloud account. It is drawn with a thin solid line and its name in capitals on a filled tab at the top left, with its type and description beside it. The tab takes the outline's colour, or the one in `c4studio.boundary.tab`, with white or dark letters, whichever can be read. `outline` is the ordinary boundary, for a rule that has to undo another's.
 
 ```dsl
 workspace "Zones" {
@@ -168,6 +170,7 @@ workspace "Zones" {
                 background #f3f4f6
                 properties {
                     "c4studio.boundary.style" "zone"
+                    "c4studio.boundary.tab" "#e5e7eb"
                     "c4studio.fill.opacity" "1"
                 }
             }

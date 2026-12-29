@@ -136,6 +136,20 @@ class StylePlan:
 StyleLocation = tuple[str, str, Path, int]
 
 
+def is_theme(data: Any) -> bool:
+    """Whether parsed JSON is a Structurizr theme, which any language may
+    name: rules for ``elements`` or ``relationships``, each with a ``tag``."""
+    if not isinstance(data, dict):
+        return False
+    rules = [
+        rule
+        for key in ("elements", "relationships")
+        if isinstance(data.get(key), list)
+        for rule in data[key]
+    ]
+    return bool(rules) and all(isinstance(r, dict) and "tag" in r for r in rules)
+
+
 @dataclass(frozen=True)
 class Moment:
     """One architecture in a :class:`Timeline`.

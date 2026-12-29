@@ -1,0 +1,163 @@
+"""The notation samples use everything ``c4studio.*`` can draw (PP-388).
+
+``notation_v0.5.dsl`` and its theme are the reference for a house notation,
+and ``samples/calm/notation_v05`` says the same in CALM metadata. The
+settings come from the tables the code reads them with, so a new one fails
+here until the samples show it.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator, Mapping
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from c4studio.graph.notation import (
+    ELEMENT_MARKS,
+    ELEMENT_STYLE,
+    OWN_SHAPES,
+    RELATIONSHIP_MARKS,
+    RELATIONSHIP_STYLE,
+    VIEW_SETTINGS,
+    Setting,
+)
+from c4studio.graph.panels import panel_sets
+from c4studio.graph.react_flow import react_flow_graph
+from c4studio.lint import lint
+from c4studio.models import Workspace
+from c4studio.sources import load_workspace
+
+SAMPLES = Path(__file__).parents[2] / "samples"
+DSL = SAMPLES / "structurizr/notation_v0.5.dsl"
+CALM = SAMPLES / "calm/notation_v05/payments-hub.architecture.json"
+
+
+def _payloads(path: Path) -> dict[str, dict[str, Any]]:
+    workspace = load_workspace(path)
+    return {view.key: react_flow_graph(workspace, view) for view in workspace.views}
+
+
+@pytest.fixture(scope="module")
+def dsl() -> dict[str, dict[str, Any]]:
+    return _payloads(DSL)
+
+
+@pytest.fixture(scope="module")
+def calm() -> dict[str, dict[str, Any]]:
+    return _payloads(CALM)
+
+
+def _drawn(
+    payloads: Mapping[str, dict[str, Any]], kind: str, place: str
+) -> Iterator[dict[str, Any]]:
+    """What reaches the renderers: every box's or line's ``place``."""
+    for payload in payloads.values():
+        for item in payload[kind]:
+            yield item.get("data", item).get(place, {})
+
+
+def _unused(
+    payloads: Mapping[str, dict[str, Any]],
+    kind: str,
+    place: str,
+    settings: tuple[Setting, ...],
+) -> set[str]:
+    shown = {field for found in _drawn(payloads, kind, place) for field in found}
+    return {s.key for s in settings if s.field not in shown}
+
+
+@pytest.mark.parametrize("path", [DSL, CALM], ids=lambda p: p.name)
+def test_the_samples_are_clean(path: Path) -> None:
+    workspace = load_workspace(path)
+    assert workspace.diagnostics == []
+    assert [d for d in lint(workspace) if d.code == "invalid-notation"] == []
+
+
+def test_every_setting_is_drawn_from_dsl(dsl: dict[str, dict[str, Any]]) -> None:
+    assert _unused(dsl, "nodes", "notation", ELEMENT_STYLE) == set()
+    assert _unused(dsl, "nodes", "marks", ELEMENT_MARKS) == set()
+    assert _unused(dsl, "edges", "notation", RELATIONSHIP_STYLE) == set()
+    assert _unused(dsl, "edges", "marks", RELATIONSHIP_MARKS) == set()
+
+
+def test_every_setting_is_drawn_from_calm(calm: dict[str, dict[str, Any]]) -> None:
+    # No node in it is a process step, a record or a machine.
+    assert _unused(calm, "nodes", "notation", ELEMENT_STYLE) == {"c4studio.shape"}
+    assert _unused(calm, "nodes", "marks", ELEMENT_MARKS) == set()
+    assert _unused(calm, "edges", "notation", RELATIONSHIP_STYLE) == set()
+    assert _unused(calm, "edges", "marks", RELATIONSHIP_MARKS) == set()
+
+
+def test_every_shape_and_sign_is_drawn(dsl: dict[str, dict[str, Any]]) -> None:
+    shapes = {found.get("shape") for found in _drawn(dsl, "nodes", "notation")}
+    assert set(OWN_SHAPES) <= shapes
+    signs = {
+        sign
+        for found in _drawn(dsl, "nodes", "marks")
+        for sign in found.get("glyph", {}).values()
+    }
+    assert signs == {"?", "hourglass", "cross", "+", "~", "-"}
+    heads = {found.get("arrowhead") for found in _drawn(dsl, "edges", "notation")}
+    assert {"filled", "open", "hollow", "none"} <= heads
+    ends = {found.get("initiator") for found in _drawn(dsl, "edges", "marks")}
+    assert {"source", "target"} <= ends
+
+
+def test_the_views_the_notation_was_asked_for() -> None:
+    workspace: Workspace = load_workspace(DSL)
+    assert {view.key for view in workspace.views} == {
+        "Context",
+        "Containers",
+        "Deployment",
+        "Traceability",
+        "Process",
+        "Today",
+        "Interim",
+        "Target",
+    }
+    [panels] = panel_sets(workspace)
+    assert [view.key for view in panels.views] == ["Today", "Interim", "Target"]
+    [mode] = VIEW_SETTINGS
+    cued = [view.key for view in workspace.views if mode.key in view.properties]
+    assert cued == ["Traceability"]
+
+
+def test_a_box_is_drawn_the_same_from_either_language(
+    dsl: dict[str, dict[str, Any]], calm: dict[str, dict[str, Any]]
+) -> None:
+    """The system context, box by box: the same style and the same marks."""
+
+    def boxes(payload: dict[str, Any]) -> dict[str, Any]:
+        same = ("background", "textColor", "stroke", "border", "notation", "marks")
+        return {
+            node["data"]["label"]: {key: node["data"].get(key) for key in same}
+            for node in payload["nodes"]
+        }
+
+    assert boxes(calm["context-hub"]) == boxes(dsl["Context"])
+
+
+def test_the_key_says_what_the_author_wrote(
+    dsl: dict[str, dict[str, Any]], calm: dict[str, dict[str, Any]]
+) -> None:
+    """A CALM line's id and type are for the details card, not the key."""
+    for payload in (dsl["Containers"], calm["containers-hub"]):
+        first = payload["notes"][0]["relationships"][0]
+        assert first["properties"] == {"Volume": "4 million a day"}
+
+
+def test_the_calm_theme_has_the_same_rules() -> None:
+    def rules(path: Path) -> dict[tuple[str, str], Any]:
+        theme = json.loads(path.read_text(encoding="utf-8"))
+        return {
+            (kind, rule["tag"]): rule
+            for kind in ("elements", "relationships")
+            for rule in theme[kind]
+        }
+
+    ours = rules(DSL.with_name("notation_v0.5.theme.json"))
+    theirs = rules(CALM.with_name("notation_v05.theme.json"))
+    assert theirs and all(ours[key] == rule for key, rule in theirs.items())

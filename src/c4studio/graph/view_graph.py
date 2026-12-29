@@ -1178,12 +1178,26 @@ def _edge_facts(rel: Relationship) -> dict[str, Any]:
         **({"perspectives": entries} if entries else {}),
         **({MARKS: marks} if marks else {}),
         # For the key, where a numbered line's facts are listed (PP-382).
-        **({_REF_FACTS: shown_properties(rel.properties)} if "ref" in marks else {}),
+        **({_REF_FACTS: _key_facts(rel.properties)} if "ref" in marks else {}),
     }
 
 
 #: On an edge with a reference number until `_key_references` reads it.
 _REF_FACTS = "refFacts"
+
+
+def _key_facts(properties: Mapping[str, str]) -> dict[str, str]:
+    """What the key says of a numbered line: what the model's author wrote.
+
+    A CALM relationship also carries what kind it is and its id, which the
+    details card shows and which would drown the key; its own metadata goes
+    by the names it was given.
+    """
+    return {
+        key.removeprefix("calm.metadata."): value
+        for key, value in shown_properties(properties).items()
+        if key not in ("calm.relationship-id", "calm.relationship-type")
+    }
 
 
 def _key_references(data: GraphData) -> None:

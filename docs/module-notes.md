@@ -21,6 +21,16 @@ traps, for whoever is about to change the module.
 
 **Marks** (PP-367): what an element's or a relationship's *own* properties draw travels as `data["marks"]`, apart from what styles set (`notation`). An instance shows its element's, its own winning; a line lifted onto a boundary or merged by collapsing a group stands for several relationships and has none, like perspectives. `marks.ts` draws them on the outline (`topCorner` in `shapes.ts` says where a shape's edge is), and `edgeLabel.ts` lays out a line's label with them, for both renderers and both layout engines.
 
+**What is written in a box** besides its name (PP-375 … PP-378): `tags.ts` draws the row of small tags, `ring.ts` the ring after a proposed element's name, and the identifier line is text above it. All of them count in the height `nodeMetrics.ts` measures, so both layout engines leave room.
+
+**What is on a line** (PP-379 … PP-382): `lineMarks.ts` puts the starting dot and the numbered disc on the line, finding the place with `alongPath.ts`, which walks any path the way it is drawn, whatever its style. `notes.ts` is the one numbering for the key: merged lines' notes take numbers no `c4studio.ref` uses (`_key_references` in `view_graph.py`).
+
+**The key by cue** (PP-383): `_cue_entries` in `view_graph.py` makes a row for each rule with a legend text that something in the view matches, holding only what that rule sets; `legendCue.ts` draws such a row's swatch.
+
+**Titles** (PP-384): `titles.py`'s `shown_title` fills in `${name}` from the view's properties, then the workspace's. Anything that prints a view's title asks it, never `view.title`.
+
+**Side by side** (PP-385, PP-386): `panels.py` reads the sets a workspace names. `render.render_panels` draws any views, of any workspaces, as one SVG: the ids in `<defs>` are made from what they define, so a definition two panels share is written once. A CALM timeline (`languages/calm/timeline.py`, through `Language.timeline` and `sources.load_timeline`) is one workspace per moment, and `moments.py` turns it into panels. It is not a workspace: `load_workspace` refuses it and says what it is.
+
 ## `src/c4studio/languages/`
 
 One package per input language (PP-358): `structurizr` (DSL and workspace JSON) and `calm`. Everything that knows a language's syntax is inside its package, reading and writing alike, so a change to a format is made in one place. All of them read into `models/`. `shared/` is for what two languages use and neither owns. `themes.py` stays at the top level: Structurizr's theme format is c4studio's own, and CALM architectures are styled by it too.
@@ -66,6 +76,8 @@ The viewer an interactive `c4 publish` site loads (PP-314): dependency-free Type
 The SPA.
 
 **The canvas** (split in PP-356). `components/GraphPane.tsx` holds the state everything shares, loads a view's graph and draws the React Flow element, with `GraphToolbar.tsx`, `Breadcrumb.tsx` and `StepPlayer.tsx` beside it. Each other concern is one hook in `graph/`: `useExpansion`, `useDetailsCard`, `useImpact`, `useStepPlayer`, `useCanvasToggles`, `useNodeTween` (the move between two layouts), `useLayoutSaver`, `useArrange` (align, distribute, nudge; the arrow keys are `components/NudgeKeys.tsx`, which keeps them from React Flow), `useEdgeEditing` (labels, bends, routes, the line's menu), `useLiveValues` and `usePaintedGraph`. `flow.ts` (payload to nodes and edges) and `settings.ts` (what the browser remembers) hold no React state. Three rules:
+
+**Seeing it in other colours** (PP-387): `graph/vision.tsx` is an SVG filter on `.react-flow__renderer`, an ancestor of the viewport `exportDiagram` copies, so no export can carry it. Not remembered on purpose.
 
 - Overlays (perspective, impact, previews, hover, findings) go in `usePaintedGraph`, laid over the nodes and edges as they are drawn, never written into them: a rebuild would wipe one, and a save would keep it.
 - `nodesRef` and `edgesRef` are assigned while rendering, so a callback kept in a node's data reads what is on the canvas now.

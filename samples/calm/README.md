@@ -27,3 +27,11 @@ Each folder's `c4studio.lint.json` ignores two checks that do not fit a
 CALM document: `missing-technology`, because CALM nodes have no technology
 field, and `orphan-element`, because a node used only as a `deployed-in`
 host has no relationships of its own. CI lints every architecture here.
+
+## `notation_v05/`
+
+Our own, not FINOS's: the payments hub of
+`samples/structurizr/notation_v0.5.dsl` as a CALM architecture. Its colours,
+shapes, badges and signs all come from `c4studio.*` keys in the metadata of
+its nodes and relationships, and from the theme file beside it, whose rules
+are the Structurizr sample's.

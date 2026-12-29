@@ -71,9 +71,9 @@ jobs:
       - name: Lint the CALM samples
         run: |
           set -e
-          for f in samples/calm/finos/*/*.json; do
+          for f in samples/calm/notation_v05/*.json samples/calm/finos/*/*.json; do
             case "$f" in
-              *.pattern.json|*.flow.json|*.timeline.json) continue ;;
+              *.pattern.json|*.flow.json|*.timeline.json|*.theme.json) continue ;;
               */c4studio.lint.json|*/url-to-local-file-mapping.json) continue ;;
             esac
             uv run c4 lint "$f"

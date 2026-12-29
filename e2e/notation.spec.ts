@@ -7,6 +7,7 @@ import { endRect, outlineOf } from "../packages/diagram-core/src/outlines";
 import { nodeDrawnBox, nodeWidth } from "../packages/diagram-core/src/nodeMetrics";
 import type { GraphPayload } from "../packages/diagram-core/src/svg";
 
+import { CALM_URL } from "../playwright.config";
 import { openFile, settled } from "./helpers";
 
 /**
@@ -17,8 +18,13 @@ import { openFile, settled } from "./helpers";
  * right size, rather than comparing two implementations.
  */
 const SAMPLE = "notation_v0.5.dsl";
+const CALM_SAMPLE = "payments-hub.architecture.json";
 
-async function open(page: Page, key: string): Promise<GraphPayload> {
+async function open(
+  page: Page,
+  key: string,
+  { base = "/", file = SAMPLE } = {},
+): Promise<GraphPayload> {
   // Layout and expansion are per-user state on disk; answered here.
   await page.route(/\/api\/views\/[^/]+\/(expansion|layout|line-style)$/, (route) =>
     route.request().method() === "GET"
@@ -26,12 +32,13 @@ async function open(page: Page, key: string): Promise<GraphPayload> {
       : route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
   );
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.goto("/");
+  await page.goto(base);
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
-  await page.getByRole("searchbox", { name: "Search files" }).fill(SAMPLE);
-  await openFile(page, SAMPLE);
-  const views = (await (await page.request.get("/api/views")).json()) as {
+  await page.getByRole("searchbox", { name: "Search files" }).fill(file);
+  // The file list says so beside a CALM file's name.
+  await openFile(page, base === CALM_URL ? `${file} CALM` : file);
+  const views = (await (await page.request.get(new URL("/api/views", page.url()).href)).json()) as {
     key: string;
     title: string;
     type: string;
@@ -40,7 +47,7 @@ async function open(page: Page, key: string): Promise<GraphPayload> {
   await page.getByRole("button", { name: `${view.title} ${view.type}`, exact: true }).first().click();
   await expect(page.locator(".diagram-title")).toHaveText(view.title);
   await settled(page);
-  return (await (await page.request.get(`/api/views/${key}/graph`)).json()) as GraphPayload;
+  return (await (await page.request.get(new URL(`/api/views/${key}/graph`, page.url()).href)).json()) as GraphPayload;
 }
 
 test.afterEach(async ({ page }) => {
@@ -111,7 +118,7 @@ test("a deployment node tagged Zone is drawn as a tabbed zone", async ({ page })
   const zone = page.locator(".boundary__shape", { hasText: "PAYMENTS ACCOUNT" });
   await expect(zone).toHaveCount(1);
   await expect(zone.locator("rect")).toHaveAttribute("stroke-width", "1");
-  await expect(zone.locator("path")).toHaveAttribute("fill", "#9aa3b2");
+  await expect(zone.locator("path")).toHaveAttribute("fill", "#e5e7eb");
   await expect(zone.locator("text").first()).toHaveText("PAYMENTS ACCOUNT");
   // The name fits its tab, in the browser's own font.
   const [tab, name] = await Promise.all([
@@ -550,4 +557,28 @@ test("the preview is not remembered", async ({ page }) => {
   await expect(node(page, "hub")).toBeVisible();
   await settled(page);
   expect(await colourfulness(page)).toBeGreaterThan(60);
+});
+
+/* The same notation from CALM metadata, and a zone's tab in its own colour
+   (PP-388). */
+
+test("a CALM architecture's metadata draws the same signs", async ({ page }) => {
+  await open(page, "context-hub", { base: CALM_URL, file: CALM_SAMPLE });
+  await expect(node(page, "hub")).toContainText("OPN-002");
+  await expect(node(page, "fraud")).toContainText("OPN-007");
+  const seen = await node(page, "hub").evaluate((box) =>
+    [...box.querySelectorAll("path, rect")].map((shape) => ({
+      fill: shape.getAttribute("fill"),
+      width: Number(shape.getAttribute("stroke-width")),
+    })),
+  );
+  expect(seen).toContainEqual({ fill: "#93abee", width: 4 });
+});
+
+test("a zone's tab has the colour its style gives it", async ({ page }) => {
+  await open(page, "Containers");
+  const tab = page.locator('.react-flow path[fill="#e5e7eb"]').first();
+  await expect(tab).toBeVisible();
+  await expect(page.locator('.react-flow text', { hasText: "PAYMENTS NETWORK" }).first())
+    .not.toHaveAttribute("fill", "#ffffff");
 });
