@@ -65,3 +65,26 @@ here knows the notation itself.
 | 25 | PP-386 | CALM timelines |
 | 26 | PP-387 | Greyscale and colour-vision preview |
 | 27 | PP-388 | The samples, complete and pinned |
+
+## The extension
+
+A second brief, done one ticket at a time by the same rules.
+
+| Ticket | What |
+| --- | --- |
+| PP-399 | Dotted lines are round dots |
+| PP-400 | Badge colours by how the identifier starts |
+| PP-401 | Circles at their style's size, and the text below a shape |
+| PP-402 | `Diamond` |
+| PP-403 | `c4studio.glyph` in a style |
+| PP-404 | A view can hide glyphs |
+| PP-405 | `c4studio.type` replaces the type line |
+| PP-406 | The key never repeats a caption |
+| PP-407 | The proposed ring keeps clear of the name and the fold |
+| PP-408 | Boundary labels without their type |
+| PP-409 | A view with no relationships is a grid |
+| PP-410 | CALM: groups and views of the architecture's own |
+| PP-411 | `Group:BA-PRC-*` styles every group whose name starts so |
+| PP-412 | Protected tags |
+| PP-413 | A highlighted view |
+| PP-414 | The `unbacked-dependency` check |
