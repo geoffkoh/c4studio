@@ -85,7 +85,7 @@ widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about 
 | `packages/viewer/` | The viewer an interactive published site loads: dependency-free TypeScript built to a **committed** classic script, `src/c4studio/publish/assets/viewer.js` / `viewer.css`. No `fetch`, no URL but the SVG namespace, a size ceiling (`tests/test_publish/test_sitedata.py`). [Notes](docs/module-notes.md). |
 | `frontend/src/` | The SPA. The canvas is `components/GraphPane.tsx` (shared state, loading a view, the React Flow element) over one hook per concern in `graph/` (PP-356). `highlight.ts` is **the one copy of the DSL vocabulary**; build from it, never restate it. `safeMarkdown.ts` is **the only way Markdown from a workspace reaches the page** (raw HTML is shown as text). `calmVocabulary.json` is **generated** by `scripts/calm_vocabulary.py`. Pure helpers (`fileTree.ts`, `lineDiff.ts`, `calmEdit.ts`, …) are kept free of the DOM so they can be tested without a page. [Notes](docs/module-notes.md). |
 | `editors/vscode/` | VS Code extension (TypeScript, esbuild, packaged as `.vsix`). The preview renders **one view as an SVG** via `c4 render --view` (PP-170) — no server, no port, no iframe — with `Show View…` to switch, `Show Perspective…` to show one perspective, and `Open in Studio (browser)` for the full app, which is the only command that spawns `c4 webapp`. The webview CSP is `default-src 'none'` plus `img-src data:`, and dropping that `img-src` makes theme icons vanish silently; `e2e/svg-preview.spec.ts` pins it. |
-| `samples/` | Sample workspaces used for live verification, one folder per format: `structurizr/` (DSL) and `calm/` (FINOS CALM). |
+| `samples/` | Sample workspaces used for live verification, one folder per format: `structurizr/` (DSL) and `calm/` (FINOS CALM), and `notation/`, one model in both with a shared theme. |
 | `website/` | The project site (`build.py`, `templates/`, `assets/`, guide pages in `content/`), built from sources that cannot drift. `tests/test_website.py` checks links, that every command, option and `c4studio.*` key is documented, and that no page uses project shorthand: it is written for engineers outside the project. Screenshots come from `node scripts/doc-screenshots.mjs`. [Notes](docs/module-notes.md). |
 
 ## Environment & Commands
@@ -136,7 +136,8 @@ widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about 
   bundle first** or you are testing the previous one.
   The test servers serve `samples/structurizr/` (port 8099) and, for the
   CALM specs, `samples/calm/` (port 8097, `CALM_URL` in
-  `playwright.config.ts`) themselves, so **move any local
+  `playwright.config.ts`) and `samples/notation/` (port 8096,
+  `NOTATION_URL`) themselves, so **move any local
   `samples/**/*.layout.json` aside first** (they are gitignored per-user
   state, and CI has none): saved positions, expansions and collapsed groups
   fail about a dozen interaction specs (details card, impact, perspectives,
@@ -327,9 +328,10 @@ Tests alone are not sufficient for webapp or parser changes. Before opening a PR
      pinned in `tests/test_samples/`. Its house rules are a schema,
      `network-security.schema.json` (PP-281), which CI's `c4 lint` over the
      samples checks.
-   - `features/notation/`, with its theme file, uses every `c4studio.*`
-     drawing setting (PP-388), and `samples/calm/features/notation/` says
-     the same in CALM metadata. `tests/test_samples/test_notation.py` reads
+   - `samples/notation/` (beside the two language folders, PP-415) uses
+     every `c4studio.*` drawing setting (PP-388): `workspace.dsl` and
+     `payments-hub.architecture.json` say the same in DSL and in CALM
+     metadata, and share `notation.theme.json`. `tests/test_samples/test_notation.py` reads
      the settings from `graph/notation.py`, so a new one fails there until
      the samples show it.
    - `complete/insurance-claims/` is the sample for the `architecture-view`

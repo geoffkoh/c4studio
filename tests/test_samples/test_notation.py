@@ -1,14 +1,13 @@
 """The notation samples use everything ``c4studio.*`` can draw (PP-388).
 
-``features/notation/workspace.dsl`` and its theme are the reference for a house notation,
-and ``samples/calm/features/notation`` says the same in CALM metadata. The
+``samples/notation/`` is the reference for a house notation: a workspace in DSL,
+the same said in CALM metadata, and one theme that gives both their look. The
 settings come from the tables the code reads them with, so a new one fails
 here until the samples show it.
 """
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -32,10 +31,11 @@ from c4studio.graph.react_flow import react_flow_graph
 from c4studio.lint import lint
 from c4studio.models import Workspace
 from c4studio.sources import load_workspace
+from c4studio.themes import theme_styles
 
 SAMPLES = Path(__file__).parents[2] / "samples"
-DSL = SAMPLES / "structurizr/features/notation/workspace.dsl"
-CALM = SAMPLES / "calm/features/notation/payments-hub.architecture.json"
+DSL = SAMPLES / "notation/workspace.dsl"
+CALM = SAMPLES / "notation/payments-hub.architecture.json"
 
 
 def _payloads(path: Path) -> dict[str, dict[str, Any]]:
@@ -225,15 +225,10 @@ def test_the_key_says_what_the_author_wrote(
         assert first["properties"] == {"Volume": "4 million a day"}
 
 
-def test_the_calm_theme_has_the_same_rules() -> None:
-    def rules(path: Path) -> dict[tuple[str, str], Any]:
-        theme = json.loads(path.read_text(encoding="utf-8"))
-        return {
-            (kind, rule["tag"]): rule
-            for kind in ("elements", "relationships")
-            for rule in theme[kind]
-        }
-
-    ours = rules(DSL.with_name("notation.theme.json"))
-    theirs = rules(CALM.with_name("notation.theme.json"))
-    assert theirs and all(ours[key] == rule for key, rule in theirs.items())
+def test_both_languages_use_the_one_theme() -> None:
+    folder = DSL.parent
+    assert CALM.parent == folder
+    assert [p.name for p in folder.glob("*.theme.json")] == ["notation.theme.json"]
+    styles = [theme_styles(load_workspace(path)) for path in (DSL, CALM)]
+    assert styles[0].element_styles and styles[0].relationship_styles
+    assert styles[0] == styles[1]

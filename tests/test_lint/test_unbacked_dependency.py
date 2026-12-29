@@ -123,8 +123,8 @@ def test_a_configuration_it_cannot_use_is_an_error(
 @pytest.mark.parametrize(
     "sample",
     [
-        "structurizr/features/notation/workspace.dsl",
-        "calm/features/notation/payments-hub.architecture.json",
+        "notation/workspace.dsl",
+        "notation/payments-hub.architecture.json",
     ],
 )
 def test_the_samples_show_a_backed_one(sample: str) -> None:

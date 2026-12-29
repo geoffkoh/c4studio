@@ -18,7 +18,7 @@ SAMPLES = Path(__file__).parents[3] / "samples" / "structurizr"
 #: A file with a workspace block; the rest are fragments of one.
 WORKSPACES = [
     path
-    for path in sorted(SAMPLES.rglob("*.dsl"))
+    for path in sorted(SAMPLES.parent.rglob("*.dsl"))
     if path.read_text(encoding="utf-8").lstrip().startswith(("workspace", "//", "/*"))
     and "\nworkspace" in "\n" + path.read_text(encoding="utf-8")
 ]

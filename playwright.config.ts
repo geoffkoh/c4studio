@@ -16,6 +16,9 @@ const PORT = 8099;
 /** A second server for the FINOS CALM samples (PP-290). */
 const CALM_PORT = 8097;
 export const CALM_URL = `http://127.0.0.1:${CALM_PORT}/`;
+/** A third for the notation sample, which is in both languages (PP-415). */
+const NOTATION_PORT = 8096;
+export const NOTATION_URL = `http://127.0.0.1:${NOTATION_PORT}/`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -53,6 +56,12 @@ export default defineConfig({
     {
       command: `uv run c4 webapp samples/calm/ --port ${CALM_PORT} --host 127.0.0.1 --no-browser --no-config`,
       url: `${CALM_URL}api/capabilities`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: `uv run c4 webapp samples/notation/ --port ${NOTATION_PORT} --host 127.0.0.1 --no-browser --no-config`,
+      url: `${NOTATION_URL}api/capabilities`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

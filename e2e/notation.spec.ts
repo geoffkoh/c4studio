@@ -7,7 +7,7 @@ import { endRect, nodeEnd, outlineOf } from "../packages/diagram-core/src/outlin
 import { nodeDrawnBox, nodeWidth } from "../packages/diagram-core/src/nodeMetrics";
 import type { GraphPayload } from "../packages/diagram-core/src/svg";
 
-import { CALM_URL } from "../playwright.config";
+import { NOTATION_URL } from "../playwright.config";
 import { openFile, settled } from "./helpers";
 
 /**
@@ -17,13 +17,13 @@ import { openFile, settled } from "./helpers";
  * check that the Studio puts it on the page, in the right place and at the
  * right size, rather than comparing two implementations.
  */
-const SAMPLE = "features/notation/workspace.dsl";
+const SAMPLE = "workspace.dsl";
 const CALM_SAMPLE = "payments-hub.architecture.json";
 
 async function open(
   page: Page,
   key: string,
-  { base = "/", file = SAMPLE } = {},
+  { file = SAMPLE } = {},
 ): Promise<GraphPayload> {
   // Layout and expansion are per-user state on disk; answered here.
   await page.route(/\/api\/views\/[^/]+\/(expansion|layout|line-style)$/, (route) =>
@@ -32,7 +32,7 @@ async function open(
       : route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
   );
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.goto(base);
+  await page.goto(NOTATION_URL);
   const rail = page.locator(".rail--left");
   if (await rail.isVisible()) await rail.click();
   await page.getByRole("searchbox", { name: "Search files" }).fill(file);
@@ -287,7 +287,7 @@ const OWN_SHAPES = ["Pill", "Chevron", "Document", "Parallelogram", "Card", "Nod
 
 test("a shape of our own is the size c4 render draws it", async ({ page }) => {
   await open(page, "Traceability");
-  const graph = await (await page.request.get("/api/views/Traceability/graph")).json();
+  const graph = await (await page.request.get(`${NOTATION_URL}api/views/Traceability/graph`)).json();
   const own = graph.nodes.filter((n: { data: { shape?: string } }) =>
     OWN_SHAPES.includes(n.data.shape ?? ""),
   );
@@ -364,7 +364,7 @@ test("a hatch is one pattern for the whole canvas, and in an exported image", as
 async function expectSameHeights(page: Page, viewKey: string) {
   // Another platform's font breaks lines in other places.
   if (process.platform !== "darwin") return;
-  const graph = await (await page.request.get(`/api/views/${viewKey}/graph`)).json();
+  const graph = await (await page.request.get(`${NOTATION_URL}api/views/${viewKey}/graph`)).json();
   for (const { id, data } of graph.nodes.filter((n: { data: { kind: string } }) => n.data.kind !== "boundary")) {
     const { height } = await sizeOf(page, id);
     expect(Math.abs(height - nodeDrawnBox(data).height), data.label).toBeLessThan(0.15);
@@ -607,7 +607,7 @@ test("the preview is not remembered", async ({ page }) => {
    (PP-388). */
 
 test("a CALM architecture's metadata draws the same signs", async ({ page }) => {
-  await open(page, "context-hub", { base: CALM_URL, file: CALM_SAMPLE });
+  await open(page, "context-hub", { file: CALM_SAMPLE });
   await expect(node(page, "hub")).toContainText("OPN-002");
   await expect(node(page, "fraud")).toContainText("OPN-007");
   const seen = await node(page, "hub").evaluate((box) =>

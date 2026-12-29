@@ -35,10 +35,8 @@ Our own: the Structurizr sample of the same name, written by
 mobile app and the database have CALM's own node types. Open the two side by
 side to compare the languages.
 
-## `features/notation/`
+## A house notation
 
-Our own, not FINOS's: the payments hub of
-`samples/structurizr/features/notation/` as a CALM architecture. Its colours,
-shapes, badges and signs all come from `c4studio.*` keys in the metadata of
-its nodes and relationships, and from the theme file beside it, whose rules
-are the Structurizr sample's.
+The payments hub in [`samples/notation/`](../notation/) is a CALM architecture
+too. It stands beside the same model in Structurizr DSL, and one theme file
+gives both their look.

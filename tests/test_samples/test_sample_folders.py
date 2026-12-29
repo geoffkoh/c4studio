@@ -19,14 +19,20 @@ def test_every_structurizr_sample_is_a_folder_under_its_purpose() -> None:
     root = SAMPLES / "structurizr"
     assert {p.name for p in root.iterdir() if p.is_dir()} == PURPOSES
     folders = [p for p in root.glob("*/*") if p.is_dir()]
-    assert len(folders) >= 15
+    assert len(folders) >= 14
     for folder in folders:
         assert (folder / "workspace.dsl").is_file(), folder
 
 
 def test_no_workspace_is_left_outside_a_sample() -> None:
-    # Every workspace lives in a folder named for its language.
+    # Every workspace lives in a folder named for its language, but for the
+    # notation, which is one folder with both (PP-415).
     assert not list(SAMPLES.glob("*.dsl"))
     assert not list(SAMPLES.glob("*.json"))
     assert not list((SAMPLES / "structurizr").glob("*.dsl"))
     assert (SAMPLES / "calm" / "finos").is_dir()
+    assert {p.name for p in SAMPLES.iterdir() if p.is_dir()} == {
+        "structurizr",
+        "calm",
+        "notation",
+    }

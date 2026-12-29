@@ -59,7 +59,7 @@ def _rel_endpoints(diagram: str) -> list[tuple[str, str]]:
 
 
 def _sample_workspaces() -> list[tuple[str, Workspace]]:
-    paths = sorted(SAMPLES.rglob("workspace.dsl"))
+    paths = sorted(SAMPLES.parent.rglob("workspace.dsl"))
     return [(p.parent.name + "/" + p.name, parse_dsl_file(p)) for p in paths]
 
 

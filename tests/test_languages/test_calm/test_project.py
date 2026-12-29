@@ -30,7 +30,9 @@ DOCIFY = Path(__file__).parents[2] / "fixtures" / "calm" / "recorded" / "docify"
 
 
 def _architectures() -> list[Path]:
-    return sorted(p for p in SAMPLES.rglob("*.json") if detect_language(p) is CALM)
+    return sorted(
+        p for p in SAMPLES.parent.rglob("*.json") if detect_language(p) is CALM
+    )
 
 
 def _stem(path: Path) -> str:
