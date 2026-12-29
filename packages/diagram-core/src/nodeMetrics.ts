@@ -405,14 +405,17 @@ const UNDER_SIZE = { width: 72, height: 48 };
 
 /** Shapes that keep the size a style gives them, and how much of each side
     is inside the rectangle their text can use. */
-const INSCRIBED: Record<string, number> = { Circle: 0.7, Ellipse: 0.7 };
+const INSCRIBED: Record<string, number> = { Circle: 0.7, Ellipse: 0.7, Diamond: 0.5 };
+/** A gateway's, when no style sizes it: too small for most names, which go
+    under it. */
+const DIAMOND_SIZE = 56;
 
 type Size = { width: number; height: number };
 
 /** The size a style gives a shape that keeps it; one side alone is both. */
 function styledSize(data: NodeTextData): Size | undefined {
   const { width, height } = data.styleSize ?? {};
-  const either = width ?? height;
+  const either = width ?? height ?? (data.shape === "Diamond" ? DIAMOND_SIZE : undefined);
   return either && INSCRIBED[data.shape ?? ""]
     ? { width: width ?? either, height: height ?? either }
     : undefined;
@@ -439,7 +442,8 @@ export function shapeSize(data: NodeTextData): Size | undefined {
   if (!textBelow(data)) return styledSize(data);
   const { width, height } = data.styleSize ?? {};
   const round = INSCRIBED[data.shape ?? ""] !== undefined;
-  const either = round ? (width ?? height ?? UNDER_SIZE.height) : undefined;
+  const usual = data.shape === "Diamond" ? DIAMOND_SIZE : UNDER_SIZE.height;
+  const either = round ? (width ?? height ?? usual) : undefined;
   return {
     width: width ?? either ?? UNDER_SIZE.width,
     height: height ?? either ?? UNDER_SIZE.height,

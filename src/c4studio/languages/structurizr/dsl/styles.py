@@ -418,7 +418,7 @@ class StylesParser(Bodies):
         for size in () if _keeps_its_size(style) else sizes:
             self._warn(
                 f"element style property {size.value.lower()!r} on tag "
-                f"{style.tag!r} is only drawn for a Circle or Ellipse, or with "
+                f"{style.tag!r} is only drawn for a Circle, Ellipse or Diamond, or with "
                 f"{LABEL_POSITION.key} below: other boxes follow their text",
                 line=size.line,
                 code="ignored-style-property",

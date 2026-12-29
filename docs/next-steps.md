@@ -84,8 +84,8 @@ on. How the drawing code is laid out is in `module-notes.md`. What to know:
   use `.react-flow__node-element` for boxes.
 - **The dot and the numbered disc** are 9 and 18 px across: the brief's
   4.5 and 9 px were read as radii, since a number does not fit in 9 px.
-- **Left out:** opening a CALM timeline in the Studio, and a real
-  `Diamond`.
+- **Left out:** opening a CALM timeline in the Studio. (A real `Diamond`
+  came with PP-402.)
 
 ### The code review and 0.9.1 (PP-338 … PP-353)
 
@@ -425,9 +425,8 @@ time, and the sample landed last.
     box (`nodeDrawnBox`), not the reserved slot.
   - ~~**Shapes only the Studio draws.**~~ Done in PP-258: each shape is
     drawn from its `index.css` rule, cylinder and hexagon included.
-  - ~~**`Diamond`.**~~ Done in PP-259: the render falls back to the
-    rounded box, as the Studio does. A real diamond in both would need
-    a taller slot for the text; not asked for.
+  - ~~**`Diamond`.**~~ Done in PP-259 as a rounded box in both, and since
+    PP-402 as a diamond, with its text under it when it does not fit.
   - ~~**A deployment node's technology.**~~ Done in PP-260: one
     `boundaryMeta` helper labels boundaries in both.
   - ~~**`routing Orthogonal`.**~~ Fixed by PP-257: the same router took

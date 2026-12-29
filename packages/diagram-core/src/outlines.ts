@@ -1,4 +1,5 @@
-// The shapes `c4studio.shape` adds to Structurizr's own (PP-369 on).
+// The shapes `c4studio.shape` adds to Structurizr's own (PP-369 on), and
+// its diamond.
 //
 // Each is one entry here: its outline as a path, what its corners leave for
 // marks and controls, and how far its edge is from the box a line is routed
@@ -273,9 +274,35 @@ const machine: Outline = {
   swatchScale: 0.45,
 };
 
+/** Structurizr's diamond: a decision, or a process's gateway (PP-402). */
+const diamond: Outline = {
+  path: ({ x, y, width, height }) =>
+    polygon([
+      [x + width / 2, y],
+      [x + width, y + height / 2],
+      [x + width / 2, y + height],
+      [x, y + height / 2],
+    ]),
+  gap(side: Side, at, { width, height }) {
+    const [along, across] =
+      side === "left" || side === "right" ? [height, width] : [width, height];
+    return (across / 2) * Math.min(1, Math.abs(at - along / 2) / (along / 2));
+  },
+  top: ({ width }) => ({ left: width / 2, right: width / 2 }),
+  // In its side points, clear of both slants.
+  glyph: ({ width, height }, half) => {
+    const slope = Math.atan2(height, width);
+    const inset = half / Math.sin(slope) + 4;
+    return { left: inset, right: inset, dy: height / 2 };
+  },
+  controls: { left: 0, right: 0 },
+  swatch: 1,
+};
+
 const OUTLINES: Record<string, Outline> = {
   Card: card,
   Chevron: chevron,
+  Diamond: diamond,
   Document: document,
   Node: machine,
   Parallelogram: parallelogram,

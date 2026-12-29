@@ -265,9 +265,8 @@ export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
     }
     case "Box":
       return [rect()];
-    // Diamond, Terminal, Shell and Component have no rule of their
-    // own in the Studio, which draws them as the rounded box (PP-259). A
-    // diamond drawn here alone cut its name off at the points.
+    // Terminal, Shell and Component have no rule of their own in the
+    // Studio, which draws them as the rounded box (PP-259).
     default: {
       const radius = isPersonNode(data) ? PERSON_RADIUS : NODE_RADIUS;
       return [rect({ rx: radius, ry: radius })];
@@ -285,7 +284,8 @@ export function topCorner(
   box: Box,
 ): { left: number; right: number; drop: number; centred?: boolean } {
   const own = outlineOf(data.shape);
-  if (own) return { ...own.top(box), drop: 0 };
+  // A point has one place to sit on.
+  if (own) return { ...own.top(box), drop: 0, centred: data.shape === "Diamond" };
   const { inset, ...rest } = evenCorner(data, box);
   return { left: inset, right: inset, ...rest };
 }

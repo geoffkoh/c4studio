@@ -1046,3 +1046,17 @@ def test_a_line_from_the_bottom_starts_below_the_text() -> None:
     last = re.search(r"<text[^>]*>What happened<", _node(svg, "a"))
     assert last
     assert _start(svg)[1] > _numbers(last[0], "y")[0]
+
+
+@pytest.mark.parametrize(("size", "under"), [(0, True), (260, False)])
+def test_a_diamond_holds_its_text_when_it_fits(size: int, under: bool) -> None:
+    svg = _draw(_styled("Diamond", width=size, height=size))
+    shape = re.search(r'<path d="M ([^"]*) Z"', _node(svg, "a"))
+    name = re.search(r"<text[^>]*>Start<", _node(svg, "a"))
+    assert shape and name
+    points = [tuple(map(float, p.split())) for p in shape[1].split(" L ")]
+    top, right, bottom, left = points
+    assert right[0] - left[0] == bottom[1] - top[1] == (size or 56)
+    assert (_numbers(name[0], "y")[0] > bottom[1]) is under
+    # The line leaves from its right-hand point.
+    assert _start(svg) == [*right]

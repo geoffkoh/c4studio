@@ -27,6 +27,9 @@ extension is versioned and released separately.
 - `c4studio.label.position` `below` in a style puts the text under any shape, for
   the events of a business process.
 - Lines end on a circle or ellipse, not on the rectangle round it.
+- The `Diamond` shape is a diamond, where it was a rounded box. It is 56 pixels
+  across unless the style has a `width` and `height`, with its text under it
+  when there is no room inside.
 
 ## 0.9.2 (2026-12-29)
 
