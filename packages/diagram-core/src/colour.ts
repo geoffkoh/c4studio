@@ -30,6 +30,10 @@ export function readableOn(colour: string, fill: string, opacity = 1): boolean {
   return !text || !on || contrast(text, on) >= 4.5;
 }
 
+/** What the Studio draws on: `--bg` in its stylesheet, and what its exports
+    have behind them. `c4 render` draws on white. */
+export const CANVAS = "#f5f6f8";
+
 const INK = "#111827";
 
 /** White or near-black, whichever reads better on `fill`. */

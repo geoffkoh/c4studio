@@ -11400,6 +11400,60 @@ var ringPrim = (x, y, colour) => ({
 	}),
 	children: [prim("title", {}, "Proposed")]
 });
+// src/alongPath.ts
+var STEPS = 24;
+/** The line as short straight runs. Reads what `edgeGeometry` writes:
+absolute M, L, Q and C. */
+function flatten(path) {
+	const points = [];
+	for (const [, command, rest] of path.matchAll(/([MLQC])([^MLQC]*)/g)) {
+		const n = (rest.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number);
+		const at = (i) => ({
+			x: n[i],
+			y: n[i + 1]
+		});
+		if (command === "M" || command === "L") {
+			for (let i = 0; i + 1 < n.length; i += 2) points.push(at(i));
+			continue;
+		}
+		const from = points[points.length - 1];
+		const third = (end, c) => ({
+			x: end.x + (c.x - end.x) * 2 / 3,
+			y: end.y + (c.y - end.y) * 2 / 3
+		});
+		const to = command === "Q" ? at(2) : at(4);
+		const [a, b] = command === "Q" ? [third(from, at(0)), third(to, at(0))] : [at(0), at(2)];
+		for (let i = 1; i <= STEPS; i += 1) {
+			const t = i / STEPS;
+			const u = 1 - t;
+			const mix = (axis) => u * u * u * from[axis] + 3 * u * u * t * a[axis] + 3 * u * t * t * b[axis] + t * t * t * to[axis];
+			points.push({
+				x: mix("x"),
+				y: mix("y")
+			});
+		}
+	}
+	return points;
+}
+var span = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+var lengthOf = (points) => points.slice(1).reduce((sum, p, i) => sum + span(points[i], p), 0);
+/** The point `distance` along the line, no further than its end. */
+function pointAt(points, distance) {
+	let left = distance;
+	for (let i = 1; i < points.length; i += 1) {
+		const [a, b] = [points[i - 1], points[i]];
+		const length = span(a, b);
+		if (length > 0 && left <= length) {
+			const t = left / length;
+			return {
+				x: a.x + (b.x - a.x) * t,
+				y: a.y + (b.y - a.y) * t
+			};
+		}
+		left -= length;
+	}
+	return points[points.length - 1];
+}
 // src/boundary.ts
 var STROKE = "#90a4ae";
 var LABEL_COLOUR = "#546e7a";
@@ -11602,6 +11656,89 @@ function boundaryLabelPrims(data, box) {
 			dx: data.marks?.proposed ? 11 : void 0
 		}, ` [${meta}]`)] : []
 	}];
+}
+/** Where a title's words are, a zone's tab included. */
+function boundaryTitleBoxes(data, box) {
+	const { x, y, width, height } = face(data, box);
+	const row = (left, baseline, size, length) => ({
+		x: left - 4,
+		y: baseline - size - 1,
+		width: length + 8,
+		height: size + 6
+	});
+	const small = (left, baseline, room) => {
+		const about = aboutLine(data, room);
+		return about ? [row(left, baseline, SECOND_LINE_SIZE, measureText(about, SECOND_LINE_SIZE))] : [];
+	};
+	if (isZone(data)) {
+		const tab = tabWidth(data);
+		return [{
+			x,
+			y,
+			width: tab,
+			height: TAB_HEIGHT
+		}, ...small(x + tab + TAB_PAD, y + 14, width - tab - TAB_PAD - 40)];
+	}
+	const ring = data.marks?.proposed ? 11 : 0;
+	if (labelAtTop(data)) {
+		const name = measureText(data.label ?? "", 12, true) + ring;
+		return [row(x + INSET, y + 20, 12, name), ...small(x + INSET, y + 35, width - 24)];
+	}
+	const length = boundaryLabelWidth(data) - 24 + ring;
+	return [row(x + INSET, y + height - 9, 12, length)];
+}
+/** The colour behind a title: the boundary's wash over those of the ones it
+is in, outermost first, on `canvas`. None where a hatch is drawn, which a
+plate would cut a hole in. */
+function titleBackground(chain, canvas = "#ffffff") {
+	if (chain.some(isHatched)) return void 0;
+	let under = channels(canvas);
+	for (const data of chain) {
+		const { fill, fillOpacity } = paintOf(data);
+		const over = channels(fill);
+		if (!over) return void 0;
+		const strength = fillOpacity * (Math.min(Math.max(data.opacity ?? 100, 0), 100) / 100);
+		under = under.map((c, i) => c + (over[i] - c) * strength);
+	}
+	return `#${under.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
+}
+/** What a title is on when it is drawn over the lines. A zone's name has its
+tab already. */
+function titlePlatePrims(data, box, background) {
+	if (!background) return [];
+	return boundaryTitleBoxes(data, box).slice(isZone(data) ? 1 : 0).map((plate) => prim("rect", {
+		...plate,
+		fill: background
+	}));
+}
+/** Whether a line drawn as `path` runs through a title. */
+function crossesTitle(path, data, box) {
+	const points = flatten(path);
+	return boundaryTitleBoxes(data, box).some((area) => points.slice(1).some((to, i) => meets(points[i], to, area)));
+}
+/** Whether the straight run from `a` to `b` touches `area`. */
+function meets(a, b, area) {
+	let [from, to] = [0, 1];
+	for (const [start, step, low, high] of [[
+		a.x,
+		b.x - a.x,
+		area.x,
+		area.x + area.width
+	], [
+		a.y,
+		b.y - a.y,
+		area.y,
+		area.y + area.height
+	]]) {
+		if (step === 0) {
+			if (start < low || start > high) return false;
+			continue;
+		}
+		const [t, u] = [(low - start) / step, (high - start) / step];
+		from = Math.max(from, Math.min(t, u));
+		to = Math.min(to, Math.max(t, u));
+	}
+	return from <= to;
 }
 /** What the legend shows for a boundary: `size` square, at `x`,`y`. */
 function boundarySwatchPrims(entry, x, y, size) {
@@ -12572,60 +12709,6 @@ function legendHeadPrims(kind, colour, x, y) {
 	const [shape] = headShape(kind, colour, 1.5);
 	return [group({ transform: `translate(${round(x + 7.6)} ${round(y + 1.2)}) scale(0.8)` }, [shape])];
 }
-// src/alongPath.ts
-var STEPS = 24;
-/** The line as short straight runs. Reads what `edgeGeometry` writes:
-absolute M, L, Q and C. */
-function flatten(path) {
-	const points = [];
-	for (const [, command, rest] of path.matchAll(/([MLQC])([^MLQC]*)/g)) {
-		const n = (rest.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number);
-		const at = (i) => ({
-			x: n[i],
-			y: n[i + 1]
-		});
-		if (command === "M" || command === "L") {
-			for (let i = 0; i + 1 < n.length; i += 2) points.push(at(i));
-			continue;
-		}
-		const from = points[points.length - 1];
-		const third = (end, c) => ({
-			x: end.x + (c.x - end.x) * 2 / 3,
-			y: end.y + (c.y - end.y) * 2 / 3
-		});
-		const to = command === "Q" ? at(2) : at(4);
-		const [a, b] = command === "Q" ? [third(from, at(0)), third(to, at(0))] : [at(0), at(2)];
-		for (let i = 1; i <= STEPS; i += 1) {
-			const t = i / STEPS;
-			const u = 1 - t;
-			const mix = (axis) => u * u * u * from[axis] + 3 * u * u * t * a[axis] + 3 * u * t * t * b[axis] + t * t * t * to[axis];
-			points.push({
-				x: mix("x"),
-				y: mix("y")
-			});
-		}
-	}
-	return points;
-}
-var span = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
-var lengthOf = (points) => points.slice(1).reduce((sum, p, i) => sum + span(points[i], p), 0);
-/** The point `distance` along the line, no further than its end. */
-function pointAt(points, distance) {
-	let left = distance;
-	for (let i = 1; i < points.length; i += 1) {
-		const [a, b] = [points[i - 1], points[i]];
-		const length = span(a, b);
-		if (length > 0 && left <= length) {
-			const t = left / length;
-			return {
-				x: a.x + (b.x - a.x) * t,
-				y: a.y + (b.y - a.y) * t
-			};
-		}
-		left -= length;
-	}
-	return points[points.length - 1];
-}
 // src/lineMarks.ts
 var RING = 1.5;
 /** From the end of the line to the middle of the dot: clear of the head. */
@@ -12919,6 +13002,7 @@ function place(nodes) {
 		const bodyTop = isBoundary ? 0 : (drawn ?? nodeDrawnBox(data, width)).bodyTop;
 		placed.set(node.id, {
 			id: node.id,
+			parent: node.parentNode,
 			x,
 			y,
 			width,
@@ -13069,11 +13153,22 @@ function paintNode(node) {
 	const markup = opacity !== void 0 && opacity < 100 ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${parts.join("")}</g>` : parts.join("");
 	return hooked("c4-node", { id: node.id }, linked(node.data.href, node.data.label ?? "", markup));
 }
-function paintBoundary(node) {
-	const opacity = node.data.opacity;
-	const fade = opacity !== void 0 && opacity < 100 ? ` opacity="${round(Math.max(0, opacity) / 100)}"` : "";
-	const markup = toMarkup(boundaryPrims(node.data, node)) + linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node))) + toMarkup(boundaryMarkPrims(node.data, node));
-	return hooked("c4-boundary", { id: node.id }, fade ? `<g${fade}>${markup}</g>` : markup);
+function faded({ data }, markup) {
+	const { opacity } = data;
+	return opacity !== void 0 && opacity < 100 ? `<g opacity="${round(Math.max(0, opacity) / 100)}">${markup}</g>` : markup;
+}
+/** A boundary, without its title when that is `raised` over the lines. */
+function paintBoundary(node, raised) {
+	const markup = toMarkup(boundaryPrims(node.data, node)) + (raised ? "" : linked(node.data.href, node.data.label ?? "", toMarkup(boundaryLabelPrims(node.data, node)))) + toMarkup(boundaryMarkPrims(node.data, node));
+	return hooked("c4-boundary", { id: node.id }, faded(node, markup));
+}
+/** The title of a boundary a line runs through, for over the lines. */
+function paintRaisedTitle(node, placed) {
+	const chain = [];
+	for (let at = node; at; at = at.parent ? placed.get(at.parent) : void 0) chain.unshift(at.data);
+	const plate = toMarkup(titlePlatePrims(node.data, node, titleBackground(chain)));
+	const words = toMarkup(boundaryLabelPrims(node.data, node));
+	return hooked("c4-boundary-title", { id: node.id }, faded(node, plate + linked(node.data.href, node.data.label ?? "", words)));
 }
 /** One tint filter per icon colour (PP-234). */
 function tintFilterId(colour) {
@@ -13113,6 +13208,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	if (!source || !target) return {
 		line: "",
 		label: "",
+		path: "",
 		extent: []
 	};
 	const end = (node) => endRect(node, node.isBoundary ? node.data.notation?.shape : node.data.shape);
@@ -13150,6 +13246,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	if (!hasLabel(edge)) return {
 		line: path,
 		label: "",
+		path: geometry.path,
 		extent
 	};
 	const cx = geometry.labelX + (edge.labelOffset?.[0] ?? 0);
@@ -13193,6 +13290,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	});
 	return {
 		line: path,
+		path: geometry.path,
 		label: hooked("c4-edge-label", { id: edge.id }, edge.dimmed ? `<g opacity="${DIMMED_LABEL_OPACITY}">${label}</g>` : label),
 		extent
 	};
@@ -13492,9 +13590,11 @@ async function drawView(payload, options) {
 	const shift = `translate(${round(padding - minX)},${round(padding + titleHeight - minY)})`;
 	const boundaries = boxes.filter((b) => b.isBoundary);
 	const leaves = boxes.filter((b) => !b.isBoundary);
+	const crossed = boundaries.filter((b) => painted.some((edge) => crossesTitle(edge.path, b.data, b)));
 	const body = [
-		...boundaries.map(paintBoundary),
+		...boundaries.map((b) => paintBoundary(b, crossed.includes(b))),
 		...painted.map((edge) => edge.line),
+		...crossed.map((b) => paintRaisedTitle(b, placed)),
 		...leaves.map(paintNode),
 		...painted.map((edge) => edge.label),
 		draggedTitle ? paintTitle(title, logo, draggedTitle[0], draggedTitle[1]) : "",

@@ -96,13 +96,14 @@ test("a boundary has its tint, its outline and its label at the top", async ({ p
   await expect(box).toHaveAttribute("fill", "#93abee");
   await expect(box).toHaveAttribute("fill-opacity", "0.16");
   await expect(box).toHaveAttribute("stroke-width", "4");
-  await expect(hub.locator("text")).toHaveText([
+  // The words are over the lines, in the node (PP-397).
+  await expect(node(page, "hub").locator(".boundary__title text")).toHaveText([
     "Payments hub",
     "[Software System] Accepts, checks and routes every payment.",
   ]);
   // Nothing inside covers the label.
-  const bottom = await hub
-    .locator("text")
+  const bottom = await node(page, "hub")
+    .locator(".boundary__title text")
     .last()
     .evaluate((el) => el.getBoundingClientRect().bottom);
   const tops = await page
@@ -114,9 +115,10 @@ test("a boundary has its tint, its outline and its label at the top", async ({ p
 
 test("a deployment node tagged Zone is drawn as a tabbed zone", async ({ page }) => {
   await open(page, "Deployment");
-  const zone = page.locator(".boundary__shape", { hasText: "PAYMENTS ACCOUNT" });
+  const zone = page.locator(".boundary__title", { hasText: "PAYMENTS ACCOUNT" });
   await expect(zone).toHaveCount(1);
-  await expect(zone.locator("rect")).toHaveAttribute("stroke-width", "1");
+  const box = page.locator('.boundary__shape > rect[stroke-width="1"]');
+  await expect(box).toHaveCount(1);
   await expect(zone.locator("path")).toHaveAttribute("fill", "#e5e7eb");
   await expect(zone.locator("text").first()).toHaveText("PAYMENTS ACCOUNT");
   // The name fits its tab, in the browser's own font.
@@ -126,6 +128,25 @@ test("a deployment node tagged Zone is drawn as a tabbed zone", async ({ page })
   ]);
   expect(name!.x).toBeGreaterThan(tab!.x);
   expect(name!.x + name!.width).toBeLessThan(tab!.x + tab!.width);
+});
+
+test("a boundary's title is over the lines, on the colour it had there", async ({ page }) => {
+  await open(page, "Deployment");
+  // A title at the bottom; its line leaves through the words (PP-397).
+  const title = page.locator(".boundary__label", { hasText: "Application cluster" });
+  // The machine's grey, over the zone's it is in: opaque, so no line shows.
+  await expect(title).toHaveCSS("background-color", /^rgb\(/);
+  const plate = await title.evaluate((el) => {
+    const shown = getComputedStyle(el).backgroundColor.match(/\d+/g)!.map(Number);
+    const lines = document.querySelector(".react-flow__edges")!;
+    const node = el.closest(".react-flow__nodes")!;
+    return {
+      shown,
+      above: Boolean(lines.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
+  });
+  expect(plate.above).toBe(true);
+  expect(Math.min(...plate.shown)).toBeGreaterThan(200);
 });
 
 test("a boundary's fill never covers the lines inside it", async ({ page }) => {
