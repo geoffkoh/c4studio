@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import html
 
-from c4studio.markdown import render as render_markdown
 from c4studio.models.documentation import Section as DocSection
 from c4studio.publish.sections import Emit, Section
 from c4studio.publish.site import Page, Site, slugify
@@ -39,4 +38,4 @@ class DocsSection(Section):
             # title; adding ours as well printed it twice.
             own_heading = section.content.lstrip().startswith("# ")
             heading = "" if own_heading else f"<h1>{html.escape(page.title)}</h1>"
-            emit(page, heading + render_markdown(section.content))
+            emit(page, heading + site.prose(section.content, section.folder, page.path))

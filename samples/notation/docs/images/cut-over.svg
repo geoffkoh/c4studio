@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 190" width="720" height="190" font-family="system-ui, sans-serif" font-size="14">
+  <title>The batch hands over to the hub in three stages</title>
+  <rect width="720" height="190" rx="8" fill="#ffffff"/>
+  <g stroke="#d5dae6">
+    <path d="M250 20V170"/>
+    <path d="M480 20V170"/>
+  </g>
+  <g fill="#5b6679" font-weight="600">
+    <text x="30" y="36">Today</text>
+    <text x="264" y="36">Side by side, one month</text>
+    <text x="494" y="36">Hub alone</text>
+  </g>
+  <rect x="20" y="56" width="446" height="40" rx="6" fill="#ffffff" stroke="#1f3fa6" stroke-dasharray="6 4"/>
+  <text x="36" y="81" fill="#111827">Payments batch, once a night</text>
+  <rect x="264" y="116" width="436" height="40" rx="6" fill="#93a8f0" stroke="#1f3fa6" stroke-width="2"/>
+  <text x="280" y="141" fill="#111827">Payments hub, as payments arrive</text>
+</svg>

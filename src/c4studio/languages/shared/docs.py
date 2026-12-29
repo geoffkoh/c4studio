@@ -124,6 +124,7 @@ def load_sections(directory: Path, excludes: tuple[str, ...] = ()) -> list[Secti
                 title=_first_heading(content, path.stem),
                 filename=path.name,
                 order=order,
+                folder=str(path.parent),
             )
         )
     return sections
@@ -223,6 +224,7 @@ def _load_madr(paths: list[Path]) -> list[Decision]:
             date=_front_matter_value(front, "date"),
             status=_front_matter_value(front, "status") or "accepted",
             content=body,
+            folder=str(path.parent),
         )
         links[decision.id] = [
             (target, "Links to")
@@ -272,6 +274,7 @@ def _load_log4brains(paths: list[Path]) -> list[Decision]:
             date=date or f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:]}",
             status=status,
             content=content,
+            folder=str(path.parent),
         )
         links[decision.id] = own
         found.append((decision, path.name))
@@ -315,6 +318,7 @@ def _load_adrtools(paths: list[Path]) -> list[Decision]:
                 date=date_match.group("date") if date_match else "",
                 status=status_match.group("status").strip() if status_match else "",
                 content=content,
+                folder=str(path.parent),
             )
         )
     for decision in decisions:

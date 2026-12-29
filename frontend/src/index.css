@@ -1730,6 +1730,10 @@ button {
   color: inherit;
 }
 
+.docs__markdown img {
+  max-width: 100%;
+}
+
 .docs__markdown table {
   border-collapse: collapse;
 }

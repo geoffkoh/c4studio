@@ -9,7 +9,11 @@ from c4studio.models.enums import Format
 
 @dataclass
 class Section:
-    """A section of long-form documentation attached to an element or workspace."""
+    """A section of long-form documentation attached to an element or workspace.
+
+    ``folder`` is where its file was read from, which its relative images
+    start from (PP-419). It is about this machine: never exported.
+    """
 
     content: str = ""
     format: Format = Format.MARKDOWN
@@ -17,6 +21,7 @@ class Section:
     filename: str = ""
     order: int = 0
     element_id: str = ""
+    folder: str = ""
 
 
 @dataclass
@@ -29,7 +34,7 @@ class DecisionLink:
 
 @dataclass
 class Decision:
-    """An architecture decision record (ADR)."""
+    """An architecture decision record (ADR); ``folder`` as a section's."""
 
     id: str
     title: str = ""
@@ -39,6 +44,7 @@ class Decision:
     format: Format = Format.MARKDOWN
     element_id: str = ""
     links: list[DecisionLink] = field(default_factory=list)
+    folder: str = ""
 
 
 @dataclass
