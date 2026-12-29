@@ -367,6 +367,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         (isPerson ? " node--person" : "") +
         (drawn ? " node--drawn" : shapeClass ? ` ${shapeClass}` : "") +
         (drillable ? " node--drillable" : "") +
+        (expandable ? " node--expandable" : "") +
         (data.marks?.glyph?.state ? " node--glyph-right" : "") +
         (data.marks?.glyph?.change ? " node--glyph-left" : "")
       }
@@ -456,8 +457,8 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       ) : null}
       {expandable ? (
         <button
-          className="node__expand export-hidden"
-          title="Expand components in place"
+          className="toggle node__expand export-hidden"
+          title={data.kind === "group" ? "Expand group" : "Expand components in place"}
           onClick={handleExpand}
           onDoubleClick={(event) => event.stopPropagation()}
         >

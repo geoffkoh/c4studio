@@ -58,3 +58,33 @@ test("a boundary's collapse button is not exported", async ({ page }) => {
   await expect(page.locator(".boundary__collapse").first()).toBeAttached();
   expectNoControls(await exportedSvg(page));
 });
+
+test("expand and collapse are the same button, in the same corner (PP-417)", async ({ page }) => {
+  await open(page);
+  // From the top right corner, in diagram units: the zoom does not matter.
+  const placed = (selector: string) =>
+    page.locator(selector).first().evaluate((button) => {
+      const viewport = document.querySelector(".react-flow__viewport")!;
+      const zoom = new DOMMatrix(getComputedStyle(viewport).transform).a;
+      const box = button.closest(".react-flow__node")!.getBoundingClientRect();
+      const at = button.getBoundingClientRect();
+      const { backgroundColor, color, width, borderTopColor } = getComputedStyle(button);
+      return {
+        right: (box.right - at.right) / zoom,
+        top: (at.top - box.top) / zoom,
+        look: [backgroundColor, color, width, borderTopColor],
+      };
+    });
+  const expand = await placed(".node__expand");
+  const collapse = await placed(".boundary__collapse");
+  expect(Math.abs(expand.right - collapse.right)).toBeLessThan(2.5);
+  expect(Math.abs(expand.top - collapse.top)).toBeLessThan(2.5);
+  expect(expand.look).toEqual(collapse.look);
+  // The drill mark has moved in beside it.
+  const node = page.locator(".react-flow__node", { has: page.locator(".node__expand") }).first();
+  const [drill, button] = [
+    (await node.locator(".node__drill").boundingBox())!,
+    (await node.locator(".node__expand").boundingBox())!,
+  ];
+  expect(drill.x + drill.width).toBeLessThanOrEqual(button.x);
+});

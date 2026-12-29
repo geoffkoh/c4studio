@@ -251,3 +251,85 @@ def test_c4_render_draws_the_key(tmp_path: Path) -> None:
     # The key is part of the legend, so leaving the legend out leaves it out.
     bare = render_view(ws, view, layout_source=source, show_legend=False)
     assert "Web → API: Calls [HTTPS]" not in bare
+
+
+def test_a_collapsed_group_is_box_sized_and_opens_as_it_was(
+    client: TestClient, tmp_path: Path
+) -> None:
+    def graph() -> dict[str, JsonDict]:
+        found = client.get("/api/views/Containers/graph").json()["nodes"]
+        return {n["id"]: n for n in found}
+
+    def save(positions: JsonDict, sizes: JsonDict) -> None:
+        body = {"positions": positions, "sizes": sizes}
+        assert client.post("/api/views/Containers/layout", json=body).is_success
+
+    def collapse(*groups: str) -> None:
+        body = {"expanded": [], "collapsed": list(groups)}
+        assert client.post("/api/views/Containers/expansion", json=body).is_success
+
+    others = {"u": [0, 0], "s": [80, 80], "web": [100, 100]}
+    save(
+        {**others, GROUP_ID: [400, 100], "api": [420, 140], "worker": [700, 140]},
+        {"s": [1200, 500], GROUP_ID: [600, 300], "worker": [250, 90]},
+    )
+    collapse(GROUP_ID)
+    assert "size" not in graph()[GROUP_ID]
+
+    # Moved, and resized, while its members are out of sight.
+    save(
+        {**others, GROUP_ID: [410, 130]},
+        {"s": [1200, 500], GROUP_ID: [222, 80]},
+    )
+    assert "size" not in graph()[GROUP_ID]
+    collapse()
+    # What was written is what a later session reads.
+    [sidecar] = tmp_path.rglob("*.layout.json")
+    written = json.loads(sidecar.read_text(encoding="utf-8"))["views"]["Containers"]
+    assert written[GROUP_ID] == [410, 130, 600, 300]
+    assert written["api"] == [430, 170]
+    assert written["worker"] == [710, 170, 250, 90]
+    nodes = graph()
+    assert nodes[GROUP_ID]["size"] == {"width": 600, "height": 300}
+    assert nodes["api"]["position"] == {"x": 430, "y": 170}
+
+
+def test_a_group_collapsed_inside_another_is_kept_too(tmp_path: Path) -> None:
+    from c4studio.graph.view_graph import apply_positions, apply_sizes
+    from c4studio.webapp.routes.layouts import _keep_collapsed
+
+    workspace = parse_dsl("""
+workspace {
+    model {
+        s = softwareSystem "S" {
+            group "Outer" {
+                a = container "A"
+                group "Inner" {
+                    b = container "B"
+                }
+            }
+        }
+    }
+    views {
+        container s V {
+            include *
+        }
+    }
+}
+""")
+    [view] = workspace.views
+    groups = [
+        n["id"]
+        for n in build_view_graph(workspace, view)["nodes"]
+        if n["data"].get("boundaryLabel") == "Group"
+    ]
+    outer, inner = groups
+    apply_positions(
+        view, {outer: (0, 0), inner: (50, 50), "a": (10, 10), "b": (60, 60)}
+    )
+    apply_sizes(view, {outer: (900, 900), inner: (300, 300)})
+    positions = {outer: (5, 5)}
+    sizes: dict[str, tuple[int, int]] = {}
+    _keep_collapsed(workspace, view, set(), [inner, outer], positions, sizes)
+    assert positions == {outer: (5, 5), inner: (55, 55), "a": (15, 15), "b": (65, 65)}
+    assert sizes == {outer: (900, 900), inner: (300, 300)}
