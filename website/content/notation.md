@@ -677,6 +677,32 @@ workspace "Tags" {
 
 The box grows to hold them. What you write is what is drawn: it does not have to match the element's own tags, and adding it changes no style. A pair too long for the box is cut short, with the full text on hover.
 
+### Tags that always show: `c4studio.tags.protected`
+
+Some facts are not for each element to leave out: that a system uses AI, that a spreadsheet does its work, that its data is secret. List those tags on the workspace:
+
+```dsl
+workspace "Protected tags" {
+    properties {
+        "c4studio.tags.protected" "AI, EUC, Secret"
+    }
+    model {
+        scoring = softwareSystem "Fraud scoring" "Scores each payment." "AI" {
+            properties {
+                "c4studio.tags.show" "SaaS, eu-west-1"
+            }
+        }
+    }
+    views {
+        systemLandscape Hosting {
+            include *
+        }
+    }
+}
+```
+
+Every element tagged with one shows it, without a `c4studio.tags.show` of its own. They come first, in the order you list them, and do not count towards the one or two an element may choose, so *Fraud scoring* shows `AI`, `SaaS` and `eu-west-1`. When they do not fit on one row, they take another.
+
 ## Signs in the corners: `c4studio.glyph`
 
 An element can carry a small sign for the state it is in, and another for how it changed:

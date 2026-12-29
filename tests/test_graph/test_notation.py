@@ -1076,3 +1076,64 @@ workspace {{
 
     assert "A<br/>[Software System]" in chart("true")
     assert "[Software System]" not in chart("false")
+
+
+@pytest.mark.parametrize(
+    ("own", "asked", "shown"),
+    [
+        ("", "SaaS, on-prem", ["SaaS", "on-prem"]),
+        # Carried, so shown, first, and in the workspace's order.
+        ("Secret,Other,AI", "", ["AI", "Secret"]),
+        ("Secret,AI", "SaaS, on-prem", ["AI", "Secret", "SaaS", "on-prem"]),
+        # Asked for by name, it counts as protected and shows once.
+        ("AI", "SaaS, AI, on-prem", ["AI", "SaaS", "on-prem"]),
+        ("", "SaaS, EUC, on-prem", ["EUC", "SaaS", "on-prem"]),
+        ("ai", "", None),
+        ("AI", "a, b, c", ["AI"]),
+        ("", "a, b, c", None),
+    ],
+)
+def test_protected_tags_come_first_and_do_not_count(
+    own: str, asked: str, shown: list[str] | None
+) -> None:
+    written = _properties(**{"tags.show": asked}) if asked else ""
+    workspace = parse_dsl(f"""
+workspace {{
+    {_properties(**{"tags.protected": "AI, EUC, Secret"})}
+    model {{
+        a = softwareSystem "A" "" "{own}" {{
+            {written}
+            web = container "Web" "" "" "{own}" {{ {written} }}
+        }}
+        deploymentEnvironment "Live" {{
+            deploymentNode "Host" "" "" "{own}" {{ containerInstance web }}
+        }}
+    }}
+    views {{
+        systemLandscape L {{
+            include *
+        }}
+        container a C {{
+            include *
+        }}
+        deployment a "Live" D {{
+            include *
+        }}
+    }}
+}}
+""")
+    for key in "LCD":
+        view = next(v for v in workspace.views if v.key == key)
+        for node in react_flow_graph(workspace, view)["nodes"]:
+            tags = node["data"].get("marks", {}).get("tags")
+            # A boundary has no row for them.
+            expected = None if node["data"]["kind"] == "boundary" else shown
+            assert tags == expected, (key, node["id"])
+    assert len(_found(workspace)) == (2 if asked == "a, b, c" else 0)
+
+
+def test_no_protected_tags_is_a_mistake() -> None:
+    workspace = parse_dsl(
+        f"workspace {{ {_properties(**{'tags.protected': ' , '})}\n model {{ }} }}"
+    )
+    assert "c4studio.tags.protected" in _found(workspace)[0]

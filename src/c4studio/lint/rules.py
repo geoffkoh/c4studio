@@ -33,8 +33,13 @@ from c4studio.graph.notation import (
     ELEMENT_STYLE,
     RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
+    TAGS_PROTECTED,
+    TAGS_SHOW,
     VIEW_SETTINGS,
+    WORKSPACE_SETTINGS,
     problems,
+    read_settings,
+    tags_shown,
 )
 from c4studio.graph.panels import panel_sets
 from c4studio.graph.titles import unset_names
@@ -495,7 +500,8 @@ class InvalidNotation:
             for line in styles.relationship_styles:
                 for problem in problems(RELATIONSHIP_STYLE, line.properties):
                     yield "", f"relationship style {line.tag!r}: {problem}"
-        for problem in problems(VIEW_SETTINGS, workspace.properties):
+        whole = (*VIEW_SETTINGS, *WORKSPACE_SETTINGS)
+        for problem in problems(whole, workspace.properties):
             yield "", f"workspace: {problem}"
         for panels in panel_sets(workspace):
             for key in panels.unknown:
@@ -509,10 +515,18 @@ class InvalidNotation:
             for name in unset_names(workspace, view):
                 message = f"its title has ${{{name}}}, which no property sets"
                 yield "", f"view {view.key!r}: {message}"
+        settings = read_settings(WORKSPACE_SETTINGS, workspace.properties)
+        protected = settings.get(TAGS_PROTECTED.field, [])
         model = ModelIndex(workspace)
         for element in model.elements:
             for problem in problems(ELEMENT_MARKS, element.properties):
                 yield element.id, f"{element.name}: {problem}"
+            asked = read_settings((TAGS_SHOW,), element.properties)
+            _, usable = tags_shown(asked.get(TAGS_SHOW.field, []), (), protected)
+            if not usable:
+                written = element.properties[TAGS_SHOW.key]
+                message = f"{TAGS_SHOW.key} {written!r} is not {TAGS_SHOW.expects}"
+                yield element.id, f"{element.name}: {message}"
         for relationship in model.relationships:
             if relationship.derived:
                 continue

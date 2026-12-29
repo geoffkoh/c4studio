@@ -51,6 +51,9 @@ extension is versioned and released separately.
   whatever else the standard set does not show.
 - A style rule for groups can end in a wildcard: `Group:BA-PRC-*` styles every
   group whose name starts with `BA-PRC-`.
+- `c4studio.tags.protected` on the workspace lists tags, such as `AI` or
+  `Secret`, that every element carrying one shows first, on top of the two its
+  own `c4studio.tags.show` may name.
 
 ## 0.9.2 (2026-12-29)
 

@@ -24,6 +24,7 @@ from c4studio.graph.notation import (
     RELATIONSHIP_STYLE,
     TYPE,
     VIEW_SETTINGS,
+    WORKSPACE_SETTINGS,
     Setting,
 )
 from c4studio.graph.panels import panel_sets
@@ -129,6 +130,9 @@ def test_the_views_the_notation_was_asked_for() -> None:
     for view in workspace.views:
         written.update(view.properties)
     assert {setting.key for setting in VIEW_SETTINGS} <= written.keys()
+    whole = {setting.key for setting in WORKSPACE_SETTINGS}
+    assert whole <= workspace.properties.keys()
+    assert whole <= load_workspace(CALM).properties.keys()
 
 
 def test_calm_defines_the_views_it_does_not_get() -> None:

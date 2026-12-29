@@ -35,6 +35,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.glyphs.hide` | View or workspace property | Signs to [leave out of a view](notation.html#leaving-signs-out-of-a-view-c4studioglyphshide), so change markers show only where they matter. |
 | `c4studio.type` | Element or style property | [Your own words](notation.html#your-own-words-for-the-type-c4studiotype) for the line under a name: `[L4 function]` for `[Software System]`. |
 | `c4studio.boundary.type` | Style property | `false` leaves `[Group]` and the like [off a boundary's label](notation.html#a-label-without-its-type-c4studioboundarytype). |
+| `c4studio.tags.protected` | Workspace property | Tags that [every element carrying one shows](notation.html#tags-that-always-show-c4studiotagsprotected), whatever else it shows. |
 | `c4studio.badges.color` | Style property | The colour of those badges, or [colours by prefix](notation.html#badges-c4studiobadges). |
 | `c4studio.label.position` | Element style property | `below` puts an element's text [under its shape](notation.html#small-shapes-c4studiolabelposition), as for the events of a business process. |
 | Theme files | `theme` with a path | Inlined at parse time, so they work offline. Icons become `data:` URIs. |
