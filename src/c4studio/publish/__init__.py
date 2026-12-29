@@ -175,7 +175,9 @@ def publish(
             warn(message)
 
     if not (clean and out_dir.exists()):
-        return _write_site(site, template, theme, sections, out_dir)
+        written = _write_site(site, template, theme, sections, out_dir)
+        _warn_of_images(site, warn)
+        return written
 
     target = out_dir.resolve()
     staging = target.with_name(f".{target.name}.c4studio-new")
@@ -186,7 +188,15 @@ def publish(
         staging.rename(target)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+    _warn_of_images(site, warn)
     return [out_dir / path.relative_to(staging) for path in written]
+
+
+def _warn_of_images(site: Site, warn: Callable[[str], None] | None) -> None:
+    """Report the images left out, known once the pages are written."""
+    if warn is not None:
+        for message in site.images.problems:
+            warn(message)
 
 
 def _write_site(
@@ -247,6 +257,11 @@ def _write_site(
     kinds = [spec.kind for spec in template.sections]
     for (tab, section), kind in zip(sections, kinds, strict=True):
         section.write(site, emitter(tab, kind))
+    for source, relative in site.images.copies.items():
+        target = out_dir / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
+        written.append(target)
     if template.interactive:
         # The viewer and the model it reads (PP-313): files in the folder,
         # like everything else, so the site stays self-contained.

@@ -72,3 +72,14 @@ test("the box still opens the box, with its records listed", async ({ page }) =>
   await expect(drawer(page).getByRole("heading", { level: 2 })).toHaveText("Payment router");
   await expect(drawer(page).getByRole("link", { name: "Instructions arrive within a second" })).toBeVisible();
 });
+
+test("documentation shows its image, and decisions link to each other", async ({ page }) => {
+  await page.goto(pathToFileURL(join(site, "docs/01-overview.html")).href);
+  const image = page.locator("main img");
+  await expect(image).toHaveAttribute("src", "../images/cut-over.svg");
+  await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+
+  await page.goto(pathToFileURL(join(site, "decisions/3.html")).href);
+  await page.getByRole("link", { name: "the earlier decision" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Call each system after a payment");
+});

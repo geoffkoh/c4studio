@@ -1,5 +1,7 @@
 import { Marked } from "marked";
 
+import { iconFileUrl } from "./api";
+
 /**
  * Markdown from a workspace, as HTML that is safe to put in the page.
  *
@@ -51,7 +53,26 @@ const markdown = new Marked({
   },
 });
 
-/** Render workspace Markdown to HTML that is safe to insert. */
-export function renderMarkdown(content: string): string {
-  return markdown.parse(content, { async: false });
+/** An image shown by its path from `folder`, as the server serves it. A web
+    address, or a path from nowhere known, is left as written. */
+export function imageUrl(href: string, folder: string): string {
+  if (!folder || SCHEME.test(href) || /^[/#]/.test(href)) return href;
+  let path = href.replace(/[?#].*$/, "");
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Not encoded: a name with a "%" in it.
+  }
+  return iconFileUrl(`${folder}/${path}`);
+}
+
+/** Render workspace Markdown to HTML that is safe to insert. `folder` is
+    where it was read from, for the images it shows. */
+export function renderMarkdown(content: string, folder = ""): string {
+  return markdown.parse(content, {
+    async: false,
+    walkTokens: (token) => {
+      if (token.type === "image") token.href = imageUrl(token.href, folder);
+    },
+  });
 }

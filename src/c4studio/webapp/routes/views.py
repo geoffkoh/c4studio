@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -16,6 +17,7 @@ from c4studio.impact import analyse as analyse_impact
 from c4studio.impact import family as impact_family
 from c4studio.impact import to_dict as impact_to_dict
 from c4studio.webapp import model_graph
+from c4studio.webapp.paths import relative_or_name
 from c4studio.webapp.perspectives import refresh_values
 from c4studio.webapp.state import (
     AppState,
@@ -46,12 +48,30 @@ def get_workspace(state: AppState = Depends(get_state)) -> dict[str, Any]:
     if cached is not None:
         return cached
     data = dataclasses.asdict(workspace)
+    _show_folders(data, state.root)
     # The logo the top bar shows (PP-237), resolved here so the
     # client need not repeat the theme-then-workspace style order.
     data["icon"] = workspace_icon(workspace) or None
     if epoch == state.epoch:
         state.workspace_cache = data
     return data
+
+
+def _show_folders(holder: dict[str, Any], root: Path) -> None:
+    """Give each document's folder as the client names it: from the served
+    folder, or empty when it is outside, where no image is served from."""
+    documentation = holder.get("documentation") or {}
+    for kind in ("sections", "decisions"):
+        for entry in documentation.get(kind, ()):
+            if not entry["folder"]:
+                continue
+            folder = Path(entry["folder"])
+            entry["folder"] = (
+                relative_or_name(folder, root) if folder.is_relative_to(root) else ""
+            )
+    for kind in ("software_systems", "containers", "components"):
+        for child in holder.get(kind, ()):
+            _show_folders(child, root)
 
 
 @router.get("/api/views")

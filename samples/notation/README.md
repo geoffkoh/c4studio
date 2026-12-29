@@ -9,6 +9,8 @@ model is here twice, and both files take their look from **one theme**.
 | [`payments-hub.architecture.json`](payments-hub.architecture.json) | The hub as a FINOS CALM architecture |
 | [`notation.theme.json`](notation.theme.json) | The notation: colours, shapes, borders, signs and badges, by tag |
 | [`records.json`](records.json) | What the badges stand for: open points, assumptions and risks |
+| [`docs/`](docs) | Documentation both show, with an image |
+| [`decisions/`](decisions) | Three decision records, one replaced by another |
 | [`c4studio.lint.json`](c4studio.lint.json) | What `c4 lint` checks in both |
 
 Each file says what a thing *is* with tags and what is known about it with
@@ -24,8 +26,8 @@ c4 render samples/notation/workspace.dsl --no-layout -o out/dsl
 c4 render samples/notation/payments-hub.architecture.json --no-layout -o out/calm
 ```
 
-Publish either as a site, and click a badge such as `ASM-008` to read what it
-stands for:
+Publish either as a site. The documentation and the decisions are tabs in it,
+and a click on a badge such as `ASM-008` opens what it stands for:
 
 ```bash
 c4 publish samples/notation/payments-hub.architecture.json -o out/site

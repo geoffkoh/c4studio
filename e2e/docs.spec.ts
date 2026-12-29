@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { NOTATION_URL } from "../playwright.config";
 import { openFile } from "./helpers";
 
 // A forwarded request still in flight when a test ends would otherwise fail
@@ -86,4 +87,15 @@ test("a hostile document is shown as text and runs nothing", async ({ page }) =>
   await expect(pane).toContainText("onerror=");
   await expect(pane).not.toContainText("a note to the editor");
   expect(await page.evaluate(() => "pwned" in window)).toBe(false);
+});
+
+test("documentation shows an image kept beside it (PP-419)", async ({ page }) => {
+  await page.goto(NOTATION_URL);
+  const rail = page.locator(".rail--left");
+  if (await rail.isVisible()) await rail.click();
+  await openFile(page, "workspace.dsl");
+  await page.getByRole("button", { name: /^Documentation/ }).click();
+  const image = page.locator(".docs__markdown img");
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 });

@@ -75,6 +75,8 @@ class Record:
         body: Its text, as Markdown.
         properties: Every other header key or column, with its value as
             text, in the order written.
+        folder: The folder of the file it was read from, which its images
+            start from.
         origin: Where it was read, for messages: a file, or a CSV row.
     """
 
@@ -86,6 +88,7 @@ class Record:
     description: str = ""
     body: str = ""
     properties: tuple[tuple[str, str], ...] = ()
+    folder: str = ""
     origin: str = ""
 
 
@@ -196,6 +199,7 @@ def _markdown_record(path: Path) -> Record:
             for key, value in header.items()
             if key not in KNOWN_FIELDS and value is not None
         ),
+        folder=str(path.parent),
         origin=origin,
     )
 
@@ -274,6 +278,7 @@ def _csv_records(path: Path) -> list[Record]:
                     for i, column in enumerate(lowered)
                     if column not in KNOWN_FIELDS and cells[column]
                 ),
+                folder=str(path.parent),
                 origin=place,
             )
         )
@@ -334,6 +339,7 @@ def _document_record(fields: Fields, value: Any, place: str) -> Record:
         description=description,
         body=description,
         properties=tuple(properties.items()),
+        folder=str(Path(fields.origin).parent),
         origin=f"{fields.origin}: {place}",
     )
 

@@ -243,3 +243,11 @@ def test_every_badge_has_a_record_in_both() -> None:
     for path in (DSL, CALM):
         uses = badge_uses(ModelIndex(load_workspace(path)))
         assert {use.text for use in uses.values()} == ids
+
+
+def test_both_have_the_documentation_and_decisions() -> None:
+    dsl, calm = (load_workspace(path).documentation for path in (DSL, CALM))
+    assert [s.title for s in dsl.sections] == [s.title for s in calm.sections]
+    assert [d.title for d in dsl.decisions] == [d.title for d in calm.decisions]
+    assert len(dsl.sections) == 3
+    assert len(dsl.decisions) == 3

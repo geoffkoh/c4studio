@@ -136,6 +136,8 @@ The Studio shows them on its Documentation and Decisions pages, and `c4 publish`
 - **`c4studio.calm.adrs`** names a folder of decision records, or a list of folders. They are read as adr-tools writes them; set `c4studio.calm.adrsFormat` to `madr` or `log4brains` for those formats.
 - **`adrs`** is CALM's own list, and is read without any setting. A path to a Markdown file is read like the records in a folder. A web address becomes an entry that links to the record, and **is not downloaded**. An address whose file name matches a record already read from disk is the same decision, and is not listed twice.
 
+An image is named by its path from the Markdown file that shows it, such as `![Stages](images/cut-over.svg)`.
+
 A folder or file that is missing is a warning from `c4 check`, at its line, and the rest is still read. The Studio reloads when one of the files changes; reload the architecture to pick up a file added to a folder.
 
 The file stays valid CALM: `metadata` is open to any key, and `adrs` is a list of text. A pattern you validate against can be stricter.

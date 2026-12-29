@@ -14,7 +14,6 @@ import html
 from typing import Any
 
 from c4studio.lint.model import ModelRelationship
-from c4studio.markdown import render as render_markdown
 from c4studio.publish.records import Record, load_records
 from c4studio.publish.sections import (
     Emit,
@@ -212,7 +211,7 @@ class RecordsSection(Section):
             )
             body.append(f'<table class="facts"><tbody>{rows}</tbody></table>')
         if record.body:
-            body.append(render_markdown(record.body))
+            body.append(site.prose(record.body, record.folder, current))
         return "".join(body)
 
 

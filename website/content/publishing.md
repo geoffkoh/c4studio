@@ -186,6 +186,12 @@ Things worth fixing that need not stop the run, such as a record naming an eleme
 
 Commit the template folder beside the workspace. Anyone who publishes the workspace then gets the same site, and a CI job can publish it on every merge, as [CI and automation](ci.html) shows. To use one template for several workspaces, keep it in one place and give each workspace a relative path to it, such as `../site-template`.
 
+## Documentation and decisions
+
+A site has a page for each Markdown file and decision record the workspace names. In Structurizr DSL that is `!docs docs` and `!adrs decisions`, inside `workspace { }`; in CALM it is [two settings in `metadata`](calm.html#documentation-and-decisions). Pages follow the order of the file names, and each takes its title from its first heading.
+
+**Images** are copied into the site. Name one by its path from the Markdown file, such as `![Stages](images/cut-over.svg)`: a PNG, JPEG, GIF, WebP or SVG file in the workspace's folder or beside the text. One that is missing, or outside both, is a warning. An image on the web is left as a link to the web, so it does not show offline.
+
 ## Records: requirements and the like
 
 A `records` section publishes records kept in the project folder, such as requirements, risks or constraints: a table of them all, and a page each. Its `source`, relative to the workspace's folder, is a folder of Markdown files, a CSV file, or a JSON or YAML file:

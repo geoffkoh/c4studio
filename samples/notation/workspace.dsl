@@ -10,6 +10,8 @@
 workspace "Payments hub" "A house notation: hue is the layer, fill is whose it is, weight is scope." {
 
     !identifiers hierarchical
+    !docs docs
+    !adrs decisions
 
     properties {
         // A box here is styled by several rules at once: one key row a rule.

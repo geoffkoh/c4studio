@@ -42,7 +42,7 @@ export function DocsPane({ workspace, mode }: DocsPaneProps) {
 
   const current = items[Math.min(selected, Math.max(items.length - 1, 0))];
   const html = useMemo(
-    () => (current ? renderMarkdown(current.content) : ""),
+    () => (current ? renderMarkdown(current.content, current.folder) : ""),
     [current],
   );
 

@@ -503,6 +503,9 @@ export interface DocSection {
   title: string;
   filename: string;
   order: number;
+  /** Its folder from the served one, which its images start from; empty
+      when it was not read from a file there. */
+  folder: string;
 }
 
 export interface DocDecision {
@@ -512,6 +515,7 @@ export interface DocDecision {
   status: string;
   content: string;
   format: string;
+  folder: string;
 }
 
 export interface WorkspaceDocumentation {

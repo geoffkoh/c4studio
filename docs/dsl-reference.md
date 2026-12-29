@@ -883,6 +883,9 @@ workspace "Docs" {
   file (`Superseded by [3. Use events](0003-use-events.md)`) becomes a
   link to that record, `#3`, and a published site links it to the
   record's page. The status is kept as written.
+- An image is named by its path from the Markdown file that shows it
+  (`![Stages](images/cut-over.svg)`). The Studio shows it, and
+  `c4 publish` copies it into the site.
 - Both need a **file** — parsing a string containing them raises
   `!docs '<path>' requires a file context`.
 - `!decisions` is Structurizr's newer name for `!adrs`; they behave the

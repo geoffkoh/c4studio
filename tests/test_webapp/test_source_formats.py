@@ -134,3 +134,25 @@ def test_a_calm_sample_loads_and_draws_in_the_studio(tmp_path: Path) -> None:
     assert "landscape" in keys and "deployment" in keys
     graph = client.get("/api/views/containers-calm-hub-system/graph").json()
     assert {"calm-hub", "calm-hub-ui", "mongodb"} <= {n["id"] for n in graph["nodes"]}
+
+
+def test_documents_say_where_their_images_are(tmp_path: Path) -> None:
+    """The client's name for the folder, never this machine's (PP-419)."""
+    from fastapi.testclient import TestClient
+
+    from c4studio.webapp.server import create_app
+
+    root = tmp_path / "root"
+    for folder in (root / "a/docs", tmp_path / "away"):
+        folder.mkdir(parents=True)
+        (folder / "1.md").write_text("# T\n", encoding="utf-8")
+    (root / "a/w.dsl").write_text(
+        "workspace {\n!docs docs\n!docs ../../away\n"
+        'model {\ns = softwareSystem "S"\n}\n}\n',
+        encoding="utf-8",
+    )
+    client = TestClient(create_app(root))
+    assert client.post("/api/load", json={"path": "a/w.dsl"}).status_code == 200
+    sections = client.get("/api/workspace").json()["documentation"]["sections"]
+    assert [s["folder"] for s in sections] == ["a/docs", ""]
+    assert str(tmp_path) not in client.get("/api/workspace").text

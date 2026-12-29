@@ -6,7 +6,6 @@ import html
 import re
 from urllib.parse import quote
 
-from c4studio.markdown import render as render_markdown
 from c4studio.models.documentation import Decision
 from c4studio.publish.sections import (
     Emit,
@@ -85,7 +84,11 @@ class DecisionsSection(Section):
                 page,
                 "".join(intro)
                 + _link_decisions(
-                    render_markdown(_without_heading(decision, page.title)),
+                    site.prose(
+                        _without_heading(decision, page.title),
+                        decision.folder,
+                        page.path,
+                    ),
                     page,
                     targets,
                 ),

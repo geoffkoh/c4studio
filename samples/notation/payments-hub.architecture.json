@@ -817,6 +817,8 @@
     "name": "Payments hub",
     "description": "The house notation, from CALM metadata: hue is the layer, fill is whose it is, weight is scope.",
     "c4studio.calm.theme": "notation.theme.json",
+    "c4studio.calm.docs": "docs",
+    "c4studio.calm.adrs": "decisions",
     "c4studio.publish.template": "architecture-portal",
     "c4studio.legend.mode": "cues",
     "c4studio.tags.protected": [
