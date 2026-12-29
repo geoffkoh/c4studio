@@ -1,7 +1,8 @@
 /**
  * The Node entry point `c4 render` drives.
  *
- * Reads a view graph payload as JSON on stdin and writes an SVG document
+ * Reads a view graph payload as JSON on stdin, or `{panels: [{title,
+ * payload}]}` for several views in one drawing, and writes an SVG document
  * to stdout — one process per diagram, no server, no browser. Python owns
  * parsing and view semantics; this owns layout and painting, so neither
  * side re-implements the other.
@@ -16,7 +17,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { ElkEngine } from "./layoutElk";
-import { renderSvg, type GraphPayload } from "./svg";
+import { renderPanels, renderSvg, type GraphPayload, type Panel } from "./svg";
 
 /**
  * elkjs, loaded from the copy shipped beside this script in the Python
@@ -61,8 +62,12 @@ async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
   const raw = await readStdin();
   if (!raw.trim()) throw new Error("no graph payload on stdin");
-  const payload = JSON.parse(raw) as GraphPayload;
-  process.stdout.write(await renderSvg(payload, { ...options, loadElk }));
+  const given = JSON.parse(raw) as GraphPayload | { panels: Panel[] };
+  process.stdout.write(
+    "panels" in given
+      ? await renderPanels(given.panels, { ...options, loadElk })
+      : await renderSvg(given, { ...options, loadElk }),
+  );
 }
 
 main().catch((error: unknown) => {

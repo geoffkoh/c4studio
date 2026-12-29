@@ -36,6 +36,7 @@ from c4studio.graph.notation import (
     VIEW_SETTINGS,
     problems,
 )
+from c4studio.graph.panels import panel_sets
 from c4studio.graph.titles import unset_names
 from c4studio.graph.view_graph import (
     BADGE_COLOUR_PROPERTY,
@@ -493,6 +494,12 @@ class InvalidNotation:
                     yield "", f"relationship style {line.tag!r}: {problem}"
         for problem in problems(VIEW_SETTINGS, workspace.properties):
             yield "", f"workspace: {problem}"
+        for panels in panel_sets(workspace):
+            for key in panels.unknown:
+                yield (
+                    "",
+                    f"panels {panels.name!r}: {key!r} is not a view that can be drawn",
+                )
         for view in workspace.views:
             for problem in problems(VIEW_SETTINGS, view.properties):
                 yield "", f"view {view.key!r}: {problem}"

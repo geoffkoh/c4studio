@@ -18,7 +18,7 @@ import json
 import os
 import shutil
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -194,13 +194,52 @@ def render_view(
         RenderError: If Node is unavailable, the bundled renderer is
             missing, or the renderer fails.
     """
-    script = renderer_script()
-    if not script.exists():
-        raise RenderError(
-            f"the bundled renderer is missing ({script}). A source checkout "
-            "needs `npm install && npm run build` at the repository root."
-        )
+    payload = _prepared(workspace, view, layout_source, layout_engine, links)
+    caption = title if title is not None else (shown_title(workspace, view) or view.key)
+    options = _options(padding, caption, show_title, show_legend, perspective)
+    return _run(payload, options, view.key)
 
+
+def render_panels(
+    workspace: Workspace,
+    views: Sequence[View],
+    *,
+    padding: int = 24,
+    title: str | None = None,
+    show_title: bool = True,
+    show_legend: bool = True,
+    perspective: str | None = None,
+    layout_source: Path | None = None,
+    layout_engine: str | None = None,
+) -> str:
+    """Render ``views`` side by side as one SVG, a heading over each (PP-385).
+
+    Each panel is the view as :func:`render_view` draws it, its own legend
+    included, and the arguments mean what they mean there. ``title`` is the
+    document's; the panels' headings are the views' own titles.
+
+    Raises:
+        RenderError: As :func:`render_view`.
+    """
+    panels = [
+        {
+            "title": shown_title(workspace, view) or view.key,
+            "payload": _prepared(workspace, view, layout_source, layout_engine, None),
+        }
+        for view in views
+    ]
+    options = _options(padding, title, show_title, show_legend, perspective)
+    return _run({"panels": panels}, options, ", ".join(view.key for view in views))
+
+
+def _prepared(
+    workspace: Workspace,
+    view: View,
+    layout_source: Path | None,
+    layout_engine: str | None,
+    links: Mapping[str, str] | None,
+) -> dict[str, Any]:
+    """``view``'s payload, ready for the renderer."""
     payload = _payload_with_layout(workspace, view, layout_source)
     if layout_engine is not None:
         payload["layoutEngine"] = layout_engine
@@ -212,16 +251,38 @@ def render_view(
             href = links.get(node["id"])
             if href:
                 node["data"]["href"] = href
-    command = [node_executable(), str(script), "--padding", str(padding)]
-    caption = title if title is not None else (shown_title(workspace, view) or view.key)
-    if caption:
-        command += ["--title", caption]
+    return payload
+
+
+def _options(
+    padding: int,
+    title: str | None,
+    show_title: bool,
+    show_legend: bool,
+    perspective: str | None,
+) -> list[str]:
+    """The renderer's command-line options."""
+    options = ["--padding", str(padding)]
+    if title:
+        options += ["--title", title]
     if not show_title:
-        command.append("--no-title")
+        options.append("--no-title")
     if not show_legend:
-        command.append("--no-legend")
+        options.append("--no-legend")
     if perspective:
-        command += ["--perspective", perspective]
+        options += ["--perspective", perspective]
+    return options
+
+
+def _run(payload: dict[str, Any], options: list[str], name: str) -> str:
+    """Draw ``payload`` with the bundled renderer; ``name`` is for errors."""
+    script = renderer_script()
+    if not script.exists():
+        raise RenderError(
+            f"the bundled renderer is missing ({script}). A source checkout "
+            "needs `npm install && npm run build` at the repository root."
+        )
+    command = [node_executable(), str(script), *options]
 
     try:
         result = subprocess.run(
@@ -242,12 +303,12 @@ def render_view(
         )
     except subprocess.TimeoutExpired as exc:
         raise RenderError(
-            f"rendering {view.key} timed out after {RENDER_TIMEOUT_SECONDS}s"
+            f"rendering {name} timed out after {RENDER_TIMEOUT_SECONDS}s"
         ) from exc
     except OSError as exc:
         raise RenderError(f"could not run the renderer: {exc}") from exc
 
     if result.returncode != 0:
         detail = result.stderr.strip() or f"exit code {result.returncode}"
-        raise RenderError(f"rendering {view.key} failed: {detail}")
+        raise RenderError(f"rendering {name} failed: {detail}")
     return result.stdout

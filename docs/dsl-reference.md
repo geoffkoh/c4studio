@@ -1029,6 +1029,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.ref` | On a relationship | A whole number from 1 to 99 in a disc on the line. The key lists it with the relationship's description, technology and properties. |
 | `c4studio.legend.mode` | On a view, or on the workspace for every view | `cues`: one key row for each style rule in use that has a `c4studio.legend` text, its swatch showing only what that rule sets. `styles`, the default: one row per look. |
 | `${name}` in a view's `title` | On a view, in the `views` block or on the workspace, as a property called `name` | The property's value, in the title everywhere it is drawn. The view's own wins, then the `views` block's, then the workspace's; a `!const` of that name wins over all three. A name nothing sets stays as written and is reported by `c4 lint`. |
+| `c4studio.panels.<name>` | On the workspace, or in the `views` block | The keys of the views to show side by side, comma separated. `c4 render --panels <name>` draws them as one SVG, and `c4 publish` gives the set a page. |
 | `c4studio.badges` | On an element or a relationship | Short texts, comma separated, drawn as pills on the box's top right edge or after the line's label. Three or more show as `FIRST +n`. |
 | `c4studio.glyph` | On an element or a relationship | A sign in a top corner: `?`, `hourglass` or `cross` in a disc on the right, `+`, `~` or `-` in a square on the left, or one of each, comma separated. |
 | `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. |
@@ -1304,7 +1305,7 @@ reported and the file is parsed without them.
 | `c4 impact <file> <identifier>` | What else is involved when an element changes: what depends on it, what it depends on, and which views draw it. `--json`, `--depth N`. |
 | `c4 lint <file>` | Check the model against standards — orphans, missing descriptions and technologies, duplicate relationships, styles that match nothing, badge colours that are not hex. Exits 1 on any finding, so it gates CI; `--exit-zero` reports without failing. |
 | `c4 webapp <file-or-dir>` | The Studio on `127.0.0.1:8090`; add `--viewer` for read-only, `--dynamic-perspectives` to allow perspective URL fetches. Defaults can come from a configuration file (`c4 config init`). |
-| `c4 render <file> -o out/` | Standalone SVGs. `--view <key>`, `--perspective <name>`, `--no-layout`, `--layout-engine dagre\|elk`, `--no-title`, `--no-legend`. Needs Node. |
+| `c4 render <file> -o out/` | Standalone SVGs. `--view <key>`, `--panels <keys or set>` (side by side), `--perspective <name>`, `--no-layout`, `--layout-engine dagre\|elk`, `--no-title`, `--no-legend`. Needs Node. |
 | `c4 generate <file>` | Mermaid C4 diagrams. |
 | `c4 export <file>` | Structurizr workspace JSON, which round-trips with structurizr.com and Lite. |
 | `c4 list-views <file> --json` | The views, default first — the shape `/api/views` returns. |
