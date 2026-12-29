@@ -91,17 +91,48 @@ export function toMarkup(prims: readonly Prim[]): string {
     .join("");
 }
 
+/** How a line that is not solid is drawn. */
+export interface DashPaint {
+  strokeDasharray?: string;
+  strokeLinecap?: "round";
+}
+
+/** Dashes of no length with round ends: dots as wide as the line, one
+    line's width apart (PP-399). */
+const dots = (width: number): DashPaint => ({
+  strokeDasharray: `0 ${round(width * 2)}`,
+  strokeLinecap: "round",
+});
+
 /**
- * Dash pattern for a Structurizr `border` or line style, scaled to the
- * width so a thick dashed line does not read as solid.
+ * The paint for a Structurizr `border` or line style, scaled to the width
+ * so a thick dashed line does not read as solid.
  */
-export function dashes(style: string | undefined, width: number): string | undefined {
+export function dashPaint(style: string | undefined, width: number): DashPaint {
   switch (style?.toLowerCase()) {
     case "dashed":
-      return `${round(width * 5)} ${round(width * 3)}`;
+      return { strokeDasharray: `${round(width * 5)} ${round(width * 3)}` };
     case "dotted":
-      return `${round(width)} ${round(width * 2.5)}`;
+      return dots(width);
     default:
-      return undefined;
+      return {};
   }
 }
+
+/** The same in a legend's swatch, where a dash at its real length would
+    fill the line and read as solid. */
+export function swatchDash(style: string | undefined, width: number): DashPaint {
+  switch (style?.toLowerCase()) {
+    case "dashed":
+      return { strokeDasharray: "3 2" };
+    case "dotted":
+      return dots(width);
+    default:
+      return {};
+  }
+}
+
+/** A paint as markup, for a line written as text. */
+export const dashMarkup = ({ strokeDasharray, strokeLinecap }: DashPaint): string =>
+  (strokeDasharray ? ` stroke-dasharray="${strokeDasharray}"` : "") +
+  (strokeLinecap ? ` stroke-linecap="${strokeLinecap}"` : "");

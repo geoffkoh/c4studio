@@ -43,7 +43,6 @@ export {
   EDGE_HOVER_WIDTH,
   EDGE_HOVER_MARKER,
   edgePaint,
-  edgeDashArray,
   type EdgeLineStyle,
   type EdgePaintOverrides,
 } from "./edgePaint";
@@ -146,3 +145,4 @@ export type {
 export { BADGE_COLOUR } from "./badges";
 export { inkOn } from "./colour";
 export { HatchDefs } from "./components/HatchDefs";
+export { dashPaint } from "./drawing";

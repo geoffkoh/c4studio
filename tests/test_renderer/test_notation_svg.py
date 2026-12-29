@@ -831,3 +831,56 @@ def test_a_title_no_line_touches_stays_with_its_boundary() -> None:
     svg = _crossed("bottom-left")
     assert "c4-boundary-title" not in svg
     assert "#8080ff" not in svg
+
+
+def _draw(dsl: str, key: str | None = None) -> str:
+    """One view of ``dsl``, the first unless ``key`` names another."""
+    workspace = parse_dsl(dsl)
+    view = next(v for v in workspace.views if key in (None, v.key))
+    return render_view(workspace, view)
+
+
+def test_dotted_is_round_dots_on_everything_that_can_be_dotted() -> None:
+    """No length and round ends: a dot, a line's width from the next."""
+    svg = _draw("""
+workspace {
+    model {
+        shop = softwareSystem "Shop" {
+            web = container "Web" "" "" "Dots"
+            group "Office" {
+                db = container "Orders"
+            }
+        }
+        web -> db "Reads" "" "Dots"
+    }
+    views {
+        container shop V {
+            include *
+        }
+        styles {
+            element "Dots" {
+                border dotted
+                strokeWidth 4
+                stroke #111111
+            }
+            element "Group" {
+                border dotted
+                strokeWidth 3
+                stroke #222222
+            }
+            relationship "Dots" {
+                style dotted
+                thickness 2
+                color #333333
+            }
+        }
+    }
+}
+""")
+    for colour, gap in (("#111111", 8), ("#222222", 6), ("#333333", 4)):
+        drawn = [tag for tag in re.findall(r"<[^>]*>", svg) if f'"{colour}"' in tag]
+        dotted = [tag for tag in drawn if "stroke-dasharray" in tag]
+        assert any(f'stroke-dasharray="0 {gap}"' in tag for tag in dotted), colour
+        assert all('stroke-linecap="round"' in tag for tag in dotted), colour
+    # The key's box, whose outline is drawn dark enough to see.
+    assert 'stroke-width="1.25" stroke-dasharray="0 2.5" stroke-linecap="round"' in svg

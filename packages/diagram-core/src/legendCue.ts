@@ -2,7 +2,7 @@
 // (`c4studio.legend.mode: cues`, PP-383): a plain white box, but for what
 // the rule sets.
 
-import { prim, textPrim, type Prim } from "./drawing";
+import { prim, swatchDash, textPrim, type Prim } from "./drawing";
 import { hatched, isHatched } from "./hatch";
 import type { ElementNotation } from "./notation";
 import { outlineOf } from "./outlines";
@@ -37,7 +37,7 @@ export function cueSwatchPrims(entry: CueEntry, x: number, y: number, size: numb
     fillOpacity: strength === undefined || strength === 1 ? undefined : strength,
     stroke: entry.stroke ?? PLAIN_STROKE,
     strokeWidth: width,
-    strokeDasharray: { Dashed: "3 2", Dotted: "1 2" }[entry.border ?? ""],
+    ...swatchDash(entry.border, width),
     opacity: entry.opacity === undefined ? undefined : entry.opacity / 100,
   };
   const outline = shapeOf(entry.shape, box, size).map(([tag, attrs]) =>

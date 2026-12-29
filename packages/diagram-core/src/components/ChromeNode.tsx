@@ -4,10 +4,10 @@ import type { NodeProps } from "reactflow";
 import type { ElementNotation, RelationshipNotation } from "../notation";
 import {
   EDGE_COLOUR,
-  EDGE_LINE_STYLE,
   EDGE_WIDTH,
-  type EdgeLineStyle,
+  asEdgeLineStyle,
 } from "../edgeDefaults";
+import { swatchDash } from "../drawing";
 import { asArrowhead, legendHeadPrims } from "../arrowheads";
 import { boundarySwatchPrims } from "../boundary";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "../logo";
@@ -76,18 +76,6 @@ export interface ChromeNodeData {
 const LEGEND_LINE_MAX_WIDTH = 3;
 
 /**
- * Dash patterns at swatch scale, not the edge's width-scaled ones: an
- * 18px line at the real ratios fits a single dash and reads as solid,
- * which is the one thing the row exists to distinguish. Matches
- * `legendLineSwatch` in the headless renderer.
- */
-const LEGEND_LINE_DASH: Record<EdgeLineStyle, string | undefined> = {
-  dashed: "3 2",
-  dotted: "1 2",
-  solid: undefined,
-};
-
-/**
  * A miniature relationship: the line as styled, with an arrowhead.
  *
  * Only what a style set arrives on the entry, so the defaults come from
@@ -98,12 +86,6 @@ const LEGEND_LINE_DASH: Record<EdgeLineStyle, string | undefined> = {
 function LineSwatch({ entry }: { entry: LegendEntryData }) {
   const colour = entry.colour || EDGE_COLOUR;
   const width = Math.min(entry.thickness ?? EDGE_WIDTH, LEGEND_LINE_MAX_WIDTH);
-  const lineStyle: EdgeLineStyle =
-    entry.lineStyle === "solid" ||
-    entry.lineStyle === "dashed" ||
-    entry.lineStyle === "dotted"
-      ? entry.lineStyle
-      : EDGE_LINE_STYLE;
   const kind = asArrowhead(entry.notation?.arrowhead);
   return (
     <svg
@@ -119,7 +101,7 @@ function LineSwatch({ entry }: { entry: LegendEntryData }) {
         fill="none"
         stroke={colour}
         strokeWidth={width}
-        strokeDasharray={LEGEND_LINE_DASH[lineStyle]}
+        {...swatchDash(asEdgeLineStyle(entry.lineStyle), width)}
       />
       {kind ? (
         <Drawing prims={legendHeadPrims(kind, colour, 0, 0)} />
@@ -129,6 +111,9 @@ function LineSwatch({ entry }: { entry: LegendEntryData }) {
     </svg>
   );
 }
+
+/** Dark enough for a pattern to be seen round a small box. */
+const PATTERN_INK = "#44546f";
 
 /** A miniature of the node shape, so the swatch reads as what it explains. */
 function Swatch({ entry }: { entry: LegendEntryData }) {
@@ -148,6 +133,15 @@ function Swatch({ entry }: { entry: LegendEntryData }) {
     return (
       <svg className="legend__swatch legend__swatch--drawn" width="14" height="14" aria-hidden="true">
         <Drawing prims={boundarySwatchPrims(entry, 0, 0, 14)} />
+      </svg>
+    );
+  }
+  // A pattern is drawn, as `c4 render` draws it.
+  const patterned = entry.border === "Dashed" || entry.border === "Dotted";
+  if (patterned && !outlineOf(shape)) {
+    return (
+      <svg className="legend__swatch legend__swatch--drawn" width="14" height="14" aria-hidden="true">
+        <Drawing prims={cueSwatchPrims({ ...entry, stroke: PATTERN_INK, strokeWidth: 1.25 }, 0, 0, 14)} />
       </svg>
     );
   }

@@ -16,6 +16,9 @@ extension is versioned and released separately.
 - A line that runs through a boundary's title no longer strikes out the words:
   the title is drawn over the line, on the boundary's own colour. Only
   diagrams with such a line change.
+- Dotted lines, borders and boundaries are round dots, as wide as the line and
+  spaced to match. They were short dashes in `c4 render` and whatever the
+  browser drew in the Studio.
 
 ## 0.9.2 (2026-12-29)
 

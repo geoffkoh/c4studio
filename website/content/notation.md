@@ -89,6 +89,10 @@ workspace "Hatch" {
 
 The text keeps its full strength, where `opacity` would fade it with the box. `none` takes the lines off again in a later style. The key's swatch shows them too, and a boundary can have them.
 
+## Dotted lines
+
+`border Dotted` on a box or a boundary, and `style Dotted` on a line, are drawn as round dots as wide as the line, one dot's width apart. They look the same at any width, and the key's swatches match.
+
 ## Boundaries
 
 A boundary is what c4studio draws around things: a software system around its containers, a group, a deployment node, the enterprise. Unless a style says otherwise it is a dashed grey line. Style one with a rule for a tag it goes by:

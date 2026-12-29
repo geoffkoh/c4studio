@@ -10,7 +10,7 @@ import { ringPrim } from "./ring";
 import { hatched, isHatched } from "./hatch";
 import { NODE_DEPTH, outlineOf } from "./outlines";
 import { shadePrims } from "./shapes";
-import { dashes, prim, round, textPrim, type Prim } from "./drawing";
+import { dashPaint, swatchDash, type DashPaint, prim, round, textPrim, type Prim } from "./drawing";
 import { channels, inkOn, readableOn } from "./colour";
 import { flatten } from "./alongPath";
 import {
@@ -124,13 +124,13 @@ function paintOf(data: BoundaryData): Paint {
 }
 
 /** A machine's box, with its top and right faces. `scale` as `Outline` has it. */
-function machinePrims(data: BoundaryData, box: Box, scale?: number, dash?: string): Prim[] {
+function machinePrims(data: BoundaryData, box: Box, scale?: number, dash?: DashPaint): Prim[] {
   const own = outlineOf("Node")!;
   const { border, ...paint } = paintOf(data);
   const line = {
     stroke: paint.stroke,
     strokeWidth: scale ? Math.min(paint.strokeWidth, 1.5) : paint.strokeWidth,
-    strokeDasharray: scale ? dash : dashes(border, paint.strokeWidth),
+    ...(scale ? dash : dashPaint(border, paint.strokeWidth)),
   };
   return [
     prim("path", { d: own.path(box, scale), ...paint, ...line }),
@@ -162,7 +162,7 @@ function plainBoundaryPrims(data: BoundaryData, { x, y, width, height }: Box): P
   const { border, ...paint } = paintOf(data);
   if (isMachine(data)) return machinePrims(data, { x, y, width, height });
   return [
-    prim("rect", { ...box, ...paint, strokeDasharray: dashes(border, paint.strokeWidth) }),
+    prim("rect", { ...box, ...paint, ...dashPaint(border, paint.strokeWidth) }),
   ];
 }
 
@@ -392,7 +392,7 @@ export function boundarySwatchPrims(
     ];
   }
   const { border, ...paint } = paintOf(data);
-  const dash = { Dashed: "3 2", Dotted: "1 2" }[border];
+  const dash = swatchDash(border, Math.min(paint.strokeWidth, 2));
   if (isMachine(data)) return machinePrims(data, { x, y, width: size, height: size }, 0.45, dash);
   const prims = [
     ...(isZone(data)
@@ -402,7 +402,7 @@ export function boundarySwatchPrims(
       ...box,
       ...paint,
       strokeWidth: Math.min(paint.strokeWidth, 2),
-      strokeDasharray: dash,
+      ...dash,
     }),
   ];
   return isHatched(data) ? hatched(prims, paint.fill) : prims;
