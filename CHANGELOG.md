@@ -55,6 +55,8 @@ extension is versioned and released separately.
 - `c4 render --panels a,b,c` draws several views side by side as one SVG, a
   heading over each. `c4studio.panels.<name>` names such a set, which
   `c4 publish` also gives a page.
+- The Studio can show a diagram in greyscale or with a colour-vision deficiency
+  (**View ▾ › Seen in**). Exports keep their colours.
 - `c4 render` and `c4 publish` take a CALM timeline: one panel for each moment,
   headed by its name and date.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,

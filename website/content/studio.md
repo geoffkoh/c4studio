@@ -104,6 +104,12 @@ To choose it, open the details card with nothing selected. Its **Workspace** row
 
 **Hover and animation.** Hovering an element highlights its relationships. **View ▾ › Animate** (`a`) makes them march, which helps you follow a busy diagram. It respects your system's reduced-motion setting.
 
+## Checking the colours
+
+**View ▾ › Seen in** shows the diagram in greyscale, as a black and white printout would, or as someone with protanopia, deuteranopia or tritanopia sees it. Use it to check that nothing on the diagram is said by colour alone. A chip in the toolbar says which preview is on, and its × goes back to full colour.
+
+It is a preview only: exports, `c4 render` and `c4 publish` keep the real colours, and the choice is not remembered. The three deficiencies are simulated at full strength, with the matrices of Machado, Oliveira and Fernandes (2009).
+
 **Export.** **Export ▾** saves the view as PNG (`p`) or SVG (`s`), exactly as it looks on screen. For CI, use [`c4 render`](cli.html#c4-render) instead.
 
 ## Perspectives and impact

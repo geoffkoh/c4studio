@@ -5,6 +5,7 @@ import {
 } from "@c4studio/diagram-core";
 import { SNAP_GRID, type EdgeStyle, type Interaction } from "../graph/settings";
 import type { useCanvasToggles } from "../graph/useCanvasToggles";
+import { VISION_KEYS, VISIONS, type Vision } from "../graph/vision";
 import type { GraphData, ImpactResult, ViewInfo } from "../types";
 import { LayoutsMenu, type LayoutsApi } from "./LayoutsMenu";
 import { ToolbarMenu } from "./ToolbarMenu";
@@ -90,6 +91,8 @@ export function GraphToolbar({
     animateEdges,
     snapToGrid,
     interaction,
+    vision,
+    setVision,
     handleHoverToggle,
     handleAnimateToggle,
     handleSnapToggle,
@@ -162,7 +165,7 @@ export function GraphToolbar({
         />
       ) : null}
       <span className="edge-style__divider" />
-      <ToolbarMenu label="View" title="How the diagram reacts to the mouse">
+      <ToolbarMenu label="View" title="How the diagram reacts to the mouse, and seeing it in other colours">
         <button
           className={
             "edge-style__option" +
@@ -196,6 +199,25 @@ export function GraphToolbar({
         >
           Snap
         </button>
+        <label className="edge-style__title" htmlFor="vision-picker">
+          Seen in
+        </label>
+        <select
+          id="vision-picker"
+          className={
+            "edge-style__select" + (vision !== null ? " edge-style__select--active" : "")
+          }
+          title="Preview the diagram in greyscale or with a colour-vision deficiency. Exports keep their colours"
+          value={vision ?? ""}
+          onChange={(event) => setVision((event.target.value || null) as Vision | null)}
+        >
+          <option value="">Full colour</option>
+          {VISION_KEYS.map((key) => (
+            <option key={key} value={key}>
+              {VISIONS[key].label}
+            </option>
+          ))}
+        </select>
       </ToolbarMenu>
       {details ? (
         <button
@@ -209,6 +231,22 @@ export function GraphToolbar({
         >
           Details
         </button>
+      ) : null}
+      {vision !== null ? (
+        <>
+          <span className="edge-style__divider" />
+          <span className="impact-chip" role="status">
+            Preview: <strong>{VISIONS[vision].label}</strong>
+            <button
+              className="impact-chip__clear"
+              aria-label="Back to full colour"
+              title="Back to full colour"
+              onClick={() => setVision(null)}
+            >
+              ×
+            </button>
+          </span>
+        </>
       ) : null}
       {impact ? (
         <>

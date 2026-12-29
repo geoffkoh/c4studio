@@ -1299,6 +1299,13 @@ button {
   line-height: 1.45;
 }
 
+/* The colour-vision preview (PP-387): on the canvas and the minimap, not
+   on the controls, and on an ancestor of the viewport an export copies. */
+.graph .react-flow__renderer,
+.graph .react-flow__minimap svg {
+  filter: var(--vision, none);
+}
+
 /* The impact overlay's toolbar marker (PP-193): what is shown, and the
    way out of it, where the perspective picker would otherwise be the
    only hint that the diagram is being repainted. */
