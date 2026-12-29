@@ -121,8 +121,7 @@ def test_the_views_the_notation_was_asked_for() -> None:
     [panels] = panel_sets(workspace)
     assert [view.key for view in panels.views] == ["Today", "Interim", "Target"]
     [mode] = VIEW_SETTINGS
-    cued = [view.key for view in workspace.views if mode.key in view.properties]
-    assert cued == ["Traceability"]
+    assert workspace.properties[mode.key] == "cues"
 
 
 def test_a_box_is_drawn_the_same_from_either_language(

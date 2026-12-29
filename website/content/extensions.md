@@ -155,6 +155,8 @@ styles {
 }
 ```
 
+Elements that share such a text and differ only in shape share a row, drawn as a plain box. Lines that share one and differ only in dash pattern or arrowhead do too.
+
 ## Badge colour: `c4studio.badge`
 
 In the Studio, an element that has `properties` shows a small ⓘ badge in its corner. Click it to open the element's details. The badge takes the element's text colour by default. `c4studio.badge` on an **element style** sets it per tag, as `#rgb` or `#rrggbb`. The "i" is drawn black or white, whichever is readable on the colour you choose.
