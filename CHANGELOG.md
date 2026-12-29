@@ -38,6 +38,8 @@ extension is versioned and released separately.
   `L4 function` is drawn as `[L4 function]` where it said `[Software System]`.
 - A key in `cues` mode never has two rows with one label: rules that share a
   caption share a row, with a swatch for each.
+- The ring after a proposed name keeps a clear gap from its last letter whatever
+  font draws it, and keeps off the folded corner of the `Document` shape.
 
 ## 0.9.2 (2026-12-29)
 

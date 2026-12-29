@@ -188,20 +188,23 @@ const SHAPE_GLYPH_ROOM: Record<string, number> = {
 const GLYPH_AT_SIDE = new Set(["Circle", "Ellipse", "Hexagon", "Pill"]);
 
 /** How far in from the text column a node's name is set, at each side. */
-export const labelInset = (data: NodeTextData): number =>
-  data.notation?.labelPosition === "below"
-    ? 0
-    : // A document's name keeps off its fold.
-  data.shape === "Document" && !data.marks?.glyph
-    ? 5
-    : data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "")
-    ? (SHAPE_GLYPH_ROOM[data.shape ?? ""] ?? GLYPH_ROOM)
-    : 0;
+export function labelInset(data: NodeTextData): number {
+  const shape = data.shape ?? "";
+  if (data.notation?.labelPosition === "below") return 0;
+  const glyph =
+    data.marks?.glyph && !GLYPH_AT_SIDE.has(shape) ? (SHAPE_GLYPH_ROOM[shape] ?? GLYPH_ROOM) : 0;
+  // A document's name keeps off its fold, further with a ring at its end.
+  const fold = shape === "Document" ? (data.marks?.proposed ? FOLD_ROOM_RINGED : FOLD_ROOM) : 0;
+  return Math.max(glyph, fold);
+}
+/** From the text's column in to clear a document's folded corner. */
+const FOLD_ROOM = 5;
+const FOLD_ROOM_RINGED = 11;
 
 /** A small ring after a name (`c4studio.proposed`, PP-377), and the gap
     before it. It never starts a line of its own: the last word wraps with it. */
 export const RING_SIZE = 7;
-export const RING_GAP = 4;
+export const RING_GAP = 6;
 const ringRoom = (data: NodeTextData): number =>
   data.marks?.proposed ? RING_GAP + RING_SIZE : 0;
 

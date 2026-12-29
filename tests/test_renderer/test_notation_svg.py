@@ -563,10 +563,13 @@ def test_the_ring_is_after_the_last_line_of_the_name(name: str) -> None:
     assert " ".join(t for _, _, t in names).replace("- ", "-") == name
     # Beside the last line, a little above its baseline, inside the box.
     assert float(baseline) - 6 < float(ring[2]) < float(baseline)
-    assert 0 < float(ring[1]) - float(x) < len(last) * 13 * 0.62 / 2 + 9
+    # The line is written up to its end, so no font closes the gap to the ring.
+    assert f'<text x="{x}" y="{baseline}"' in node
+    assert re.search(rf'x="{x}"[^>]*text-anchor="end"[^>]*>{last}<', node)
+    assert float(ring[1]) - 3.5 - float(x) == pytest.approx(6, abs=0.1)
     # The line and its ring are centred together under the lines above.
     if len(names) > 1:
-        assert float(names[0][0]) - float(x) == pytest.approx(5.5, abs=0.1)
+        assert float(ring[1]) + 3.5 > float(names[0][0])
 
 
 def test_a_boundarys_name_has_the_ring_before_its_type() -> None:
@@ -590,7 +593,7 @@ workspace {
     svg = render_view(workspace, next(iter(workspace.views)))
     boundary = svg.split('<g class="c4-boundary"', 1)[1].split("c4-node", 1)[0]
     assert 'class="c4-proposed"' in boundary
-    assert re.search(r'<tspan [^>]*dx="11"', boundary)
+    assert re.search(r'<tspan [^>]*dx="13"', boundary)
 
 
 def test_the_smaller_text_takes_its_own_colour_at_full_strength() -> None:
@@ -1105,3 +1108,20 @@ def test_a_key_of_cues_says_nothing_twice(key: str) -> None:
     legend = svg[svg.rindex('rx="6" fill="#ffffff"') :]
     said = re.findall(r'font-size="11"[^>]*>([^<]+)<', legend)
     assert said and len(set(said)) == len(said)
+
+
+@pytest.mark.parametrize(
+    "name", ["The settlement contract", "Monthly settlement file", "Fee contract"]
+)
+def test_a_documents_ring_is_clear_of_its_fold(name: str) -> None:
+    node = _marked_box(
+        '"c4studio.proposed" "true"',
+        style='properties {\n"c4studio.shape" "Document"\n}',
+        name=name,
+    )
+    page = re.search(r' d="M [\d.]+ [\d.]+ L ([\d.]+) ([\d.]+) L [\d.]+ ([\d.]+)', node)
+    ring = re.search(r'<circle [^>]*cx="([\d.]+)" cy="([\d.]+)" r="2.75"', node)
+    assert page and ring
+    fold, _, foot = map(float, page.groups())
+    # Left of the fold, or below it, with room to see between them.
+    assert float(ring[1]) + 3.5 < fold - 3 or float(ring[2]) - 3.5 > foot + 3

@@ -960,8 +960,17 @@ var GLYPH_AT_SIDE = /* @__PURE__ */ new Set([
 	"Pill"
 ]);
 /** How far in from the text column a node's name is set, at each side. */
-var labelInset = (data) => data.notation?.labelPosition === "below" ? 0 : data.shape === "Document" && !data.marks?.glyph ? 5 : data.marks?.glyph && !GLYPH_AT_SIDE.has(data.shape ?? "") ? SHAPE_GLYPH_ROOM[data.shape ?? ""] ?? GLYPH_ROOM : 0;
-var ringRoom = (data) => data.marks?.proposed ? 11 : 0;
+function labelInset(data) {
+	const shape = data.shape ?? "";
+	if (data.notation?.labelPosition === "below") return 0;
+	const glyph = data.marks?.glyph && !GLYPH_AT_SIDE.has(shape) ? SHAPE_GLYPH_ROOM[shape] ?? GLYPH_ROOM : 0;
+	const fold = shape === "Document" ? data.marks?.proposed ? FOLD_ROOM_RINGED : FOLD_ROOM : 0;
+	return Math.max(glyph, fold);
+}
+/** From the text's column in to clear a document's folded corner. */
+var FOLD_ROOM = 5;
+var FOLD_ROOM_RINGED = 11;
+var ringRoom = (data) => data.marks?.proposed ? 13 : 0;
 var idRoom = (data) => data.marks?.labelId ? 12 : 0;
 var tagRoom = (data) => data.marks?.tags?.length ? 18 : 0;
 /** c4studio's own type, as `.node` and its children set it. */
@@ -11419,7 +11428,7 @@ function aboutLine(data, width) {
 }
 var tabColour = (data) => data.notation?.tabColor ?? paintOf(data).stroke;
 var zoneName = (data) => (data.label ?? "").toUpperCase();
-var tabWidth = (data) => measureText(zoneName(data), TAB_SIZE, true) + 20 + (data.marks?.proposed ? 11 : 0);
+var tabWidth = (data) => measureText(zoneName(data), TAB_SIZE, true) + 20 + (data.marks?.proposed ? 13 : 0);
 /** The narrowest a boundary can be and hold its label. */
 function boundaryMinWidth(data) {
 	return isZone(data) ? Math.ceil(tabWidth(data)) + 40 : boundaryLabelWidth(data);
@@ -11457,7 +11466,7 @@ function boundaryLabelPrims(data, box) {
 		height
 	});
 	const nameEnd = x + INSET + measureText(data.label ?? "", 12, true);
-	const ring = (baseline) => data.marks?.proposed ? [ringPrim(nameEnd + 4, baseline - 12 * .35, colour)] : [];
+	const ring = (baseline) => data.marks?.proposed ? [ringPrim(nameEnd + 6, baseline - 12 * .35, colour)] : [];
 	if (labelAtTop(data)) {
 		const about = aboutLine(data, width - 24);
 		return [
@@ -11474,7 +11483,7 @@ function boundaryLabelPrims(data, box) {
 			fontStyle: "italic",
 			opacity: second.opacity === void 0 ? void 0 : String(second.opacity),
 			fill: second.fill === colour ? void 0 : second.fill,
-			dx: data.marks?.proposed ? 11 : void 0
+			dx: data.marks?.proposed ? 13 : void 0
 		}, ` [${meta}]`)] : []
 	}];
 }
@@ -11500,7 +11509,7 @@ function boundaryTitleBoxes(data, box) {
 			height: TAB_HEIGHT
 		}, ...small(x + tab + TAB_PAD, y + 14, width - tab - TAB_PAD - 40)];
 	}
-	const ring = data.marks?.proposed ? 11 : 0;
+	const ring = data.marks?.proposed ? 13 : 0;
 	if (labelAtTop(data)) {
 		const name = measureText(data.label ?? "", 12, true) + ring;
 		return [row(x + INSET, y + 20, 12, name), ...small(x + INSET, y + 35, width - 24)];
@@ -12897,12 +12906,13 @@ function paintNode(node) {
 	const tags = node.data.marks?.tags;
 	const paintTags = (top) => parts.push(toMarkup(tagRowPrims(tags, centreX, top, innerWidth)));
 	const paintName = (line, baseline) => {
-		const ringed = node.data.marks?.proposed && line === labelLines[labelLines.length - 1];
-		const shift = ringed ? 5.5 : 0;
-		parts.push(textLine(line, centreX - shift, baseline, type.label, colour, 1, 600));
-		if (!ringed) return;
-		const end = centreX - shift + measureText(line, type.label, true) / 2;
-		parts.push(toMarkup([ringPrim(end + 4, baseline - type.label * .35, colour)]));
+		if (!(node.data.marks?.proposed && line === labelLines[labelLines.length - 1])) {
+			parts.push(textLine(line, centreX, baseline, type.label, colour, 1, 600));
+			return;
+		}
+		const end = centreX + (measureText(line, type.label, true) - 6 - 7) / 2;
+		parts.push(textLine(line, end, baseline, type.label, colour, 1, 600, "end"));
+		parts.push(toMarkup([ringPrim(end + 6, baseline - type.label * .35, colour)]));
 	};
 	const padTop = node.isPerson ? 20 : 10;
 	let cursor = node.textTop !== void 0 ? node.y + node.textTop - 1 : body.y + padTop;
