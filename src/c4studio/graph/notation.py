@@ -246,7 +246,10 @@ ELEMENT_MARKS: tuple[Setting, ...] = (
 )
 
 #: Written on a relationship itself.
-RELATIONSHIP_MARKS: tuple[Setting, ...] = (_BADGES,)
+RELATIONSHIP_MARKS: tuple[Setting, ...] = (
+    _BADGES,
+    Setting("c4studio.initiator", "initiator", *_one_of("source", "target")),
+)
 
 
 def read_settings(

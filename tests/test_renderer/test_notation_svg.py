@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from functools import cache
 from itertools import pairwise
@@ -611,3 +612,57 @@ def test_the_smaller_text_takes_its_own_colour_at_full_strength() -> None:
         assert paint(plain, text) == ("#111827", True)
         assert paint(node, text) == ("#2f3744", False)
     assert paint(node, "Ledger") == ("#111827", False)
+
+
+def _line(properties: str, *, routing: str = "", extra: str = "") -> str:
+    """The markup of one relationship with ``properties`` of its own."""
+    workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        a = softwareSystem "A" "One."
+        b = softwareSystem "B" "Two."
+        a -> b "Uses" "HTTP" {{
+            properties {{
+                "kept" "yes"
+                {properties}
+            }}
+        }}
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+            autolayout lr
+        }}
+        styles {{
+            relationship "Relationship" {{
+                color #aa0000
+                {routing}
+                {extra}
+            }}
+        }}
+    }}
+}}
+""")
+    return render_view(workspace, next(iter(workspace.views)), show_legend=False)
+
+
+@pytest.mark.parametrize("routing", ["", "routing Direct", "routing Orthogonal"])
+@pytest.mark.parametrize("end", ["source", "target"])
+def test_the_initiator_dot_is_20_from_its_end(end: str, routing: str) -> None:
+    svg = _line(f'"c4studio.initiator" "{end}"', routing=routing)
+    path = re.search(
+        r'<path d="M ?([-\d.]+),? ?([-\d.]+)[^"]*?([-\d.]+),? ?([-\d.]+)" fill="none" stroke="#aa0000"',
+        svg,
+    )
+    dot = re.search(
+        r'<circle class="c4-initiator" cx="([-\d.]+)" cy="([-\d.]+)"[^>]*fill="#aa0000" stroke="#ffffff"',
+        svg,
+    )
+    assert path and dot
+    x, y = (path[1], path[2]) if end == "source" else (path[3], path[4])
+    away = math.dist((float(x), float(y)), (float(dot[1]), float(dot[2])))
+    assert away == pytest.approx(20, abs=0.2)
+
+
+def test_a_line_that_says_nothing_has_no_dot() -> None:
+    assert "c4-initiator" not in _line("")

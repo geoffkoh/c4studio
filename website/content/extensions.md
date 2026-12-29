@@ -23,6 +23,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.label.id` | Element property | Prints an [identifier above the name](notation.html#an-identifier-above-the-name-c4studiolabelid): `true` for the element's own, or the text to print. |
 | `c4studio.proposed` | Element property | `true` draws a [small ring after the name](notation.html#not-agreed-yet-c4studioproposed). |
 | `c4studio.color.secondary` | Element style property | The [colour of the smaller text](notation.html#the-smaller-texts-colour-c4studiocolorsecondary): the type, the description and an identifier. |
+| `c4studio.initiator` | Relationship property | `source` or `target`: a [dot at the end that starts the exchange](notation.html#who-starts-it-c4studioinitiator). |
 | `c4studio.badges` | Element or relationship property | Short texts, such as record ids, drawn as [badges](notation.html#badges-c4studiobadges). |
 | `c4studio.glyph` | Element property | A [small sign](notation.html#signs-in-the-corners-c4studioglyph) for an element's state or change: `?`, `hourglass`, `cross`, `+`, `~` or `-`. |
 | `c4studio.badges.color` | Style property | The colour of those badges. |

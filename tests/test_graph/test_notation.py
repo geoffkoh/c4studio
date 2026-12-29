@@ -595,3 +595,33 @@ def test_proposed_is_true_or_false() -> None:
     assert marks("True") == ({"proposed": True}, [])
     assert marks("false") == (None, [])
     assert "true or false" in marks("maybe")[1][0]
+
+
+def _line_marks(*properties: str) -> tuple[Any, list[str]]:
+    """What a relationship with ``properties`` has drawn on it, and findings."""
+    workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        a = softwareSystem "A" "One."
+        b = softwareSystem "B" "Two."
+        a -> b "Uses" "HTTP" {{
+            properties {{
+                {chr(10).join(properties)}
+            }}
+        }}
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+        }}
+    }}
+}}
+""")
+    [edge] = _graph(workspace, "V")["edges"]
+    return edge.get("marks"), _found(workspace)
+
+
+def test_the_initiator_is_one_of_the_two_ends() -> None:
+    assert _line_marks('"c4studio.initiator" "Target"') == ({"initiator": "target"}, [])
+    marks, found = _line_marks('"c4studio.initiator" "both"')
+    assert not marks and "source, target" in found[0]
