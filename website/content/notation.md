@@ -294,6 +294,32 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## Numbered lines: `c4studio.ref`
+
+Some lines have more to say than a label has room for. Give one a number, and the key lists what the relationship says, with its technology and its properties:
+
+```dsl
+workspace "References" {
+    model {
+        router = softwareSystem "Payment router"
+        ledger = softwareSystem "Payment ledger"
+        router -> ledger "Books payments" "SQL" {
+            properties {
+                "c4studio.ref" "1"
+                "volume" "40 a second"
+            }
+        }
+    }
+    views {
+        systemLandscape Numbered {
+            include *
+        }
+    }
+}
+```
+
+The key reads *Payment router → Payment ledger: Books payments [SQL] (volume: 40 a second)* beside the number. Relationships that share a number are listed under it together. Collapsing a group numbers its merged lines as well; those numbers carry on after yours, so no number means two things.
+
 ## A line's label: `c4studio.label.color`
 
 A relationship's label is grey whatever its line looks like. `line` gives it the line's own colour, so that the two read as one; a colour gives it that colour:

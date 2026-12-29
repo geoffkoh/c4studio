@@ -241,11 +241,14 @@ export interface GEdge {
     for. Mirrors `MergedNote` in diagram-core's `notes.ts`. */
 export interface GMergedNote {
   marker: number;
+  /** A line's own `c4studio.ref` number, not a merged line's (PP-382). */
+  reference?: boolean;
   relationships: {
     source: string;
     target: string;
     description: string;
     technology: string;
+    properties?: Record<string, string>;
   }[];
 }
 

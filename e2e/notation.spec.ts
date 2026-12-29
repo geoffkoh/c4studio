@@ -224,7 +224,7 @@ test("a line's badges follow the first line of its label", async ({ page }) => {
 
 test("glyphs sit inside the outline, clear of the name and the controls", async ({ page }) => {
   await open(page, "Containers");
-  const archive = page.locator(".react-flow__node", { hasText: "Statement files" }).last();
+  const archive = page.locator(".react-flow__node-element", { hasText: "Statement files" }).last();
   const disc = archive.locator(".c4-glyph circle").first();
   await expect(archive.locator(".c4-glyph title")).toHaveText("Interim");
   const [box, sign, name, pill] = await Promise.all([
@@ -242,7 +242,7 @@ test("glyphs sit inside the outline, clear of the name and the controls", async 
   expect(name.right).toBeLessThan(sign!.x);
   expect(pill!.x + pill!.width).toBeLessThan(sign!.x);
   // A change sign is a square on the other side.
-  const router = page.locator(".react-flow__node", { hasText: "Payment router" }).last();
+  const router = page.locator(".react-flow__node-element", { hasText: "Payment router" }).last();
   await expect(router.locator(".c4-glyph rect")).toHaveCount(1);
   const [square, whole] = [
     (await router.locator(".c4-glyph rect").boundingBox())!,
@@ -300,7 +300,7 @@ for (const shape of OWN_SHAPES) {
 
 test("a hatch is one pattern for the whole canvas, and in an exported image", async ({ page }) => {
   await open(page, "Today");
-  const old = page.locator(".react-flow__node", { hasText: "Payments batch" }).last();
+  const old = page.locator(".react-flow__node-element", { hasText: "Payments batch" }).last();
   await expect(old.locator('.node__shape [fill="url(#c4-hatch)"]')).toHaveCount(1);
   await expect(page.locator("pattern#c4-hatch")).toHaveCount(1);
   // Inside what an export copies, or the lines would be missing from it.
@@ -322,7 +322,7 @@ test("tags take their room in the box, under the type", async ({ page }) => {
   await open(page, "Containers");
   const tags = page.locator(".node__tags");
   expect(await tags.count()).toBeGreaterThan(0);
-  const box = page.locator(".react-flow__node", { has: page.locator(".node__tags") }).last();
+  const box = page.locator(".react-flow__node-element", { has: page.locator(".node__tags") }).last();
   const [kind, row, desc] = await Promise.all([
     box.locator(".node__kind").boundingBox(),
     box.locator(".node__tags").boundingBox(),
@@ -335,7 +335,7 @@ test("tags take their room in the box, under the type", async ({ page }) => {
 
 test("an identifier is above the name, inside the box", async ({ page }) => {
   await open(page, "Traceability");
-  const box = page.locator(".react-flow__node", { hasText: "Same-day clearing" }).last();
+  const box = page.locator(".react-flow__node-element", { hasText: "Same-day clearing" }).last();
   await expect(box.locator(".node__id")).toHaveText("REQ-014");
   const [id, name] = [
     (await box.locator(".node__id").boundingBox())!,
@@ -347,7 +347,7 @@ test("an identifier is above the name, inside the box", async ({ page }) => {
 
 test("a proposed element's ring stays beside its last word", async ({ page }) => {
   await open(page, "Traceability");
-  const box = page.locator(".react-flow__node", { hasText: "Payment event contract" }).last();
+  const box = page.locator(".react-flow__node-element", { hasText: "Payment event contract" }).last();
   const [ring, last, whole] = await Promise.all([
     box.locator(".node__proposed svg").boundingBox(),
     box.locator(".node__proposed").boundingBox(),
@@ -361,7 +361,7 @@ test("a proposed element's ring stays beside its last word", async ({ page }) =>
 
 test("the smaller text has the style's colour, unfaded", async ({ page }) => {
   await open(page, "Containers");
-  const box = page.locator(".react-flow__node", { hasText: "Core banking" }).last();
+  const box = page.locator(".react-flow__node-element", { hasText: "Core banking" }).last();
   for (const part of [".node__kind", ".node__desc"]) {
     await expect(box.locator(part)).toHaveCSS("color", "rgb(47, 55, 68)");
     await expect(box.locator(part)).toHaveCSS("opacity", "1");
@@ -414,4 +414,41 @@ test("a label takes its line's colour, and the hover's while hovered", async ({ 
   await expect(label).toHaveCSS("color", "rgb(17, 24, 39)");
   await label.hover();
   await expect(label).not.toHaveCSS("color", "rgb(17, 24, 39)");
+});
+
+test("a line's number is on the line, clear of its label, and in the key", async ({ page }) => {
+  await open(page, "Containers");
+  const discs = page.locator(".react-flow__edge .c4-ref");
+  await expect(discs).toHaveCount(2);
+  const labels = await page.locator(".edge-label").all();
+  for (const disc of await discs.all()) {
+    const at = (await disc.boundingBox())!;
+    for (const label of labels) {
+      const box = (await label.boundingBox())!;
+      const apart =
+        at.x + at.width <= box.x ||
+        box.x + box.width <= at.x ||
+        at.y + at.height <= box.y ||
+        box.y + box.height <= at.y;
+      expect(apart).toBe(true);
+    }
+  }
+  await expect(page.locator(".legend__ref")).toHaveCount(2);
+  await expect(page.locator(".legend__notes")).toContainText("Books payments [SQL]");
+  // The notes are wider than the rows, which keep their columns together.
+  const spread = await page.locator(".legend__rows").evaluate((rows) => {
+    const tracks = getComputedStyle(rows).gridTemplateColumns.split(" ").map(parseFloat);
+    const widest = tracks.map((_, column) =>
+      Math.max(
+        ...[...rows.children]
+          .slice(column * 6, column * 6 + 6)
+          .map((row) => {
+            const last = row.lastElementChild as HTMLElement;
+            return last.offsetLeft + last.offsetWidth - (row as HTMLElement).offsetLeft;
+          }),
+      ),
+    );
+    return Math.max(...tracks.map((track, i) => track - widest[i]));
+  });
+  expect(spread).toBeLessThan(2);
 });

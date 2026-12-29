@@ -3953,6 +3953,8 @@ button {
   grid-auto-flow: column;
   grid-template-rows: repeat(6, auto);
   gap: 6px 22px;
+  /* Long notes below widen the legend, not the gaps between columns. */
+  justify-content: start;
 }
 
 /* The key to merged lines (PP-229), under the swatches: what each
@@ -3978,6 +3980,10 @@ button {
 .legend__marker {
   font-weight: 600;
   flex-shrink: 0;
+}
+
+.legend__ref {
+  display: block;
 }
 
 .legend__note-line {

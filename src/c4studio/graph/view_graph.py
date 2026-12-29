@@ -1090,7 +1090,43 @@ def _edge_facts(rel: Relationship) -> dict[str, Any]:
     return {
         **({"perspectives": entries} if entries else {}),
         **({MARKS: marks} if marks else {}),
+        # For the key, where a numbered line's facts are listed (PP-382).
+        **({_REF_FACTS: shown_properties(rel.properties)} if "ref" in marks else {}),
     }
+
+
+#: On an edge with a reference number until `_key_references` reads it.
+_REF_FACTS = "refFacts"
+
+
+def _key_references(data: GraphData) -> None:
+    """List in ``data["notes"]`` what each line's reference number says.
+
+    Before the merged lines' markers, which count on from the highest one
+    (PP-382). Lines that share a number are listed under it together.
+    """
+    names = {node["id"]: str(node["data"].get("label", "")) for node in data["nodes"]}
+    listed: dict[int, list[dict[str, Any]]] = {}
+    for edge in data["edges"]:
+        facts = edge["data"].pop(_REF_FACTS, {})
+        number = edge["data"].get(MARKS, {}).get("ref")
+        if number is None:
+            continue
+        entry = {
+            "source": names.get(edge["source"], edge["source"]),
+            "target": names.get(edge["target"], edge["target"]),
+            "description": str(edge["data"].get("label", "")),
+            "technology": str(edge["data"].get("technology", "")),
+            **({"properties": facts} if facts else {}),
+        }
+        entries = listed.setdefault(number, [])
+        if entry not in entries:
+            entries.append(entry)
+    if listed:
+        data["notes"] = [
+            {"marker": number, "reference": True, "relationships": listed[number]}
+            for number in sorted(listed)
+        ] + data.get("notes", [])
 
 
 def perspective_names(workspace: Workspace) -> list[str]:
@@ -1792,6 +1828,7 @@ def build_view_graph(
         data["legend"] = legend_entries(data["nodes"], data["edges"])
     _attach_perspectives(workspace, data)
     _attach_marks(workspace, data["nodes"])
+    _key_references(data)
     _attach_layout_hints(workspace, view, data)
     return data
 
@@ -1947,6 +1984,7 @@ def _collapse_group_nodes(data: GraphData, collapse: set[str]) -> None:
             # relationships, not one of them (see _edge_facts).
             edge["data"].pop("perspectives", None)
             edge["data"].pop(MARKS, None)
+            edge["data"].pop(_REF_FACTS, None)
         edge["source"] = source
         edge["target"] = target
         merged[key] = edge
@@ -1954,11 +1992,13 @@ def _collapse_group_nodes(data: GraphData, collapse: set[str]) -> None:
     data["edges"] = edges
 
     notes: list[dict[str, Any]] = []
+    # A line's own reference number is never used again for a merged one.
+    taken = max((e["data"].get(MARKS, {}).get("ref", 0) for e in edges), default=0)
     for edge in edges:
         relationships = members[(edge["source"], edge["target"])]
         if len({r["description"] for r in relationships}) <= 1:
             continue  # one label says it all
-        marker = len(notes) + 1
+        marker = taken + len(notes) + 1
         edge["data"]["label"] = f"{len(relationships)} relationships [{marker}]"
         edge["data"]["note"] = marker
         notes.append({"marker": marker, "relationships": relationships})

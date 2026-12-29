@@ -17,7 +17,7 @@ import type { RelationshipMarks, RelationshipNotation } from "../notation";
 import { edgeLabelLayout, hasLabel, labelColour, type EdgeLabelData } from "../edgeLabel";
 import { edgeGeometry, type EdgeRouting, type LineStyle } from "../edgePath";
 import { EDGE_LABEL_LEADING, EDGE_LABEL_MAX_WIDTH } from "../nodeMetrics";
-import { lineMarkPrims } from "../lineMarks";
+import { labelBox, lineMarkPrims } from "../lineMarks";
 import { arrowheadMarker, asArrowhead } from "../arrowheads";
 import { EDGE_COLOUR, EDGE_WIDTH } from "../edgeDefaults";
 import { endRect } from "../outlines";
@@ -583,7 +583,7 @@ export function FloatingEdge({
       <BaseEdge id={id} path={path} markerEnd={end} style={edgeStyle} />
       {data?.marks ? (
         <g opacity={animState === "future" ? 0.08 : data.dimmed ? 0.1 : undefined} pointerEvents="none">
-          <Drawing prims={lineMarkPrims(data.marks, path, colour)} />
+          <Drawing prims={lineMarkPrims(data.marks, path, colour, labelBox(data, { labelX, labelY }))} />
         </g>
       ) : null}
       {orthogonal && data?.onSegmentDrag

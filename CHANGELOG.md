@@ -46,6 +46,8 @@ extension is versioned and released separately.
 - `c4studio.glyph` works on a relationship too, beside its label or on the line.
 - `c4studio.label.color` in a relationship style colours the label, with the
   line's own colour if you like.
+- `c4studio.ref` on a relationship puts a number on its line and lists the
+  number in the key with its description, technology and properties.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as
