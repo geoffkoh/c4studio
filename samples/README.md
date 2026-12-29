@@ -1,12 +1,13 @@
 # Samples
 
 Example architectures to open, copy from and compare. The first folder is the
-language, the second is what the sample is for.
+language, the second is what the sample is for. `notation/` is in both languages.
 
 | Folder | Language | Files |
 | --- | --- | --- |
 | [`structurizr/`](structurizr/) | [Structurizr](https://structurizr.com/) DSL | one `workspace.dsl` per sample |
 | [`calm/`](calm/) | [FINOS CALM](https://calm.finos.org/) | JSON, one `<name>.architecture.json` or similar |
+| [`notation/`](notation/) | both | the same model in each, with one theme file |
 
 Open one, or a whole folder:
 
@@ -21,7 +22,7 @@ c4 webapp samples/
 | --- | --- | --- |
 | see a small, complete model | [internet banking](structurizr/start-here/internet-banking/) | [the same model](calm/start-here/internet-banking/) |
 | compare the two languages | open the two above side by side | |
-| give diagrams a house style | [notation](structurizr/features/notation/) | [the same notation](calm/features/notation/) |
+| give diagrams a house style | [notation](notation/workspace.dsl) | [the same theme](notation/payments-hub.architecture.json) |
 | show what is new or going away | [marking change](structurizr/features/marking-change/) | |
 | describe firewalls and proxies, and check the rules | [network security](structurizr/features/network-security/) | |
 | publish a site with documentation and decisions | [Meridian Bank](structurizr/complete/meridian-bank/) | |
@@ -42,7 +43,6 @@ c4 webapp samples/
 | Sample | What it shows | Elements | Views |
 | --- | --- | --- | --- |
 | [marking-change](structurizr/features/marking-change/) | Marking what is new, existing and being retired. Left unfinished on purpose, so `c4 lint` has remarks | 8 | 2 |
-| [notation](structurizr/features/notation/) | A house notation in a theme file: every `c4studio.*` drawing setting | 39 | 10 |
 | [network-security](structurizr/features/network-security/) | Firewall rules and proxy routes on a deployment diagram, checked by a model schema | 27 | 3 |
 | [full-dsl-tour](structurizr/features/full-dsl-tour/) | The wide end of the language: groups, deployment groups, health checks, animation, perspectives, branding | 34 | 8 |
 
@@ -67,6 +67,16 @@ compare `c4 render` with the Studio; they are not models to copy.
 | [icons-and-groups](structurizr/rendering-checks/icons-and-groups/) | Icons, a logo, nested groups, a perspective | 10 | 2 |
 | [deployment-flow](structurizr/rendering-checks/deployment-flow/) | Nested deployment nodes, instances and a dynamic view | 30 | 3 |
 
+## A house notation
+
+One theme file, used by a model in each language. See
+[its notes](notation/README.md).
+
+| Sample | What it shows | Elements | Views |
+| --- | --- | --- | --- |
+| [workspace.dsl](notation/workspace.dsl) | Every `c4studio.*` drawing setting, from tags and properties | 39 | 10 |
+| [payments-hub.architecture.json](notation/payments-hub.architecture.json) | The same from CALM metadata, with zones and views of its own | 30 | 8 |
+
 ## FINOS CALM
 
 A CALM file names no views; c4studio works them out from the model.
@@ -74,7 +84,6 @@ A CALM file names no views; c4studio works them out from the model.
 | Sample | What it shows | Elements | Views |
 | --- | --- | --- | --- |
 | [start-here/internet-banking](calm/start-here/internet-banking/) | The same model as the Structurizr sample | 13 | 5 |
-| [features/notation](calm/features/notation/) | The same notation as the Structurizr sample, from CALM metadata, with zones and views of its own | 30 | 8 |
 | [finos](calm/finos/) | Unmodified copies of FINOS's own examples: five steps of CALM's architecture, a larger platform, and the CALM tutorial. See [the CALM notes](calm/README.md) | 6 to 21 | 2 to 16 |
 
 Arranging a view in the Studio writes a `<name>.layout.json` beside the file.

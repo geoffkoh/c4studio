@@ -13,7 +13,7 @@ from c4studio.sources import load_workspace
 SAMPLES = Path(__file__).resolve().parent.parent.parent / "samples"
 CATALOGUE = (SAMPLES / "README.md").read_text(encoding="utf-8")
 
-#: A row of a sample table: the folder it links to, its elements and views.
+#: A row of a sample table: the folder or file it links to, its elements and views.
 ROWS = {
     folder.rstrip("/"): (int(elements), int(views))
     for folder, elements, views in re.findall(
@@ -24,6 +24,8 @@ ROWS = {
 
 def _source(folder: Path) -> Path:
     """The one file in a sample that opens as a model."""
+    if folder.is_file():
+        return folder
     [source] = [*folder.glob("workspace.dsl"), *folder.glob("*.architecture.json")]
     return source
 
@@ -32,9 +34,14 @@ def _samples() -> list[str]:
     folders = [
         *(SAMPLES / "structurizr").glob("*/*"),
         *(SAMPLES / "calm" / "start-here").iterdir(),
-        *(SAMPLES / "calm" / "features").iterdir(),
     ]
-    return sorted(p.relative_to(SAMPLES).as_posix() for p in folders if p.is_dir())
+    # One folder with a model in each language, so its rows are files.
+    both = [
+        *(SAMPLES / "notation").glob("*.dsl"),
+        *(SAMPLES / "notation").glob("*.architecture.json"),
+    ]
+    found = [*(p for p in folders if p.is_dir()), *both]
+    return sorted(p.relative_to(SAMPLES).as_posix() for p in found)
 
 
 def test_every_sample_is_listed() -> None:

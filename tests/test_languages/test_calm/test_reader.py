@@ -18,7 +18,9 @@ RECORDED = Path(__file__).parents[2] / "fixtures" / "calm" / "recorded" / "valid
 
 
 def _architectures() -> list[Path]:
-    return sorted(p for p in SAMPLES.rglob("*.json") if detect_language(p) is CALM)
+    return sorted(
+        p for p in SAMPLES.parent.rglob("*.json") if detect_language(p) is CALM
+    )
 
 
 def _node(uid: str, node_type: str = "service", **extra: Any) -> dict[str, Any]:

@@ -6,7 +6,7 @@ Everything here is an ordinary property with a name starting `c4studio.`, so oth
 
 The Studio, `c4 render`, a published site and the VS Code preview all draw these the same way.
 
-For a complete notation to start from, see the payments hub in c4studio's repository, with its theme file beside it: [in Structurizr DSL](https://github.com/geoffkoh/c4studio/blob/main/samples/structurizr/features/notation/workspace.dsl) and [in CALM](https://github.com/geoffkoh/c4studio/tree/main/samples/calm/features/notation).
+For a complete notation to start from, see the payments hub in c4studio's repository, and the one theme file that styles both: [one folder](https://github.com/geoffkoh/c4studio/tree/main/samples/notation) with the same model in Structurizr DSL and in CALM.
 
 ## Where each property goes
 

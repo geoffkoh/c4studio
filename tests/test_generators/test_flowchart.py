@@ -63,7 +63,7 @@ def _view(workspace: Workspace, key: str) -> View:
 
 
 def _samples() -> list[tuple[str, Workspace]]:
-    paths = sorted(SAMPLES.rglob("workspace.dsl"))
+    paths = sorted(SAMPLES.parent.rglob("workspace.dsl"))
     return [(p.parent.name + "/" + p.name, parse_dsl_file(p)) for p in paths]
 
 

@@ -61,6 +61,8 @@ extension is versioned and released separately.
   that relies on something tagged `planned` needs an `ASM-` or `RSK-` badge on
   the relationship or on what is planned. `c4studio.lint.json` can name other
   tags and badges.
+- The notation sample is one folder, `samples/notation/`: the same model in
+  Structurizr DSL and in CALM, with one theme file for both.
 
 ## 0.9.2 (2026-12-29)
 

@@ -1,5 +1,5 @@
 {
-  "ignore": ["orphan-element"],
+  "ignore": ["missing-technology", "orphan-element"],
   "unbacked-dependency": {
     "inScope": "In scope",
     "planned": "planned",
