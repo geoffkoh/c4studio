@@ -85,7 +85,7 @@ widths, which let `nodeMetrics.ts` wrap text without a DOM. Knows nothing about 
 | `packages/viewer/` | The viewer an interactive published site loads: dependency-free TypeScript built to a **committed** classic script, `src/c4studio/publish/assets/viewer.js` / `viewer.css`. No `fetch`, no URL but the SVG namespace, a size ceiling (`tests/test_publish/test_sitedata.py`). [Notes](docs/module-notes.md). |
 | `frontend/src/` | The SPA. The canvas is `components/GraphPane.tsx` (shared state, loading a view, the React Flow element) over one hook per concern in `graph/` (PP-356). `highlight.ts` is **the one copy of the DSL vocabulary**; build from it, never restate it. `safeMarkdown.ts` is **the only way Markdown from a workspace reaches the page** (raw HTML is shown as text). `calmVocabulary.json` is **generated** by `scripts/calm_vocabulary.py`. Pure helpers (`fileTree.ts`, `lineDiff.ts`, `calmEdit.ts`, …) are kept free of the DOM so they can be tested without a page. [Notes](docs/module-notes.md). |
 | `editors/vscode/` | VS Code extension (TypeScript, esbuild, packaged as `.vsix`). The preview renders **one view as an SVG** via `c4 render --view` (PP-170) — no server, no port, no iframe — with `Show View…` to switch, `Show Perspective…` to show one perspective, and `Open in Studio (browser)` for the full app, which is the only command that spawns `c4 webapp`. The webview CSP is `default-src 'none'` plus `img-src data:`, and dropping that `img-src` makes theme icons vanish silently; `e2e/svg-preview.spec.ts` pins it. |
-| `samples/` | Sample workspaces used for live verification, one folder per format: `structurizr/` (DSL) and `calm/` (FINOS CALM), and `notation/`, one model in both with a shared theme. |
+| `samples/` | Sample workspaces used for live verification, one folder per format: `structurizr/` (DSL) and `calm/` (FINOS CALM), and `notation/` and `online-shop/`, one model in both. |
 | `website/` | The project site (`build.py`, `templates/`, `assets/`, guide pages in `content/`), built from sources that cannot drift. `tests/test_website.py` checks links, that every command, option and `c4studio.*` key is documented, and that no page uses project shorthand: it is written for engineers outside the project. Screenshots come from `node scripts/doc-screenshots.mjs`. [Notes](docs/module-notes.md). |
 
 ## Environment & Commands
@@ -334,6 +334,9 @@ Tests alone are not sufficient for webapp or parser changes. Before opening a PR
      metadata, and share `notation.theme.json`. `tests/test_samples/test_notation.py` reads
      the settings from `graph/notation.py`, so a new one fails there until
      the samples show it.
+   - `samples/online-shop/` is what the site's tutorials build, in both
+     languages (PP-422). `tests/test_samples/test_online_shop.py` holds the
+     tutorials' files and steps to it, so change them together.
    - `complete/insurance-claims/` is the sample for the `architecture-view`
      publish template: capabilities, data concepts, requirements and ADRs
      beside the workspace, so `c4 publish` on it fills every tab
@@ -343,8 +346,8 @@ Tests alone are not sufficient for webapp or parser changes. Before opening a PR
      four-level capability map with descriptions, gaps and overlaps, data
      concepts, requirements at every status, ADRs with one superseded, and
      docs (`tests/test_samples/test_meridian_bank.py`, which also checks
-     the site reaches nothing outside its folder). It is the site's second
-     live example.
+     the site reaches nothing outside its folder). It is one of the
+     site's live examples (`EXAMPLES` in `website/build.py`).
 3. For frontend changes, rebuild the bundle and commit it — a stale
    `src/c4studio/webapp/static/` ships a broken UI.
 

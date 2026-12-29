@@ -1,0 +1,178 @@
+{
+  "$schema": "https://calm.finos.org/release/1.4/meta/calm.json",
+  "metadata": {
+    "name": "Acme Shop",
+    "description": "How Acme sells online",
+    "c4studio.calm.theme": "shop.theme.json",
+    "c4studio.calm.docs": "docs",
+    "c4studio.calm.adrs": "decisions",
+    "c4studio.publish.template": "architecture-portal"
+  },
+  "nodes": [
+    {
+      "unique-id": "customer",
+      "node-type": "actor",
+      "name": "Customer",
+      "description": "Someone buying from Acme"
+    },
+    {
+      "unique-id": "shop",
+      "node-type": "system",
+      "name": "Acme Shop",
+      "description": "Lets customers browse and order products"
+    },
+    {
+      "unique-id": "payments",
+      "node-type": "system",
+      "name": "Payment Provider",
+      "description": "Takes card payments",
+      "metadata": { "c4studio.tags": ["External"] }
+    },
+    {
+      "unique-id": "email",
+      "node-type": "system",
+      "name": "Email Service",
+      "description": "Sends order confirmations",
+      "metadata": { "c4studio.tags": ["External"] }
+    },
+    {
+      "unique-id": "web",
+      "node-type": "webclient",
+      "name": "Web App",
+      "description": "Product pages and checkout",
+      "metadata": { "technology": "React" }
+    },
+    {
+      "unique-id": "api",
+      "node-type": "service",
+      "name": "Orders API",
+      "description": "Takes and tracks orders",
+      "metadata": { "technology": "Python", "c4studio.badges": ["ASM-001"] }
+    },
+    {
+      "unique-id": "db",
+      "node-type": "database",
+      "name": "Orders Database",
+      "description": "Orders, customers and stock",
+      "metadata": { "technology": "PostgreSQL" },
+      "controls": {
+        "personal-data": {
+          "description": "Customer names and addresses are encrypted at rest",
+          "requirements": [
+            {
+              "requirement-url": "https://acme.example/controls/encryption-at-rest.json",
+              "config": { "algorithm": "AES-256" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "cluster",
+      "node-type": "network",
+      "name": "Cluster",
+      "description": "Runs the shop's applications",
+      "metadata": { "technology": "Kubernetes" }
+    },
+    {
+      "unique-id": "database-server",
+      "node-type": "network",
+      "name": "Database server",
+      "description": "Keeps the shop's data",
+      "metadata": { "technology": "Amazon RDS" }
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "shop-is-made-of",
+      "relationship-type": {
+        "composed-of": { "container": "shop", "nodes": ["web", "api", "db"] }
+      }
+    },
+    {
+      "unique-id": "customer-uses-web",
+      "description": "Browses and orders using",
+      "relationship-type": {
+        "interacts": { "actor": "customer", "nodes": ["web"] }
+      }
+    },
+    {
+      "unique-id": "web-calls-api",
+      "description": "Places orders through",
+      "protocol": "HTTPS",
+      "relationship-type": {
+        "connects": { "source": { "node": "web" }, "destination": { "node": "api" } }
+      }
+    },
+    {
+      "unique-id": "api-uses-db",
+      "description": "Reads and writes",
+      "protocol": "JDBC",
+      "relationship-type": {
+        "connects": { "source": { "node": "api" }, "destination": { "node": "db" } }
+      }
+    },
+    {
+      "unique-id": "api-takes-payment",
+      "description": "Takes payment through",
+      "protocol": "HTTPS",
+      "relationship-type": {
+        "connects": { "source": { "node": "api" }, "destination": { "node": "payments" } }
+      },
+      "metadata": { "c4studio.badges": ["RSK-001"] }
+    },
+    {
+      "unique-id": "api-sends-email",
+      "description": "Sends confirmations through",
+      "relationship-type": {
+        "connects": { "source": { "node": "api" }, "destination": { "node": "email" } }
+      }
+    },
+    {
+      "unique-id": "cluster-runs",
+      "relationship-type": {
+        "deployed-in": { "container": "cluster", "nodes": ["web", "api"] }
+      }
+    },
+    {
+      "unique-id": "database-server-runs",
+      "relationship-type": {
+        "deployed-in": { "container": "database-server", "nodes": ["db"] }
+      }
+    }
+  ],
+  "flows": [
+    {
+      "unique-id": "checkout",
+      "name": "Checkout",
+      "description": "From the basket to a paid order",
+      "transitions": [
+        {
+          "relationship-unique-id": "customer-uses-web",
+          "sequence-number": 1,
+          "description": "Confirms the basket"
+        },
+        {
+          "relationship-unique-id": "web-calls-api",
+          "sequence-number": 2,
+          "description": "Places the order"
+        },
+        {
+          "relationship-unique-id": "api-takes-payment",
+          "sequence-number": 3,
+          "description": "Takes the payment"
+        },
+        {
+          "relationship-unique-id": "api-uses-db",
+          "sequence-number": 4,
+          "description": "Saves the paid order"
+        },
+        {
+          "relationship-unique-id": "api-sends-email",
+          "sequence-number": 5,
+          "description": "Sends the confirmation"
+        }
+      ]
+    }
+  ]
+}

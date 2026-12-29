@@ -47,7 +47,7 @@ folded into Diagrams as an editor panel (PP-214).
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
 | Next release | Nothing waiting since 0.9.3. Next: the owner's 1.0 review |
 | Open `PP` tickets | PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
-| Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Two live examples: `example/` (this codebase's model) and `example-bank/` (`meridian_bank` with `architecture-portal`, PP-317) |
+| Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Five live examples, all with `architecture-portal` (PP-422): `example/` (this codebase), `example-bank/`, `example-shop/` and `example-shop-calm/` (what the tutorials build, `samples/online-shop/`), and `example-calm/` (the notation sample) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
 
 ---
@@ -57,6 +57,15 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### Records, documents and tutorials (PP-418 … PP-422)
+
+- **0.9.3** carries badges that open their record, and images and links in
+  documentation.
+- **Three tutorials** on the site: Structurizr, CALM and publishing. They
+  build `samples/online-shop/`, and a test holds the two together.
+- **`calm validate`** (CLI 1.75.0) passes on `samples/online-shop/` and
+  `samples/notation/`.
 
 ### The notation extension (PP-399 … PP-416)
 
@@ -68,8 +77,6 @@ Sixteen additions to the house notation, listed in `notation-plan.md`.
   goes by it.
 - **A view with no relationships is a grid** (PP-409), unless it has three
   boxes or fewer or names a layout itself.
-- **`calm validate` was not run** on the changed CALM notation sample: the
-  CLI is not on this machine.
 - **`samples/notation/`** has the model in both languages and one theme
   (PP-415). The brief's `examples/notation-v0.5` never existed here.
 

@@ -1,0 +1,10 @@
+{
+  "name": "Acme",
+  "elements": [
+    { "tag": "Person", "shape": "Person", "background": "#08427b", "color": "#ffffff" },
+    { "tag": "Software System", "background": "#1168bd", "color": "#ffffff" },
+    { "tag": "Container", "background": "#438dd5", "color": "#ffffff" },
+    { "tag": "CALM:database", "shape": "Cylinder", "properties": { "c4studio.legend": "Data store" } },
+    { "tag": "External", "background": "#6b7280" }
+  ]
+}

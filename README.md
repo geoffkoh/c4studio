@@ -8,10 +8,15 @@ request, and publishes them as a website. A local-first **Studio** puts the
 diagram beside the text.
 
 **Documentation: [geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**
-— guides, a [FINOS CALM section](https://geoffkoh.github.io/c4studio/calm.html),
-the DSL reference, and a
-[live example](https://geoffkoh.github.io/c4studio/example/index.html)
-published from the model of c4studio itself.
+— guides, the DSL reference, and tutorials for
+[Structurizr DSL](https://geoffkoh.github.io/c4studio/tutorial.html),
+[FINOS CALM](https://geoffkoh.github.io/c4studio/tutorial-calm.html) and
+[publishing a site](https://geoffkoh.github.io/c4studio/tutorial-publishing.html).
+Published examples:
+[a retail bank](https://geoffkoh.github.io/c4studio/example-bank/index.html),
+[a payments hub in CALM](https://geoffkoh.github.io/c4studio/example-calm/index.html),
+[the tutorials' shop](https://geoffkoh.github.io/c4studio/example-shop/index.html) and
+[c4studio itself](https://geoffkoh.github.io/c4studio/example/index.html).
 
 ## Install
 Published on PyPI as **`c4studio`**; the import package is `c4studio`

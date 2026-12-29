@@ -14,6 +14,8 @@ c4 lint payments.architecture.json --calm-pattern payments.pattern.json
 
 c4studio recognises a CALM file by what is in it, not by its name: a `.json` file with `nodes` or `relationships` is a CALM architecture. CALM releases 1.0 to 1.4 are read. Patterns, standalone flow files and control files are not architectures, and the Studio lists them as JSON you can edit.
 
+New to CALM? The [CALM tutorial](tutorial-calm.html) builds an architecture step by step, and [here is a larger one, published](example-calm/index.html).
+
 The pages in this section:
 
 - [C4 mapping and views](calm-mapping.html): how node types become C4 elements, the views c4studio creates, and how to change both.
@@ -144,6 +146,5 @@ The file stays valid CALM: `metadata` is open to any key, and `adrs` is a list o
 
 ## What is not supported yet
 
-- Editing a CALM architecture in the Studio. Use your own editor; the Studio reloads.
 - The VS Code extension's preview, which draws Structurizr DSL only.
 - Downloading anything a CALM file names by URL, other than through the CALM CLI when you ask `c4 lint` to run it.

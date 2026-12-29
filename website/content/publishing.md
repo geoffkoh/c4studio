@@ -6,6 +6,8 @@
 c4 publish shop.dsl -o site/
 ```
 
+This page describes everything a site can have. To make one step by step, with documents, decisions and records, start with the [publishing tutorial](tutorial-publishing.html).
+
 What the site holds, and how it is laid out, comes from a **template**. Without one, `c4 publish` uses `default`: a sidebar with an overview, every view, the documentation, the decisions and an index of elements. Three templates come with c4studio:
 
 | Template | What it is |
@@ -251,7 +253,9 @@ A record explains the [badges](notation.html#badges-c4studiobadges) that have it
 - **The element's page** lists its badges, each a link to its record, in any template with a `records` section.
 - **A badge with no record** is a warning, in a site that has records.
 
-The bundled `architecture-portal` and `architecture-view` templates read `records.json` beside the workspace, when there is one, as a **Records** tab. `samples/notation/` has an example.
+The bundled `architecture-portal` and `architecture-view` templates read `records.json` beside the workspace, when there is one, as a **Records** tab. [An example](example-calm/index.html), published from the FINOS CALM file in `samples/notation/`, has six records.
+
+![A record open beside a diagram: a risk, its status, its owner and impact, and the relationship it applies to](assets/images/publish-record.jpg)
 
 ## Capability map: which elements cover which capabilities
 

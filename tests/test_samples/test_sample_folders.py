@@ -26,7 +26,8 @@ def test_every_structurizr_sample_is_a_folder_under_its_purpose() -> None:
 
 def test_no_workspace_is_left_outside_a_sample() -> None:
     # Every workspace lives in a folder named for its language, but for the
-    # notation, which is one folder with both (PP-415).
+    # notation (PP-415) and the tutorials' shop (PP-422), each one folder
+    # with both.
     assert not list(SAMPLES.glob("*.dsl"))
     assert not list(SAMPLES.glob("*.json"))
     assert not list((SAMPLES / "structurizr").glob("*.dsl"))
@@ -35,4 +36,5 @@ def test_no_workspace_is_left_outside_a_sample() -> None:
         "structurizr",
         "calm",
         "notation",
+        "online-shop",
     }

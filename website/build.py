@@ -12,8 +12,8 @@ cannot drift from the product the way a hand-kept copy would:
   the list the Studio's own help overlay shows;
 - code is highlighted with the vocabulary in ``frontend/src/highlight.ts``,
   the SPA's one copy of it, rather than a second list;
-- the live examples are ``c4 publish`` of the model of this codebase,
-  and of the retail bank sample with the ``architecture-portal`` template.
+- the live examples are ``c4 publish`` of samples: the model of this
+  codebase, a retail bank, and what the tutorials build.
 
 Markdown goes through :mod:`c4studio.markdown`, the renderer the
 published site already uses, so the site needs no dependency the package
@@ -79,31 +79,50 @@ class Example:
     how: str = ""
 
 
-#: The live examples: the model of this codebase, with the default
-#: template, and a fictional retail bank with the portal template, which
-#: shows capabilities, requirements, decisions and the interactive viewer.
-EXAMPLES = (
+#: The live examples, each with the portal template its file names: the
+#: model of this codebase; a fictional retail bank, which has every tab; the
+#: shop the tutorials build, in both languages; and the house notation, from
+#: CALM, whose badges open their records.
+EXAMPLES = tuple(
     Example(
-        folder="example",
-        workspace=ROOT
-        / "samples"
-        / "structurizr"
-        / "complete/c4studio"
-        / "workspace.dsl",
-        label="Live example",
-        source="the model of c4studio itself",
-    ),
-    Example(
-        folder="example-bank",
-        workspace=ROOT
-        / "samples"
-        / "structurizr"
-        / "complete/meridian-bank"
-        / "workspace.dsl",
-        label="Portal example",
-        source="a model of a fictional retail bank",
+        folder=folder,
+        workspace=ROOT / "samples" / path,
+        label=label,
+        source=source,
         how=" with the <code>architecture-portal</code> template",
-    ),
+    )
+    for folder, path, label, source in (
+        (
+            "example",
+            "structurizr/complete/c4studio/workspace.dsl",
+            "c4studio itself",
+            "the model of c4studio itself",
+        ),
+        (
+            "example-bank",
+            "structurizr/complete/meridian-bank/workspace.dsl",
+            "Portal: a retail bank",
+            "a model of a fictional retail bank",
+        ),
+        (
+            "example-shop",
+            "online-shop/workspace.dsl",
+            "Tutorial shop, in Structurizr",
+            "the shop the tutorials build, in Structurizr DSL",
+        ),
+        (
+            "example-shop-calm",
+            "online-shop/shop.architecture.json",
+            "Tutorial shop, in CALM",
+            "the shop the tutorials build, in FINOS CALM",
+        ),
+        (
+            "example-calm",
+            "notation/payments-hub.architecture.json",
+            "Notation and records, in CALM",
+            "a FINOS CALM architecture of a payments hub",
+        ),
+    )
 )
 
 #: Marker lines in a content page, replaced before it is rendered.
@@ -135,9 +154,33 @@ PAGES: tuple[Page, ...] = (
         "getting-started",
         "Getting started",
         CONTENT / "getting-started.md",
-        "Guide",
+        "Start here",
         "Install c4studio and see your architecture as code as C4 diagrams in "
         "minutes: write Structurizr DSL, or open FINOS CALM files you already have.",
+    ),
+    Page(
+        "tutorial",
+        "Structurizr tutorial",
+        CONTENT / "tutorial.md",
+        "Start here",
+        "Learn the Structurizr DSL step by step: people, systems, containers, "
+        "components, styles and deployment, as C4 diagrams.",
+    ),
+    Page(
+        "tutorial-calm",
+        "CALM tutorial",
+        CONTENT / "tutorial-calm.md",
+        "Start here",
+        "Learn FINOS CALM step by step: nodes, relationships, flows, controls "
+        "and deployment, drawn as C4 diagrams as you write.",
+    ),
+    Page(
+        "tutorial-publishing",
+        "Publishing tutorial",
+        CONTENT / "tutorial-publishing.md",
+        "Start here",
+        "Turn an architecture model into a website step by step: documentation, "
+        "images, decision records, requirements and the records behind badges.",
     ),
     Page(
         "studio",
@@ -227,14 +270,6 @@ PAGES: tuple[Page, ...] = (
         "architecture as Structurizr JSON.",
     ),
     Page(
-        "tutorial",
-        "Structurizr tutorial",
-        CONTENT / "tutorial.md",
-        "Structurizr DSL",
-        "Learn the Structurizr DSL step by step: people, systems, containers, "
-        "components, styles and deployment, as C4 diagrams.",
-    ),
-    Page(
         "extensions",
         "Custom properties",
         CONTENT / "extensions.md",
@@ -283,7 +318,13 @@ PAGES: tuple[Page, ...] = (
 )
 
 #: Sidebar groups, in order.
-SECTIONS: tuple[str, ...] = ("Guide", "FINOS CALM", "Structurizr DSL", "Reference")
+SECTIONS: tuple[str, ...] = (
+    "Start here",
+    "Guide",
+    "FINOS CALM",
+    "Structurizr DSL",
+    "Reference",
+)
 
 
 class SiteBuildError(Exception):
@@ -800,12 +841,12 @@ def build_example(out_dir: Path, example: Example = EXAMPLES[0]) -> None:
     build should produce what CI does. The workspace chooses its own
     template, and the files a template reads sit beside it.
     """
-    from c4studio.languages.structurizr.dsl import parse_dsl_file
     from c4studio.publish import publish
+    from c4studio.sources import load_workspace
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        workspace = parse_dsl_file(example.workspace)
+        workspace = load_workspace(example.workspace)
     publish(
         workspace,
         out_dir,

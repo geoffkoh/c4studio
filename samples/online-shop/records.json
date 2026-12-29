@@ -1,0 +1,20 @@
+{
+  "records": [
+    {
+      "unique-id": "ASM-001",
+      "record-type": "assumption",
+      "name": "One region is enough",
+      "description": "All customers are in one country, so the shop runs in one region.",
+      "status": "Assumed",
+      "metadata": { "owner": "Shop team", "checked by": "Yearly review" }
+    },
+    {
+      "unique-id": "RSK-001",
+      "record-type": "risk",
+      "name": "There is one payment provider",
+      "description": "When it is down, the shop takes no orders.",
+      "status": "Open",
+      "metadata": { "owner": "Finance", "impact": "High" }
+    }
+  ]
+}
