@@ -24,6 +24,7 @@ from typing import Any
 
 from c4studio import layout_sidecar
 from c4studio.graph.react_flow import react_flow_graph
+from c4studio.graph.titles import shown_title
 from c4studio.graph.view_graph import apply_positions, apply_sizes
 from c4studio.icons.images import inline_icons
 from c4studio.models import View, Workspace
@@ -212,7 +213,7 @@ def render_view(
             if href:
                 node["data"]["href"] = href
     command = [node_executable(), str(script), "--padding", str(padding)]
-    caption = title if title is not None else (view.title or view.key)
+    caption = title if title is not None else (shown_title(workspace, view) or view.key)
     if caption:
         command += ["--title", caption]
     if not show_title:

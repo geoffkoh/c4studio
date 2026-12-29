@@ -50,6 +50,8 @@ extension is versioned and released separately.
   number in the key with its description, technology and properties.
 - `c4studio.legend.mode: cues` on a view or the workspace gives the key one row
   per style rule in use, each showing only what that rule sets.
+- A view's title can include its own or the workspace's properties, as in
+  `title "${scope}: ${moment}"`.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
   `open` or `hollow` head, or none.
 - `c4studio.badges` on an element or a relationship draws short texts, such as

@@ -36,6 +36,7 @@ from c4studio.graph.notation import (
     VIEW_SETTINGS,
     problems,
 )
+from c4studio.graph.titles import unset_names
 from c4studio.graph.view_graph import (
     BADGE_COLOUR_PROPERTY,
     HEX_COLOUR,
@@ -495,6 +496,9 @@ class InvalidNotation:
         for view in workspace.views:
             for problem in problems(VIEW_SETTINGS, view.properties):
                 yield "", f"view {view.key!r}: {problem}"
+            for name in unset_names(workspace, view):
+                message = f"its title has ${{{name}}}, which no property sets"
+                yield "", f"view {view.key!r}: {message}"
         model = ModelIndex(workspace)
         for element in model.elements:
             for problem in problems(ELEMENT_MARKS, element.properties):

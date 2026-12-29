@@ -12,6 +12,7 @@ from typing import Any
 
 from c4studio.graph.notation import MARKS, NOTATION
 from c4studio.graph.tag_counts import element_tag_counts, relationship_tag_counts
+from c4studio.graph.titles import shown_title
 from c4studio.graph.view_graph import (
     KIND_COLOURS,
     PREVIOUS_IDS,
@@ -95,7 +96,7 @@ def views_index(workspace: Workspace) -> list[dict[str, Any]]:
         {
             "key": view.key,
             "type": view.type.value,
-            "title": view.title,
+            "title": shown_title(workspace, view),
             "element_id": view.element_id,
             "supported": is_supported(view),
             "default": bool(default_key) and view.key == default_key,

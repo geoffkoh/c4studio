@@ -294,6 +294,40 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## A title from properties
+
+A set of views that show one thing at different moments can share a title pattern. `${name}` in a title is replaced by the property of that name:
+
+```dsl
+workspace "Titles" {
+    model {
+        hub = softwareSystem "Payments hub"
+        batch = softwareSystem "Payments batch"
+    }
+    views {
+        properties {
+            "scope" "Payments"
+        }
+        systemLandscape Today {
+            title "${scope}: ${moment}"
+            include batch
+            properties {
+                "moment" "Today"
+            }
+        }
+        systemLandscape Target {
+            title "${scope}: ${moment}"
+            include hub
+            properties {
+                "moment" "From July"
+            }
+        }
+    }
+}
+```
+
+The titles read *Payments: Today* and *Payments: From July*. The view's own properties are looked in first, then those of the `views` block, then the workspace's. A `!const` with the same name is filled in when the file is read, so it wins over all of them. `c4 lint` reports a name that nothing sets.
+
 ## One row per rule: `c4studio.legend.mode`
 
 By default the key has a row for each different look in the view. When styles are meant to be combined, one for the layer, one for what is new, one for what is in scope, that repeats every caption. `cues` gives each rule one row, and draws only what that rule sets:

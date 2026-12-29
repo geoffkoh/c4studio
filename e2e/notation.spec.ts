@@ -462,3 +462,9 @@ test("a key of cues has one row per rule", async ({ page }) => {
   await expect(heavy).toHaveAttribute("stroke-width", "3");
   await expect(heavy).toHaveAttribute("fill", "#ffffff");
 });
+
+test("a title is filled in from properties, on the canvas and in the list", async ({ page }) => {
+  await open(page, "Containers");
+  await expect(page.locator(".diagram-title")).toHaveText("Payments hub: containers, by network");
+  await expect(page.locator("body")).not.toContainText("${scope}");
+});

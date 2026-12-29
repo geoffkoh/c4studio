@@ -14,6 +14,7 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from c4studio.graph.titles import shown_title
 from c4studio.graph.view_graph import build_view_graph
 from c4studio.models import View, Workspace
 from c4studio.publish.dataflow import (
@@ -116,7 +117,7 @@ class DataFlowSection(Section):
                 view,
                 Page(
                     path=f"{self.folder}/{slugify(view.key)}.html",
-                    title=view.title or view.key,
+                    title=shown_title(site.workspace, view) or view.key,
                     group=self.group,
                     subtitle="dynamic",
                 ),

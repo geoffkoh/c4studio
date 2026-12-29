@@ -26,6 +26,7 @@ import json
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from c4studio.graph.titles import shown_title
 from c4studio.graph.view_graph import shown_properties
 from c4studio.publish.sections import Section
 from c4studio.publish.site import Page, Site, kind_name
@@ -160,7 +161,7 @@ def _views(site: Site) -> dict[str, dict[str, Any]]:
     return {
         view.key: compact(
             {
-                "title": view.title or view.key,
+                "title": shown_title(site.workspace, view) or view.key,
                 "type": view.type.value,
                 "description": view.description,
                 "page": page.path,
