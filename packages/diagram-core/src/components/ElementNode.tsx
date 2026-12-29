@@ -232,8 +232,6 @@ const SHAPE_CLASSES: Record<string, string> = {
   Pipe: "node--pipe",
   Hexagon: "node--hexagon",
   Folder: "node--folder",
-  WebBrowser: "node--browser",
-  Window: "node--browser",
   MobileDevicePortrait: "node--mobile-portrait",
   MobileDeviceLandscape: "node--mobile-landscape",
 };

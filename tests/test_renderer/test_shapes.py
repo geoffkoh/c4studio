@@ -55,7 +55,9 @@ def test_a_pipe_lies_on_its_side(svg: str) -> None:
 def test_a_browser_and_a_window_have_a_title_bar(svg: str) -> None:
     bars = re.findall(r'fill="#000000" fill-opacity="0.22"', svg)
     assert len(bars) == 2
-    assert svg.count("• • •") == 2
+    # Three dots each, and an address only in the browser's.
+    assert len(re.findall(r'<circle [^>]*r="1.75"', svg)) == 6
+    assert len(re.findall(r'<rect [^>]*height="6" rx="3"', svg)) == 1
 
 
 def test_a_mobile_device_has_a_frame(svg: str) -> None:

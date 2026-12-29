@@ -29,11 +29,13 @@ export interface ShapeData extends NodeTextData {
  * Whether the Studio draws this box from `shapePrims` rather than with
  * CSS: a CSS border is cut down to whole device pixels, so a 1.5px one
  * comes out as 1px, and a fill it can fade only with the text on it. A
- * shape of c4studio's own has no CSS at all.
+ * shape of c4studio's own has no CSS at all, and a window's border goes
+ * round its title bar, which is outside the CSS box.
  */
 export function isDrawn(data: ShapeData): boolean {
   return (
     outlineOf(data.shape) !== undefined ||
+    isWindow(data.shape) ||
     data.notation?.strokeWidth !== undefined ||
     data.notation?.fillOpacity !== undefined ||
     isHatched(data)
@@ -88,6 +90,11 @@ export const shadePrims = (own: Outline, box: Box, scale?: number): Prim[] =>
 
 /** `.node--mobile-*`'s thick sides, 7px of translucent black. */
 const DEVICE_FRAME = 7;
+
+/** How far a window's title bar rises above its box. */
+const TITLE_BAR = 13;
+
+const isWindow = (shape?: string): boolean => shape === "WebBrowser" || shape === "Window";
 
 /**
  * The box outline, drawn as the Studio's CSS draws each shape. `box` is the
@@ -184,22 +191,46 @@ export function shapePrims(data: ShapeData, box: Box, fill: string): Prim[] {
     }
     case "WebBrowser":
     case "Window": {
-      // `border-radius: 6px`, and a 14px bar of translucent black above
-      // the box, overlapping its top edge, with three dots in it.
-      const bar = roundedRect(x, y - 13, width, 14, [
+      // One outline round the title bar and the box, so a border goes
+      // round the whole window, and a line where the bar meets the box.
+      const top = y - TITLE_BAR;
+      const line = data.strokeWidth ?? 1;
+      const middle = y - TITLE_BAR / 2;
+      const window = roundedRect(x, top, width, height + TITLE_BAR, corners(6, 6));
+      const bar = roundedRect(x, top, width, TITLE_BAR, [
         [6, 6],
         [6, 6],
         [0, 0],
         [0, 0],
       ]);
+      const light = { fill: "#ffffff", fillOpacity: 0.85 };
+      const first = x + 9;
+      const address = first + 21;
       return [
-        rect({ rx: 6, ry: 6 }),
-        path(bar, { fill: "#000000", fillOpacity: "0.22" }),
-        prim(
-          "text",
-          { x: x + 8, y: y - 3.5, fontSize: 7, fill: "#ffffff", fillOpacity: "0.85" },
-          "• • •",
+        path(window, fillPaint(data, fill)),
+        path(bar, { fill: "#000000", fillOpacity: 0.22 }),
+        ...[0, 6, 12].map((dx) =>
+          prim("circle", { cx: round(first + dx), cy: middle, r: 1.75, ...light }),
         ),
+        // The address, which is what makes a window a browser.
+        ...(data.shape === "WebBrowser"
+          ? [
+              prim("rect", {
+                x: round(address),
+                y: middle - 3,
+                width: round(x + width - 9 - address),
+                height: 6,
+                rx: 3,
+                ry: 3,
+                ...light,
+              }),
+            ]
+          : []),
+        path(`M ${round(x)} ${round(y)} H ${round(x + width)}`, {
+          stroke: data.stroke || NODE_STROKE,
+          strokeWidth: Math.min(line, 1.5),
+        }),
+        path(window, { ...paint, fill: "none", fillOpacity: undefined }),
       ];
     }
     case "MobileDevicePortrait":
@@ -276,7 +307,7 @@ function evenCorner(
     }
     case "WebBrowser":
     case "Window":
-      return { inset: 8, drop: -13 };
+      return { inset: 8, drop: -TITLE_BAR };
     case "Pipe":
       return { inset: 18, drop: 0 };
     default:

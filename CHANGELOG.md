@@ -69,6 +69,9 @@ extension is versioned and released separately.
   details card lists them all.
 - `c4studio.glyph` on an element draws a small sign in a top corner: `?`,
   `hourglass` or `cross` for its state, `+`, `~` or `-` for a change.
+- `WebBrowser` and `Window` are drawn as one window: the border goes round
+  the title bar too, the bar is a darker shade of the element's own colour,
+  and a browser has an address bar. Their size is unchanged.
 
 ## 0.9.1 (2026-12-25)
 

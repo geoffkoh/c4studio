@@ -124,7 +124,7 @@ const SHAPE_EXTRA_HEIGHT: Record<string, number> = {
   // `.node--cylinder`: 12px margin plus a 16px top padding for the cap.
   Cylinder: 18,
   Bucket: 18,
-  // `.node--folder` / `.node--browser`: room for the tab and chrome bar.
+  // A folder's tab, and a window's title bar.
   Folder: 12,
   WebBrowser: 14,
   Window: 14,
