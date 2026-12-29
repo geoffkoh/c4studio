@@ -287,7 +287,7 @@ const OWN_SHAPES = ["Pill", "Chevron", "Document", "Parallelogram", "Card", "Nod
 
 test("a shape of our own is the size c4 render draws it", async ({ page }) => {
   await open(page, "Traceability");
-  const graph = await (await page.request.get("/api/views/Traceability/graph")).json();
+  const graph = await (await page.request.get(`${NOTATION_URL}api/views/Traceability/graph`)).json();
   const own = graph.nodes.filter((n: { data: { shape?: string } }) =>
     OWN_SHAPES.includes(n.data.shape ?? ""),
   );
@@ -364,7 +364,7 @@ test("a hatch is one pattern for the whole canvas, and in an exported image", as
 async function expectSameHeights(page: Page, viewKey: string) {
   // Another platform's font breaks lines in other places.
   if (process.platform !== "darwin") return;
-  const graph = await (await page.request.get(`/api/views/${viewKey}/graph`)).json();
+  const graph = await (await page.request.get(`${NOTATION_URL}api/views/${viewKey}/graph`)).json();
   for (const { id, data } of graph.nodes.filter((n: { data: { kind: string } }) => n.data.kind !== "boundary")) {
     const { height } = await sizeOf(page, id);
     expect(Math.abs(height - nodeDrawnBox(data).height), data.label).toBeLessThan(0.15);
