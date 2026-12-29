@@ -28,6 +28,13 @@ CALM document: `missing-technology`, because CALM nodes have no technology
 field, and `orphan-element`, because a node used only as a `deployed-in`
 host has no relationships of its own. CI lints every architecture here.
 
+## `start-here/internet-banking/`
+
+Our own: the Structurizr sample of the same name, written by
+`c4 export --format calm` and tidied by hand, so that the web pages, the
+mobile app and the database have CALM's own node types. Open the two side by
+side to compare the languages.
+
 ## `features/notation/`
 
 Our own, not FINOS's: the payments hub of

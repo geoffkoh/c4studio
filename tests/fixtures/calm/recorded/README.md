@@ -2,7 +2,8 @@
 
 What the FINOS CALM CLI (`@finos/calm-cli` **1.75.0**) says about each
 architecture in `samples/calm/finos/`. Recorded once, on 14 December 2026
-(`payments-hub`, our own in `samples/calm/features/notation/`, on 29 December, `validate` only),
+(`payments-hub` and `internet-banking`, our own in `samples/calm/features/` and
+`start-here/`, on 29 December, `validate` only),
 so that tests can compare c4studio with the reference implementation
 without the CLI installed. CI never runs it.
 

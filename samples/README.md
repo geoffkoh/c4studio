@@ -1,15 +1,81 @@
-# Sample workspaces
+# Samples
 
-| Folder | What it holds |
-| --- | --- |
-| [`structurizr/`](structurizr/) | Structurizr DSL workspaces: the reference models the test suite, the visual tests and CI's `c4 lint` run against. |
-| [`calm/`](calm/) | [FINOS CALM](https://calm.finos.org/) architecture documents. |
+Example architectures to open, copy from and compare. The first folder is the
+language, the second is what the sample is for.
 
-Open either folder in the Studio:
+| Folder | Language | Files |
+| --- | --- | --- |
+| [`structurizr/`](structurizr/) | [Structurizr](https://structurizr.com/) DSL | one `workspace.dsl` per sample |
+| [`calm/`](calm/) | [FINOS CALM](https://calm.finos.org/) | JSON, one `<name>.architecture.json` or similar |
+
+Open one, or a whole folder:
 
 ```bash
-uv run c4 webapp samples/structurizr/
+c4 webapp samples/structurizr/start-here/internet-banking/workspace.dsl
+c4 webapp samples/
 ```
 
-Arranging a view writes a `<name>.layout.json` beside the workspace. Those
-files are per-user and gitignored.
+## I want to…
+
+| | Structurizr DSL | FINOS CALM |
+| --- | --- | --- |
+| see a small, complete model | [internet banking](structurizr/start-here/internet-banking/) | [the same model](calm/start-here/internet-banking/) |
+| compare the two languages | open the two above side by side | |
+| give diagrams a house style | [notation](structurizr/features/notation/) | [the same notation](calm/features/notation/) |
+| show what is new or going away | [marking change](structurizr/features/marking-change/) | |
+| describe firewalls and proxies, and check the rules | [network security](structurizr/features/network-security/) | |
+| publish a site with documentation and decisions | [Meridian Bank](structurizr/complete/meridian-bank/) | |
+| see flows, controls and patterns | | [FINOS's own examples](calm/finos/) |
+
+## Structurizr DSL
+
+### Start here
+
+| Sample | What it shows | Elements | Views |
+| --- | --- | --- | --- |
+| [internet-banking](structurizr/start-here/internet-banking/) | The classic C4 example: one system, its context and its containers | 13 | 2 |
+| [saas-monitoring](structurizr/start-here/saas-monitoring/) | Agents, ingestion and dashboards, coloured with styles | 17 | 2 |
+| [ecommerce-platform](structurizr/start-here/ecommerce-platform/) | A shop built from microservices | 19 | 2 |
+
+### Features
+
+| Sample | What it shows | Elements | Views |
+| --- | --- | --- | --- |
+| [marking-change](structurizr/features/marking-change/) | Marking what is new, existing and being retired. Left unfinished on purpose, so `c4 lint` has remarks | 8 | 2 |
+| [notation](structurizr/features/notation/) | A house notation in a theme file: every `c4studio.*` drawing setting | 25 | 8 |
+| [network-security](structurizr/features/network-security/) | Firewall rules and proxy routes on a deployment diagram, checked by a model schema | 27 | 3 |
+| [full-dsl-tour](structurizr/features/full-dsl-tour/) | The wide end of the language: groups, deployment groups, health checks, animation, perspectives, branding | 34 | 8 |
+
+### Complete
+
+| Sample | What it shows | Elements | Views |
+| --- | --- | --- | --- |
+| [insurance-claims](structurizr/complete/insurance-claims/) | Capabilities, data concepts, requirements and decisions, for the `architecture-view` publish template | 16 | 5 |
+| [meridian-bank](structurizr/complete/meridian-bank/) | A retail bank, published with the `architecture-portal` template | 71 | 14 |
+| [hedge-fund](structurizr/complete/hedge-fund/) | A trading platform split over included files, with documentation, decisions and deployment | 73 | 13 |
+| [c4studio](structurizr/complete/c4studio/) | c4studio described in its own terms, down to components | 86 | 13 |
+
+### Rendering checks
+
+For people working on c4studio itself. Each holds one kind of drawing, to
+compare `c4 render` with the Studio; they are not models to copy.
+
+| Sample | What it draws | Elements | Views |
+| --- | --- | --- | --- |
+| [shapes](structurizr/rendering-checks/shapes/) | Every shape, border and text size | 34 | 4 |
+| [line-styles](structurizr/rendering-checks/line-styles/) | Colours, dashes, thickness, routing, parallel lines, long labels | 11 | 3 |
+| [icons-and-groups](structurizr/rendering-checks/icons-and-groups/) | Icons, a logo, nested groups, a perspective | 10 | 2 |
+| [deployment-flow](structurizr/rendering-checks/deployment-flow/) | Nested deployment nodes, instances and a dynamic view | 30 | 3 |
+
+## FINOS CALM
+
+A CALM file names no views; c4studio works them out from the model.
+
+| Sample | What it shows | Elements | Views |
+| --- | --- | --- | --- |
+| [start-here/internet-banking](calm/start-here/internet-banking/) | The same model as the Structurizr sample | 13 | 5 |
+| [features/notation](calm/features/notation/) | The same notation as the Structurizr sample, from CALM metadata | 18 | 8 |
+| [finos](calm/finos/) | Unmodified copies of FINOS's own examples: five steps of CALM's architecture, a larger platform, and the CALM tutorial. See [the CALM notes](calm/README.md) | 6 to 21 | 2 to 16 |
+
+Arranging a view in the Studio writes a `<name>.layout.json` beside the file.
+Those are yours alone, and git ignores them.

@@ -79,6 +79,8 @@ extension is versioned and released separately.
   `logistics_network.dsl` is `features/full-dsl-tour/`, `delta_release.dsl`
   is `features/marking-change/` and `architecture_view/` is
   `complete/insurance-claims/`.
+  `samples/README.md` lists them all, and internet banking is there in both
+  languages to compare.
 
 ## 0.9.1 (2026-12-25)
 
