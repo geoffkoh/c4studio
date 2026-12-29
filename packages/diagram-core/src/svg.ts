@@ -523,10 +523,13 @@ function paintNode(node: Placed): string {
   // A line of the name; the last has the ring beside it, both centred.
   const paintName = (line: string, baseline: number) => {
     const ringed = node.data.marks?.proposed && line === labelLines[labelLines.length - 1];
-    const shift = ringed ? (RING_GAP + RING_SIZE) / 2 : 0;
-    parts.push(textLine(line, centreX - shift, baseline, type.label, colour, 1, 600));
-    if (!ringed) return;
-    const end = centreX - shift + measureText(line, type.label, true) / 2;
+    if (!ringed) {
+      parts.push(textLine(line, centreX, baseline, type.label, colour, 1, 600));
+      return;
+    }
+    // Anchored at its end, so the gap is the same whatever font draws it.
+    const end = centreX + (measureText(line, type.label, true) - RING_GAP - RING_SIZE) / 2;
+    parts.push(textLine(line, end, baseline, type.label, colour, 1, 600, "end"));
     parts.push(toMarkup([ringPrim(end + RING_GAP, baseline - type.label * 0.35, colour)]));
   };
 
