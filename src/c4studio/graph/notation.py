@@ -255,10 +255,21 @@ ELEMENT_MARKS: tuple[Setting, ...] = (
     ),
 )
 
+#: A reference is a number small enough to print on a line.
+_MAX_REF = 99
+
+
+def _reference(value: str) -> int | None:
+    if not value.isascii() or not value.isdigit():
+        return None
+    return int(value) if 0 < int(value) <= _MAX_REF else None
+
+
 #: Written on a relationship itself.
 RELATIONSHIP_MARKS: tuple[Setting, ...] = (
     _BADGES,
     _GLYPH,
+    Setting("c4studio.ref", "ref", _reference, f"a whole number from 1 to {_MAX_REF}"),
     Setting("c4studio.initiator", "initiator", *_one_of("source", "target")),
 )
 

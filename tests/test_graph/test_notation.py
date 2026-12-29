@@ -658,3 +658,69 @@ workspace {
 }
 """)
     assert "or line for the line's own" in _found(workspace)[0]
+
+
+_REFERENCES = """
+workspace {
+    model {
+        group "Core" {
+            a = softwareSystem "A" "One."
+            b = softwareSystem "B" "Two."
+        }
+        c = softwareSystem "C" "Three."
+        d = softwareSystem "D" "Four."
+        a -> c "Reads" "SQL"
+        b -> c "Writes" "SQL"
+        d -> c "Audits" "HTTP" {
+            properties {
+                "c4studio.ref" "4"
+                "volume" "40 a second"
+            }
+        }
+    }
+    views {
+        systemLandscape V {
+            include *
+        }
+    }
+}
+"""
+
+
+def test_the_key_lists_a_numbered_line_with_its_facts() -> None:
+    [note] = _graph(parse_dsl(_REFERENCES), "V")["notes"]
+    assert note == {
+        "marker": 4,
+        "reference": True,
+        "relationships": [
+            {
+                "source": "D",
+                "target": "C",
+                "description": "Audits",
+                "technology": "HTTP",
+                "properties": {"volume": "40 a second"},
+            }
+        ],
+    }
+
+
+def test_merged_lines_number_on_from_the_references() -> None:
+    workspace = parse_dsl(_REFERENCES)
+    view = next(iter(workspace.views))
+    group = next(
+        n["id"]
+        for n in _graph(workspace, "V")["nodes"]
+        if n["data"].get("boundaryLabel") == "Group"
+    )
+    graph = react_flow_graph(workspace, view, collapse={group})
+    assert [(n["marker"], n.get("reference")) for n in graph["notes"]] == [
+        (4, True),
+        (5, None),
+    ]
+    assert "2 relationships [5]" in {e["label"] for e in graph["edges"]}
+
+
+@pytest.mark.parametrize("written", ["0", "100", "1.5", "one", "²"])
+def test_a_reference_is_a_small_whole_number(written: str) -> None:
+    marks, found = _line_marks(f'"c4studio.ref" "{written}"')
+    assert not marks and "from 1 to 99" in found[0]

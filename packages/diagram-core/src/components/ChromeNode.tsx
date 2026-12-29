@@ -11,7 +11,7 @@ import {
 import { asArrowhead, legendHeadPrims } from "../arrowheads";
 import { boundarySwatchPrims } from "../boundary";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "../logo";
-import { noteLine, noteMarker, type MergedNote } from "../notes";
+import { keyDisc, markerWidthOf, noteLine, noteMarker, type MergedNote } from "../notes";
 import { HATCH_CSS, isHatched } from "../hatch";
 import { outlineOf } from "../outlines";
 import { shapeSwatchPrims } from "../shapes";
@@ -173,6 +173,9 @@ function Swatch({ entry }: { entry: LegendEntryData }) {
 // where dragging is off.
 const MOVE_HINT = "Drag to move; double-click to reset";
 
+/** `.legend__notes`'s font size. */
+const NOTE_SIZE = 11;
+
 function ChromeNodeComponent({ data }: NodeProps<ChromeNodeData>) {
   if (data.kind === "title") {
     return (
@@ -200,6 +203,10 @@ function ChromeNodeComponent({ data }: NodeProps<ChromeNodeData>) {
   }
   const entries = data.entries ?? [];
   const notes = data.notes ?? [];
+  // One column, as wide as the widest, once discs and `[n]` are mixed.
+  const markers = notes.some((note) => note.reference)
+    ? Math.max(...notes.map((note) => markerWidthOf(note, NOTE_SIZE)))
+    : undefined;
   return (
     <div className="legend" title={MOVE_HINT}>
       {entries.length > 0 ? (
@@ -218,7 +225,19 @@ function ChromeNodeComponent({ data }: NodeProps<ChromeNodeData>) {
         <div className="legend__notes">
           {notes.map((note) => (
             <div className="legend__note" key={note.marker}>
-              <span className="legend__marker">{noteMarker(note.marker)}</span>
+              <span className="legend__marker" style={{ width: markers }}>
+                {note.reference ? (
+                  <svg
+                    className="legend__ref"
+                    width={markerWidthOf(note, 0)}
+                    height={markerWidthOf(note, 0)}
+                  >
+                    <Drawing prims={keyDisc(note, 0, 0)} />
+                  </svg>
+                ) : (
+                  noteMarker(note.marker)
+                )}
+              </span>
               <div>
                 {note.relationships.map((relationship, index) => (
                   <div className="legend__note-line" key={index}>

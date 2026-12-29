@@ -698,3 +698,45 @@ def test_the_labels_colour(written: str, drawn: str) -> None:
     extra = f'properties {{\n"c4studio.label.color" "{written}"\n}}' if written else ""
     svg = _line("", extra=extra)
     assert re.search(rf'<text [^>]*fill="{drawn}"[^>]*>Uses<', svg)
+
+
+def test_a_numbered_line_has_its_number_and_the_key_explains_it() -> None:
+    workspace = parse_dsl("""
+workspace {
+    model {
+        a = softwareSystem "A" "One."
+        b = softwareSystem "B" "Two."
+        a -> b "Uses" "HTTP" {
+            properties {
+                "c4studio.ref" "12"
+                "c4studio.initiator" "source"
+                "owner" "Payments"
+            }
+        }
+    }
+    views {
+        systemLandscape V {
+            include *
+            autolayout lr
+        }
+    }
+}
+""")
+    svg = render_view(workspace, next(iter(workspace.views)))
+    assert svg.count('<g class="c4-ref">') == 2
+    assert "A → B: Uses [HTTP] (owner: Payments)" in svg
+    disc = re.search(
+        r'<g class="c4-ref"><circle cx="([\d.]+)" cy="([\d.]+)" r="8.25"', svg
+    )
+    dot = re.search(r'<circle class="c4-initiator" cx="([\d.]+)" cy="([\d.]+)"', svg)
+    label = re.search(
+        r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="4"',
+        svg,
+    )
+    assert disc and dot and label
+    x, y = float(disc[1]), float(disc[2])
+    assert math.dist((x, y), (float(dot[1]), float(dot[2]))) > 9 + 5
+    left, top, width, height = map(float, label.groups())
+    assert not (
+        left < x + 9 and x - 9 < left + width and top < y + 9 and y - 9 < top + height
+    )

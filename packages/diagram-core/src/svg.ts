@@ -52,14 +52,14 @@ import {
   type LineStyle,
 } from "./edgePath";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "./logo";
-import { noteLine, noteMarker, type MergedNote } from "./notes";
+import { keyDisc, markerWidthOf, noteLine, noteMarker, type MergedNote } from "./notes";
 import { applyPerspective, type Perspective } from "./perspective";
 import { arrowheadId, arrowheadMarker, asArrowhead, legendHeadPrims } from "./arrowheads";
 import { boundaryLabelPrims, boundaryPrims, boundarySwatchPrims } from "./boundary";
 import { escapeXml, FONT, round, textPrim, toMarkup } from "./drawing";
 import { fitMono, MONO } from "./badges";
 import { ringPrim } from "./ring";
-import { lineMarkPrims } from "./lineMarks";
+import { labelBox, lineMarkPrims } from "./lineMarks";
 import { tagRowPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { endRect, outlineOf } from "./outlines";
@@ -775,7 +775,7 @@ function paintEdge(
     `<path d="${d}" fill="none" stroke="${colour}" ` +
       `stroke-width="${strokeWidth}"${dash}${opacity}` +
       (kind === "none" ? "/>" : ` marker-end="url(#${marker})"/>`) +
-      toMarkup(lineMarkPrims(edge.marks, geometry.path, colour)),
+      toMarkup(lineMarkPrims(edge.marks, geometry.path, colour, labelBox(edge, geometry))),
   );
 
   // What the line covers, so the document is sized to hold it (PP-312): a
@@ -1066,7 +1066,7 @@ export function legendLayout(entries: LegendEntry[], notes: MergedNote[]): Legen
 
   const markerWidth = Math.max(
     0,
-    ...notes.map((note) => measureText(noteMarker(note.marker), LEGEND_LABEL_SIZE, true)),
+    ...notes.map((note) => markerWidthOf(note, LEGEND_LABEL_SIZE)),
   );
   const noteLines = notes.map((note) =>
     note.relationships.flatMap((relationship) =>
@@ -1157,16 +1157,18 @@ function paintLegend(
   notes.forEach((note, index) => {
     const textX = left + markerWidth + NOTE_MARKER_GAP;
     parts.push(
-      textLine(
-        noteMarker(note.marker),
-        left,
-        noteY + baseline,
-        LEGEND_LABEL_SIZE,
-        LEGEND_LABEL_COLOUR,
-        1,
-        600,
-        "start",
-      ),
+      note.reference
+        ? toMarkup(keyDisc(note, left, noteY))
+        : textLine(
+            noteMarker(note.marker),
+            left,
+            noteY + baseline,
+            LEGEND_LABEL_SIZE,
+            LEGEND_LABEL_COLOUR,
+            1,
+            600,
+            "start",
+          ),
     );
     noteLines[index].forEach((line, lineIndex) => {
       parts.push(

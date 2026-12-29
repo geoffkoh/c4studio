@@ -12261,10 +12261,36 @@ function logoWidth(logo) {
 /** `Order Service → Kafka: Publishes events [Avro]`, leaving out the
 parts a relationship does not have. */
 function noteLine(relationship) {
-	return `${`${relationship.source} → ${relationship.target}`}${relationship.description ? `: ${relationship.description}` : ""}${relationship.technology ? ` [${relationship.technology}]` : ""}`;
+	const ends = `${relationship.source} → ${relationship.target}`;
+	const description = relationship.description ? `: ${relationship.description}` : "";
+	const technology = relationship.technology ? ` [${relationship.technology}]` : "";
+	const facts = Object.entries(relationship.properties ?? {}).map(([key, value]) => `${key}: ${value}`).join(", ");
+	return `${ends}${description}${technology}${facts ? ` (${facts})` : ""}`;
 }
 /** The marker as the line's label prints it. */
 var noteMarker = (marker) => `[${marker}]`;
+/** The size of a reference's disc in the key: a line of its text. */
+var KEY_DISC = 13;
+/** How wide a note's marker is in the key. */
+var markerWidthOf = (note, size) => note.reference ? KEY_DISC : measureText(noteMarker(note.marker), size, true);
+/** A numbered disc on `cx`,`cy`: white, ringed in `colour` (PP-382). */
+function refDisc(number, cx, cy, radius, colour) {
+	const ring = radius / 6;
+	const size = radius * 1.1;
+	return [group({ className: "c4-ref" }, [prim("circle", {
+		cx,
+		cy,
+		r: radius - ring / 2,
+		fill: "#ffffff",
+		stroke: colour,
+		strokeWidth: ring
+	}), textPrim(String(number), cx, cy + size * .36, size, "#111827", {
+		fontWeight: 600,
+		textAnchor: "middle"
+	})])];
+}
+/** The disc before a reference in the key, in the first line's box. */
+var keyDisc = (note, x, y) => refDisc(note.marker, x + KEY_DISC / 2, y + KEY_DISC / 2, KEY_DISC / 2, "#44546f");
 // src/perspective.ts
 /** Swatch colour for a value that no `Perspective:` style painted. */
 var UNSTYLED_COLOUR = "#90a4ae";
@@ -12574,9 +12600,42 @@ var RING = 1.5;
 /** From the end of the line to the middle of the dot: clear of the head. */
 var FROM_END = 20;
 /** Everything drawn on the line, over it. */
-function lineMarkPrims(marks, path, colour) {
-	if (!marks?.initiator) return [];
+function lineMarkPrims(marks, path, colour, label) {
+	if (!marks?.initiator && !marks?.ref) return [];
 	const points = flatten(path);
+	const number = marks.ref ? (({ x, y }) => refDisc(marks.ref, x, y, REF_RADIUS, colour))(refPoint(points, marks.initiator === "source", label)) : [];
+	return [...initiatorDot(marks, points, colour), ...number];
+}
+var REF_RADIUS = 9;
+/** From the ends of the line to the middle of a number: clear of the box
+and of the head, and of a dot at the source. */
+var REF_FROM_SOURCE = 24;
+var REF_PAST_DOT = 38;
+var REF_FROM_TARGET = 28;
+/** Where the line's label is drawn, if it has one. */
+function labelBox(data, at) {
+	if (!hasLabel(data)) return void 0;
+	const { width, height } = edgeLabelLayout(data);
+	return {
+		x: at.labelX + (data.labelOffset?.[0] ?? 0) - width / 2,
+		y: at.labelY + (data.labelOffset?.[1] ?? 0) - height / 2,
+		width,
+		height
+	};
+}
+/** The first place from the source where the number is on nothing else. */
+function refPoint(points, dotted, label) {
+	const length = lengthOf(points);
+	const first = dotted ? REF_PAST_DOT : REF_FROM_SOURCE;
+	const room = 11;
+	for (let along = first; along <= length - REF_FROM_TARGET; along += 4) {
+		const at = pointAt(points, along);
+		if (!(label && at.x > label.x - room && at.x < label.x + label.width + room && at.y > label.y - room && at.y < label.y + label.height + room)) return at;
+	}
+	return pointAt(points, Math.min(first, length / 2));
+}
+function initiatorDot(marks, points, colour) {
+	if (!marks.initiator) return [];
 	const length = lengthOf(points);
 	const inset = Math.min(FROM_END, length / 2);
 	const at = pointAt(points, marks.initiator === "source" ? inset : length - inset);
@@ -12946,7 +13005,7 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 		source: edge.source,
 		target: edge.target,
 		order: edge.order
-	}, `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${dash}${opacity}` + (kind === "none" ? "/>" : ` marker-end="url(#${marker})"/>`) + toMarkup(lineMarkPrims(edge.marks, geometry.path, colour)));
+	}, `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${strokeWidth}"${dash}${opacity}` + (kind === "none" ? "/>" : ` marker-end="url(#${marker})"/>`) + toMarkup(lineMarkPrims(edge.marks, geometry.path, colour, labelBox(edge, geometry))));
 	const reach = ARROW / 2 + strokeWidth;
 	const extent = pathPoints(geometry.path).map(([x, y]) => ({
 		x: x - reach,
@@ -13104,7 +13163,7 @@ function legendLayout(entries, notes) {
 	const gridWidth = sum(columns, LEGEND_COLUMN_GAP);
 	while (entries.length && rows.length < LEGEND_MAX_ROWS) rows.push(0);
 	const gridHeight = sum(rows, LEGEND_ROW_GAP);
-	const markerWidth = Math.max(0, ...notes.map((note) => measureText(noteMarker(note.marker), LEGEND_LABEL_SIZE, true)));
+	const markerWidth = Math.max(0, ...notes.map((note) => markerWidthOf(note, LEGEND_LABEL_SIZE)));
 	const noteLines = notes.map((note) => note.relationships.flatMap((relationship) => wrap(noteLine(relationship), NOTE_LINE_WIDTH, LEGEND_LABEL_SIZE, Number.POSITIVE_INFINITY)));
 	const notesWidth = notes.length ? markerWidth + NOTE_MARKER_GAP + Math.max(...noteLines.flat().map((line) => measureText(line, LEGEND_LABEL_SIZE))) : 0;
 	const notesHeight = notes.length ? sum(noteLines.map((lines) => lines.length * LEGEND_LEADING), NOTE_GAP) + (entries.length ? 17 : 0) : 0;
@@ -13148,7 +13207,7 @@ function paintLegend(entries, notes, x, y) {
 	}
 	notes.forEach((note, index) => {
 		const textX = left + markerWidth + NOTE_MARKER_GAP;
-		parts.push(textLine(noteMarker(note.marker), left, noteY + baseline, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 600, "start"));
+		parts.push(note.reference ? toMarkup(keyDisc(note, left, noteY)) : textLine(noteMarker(note.marker), left, noteY + baseline, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 600, "start"));
 		noteLines[index].forEach((line, lineIndex) => {
 			parts.push(textLine(line, textX, noteY + lineIndex * LEGEND_LEADING + baseline, LEGEND_LABEL_SIZE, LEGEND_LABEL_COLOUR, 1, 400, "start"));
 		});
