@@ -103,6 +103,9 @@ uv run c4 webapp samples/ --viewer # read-only, for a kiosk or an embed
 # → opens http://127.0.0.1:8090 (use --no-browser to skip, --port to change)
 ```
 
+[`samples/README.md`](samples/README.md) lists the samples by language and by what
+they show.
+
 ![The Studio showing a fictional bank's card platform in context, with the
 Card Platform selected and its details card open](https://raw.githubusercontent.com/geoffkoh/c4studio/main/website/assets/studio.jpg)
 

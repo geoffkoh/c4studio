@@ -68,7 +68,7 @@ jobs:
       - name: Lint the CALM samples
         run: |
           set -e
-          for f in samples/calm/features/notation/*.json samples/calm/finos/*/*.json; do
+          for f in samples/calm/start-here/*/*.json samples/calm/features/*/*.json samples/calm/finos/*/*.json; do
             case "$f" in
               *.pattern.json|*.flow.json|*.timeline.json|*.theme.json) continue ;;
               */c4studio.lint.json|*/url-to-local-file-mapping.json) continue ;;

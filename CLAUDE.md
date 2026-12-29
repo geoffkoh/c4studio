@@ -302,7 +302,9 @@ Tests alone are not sufficient for webapp or parser changes. Before opening a PR
 1. `uv run pytest`, `uv run ruff check .`, `uv run mypy .` — all green.
 2. Live-check against the samples. Each is a folder with a `workspace.dsl`,
    grouped by purpose: `start-here/`, `features/`, `complete/` and
-   `rendering-checks/` (PP-391). Under `samples/structurizr/`:
+   `rendering-checks/` (PP-391). `samples/README.md` lists them all with their
+   sizes, and `tests/test_samples/test_catalogue.py` fails until a new one is
+   in it (PP-392). Under `samples/structurizr/`:
    - `complete/hedge-fund/` is the richest model (docs, ADRs, deployment,
      groups, themes); `start-here/internet-banking/` and
      `start-here/saas-monitoring/` cover the common cases.

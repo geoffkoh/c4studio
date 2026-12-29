@@ -1,0 +1,351 @@
+{
+  "$schema": "https://calm.finos.org/release/1.4/meta/calm.json",
+  "metadata": {
+    "name": "Internet Banking System",
+    "description": "A classic C4 example: online banking platform"
+  },
+  "nodes": [
+    {
+      "unique-id": "customer",
+      "node-type": "actor",
+      "name": "Personal Banking Customer",
+      "description": "A customer of the bank with personal accounts"
+    },
+    {
+      "unique-id": "staff",
+      "node-type": "actor",
+      "name": "Customer Service Staff",
+      "description": "Internal staff handling customer queries"
+    },
+    {
+      "unique-id": "banking",
+      "node-type": "system",
+      "name": "Internet Banking System",
+      "description": "Allows customers to view account info, make payments, and manage finances online"
+    },
+    {
+      "unique-id": "email",
+      "node-type": "system",
+      "name": "E-mail System",
+      "description": "SendGrid – external e-mail delivery"
+    },
+    {
+      "unique-id": "mainframe",
+      "node-type": "system",
+      "name": "Mainframe Banking System",
+      "description": "Stores core account and transaction records"
+    },
+    {
+      "unique-id": "webApp",
+      "node-type": "service",
+      "name": "Web Application",
+      "description": "Delivers the static SPA to the browser",
+      "metadata": {
+        "technology": "Java, Spring MVC"
+      }
+    },
+    {
+      "unique-id": "spa",
+      "node-type": "webclient",
+      "name": "Single-Page Application",
+      "description": "Provides all banking functionality in the browser",
+      "metadata": {
+        "technology": "TypeScript, Angular"
+      }
+    },
+    {
+      "unique-id": "mobileApp",
+      "node-type": "webclient",
+      "name": "Mobile App",
+      "description": "Provides a subset of banking functionality via iOS/Android",
+      "metadata": {
+        "technology": "Kotlin, Swift"
+      }
+    },
+    {
+      "unique-id": "apiGateway",
+      "node-type": "service",
+      "name": "API Gateway",
+      "description": "Routes and authenticates API calls",
+      "metadata": {
+        "technology": "Kong"
+      }
+    },
+    {
+      "unique-id": "accountsApi",
+      "node-type": "service",
+      "name": "Accounts API",
+      "description": "Handles account queries and history",
+      "metadata": {
+        "technology": "Java, Spring Boot"
+      }
+    },
+    {
+      "unique-id": "paymentsApi",
+      "node-type": "service",
+      "name": "Payments API",
+      "description": "Processes payments and transfers",
+      "metadata": {
+        "technology": "Java, Spring Boot"
+      }
+    },
+    {
+      "unique-id": "notifService",
+      "node-type": "service",
+      "name": "Notification Service",
+      "description": "Sends email and push notifications",
+      "metadata": {
+        "technology": "Python, FastAPI"
+      }
+    },
+    {
+      "unique-id": "db",
+      "node-type": "database",
+      "name": "Accounts Database",
+      "description": "Stores account and transaction data",
+      "metadata": {
+        "technology": "PostgreSQL"
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "banking-composed-of",
+      "relationship-type": {
+        "composed-of": {
+          "container": "banking",
+          "nodes": [
+            "webApp",
+            "spa",
+            "mobileApp",
+            "apiGateway",
+            "accountsApi",
+            "paymentsApi",
+            "notifService",
+            "db"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "customer-to-webApp",
+      "description": "Visits",
+      "relationship-type": {
+        "interacts": {
+          "actor": "customer",
+          "nodes": [
+            "webApp"
+          ]
+        }
+      },
+      "metadata": {
+        "technology": "HTTPS"
+      }
+    },
+    {
+      "unique-id": "customer-to-mobileApp",
+      "description": "Uses",
+      "relationship-type": {
+        "interacts": {
+          "actor": "customer",
+          "nodes": [
+            "mobileApp"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "staff-to-spa",
+      "description": "Uses for customer support",
+      "relationship-type": {
+        "interacts": {
+          "actor": "staff",
+          "nodes": [
+            "spa"
+          ]
+        }
+      }
+    },
+    {
+      "unique-id": "webApp-to-spa",
+      "description": "Serves",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "webApp"
+          },
+          "destination": {
+            "node": "spa"
+          }
+        }
+      }
+    },
+    {
+      "unique-id": "spa-to-apiGateway",
+      "description": "Calls",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "spa"
+          },
+          "destination": {
+            "node": "apiGateway"
+          }
+        }
+      },
+      "metadata": {
+        "technology": "JSON/HTTPS"
+      }
+    },
+    {
+      "unique-id": "mobileApp-to-apiGateway",
+      "description": "Calls",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "mobileApp"
+          },
+          "destination": {
+            "node": "apiGateway"
+          }
+        }
+      },
+      "metadata": {
+        "technology": "JSON/HTTPS"
+      }
+    },
+    {
+      "unique-id": "apiGateway-to-accountsApi",
+      "description": "Routes to",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "apiGateway"
+          },
+          "destination": {
+            "node": "accountsApi"
+          }
+        }
+      },
+      "metadata": {
+        "technology": "JSON/HTTPS"
+      }
+    },
+    {
+      "unique-id": "apiGateway-to-paymentsApi",
+      "description": "Routes to",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "apiGateway"
+          },
+          "destination": {
+            "node": "paymentsApi"
+          }
+        }
+      },
+      "metadata": {
+        "technology": "JSON/HTTPS"
+      }
+    },
+    {
+      "unique-id": "accountsApi-to-db",
+      "description": "Reads/writes",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "accountsApi"
+          },
+          "destination": {
+            "node": "db"
+          }
+        }
+      },
+      "metadata": {
+        "technology": "JDBC"
+      }
+    },
+    {
+      "unique-id": "paymentsApi-to-db",
+      "description": "Reads/writes",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "paymentsApi"
+          },
+          "destination": {
+            "node": "db"
+          }
+        }
+      },
+      "metadata": {
+        "technology": "JDBC"
+      }
+    },
+    {
+      "unique-id": "paymentsApi-to-mainframe",
+      "description": "Submits transactions",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "paymentsApi"
+          },
+          "destination": {
+            "node": "mainframe"
+          }
+        }
+      },
+      "metadata": {
+        "technology": "ISO 20022/HTTPS"
+      }
+    },
+    {
+      "unique-id": "paymentsApi-to-notifService",
+      "description": "Publishes payment events",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "paymentsApi"
+          },
+          "destination": {
+            "node": "notifService"
+          }
+        }
+      },
+      "metadata": {
+        "technology": "AMQP"
+      }
+    },
+    {
+      "unique-id": "notifService-to-email",
+      "description": "Sends e-mails via",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "notifService"
+          },
+          "destination": {
+            "node": "email"
+          }
+        }
+      },
+      "metadata": {
+        "technology": "SMTP"
+      }
+    },
+    {
+      "unique-id": "email-to-customer",
+      "description": "Delivers notifications to",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "email"
+          },
+          "destination": {
+            "node": "customer"
+          }
+        }
+      }
+    }
+  ]
+}

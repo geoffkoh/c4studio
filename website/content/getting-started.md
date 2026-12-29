@@ -168,3 +168,4 @@ c4 export shop.dsl -f calm -o shop.calm.json # a FINOS CALM architecture
 - [Command line](cli.html): every command and option.
 - [CI and automation](ci.html): lint, diff, render and publish on every pull request.
 - [VS Code](vscode.html): highlighting, problems and a preview in your editor.
+- [Samples](https://github.com/geoffkoh/c4studio/tree/main/samples): example architectures to open and copy from, listed by language and by what they show.
