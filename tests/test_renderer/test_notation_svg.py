@@ -1125,3 +1125,40 @@ def test_a_documents_ring_is_clear_of_its_fold(name: str) -> None:
     fold, _, foot = map(float, page.groups())
     # Left of the fold, or below it, with room to see between them.
     assert float(ring[1]) + 3.5 < fold - 3 or float(ring[2]) - 3.5 > foot + 3
+
+
+@pytest.mark.parametrize("look", ["", '"c4studio.boundary.style" "zone"'])
+def test_a_boundarys_type_can_be_left_out(look: str) -> None:
+    def draw(*settings: str) -> str:
+        properties = "\n".join([look, *settings])
+        return _draw(f"""
+workspace {{
+    model {{
+        group "Office" {{
+            a = softwareSystem "A" "" "" {{
+                web = container "Web" "Pages." "Java"
+            }}
+        }}
+    }}
+    views {{
+        container a V {{
+            include *
+        }}
+        styles {{
+            element "Boundary" {{
+                stroke #112233
+                properties {{
+                    {properties}
+                }}
+            }}
+        }}
+    }}
+}}
+""")
+
+    off, own = '"c4studio.boundary.type" "false"', '"c4studio.type" "Service"'
+    assert "[Software System]" in draw()
+    assert "[Service]" in draw(own)
+    for svg in (draw(off), draw(off, own)):
+        assert "[Software System]" not in svg and "[Service]" not in svg
+        assert "[Container: Java]" in svg

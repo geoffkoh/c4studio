@@ -306,14 +306,17 @@ export function metaLine(data: NodeTextData): string | null {
 
 /**
  * The bracketed part of a boundary's label: what it is, and its
- * technology when it has one, as `[Deployment Node: Pod]` (PP-260).
+ * technology when it has one, as `[Deployment Node: Pod]` (PP-260). Empty
+ * when the style leaves it out.
  */
 export function boundaryMeta(data: {
   boundaryLabel?: string;
   boundaryType?: string;
   technology?: string;
   marks?: ElementMarks;
+  notation?: ElementNotation;
 }): string {
+  if (data.notation?.boundaryType === false) return "";
   if (data.marks?.type) return data.marks.type;
   const type = data.boundaryLabel ?? data.boundaryType ?? "";
   return data.technology ? `${type}: ${data.technology}` : type;
@@ -336,6 +339,7 @@ export function boundaryLabelWidth(data: {
   boundaryType?: string;
   technology?: string;
   marks?: ElementMarks;
+  notation?: ElementNotation;
 }): number {
   const meta = boundaryMeta(data);
   const name = measureText(data.label ?? "", BOUNDARY_LABEL_SIZE, true);

@@ -185,6 +185,23 @@ workspace "Zones" {
 
 A label colour that could not be read on the boundary's fill, such as white chosen for a solid box, is replaced with one that can. The legend has a row for each style of boundary in the view, named by its tag or its [`c4studio.legend`](extensions.html#legend-labels-c4studiolegend) label.
 
+### A label without its type: `c4studio.boundary.type`
+
+A boundary says what it is after its name: `[Group]`, `[Deployment Node: Kubernetes]`. Where the name is enough, leave that out:
+
+```dsl
+// in: views
+styles {
+    element "Group" {
+        properties {
+            "c4studio.boundary.type" "false"
+        }
+    }
+}
+```
+
+The rule for `Group` covers every group, `Boundary` every system and container boundary, and a deployment node goes by its own tags. `true` puts the type back for a rule that has to undo another's. To use other words instead, see [`c4studio.type`](#your-own-words-for-the-type-c4studiotype).
+
 ## More shapes: `c4studio.shape`
 
 A style can draw a shape Structurizr has no keyword for:

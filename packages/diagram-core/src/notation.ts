@@ -27,6 +27,8 @@ export interface ElementNotation {
   glyph?: GlyphMarks;
   /** Where a boundary's label sits; the bottom left when absent. */
   boundaryLabel?: string;
+  /** False to leave `[Group]` and the like off the label (PP-408). */
+  boundaryType?: boolean;
   /** "zone" for a place: a wash, a thin line and a tab with the name. */
   boundaryStyle?: string;
   /** `c4studio.boundary.tab`: a zone's tab; the line's colour when absent. */

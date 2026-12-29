@@ -1023,3 +1023,28 @@ def test_rules_with_one_caption_are_one_row_with_each_swatch() -> None:
     fill, line = row["also"]
     assert fill["colour"] == "#eeeeee" and "strokeWidth" not in fill
     assert (line["kind"], line["thickness"]) == ("relationship", 4)
+
+
+def test_mermaid_leaves_a_boundarys_type_out_too() -> None:
+    def chart(value: str) -> str:
+        workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        a = softwareSystem "A" {{
+            container "Web"
+        }}
+    }}
+    views {{
+        container a V {{
+            include *
+        }}
+        styles {{
+            element "Boundary" {{ {_properties(**{"boundary.type": value})} }}
+        }}
+    }}
+}}
+""")
+        return FlowchartGenerator(workspace).generate_view(workspace.views[0])
+
+    assert "A<br/>[Software System]" in chart("true")
+    assert "[Software System]" not in chart("false")

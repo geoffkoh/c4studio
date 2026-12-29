@@ -40,6 +40,8 @@ extension is versioned and released separately.
   caption share a row, with a swatch for each.
 - The ring after a proposed name keeps a clear gap from its last letter whatever
   font draws it, and keeps off the folded corner of the `Document` shape.
+- `c4studio.boundary.type` `false` in a style leaves `[Group]` or
+  `[Deployment Node: …]` off a boundary's label.
 
 ## 0.9.2 (2026-12-29)
 
