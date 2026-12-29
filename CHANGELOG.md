@@ -8,6 +8,12 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
+## Unreleased
+
+- The key says each `c4studio.legend` text once for a colour and outline. It
+  repeated the text for every shape, dash pattern and arrowhead that other
+  styles gave those elements and lines.
+
 ## 0.9.2 (2026-12-29)
 
 A house notation: diagrams that say what is new, whose it is and what is

@@ -11,6 +11,11 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
 
     !identifiers hierarchical
 
+    properties {
+        // A box here is styled by several rules at once: one key row a rule.
+        "c4studio.legend.mode" "cues"
+    }
+
     model {
         properties {
             "structurizr.groupSeparator" "/"
@@ -224,9 +229,6 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
             title "${scope}: from requirement to test"
             include hub clear requirement test payment contract
             autoLayout lr 140 70
-            properties {
-                "c4studio.legend.mode" "cues"
-            }
         }
 
         systemLandscape Process {

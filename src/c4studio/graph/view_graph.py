@@ -794,6 +794,9 @@ def legend_entries(
     rather than a set, so repeated renders stay byte-identical — committed
     diagrams must not churn.
 
+    A caption written with ``c4studio.legend`` has one row for a look, not
+    one for each shape or dash pattern another rule gave it (PP-396).
+
     Relationship rows carry only what a style actually set: the defaults
     live in the renderers (``edgeDefaults.ts``), so a row for an unstyled
     relationship draws whatever the renderer draws for one.
@@ -812,6 +815,7 @@ def legend_entries(
     """
     entries: list[dict[str, Any]] = []
     seen: set[tuple[str, ...]] = set()
+    captioned: dict[tuple[str, ...], dict[str, Any]] = {}
     boundaries: list[dict[str, Any]] = []
     for node in nodes:
         data = node["data"]
@@ -838,16 +842,22 @@ def legend_entries(
         if key in seen:
             continue
         seen.add(key)
-        entries.append(
-            {
-                "kind": "element",
-                "label": label,
-                "colour": colour,
-                "shape": shape,
-                "border": border,
-                **({NOTATION: {FILL_PATTERN.field: hatch}} if hatch else {}),
-            }
-        )
+        entry = {
+            "kind": "element",
+            "label": label,
+            "colour": colour,
+            "shape": shape,
+            "border": border,
+            **({NOTATION: {FILL_PATTERN.field: hatch}} if hatch else {}),
+        }
+        if data.get("styleLabel"):
+            look = (label, colour, border, hatch)
+            if look in captioned:
+                # The caption is about none of its shapes: a plain box.
+                captioned[look]["shape"] = "RoundedBox"
+                continue
+            captioned[look] = entry
+        entries.append(entry)
     entries.extend(boundaries)
     entries.extend(_relationship_legend_entries(edges or []))
     return entries
@@ -961,9 +971,14 @@ def _boundary_legend_entry(data: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _relationship_legend_entries(edges: list[GraphEdge]) -> list[dict[str, Any]]:
-    """One row per distinct relationship style drawn, in edge order."""
+    """One row per distinct relationship style drawn, in edge order.
+
+    As for elements, lines that share a written caption and differ only in
+    dash pattern or arrowhead are one row, without what they differ in.
+    """
     entries: list[dict[str, Any]] = []
     seen: set[tuple[str, ...]] = set()
+    captioned: dict[tuple[str, ...], dict[str, Any]] = {}
     for edge in edges:
         data = edge.get("data", {})
         label = str(
@@ -986,6 +1001,19 @@ def _relationship_legend_entries(edges: list[GraphEdge]) -> list[dict[str, Any]]
             entry["thickness"] = thickness
         if notation:
             entry[NOTATION] = notation
+        if data.get("styleLabel"):
+            rest = {k: v for k, v in (notation or {}).items() if k != "arrowhead"}
+            look = (label, colour, str(thickness), str(rest))
+            if first := captioned.get(look):
+                if first.get("lineStyle") != entry.get("lineStyle"):
+                    first["lineStyle"] = "solid"
+                heads = [
+                    row.get(NOTATION, {}).get("arrowhead") for row in (first, entry)
+                ]
+                if heads[0] != heads[1]:
+                    first[NOTATION] = {**rest, "arrowhead": "none"}
+                continue
+            captioned[look] = entry
         entries.append(entry)
     return entries
 

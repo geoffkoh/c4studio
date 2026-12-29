@@ -311,6 +311,63 @@ class TestCaptions:
         assert nodes["a"]["styleLabel"] == "First"
         assert nodes["b"]["styleLabel"] == "Second"
 
+    def _rows(self, styles: str, kind: str) -> list[dict[str, Any]]:
+        workspace = parse_dsl(self.STACKED.format(styles=styles))
+        legend = build_view_graph(workspace, _view(workspace, "land"))["legend"]
+        return [row for row in legend if row["kind"] == kind]
+
+    STACKED = """
+    workspace "W" {{
+        model {{
+            a = softwareSystem "A" {{ tags "Store" "New" }}
+            b = softwareSystem "B" {{ tags "New" }}
+            c = softwareSystem "C" {{ tags "Red" "New" }}
+            a -> b "Sends" "" "Data,New line"
+            b -> c "Asks" "" "Control,New line"
+        }}
+        views {{
+            systemLandscape "land" {{ include * }}
+            styles {{
+                element "Store" {{ shape Cylinder }}
+                element "Red" {{ background #ff0000 }}
+                relationship "Data" {{ style solid }}
+                relationship "Control" {{
+                    style dashed
+                    properties {{ "c4studio.arrowhead" "open" }}
+                }}
+                {styles}
+            }}
+        }}
+    }}
+    """
+
+    def test_a_caption_has_one_row_whatever_the_shape(self) -> None:
+        rows = self._rows(
+            'element "New" { properties { "c4studio.legend" "Added in 24" } }',
+            "element",
+        )
+        # C's colour is a look of its own; A's shape is not what is captioned.
+        assert [(r["label"], r["shape"], r["colour"]) for r in rows] == [
+            ("Added in 24", "RoundedBox", rows[0]["colour"]),
+            ("Added in 24", "RoundedBox", "#ff0000"),
+        ]
+
+    def test_a_caption_has_one_row_whatever_the_dashes_or_head(self) -> None:
+        [row] = self._rows(
+            'relationship "New line" { properties { "c4studio.legend" "Added" } }',
+            "relationship",
+        )
+        assert row["label"] == "Added" and row["lineStyle"] == "solid"
+        assert row["notation"] == {"arrowhead": "none"}
+
+    def test_a_tag_still_has_a_row_for_each_shape(self) -> None:
+        """Only a written caption says what the row is about."""
+        rows = self._rows('element "New" { color #000000 }', "element")
+        assert [r["shape"] for r in rows if r["label"] == "New"][:2] == [
+            "Cylinder",
+            "RoundedBox",
+        ]
+
     def test_an_unrelated_property_names_nothing(self) -> None:
         labels = self._labels('element "Datastore" { properties { "owner" "team-a" } }')
         assert "Datastore" in labels
