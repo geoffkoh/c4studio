@@ -21,6 +21,8 @@ import {
   NODE_MIN_HEIGHT,
   NODE_WIDTH,
   nodeBox,
+  nodeDrawnBox,
+  nodeWidth,
   type NodeTextData,
 } from "./nodeMetrics";
 
@@ -63,6 +65,13 @@ interface Point {
  */
 function nodeSize(node: Node): Size {
   return nodeBox((node.data ?? {}) as NodeTextData);
+}
+
+/** The box as it is drawn. */
+function drawnSize(node: Node): Size {
+  const data = (node.data ?? {}) as NodeTextData;
+  const width = nodeWidth(data);
+  return { width, height: nodeDrawnBox(data, width).height };
 }
 
 /**
@@ -139,6 +148,57 @@ function dagreLevel(
   return positions;
 }
 
+// A grid is as wide for its height as a screen; up to three boxes are a line.
+const GRID_ASPECT = 1.6;
+const LONGEST_LINE = 3;
+
+/**
+ * Place boxes nothing joins in rows, in the order given (PP-409). An engine
+ * that ranks by relationships has one rank to put them in: a single line.
+ */
+function gridLevel(items: { id: string; size: Size }[], gap: number, left: boolean): Map<string, Point> {
+  const tracksOf = (columns: number) => {
+    const widths: number[] = [];
+    const heights: number[] = [];
+    items.forEach(({ size }, index) => {
+      const [column, row] = [index % columns, Math.floor(index / columns)];
+      widths[column] = Math.max(widths[column] ?? 0, size.width);
+      heights[row] = Math.max(heights[row] ?? 0, size.height);
+    });
+    return { widths, heights };
+  };
+  const total = (tracks: number[]) => tracks.reduce((a, b) => a + b, gap * (tracks.length - 1));
+  const misfit = (columns: number): number => {
+    const { widths, heights } = tracksOf(columns);
+    const ratio = total(widths) / total(heights) / GRID_ASPECT;
+    return Math.max(ratio, 1 / ratio);
+  };
+  let columns = 1;
+  for (let more = 2; more <= items.length; more += 1) {
+    if (misfit(more) < misfit(columns)) columns = more;
+  }
+  const { widths, heights } = tracksOf(columns);
+  const start = (tracks: number[], index: number) =>
+    tracks.slice(0, index).reduce((a, b) => a + b + gap, 0);
+  return new Map(
+    items.map(({ id, size }, index) => {
+      const column = index % columns;
+      // Boundaries of many widths line up on their left; boxes on their middle.
+      const inset = left ? 0 : (widths[column] - size.width) / 2;
+      return [
+        id,
+        { x: start(widths, column) + inset, y: start(heights, Math.floor(index / columns)) },
+      ];
+    }),
+  );
+}
+
+/** Whether a relationship joins two of the boxes, so there is an order to show. */
+function anyJoined(nodes: Node[], edges: Edge[]): boolean {
+  const ids = new Set(nodes.map((node) => node.id));
+  return edges.some((e) => e.source !== e.target && ids.has(e.source) && ids.has(e.target));
+}
+
 /** Parent/child indices over the node list. */
 function buildHierarchy(nodes: Node[]) {
   const parentOf = new Map<string, string>();
@@ -181,7 +241,7 @@ function ancestorAtLevel(
  * **Async by contract.** dagre computes inline; ELK (`options.engine`,
  * PP-277) is asynchronous, which is why every caller already awaited.
  * ELK lays out the whole hierarchy in one pass; dagre goes level by
- * level, below.
+ * level, below. A graph with no relationships needs neither: it is a grid.
  *
  * Still on `dagre@0.8.5` deliberately. The maintained `@dagrejs/dagre`
  * fork is not coordinate-compatible: it breaks cycles differently, which
@@ -227,12 +287,15 @@ export async function layoutGraphWithRoutes(
   direction: RankDirection = "TB",
   options?: LayoutOptions,
 ): Promise<LayoutResult> {
+  if (!anyJoined(nodes, edges)) {
+    return { nodes: layoutByLevel(nodes, [], direction, options, true), routes: new Map() };
+  }
   if (options?.engine === "elk") {
     const placed = await layoutWithElk(nodes, edges, direction, options);
     if (placed) return placed;
   }
   return {
-    nodes: await layoutWithDagre(nodes, edges, direction, options),
+    nodes: layoutByLevel(nodes, edges, direction, options),
     routes: new Map(),
   };
 }
@@ -368,18 +431,23 @@ async function layoutWithElk(
   return { nodes: placed, routes: elkRoutes(placement, nodes, edges) };
 }
 
-async function layoutWithDagre(
+/** dagre one level at a time or, with nothing joined, a `grid` at each. */
+function layoutByLevel(
   nodes: Node[],
   edges: Edge[],
   direction: RankDirection,
   spacing?: Spacing,
-): Promise<Node[]> {
+  grid = false,
+): Node[] {
   const { parentOf, childrenOf } = buildHierarchy(nodes);
   const positions = new Map<string, Point>();
   const groupSizes = new Map<string, Size>();
   const byId = new Map(nodes.map((node) => [node.id, node]));
 
-  const sizeOf = (node: Node): Size => groupSizes.get(node.id) ?? nodeSize(node);
+  // A grid's gaps are all there is to see, so it goes by the drawn box, not
+  // by the taller slot dagre has always been given.
+  const boxOf = grid ? drawnSize : nodeSize;
+  const sizeOf = (node: Node): Size => groupSizes.get(node.id) ?? boxOf(node);
   const labelWidthOf = (id: string | undefined): number => {
     const boundary = id === undefined ? undefined : byId.get(id);
     return boundary ? boundaryMinWidth(boundary.data ?? {}) : 0;
@@ -390,14 +458,14 @@ async function layoutWithDagre(
   // `c4studio.autolayout` property). Each level runs its own dagre pass, so
   // the override is purely local: the boundary still sits in its parent's
   // flow, laid out by the parent's direction.
-  function levelDirection(parentId: string | undefined): RankDirection {
-    if (parentId === undefined) return direction;
+  function hintOf(parentId: string | undefined): RankDirection | undefined {
+    if (parentId === undefined) return undefined;
     const hint = (
       byId.get(parentId)?.data as { rankDirection?: string } | undefined
     )?.rankDirection;
     return hint === "TB" || hint === "BT" || hint === "LR" || hint === "RL"
       ? hint
-      : direction;
+      : undefined;
   }
 
   function edgesAtLevel(
@@ -427,12 +495,17 @@ async function layoutWithDagre(
       }
     }
 
-    const laidOut = dagreLevel(
-      children.map((c) => ({ id: c.id, size: sizeOf(c) })),
-      edgesAtLevel(parentId),
-      levelDirection(parentId),
-      spacing,
-    );
+    const items = children.map((c) => ({ id: c.id, size: sizeOf(c) }));
+    const hint = hintOf(parentId);
+    // A boundary told which way to go stays a line that way.
+    const laidOut =
+      grid && !hint && children.length > LONGEST_LINE
+        ? gridLevel(
+            items,
+            spacing?.nodeSeparation ?? DEFAULT_NODE_SEPARATION,
+            children.some((child) => childrenOf.has(child.id)),
+          )
+        : dagreLevel(items, edgesAtLevel(parentId), hint ?? direction, spacing);
 
     let maxX = 0;
     let maxY = 0;

@@ -42,6 +42,8 @@ extension is versioned and released separately.
   font draws it, and keeps off the folded corner of the `Document` shape.
 - `c4studio.boundary.type` `false` in a style leaves `[Group]` or
   `[Deployment Node: …]` off a boundary's label.
+- A view with no relationships is laid out as a grid, and so is each group in it,
+  where it used to be one long line.
 
 ## 0.9.2 (2026-12-29)
 
