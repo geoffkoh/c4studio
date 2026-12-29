@@ -39,7 +39,7 @@
     { "tag": "Event", "shape": "Circle", "width": 40, "height": 40,
       "metadata": false, "description": false,
       "properties": { "c4studio.label.position": "below" } },
-    { "tag": "Decision", "shape": "Diamond", "metadata": false },
+    { "tag": "Decision", "shape": "Diamond", "metadata": false, "description": false },
     { "tag": "End event",
       "properties": { "c4studio.strokeWidth": "4" } },
     { "tag": "Data concept", "shape": "Pipe",

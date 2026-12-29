@@ -100,7 +100,7 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
         check = softwareSystem "Check payment" "Score it and match it." {
             tags "Function" "Process step" "New function" "In scope"
         }
-        matched = softwareSystem "Matched?" {
+        matched = softwareSystem "Matched?" "Whether the payment matches an account." {
             tags "Function" "Decision"
         }
         settle = softwareSystem "Settle payment" "Send it and book it." {
