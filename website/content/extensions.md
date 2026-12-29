@@ -31,7 +31,7 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | `c4studio.panels.<name>` | Workspace or `views` property | Names a [set of views to show side by side](notation.html#views-side-by-side), by key, such as `c4studio.panels.Migration`. |
 | `c4studio.timeline.view` | CALM timeline metadata | The view to draw of [each moment](notation.html#a-calm-timeline), by key. |
 | `c4studio.badges` | Element or relationship property | Short texts, such as record ids, drawn as [badges](notation.html#badges-c4studiobadges). |
-| `c4studio.glyph` | Element or relationship property | A [small sign](notation.html#signs-in-the-corners-c4studioglyph) for an element's state or change: `?`, `hourglass`, `cross`, `+`, `~` or `-`. |
+| `c4studio.glyph` | Element, relationship or style property | A [small sign](notation.html#signs-in-the-corners-c4studioglyph) for an element's state or change: `?`, `hourglass`, `cross`, `+`, `~` or `-`. |
 | `c4studio.badges.color` | Style property | The colour of those badges, or [colours by prefix](notation.html#badges-c4studiobadges). |
 | `c4studio.label.position` | Element style property | `below` puts an element's text [under its shape](notation.html#small-shapes-c4studiolabelposition), as for the events of a business process. |
 | Theme files | `theme` with a path | Inlined at parse time, so they work offline. Icons become `data:` URIs. |

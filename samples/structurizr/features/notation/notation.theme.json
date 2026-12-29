@@ -24,14 +24,16 @@
     { "tag": "Third party", "background": "#d4d8de",
       "properties": { "c4studio.legend": "A third party's" } },
     { "tag": "Not yet named", "border": "Dashed",
-      "properties": { "c4studio.fill.opacity": "0", "c4studio.legend": "Not yet named" } },
+      "properties": { "c4studio.fill.opacity": "0", "c4studio.glyph": "?",
+        "c4studio.legend": "Not yet named" } },
 
     { "tag": "In scope",
       "properties": { "c4studio.strokeWidth": "4", "c4studio.legend": "In scope" } },
     { "tag": "Interim", "border": "Dotted",
-      "properties": { "c4studio.legend": "Interim" } },
+      "properties": { "c4studio.glyph": "hourglass", "c4studio.legend": "Interim" } },
     { "tag": "Retiring",
-      "properties": { "c4studio.fill.pattern": "hatch", "c4studio.legend": "Retiring" } },
+      "properties": { "c4studio.fill.pattern": "hatch", "c4studio.glyph": "cross",
+        "c4studio.legend": "Retiring" } },
 
     { "tag": "Role", "shape": "Person" },
     { "tag": "Process step", "shape": "Box",
@@ -88,8 +90,8 @@
       "properties": { "c4studio.thickness": "3", "c4studio.label.color": "line",
         "c4studio.legend": "In scope" } },
     { "tag": "Interim line", "style": "Dotted",
-      "properties": { "c4studio.legend": "Interim" } },
+      "properties": { "c4studio.glyph": "hourglass", "c4studio.legend": "Interim" } },
     { "tag": "Retiring line", "opacity": 50,
-      "properties": { "c4studio.legend": "Retiring" } }
+      "properties": { "c4studio.glyph": "cross", "c4studio.legend": "Retiring" } }
   ]
 }

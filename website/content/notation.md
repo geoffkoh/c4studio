@@ -698,3 +698,25 @@ workspace "Signs on lines" {
     }
 }
 ```
+
+### A sign for everything with a tag
+
+`c4studio.glyph` works in a style too, for elements and for relationships, so everything retiring has its cross without writing it on each one:
+
+```dsl
+// in: views
+styles {
+    element "Retiring" {
+        properties {
+            "c4studio.glyph" "cross"
+        }
+    }
+    relationship "Retiring" {
+        properties {
+            "c4studio.glyph" "cross"
+        }
+    }
+}
+```
+
+What is written on an element or a relationship itself wins, corner by corner: `-` on a retiring element adds its square beside the cross, `hourglass` takes the cross's place, and `none` leaves the element with no sign at all.

@@ -64,7 +64,6 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
                 archive = container "Statement files" "Daily files for the regulator." "Object storage" {
                     tags "System" "Files" "Interim"
                     properties {
-                        "c4studio.glyph" "hourglass"
                         "c4studio.badges" "OPN-004"
                     }
                 }
@@ -77,7 +76,7 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
         batch = softwareSystem "Payments batch" "Sends payments once a night." {
             tags "System" "Retiring"
             properties {
-                "c4studio.glyph" "-, cross"
+                "c4studio.glyph" "-"
             }
         }
         scheme = softwareSystem "Card network" "Settles card payments." {
@@ -86,7 +85,6 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
         fraud = softwareSystem "Fraud scoring" "Scores each payment. The supplier is not chosen." {
             tags "System" "Not yet named"
             properties {
-                "c4studio.glyph" "?"
                 "c4studio.badges" "OPN-002, OPN-007"
             }
         }
@@ -149,11 +147,7 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
                 "Retention" "7 days"
             }
         }
-        hub.events -> hub.archive "Fills daily files" "Batch" "Data flow, Interim line" {
-            properties {
-                "c4studio.glyph" "hourglass"
-            }
-        }
+        hub.events -> hub.archive "Fills daily files" "Batch" "Data flow, Interim line"
         hub.router -> scheme "Sends card payments" "ISO 8583" "Data flow, In scope line" {
             properties {
                 "c4studio.initiator" "source"
@@ -170,16 +164,8 @@ workspace "Payments hub" "A house notation: hue is the layer, fill is whose it i
                 "c4studio.badges" "OPN-002, OPN-007, ASM-008"
             }
         }
-        core -> batch "Queues payments" "Files" "Data flow, Retiring line" {
-            properties {
-                "c4studio.glyph" "cross"
-            }
-        }
-        batch -> scheme "Sends a nightly file" "SFTP" "Data flow, Retiring line" {
-            properties {
-                "c4studio.glyph" "cross"
-            }
-        }
+        core -> batch "Queues payments" "Files" "Data flow, Retiring line"
+        batch -> scheme "Sends a nightly file" "SFTP" "Data flow, Retiring line"
 
         // The process
         arrives -> receive "" "" "Sequence"

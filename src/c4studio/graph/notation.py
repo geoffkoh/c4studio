@@ -115,7 +115,9 @@ _GLYPHS = {
 
 
 def _glyph(value: str) -> dict[str, str] | None:
-    """One sign, or one for each corner."""
+    """One sign, or one for each corner; ``none`` is no sign in either."""
+    if value.lower() == "none":
+        return {}
     signs = _texts(value.lower()) or []
     if not signs or any(sign not in _GLYPHS for sign in signs):
         return None
@@ -178,6 +180,13 @@ LABEL_POSITION = Setting(
 #: under it (PP-401).
 SIZED_SHAPES = frozenset({"Circle", "Ellipse", "Diamond"})
 
+GLYPH = Setting(
+    "c4studio.glyph",
+    "glyph",
+    _glyph,
+    'one of ?, hourglass, cross, or of +, ~, -, or one of each such as "+, hourglass"; none for no sign',
+)
+
 BADGES_COLOUR = Setting(
     "c4studio.badges.color",
     "badgesColor",
@@ -209,6 +218,7 @@ ELEMENT_STYLE: tuple[Setting, ...] = (
         *_one_of("top-left", "bottom-left"),
     ),
     BADGES_COLOUR,
+    GLYPH,
     Setting("c4studio.boundary.style", "boundaryStyle", *_one_of("zone", "outline")),
     Setting("c4studio.boundary.tab", "tabColor", _colour, _COLOUR_EXPECTS),
 )
@@ -233,6 +243,7 @@ RELATIONSHIP_STYLE: tuple[Setting, ...] = (
         f"{_COLOUR_EXPECTS}, or line for the line's own",
     ),
     BADGES_COLOUR,
+    GLYPH,
 )
 
 _BADGES = Setting(
@@ -240,13 +251,6 @@ _BADGES = Setting(
     "badges",
     _texts,
     'a list of short texts, such as "OPN-002, ASM-008"',
-)
-
-_GLYPH = Setting(
-    "c4studio.glyph",
-    "glyph",
-    _glyph,
-    'one of ?, hourglass, cross, or of +, ~, -, or one of each such as "+, hourglass"',
 )
 
 #: As many tags as fit beside each other in a box.
@@ -284,7 +288,7 @@ def with_identifier(properties: Mapping[str, str], own: str) -> Mapping[str, str
 #: Written on an element itself, not in a style.
 ELEMENT_MARKS: tuple[Setting, ...] = (
     _BADGES,
-    _GLYPH,
+    GLYPH,
     Setting(
         LABEL_ID,
         "labelId",
@@ -313,7 +317,7 @@ def _reference(value: str) -> int | None:
 #: Written on a relationship itself.
 RELATIONSHIP_MARKS: tuple[Setting, ...] = (
     _BADGES,
-    _GLYPH,
+    GLYPH,
     Setting("c4studio.ref", "ref", _reference, f"a whole number from 1 to {_MAX_REF}"),
     Setting("c4studio.initiator", "initiator", *_one_of("source", "target")),
 )
@@ -352,6 +356,11 @@ def problems(
             yield f"{setting.key} {written!r} is not {setting.expects}"
 
 
+def over_sign(under: Any, own: dict[str, str]) -> dict[str, str]:
+    """A sign laid over a broader one's: corner by corner, or neither."""
+    return {**(under or {}), **own} if own else {}
+
+
 def apply_style(
     data: dict[str, Any],
     settings: tuple[Setting, ...],
@@ -373,6 +382,8 @@ def apply_style(
     badges = BADGES_COLOUR.field
     if badges in values and badges in drawn:
         values[badges] = _merged_colours(drawn[badges], values[badges])
+    if GLYPH.field in values:
+        values[GLYPH.field] = over_sign(drawn.get(GLYPH.field), values[GLYPH.field])
     drawn.update(values)
     for setting in settings:
         if setting.replaces and setting.field in values:

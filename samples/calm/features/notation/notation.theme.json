@@ -48,6 +48,7 @@
       "border": "Dashed",
       "properties": {
         "c4studio.fill.opacity": "0",
+        "c4studio.glyph": "?",
         "c4studio.legend": "Not yet named"
       }
     },
@@ -62,6 +63,7 @@
       "tag": "Interim",
       "border": "Dotted",
       "properties": {
+        "c4studio.glyph": "hourglass",
         "c4studio.legend": "Interim"
       }
     },
@@ -69,6 +71,7 @@
       "tag": "Retiring",
       "properties": {
         "c4studio.fill.pattern": "hatch",
+        "c4studio.glyph": "cross",
         "c4studio.legend": "Retiring"
       }
     },
@@ -154,6 +157,7 @@
       "tag": "Interim line",
       "style": "Dotted",
       "properties": {
+        "c4studio.glyph": "hourglass",
         "c4studio.legend": "Interim"
       }
     },
@@ -161,6 +165,7 @@
       "tag": "Retiring line",
       "opacity": 50,
       "properties": {
+        "c4studio.glyph": "cross",
         "c4studio.legend": "Retiring"
       }
     }

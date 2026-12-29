@@ -11,7 +11,7 @@ import { swatchDash } from "../drawing";
 import { asArrowhead, legendHeadPrims } from "../arrowheads";
 import { boundarySwatchPrims } from "../boundary";
 import { LOGO_GAP, LOGO_HEIGHT, logoWidth, type WorkspaceLogo } from "../logo";
-import { cueSwatchPrims, isCue } from "../legendCue";
+import { cueSwatchPrims, isCue, signPrims } from "../legendCue";
 import { keyDisc, markerWidthOf, noteLine, noteMarker, type MergedNote } from "../notes";
 import { HATCH_CSS, isHatched } from "../hatch";
 import { outlineOf } from "../outlines";
@@ -94,6 +94,7 @@ function LineSwatch({ entry }: { entry: LegendEntryData }) {
       width="18"
       height="12"
       aria-hidden="true"
+      overflow="visible"
       opacity={entry.opacity === undefined ? undefined : entry.opacity / 100}
     >
       <path
@@ -108,6 +109,7 @@ function LineSwatch({ entry }: { entry: LegendEntryData }) {
       ) : (
         <path d="M10 2.5 L17 6 L10 9.5 Z" fill={colour} />
       )}
+      <Drawing prims={signPrims(entry.notation?.glyph, 9, 6)} />
     </svg>
   );
 }

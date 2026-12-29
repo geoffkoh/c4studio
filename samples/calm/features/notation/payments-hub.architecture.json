@@ -108,7 +108,6 @@
           "Files",
           "Interim"
         ],
-        "c4studio.glyph": "hourglass",
         "c4studio.badges": [
           "OPN-004"
         ]
@@ -135,10 +134,7 @@
           "System",
           "Retiring"
         ],
-        "c4studio.glyph": [
-          "-",
-          "cross"
-        ]
+        "c4studio.glyph": "-"
       }
     },
     {
@@ -163,7 +159,6 @@
           "System",
           "Not yet named"
         ],
-        "c4studio.glyph": "?",
         "c4studio.badges": [
           "OPN-002",
           "OPN-007"
@@ -335,8 +330,7 @@
         "c4studio.tags": [
           "Data flow",
           "Interim line"
-        ],
-        "c4studio.glyph": "hourglass"
+        ]
       }
     },
     {
@@ -425,8 +419,7 @@
         "c4studio.tags": [
           "Data flow",
           "Retiring line"
-        ],
-        "c4studio.glyph": "cross"
+        ]
       }
     },
     {
@@ -446,8 +439,7 @@
         "c4studio.tags": [
           "Data flow",
           "Retiring line"
-        ],
-        "c4studio.glyph": "cross"
+        ]
       }
     }
   ],
