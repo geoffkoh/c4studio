@@ -689,3 +689,12 @@ def test_a_sign_with_no_words_is_on_the_line_without_a_box() -> None:
     assert re.search(r'scale\(1\)"><g class="c4-glyph"', svg)
     assert ">Uses<" not in svg
     assert not re.search(r'<rect [^>]*rx="4" ry="4"', svg)
+
+
+@pytest.mark.parametrize(
+    ("written", "drawn"), [("", "#6b7684"), ("line", "#aa0000"), ("#123456", "#123456")]
+)
+def test_the_labels_colour(written: str, drawn: str) -> None:
+    extra = f'properties {{\n"c4studio.label.color" "{written}"\n}}' if written else ""
+    svg = _line("", extra=extra)
+    assert re.search(rf'<text [^>]*fill="{drawn}"[^>]*>Uses<', svg)

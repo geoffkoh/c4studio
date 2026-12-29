@@ -55,6 +55,8 @@ export interface RelationshipMarks {
 /** The drawing settings a relationship style can carry. */
 export interface RelationshipNotation {
   thickness?: number;
+  /** `c4studio.label.color`: a colour, or "line" for the line's (PP-381). */
+  labelColor?: string;
   /** "filled" | "open" | "hollow" | "none" (PP-366). */
   arrowhead?: string;
   /** `c4studio.badges.color` (PP-367). */

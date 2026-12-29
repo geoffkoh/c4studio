@@ -294,6 +294,33 @@ On a box they are pills on the top right edge, so they never take room from its 
 
 They are red unless a style sets `c4studio.badges.color` to another hex colour, for elements or for relationships.
 
+## A line's label: `c4studio.label.color`
+
+A relationship's label is grey whatever its line looks like. `line` gives it the line's own colour, so that the two read as one; a colour gives it that colour:
+
+```dsl
+workspace "Label colour" {
+    model {
+        router = softwareSystem "Payment router"
+        ledger = softwareSystem "Payment ledger"
+        router -> ledger "Books payments"
+    }
+    views {
+        systemLandscape Booked {
+            include *
+        }
+        styles {
+            relationship "Relationship" {
+                color #111827
+                properties {
+                    "c4studio.label.color" "line"
+                }
+            }
+        }
+    }
+}
+```
+
 ## Who starts it: `c4studio.initiator`
 
 An arrow shows which way the data goes. Who opens the connection can be the other end: a system that polls a queue receives what it asked for. `source` or `target` puts a dot on the line near that end:

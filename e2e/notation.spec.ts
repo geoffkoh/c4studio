@@ -407,3 +407,11 @@ test("a line's sign is in its label", async ({ page }) => {
   expect(sign.y).toBeGreaterThanOrEqual(box.y);
   expect(sign.y + sign.height).toBeLessThanOrEqual(box.y + box.height + 0.5);
 });
+
+test("a label takes its line's colour, and the hover's while hovered", async ({ page }) => {
+  await open(page, "Containers");
+  const label = page.locator(".edge-label", { hasText: "Books payments" });
+  await expect(label).toHaveCSS("color", "rgb(17, 24, 39)");
+  await label.hover();
+  await expect(label).not.toHaveCSS("color", "rgb(17, 24, 39)");
+});

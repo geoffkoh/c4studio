@@ -633,3 +633,28 @@ def test_a_line_takes_the_signs_an_element_does() -> None:
     assert not found
     marks, found = _line_marks('"c4studio.glyph" "star"')
     assert not marks and "hourglass" in found[0]
+
+
+def test_a_label_colour_is_a_colour_or_the_lines() -> None:
+    workspace = parse_dsl("""
+workspace {
+    model {
+        a = softwareSystem "A" "One."
+        b = softwareSystem "B" "Two."
+        a -> b "Uses" "HTTP"
+    }
+    views {
+        systemLandscape V {
+            include *
+        }
+        styles {
+            relationship "Relationship" {
+                properties {
+                    "c4studio.label.color" "red"
+                }
+            }
+        }
+    }
+}
+""")
+    assert "or line for the line's own" in _found(workspace)[0]
