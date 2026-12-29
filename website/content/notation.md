@@ -459,6 +459,8 @@ workspace "Cues" {
 
 A rule has a row when it has a [`c4studio.legend`](extensions.html#legend-labels-c4studiolegend) text and something in the view uses it. Rows follow the order of the rules, a theme's first. On the workspace, the property applies to every view that does not set its own.
 
+No two rows say the same thing. When several rules share a caption, such as "In scope" for a box and for a line, they share a row, with a swatch for each.
+
 ## Numbered lines: `c4studio.ref`
 
 Some lines have more to say than a label has room for. Give one a number, and the key lists what the relationship says, with its technology and its properties:

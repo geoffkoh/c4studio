@@ -878,22 +878,14 @@ def legend_entries(
     return entries
 
 
-def _without_signs(
+def _split_sign(
     row: dict[str, Any], hidden: Collection[str]
-) -> dict[str, Any] | None:
-    """A key row less the signs a view hides; none if that was all it had."""
-    notation = row.get(NOTATION, {})
-    sign = notation.get(GLYPH.field)
-    if not sign or not hidden:
-        return row
-    shown = _shown(sign, hidden)
-    rest = {k: v for k, v in notation.items() if k != GLYPH.field}
-    if shown:
-        rest[GLYPH.field] = shown
-    kept = {k: v for k, v in row.items() if k != NOTATION}
-    if rest:
-        kept[NOTATION] = rest
-    return kept if kept.keys() - {"label"} else None
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """A key row without its sign, and the sign, less what a view hides."""
+    notation = dict(row.get(NOTATION, {}))
+    sign = _shown(notation.pop(GLYPH.field, {}), hidden)
+    rest = {k: v for k, v in row.items() if k != NOTATION}
+    return {**rest, NOTATION: notation} if notation else rest, sign
 
 
 def _cue_entries(
@@ -953,15 +945,24 @@ def _cue_entries(
         row.update({k: v for k, v in given.items() if v not in (None, "")})
         standard = {"thickness": line.thickness}
         apply_style(row, RELATIONSHIP_STYLE, line.properties, standard)
-    for rows in (elements, lines):
-        for tag, row in list(rows.items()):
-            kept = _without_signs(row, hidden)
-            if kept is None:
-                del rows[tag]
-            else:
-                rows[tag] = kept
+    # A sign has a swatch beside its rule's box or line, or in their place
+    # when it is all the rule gives.
+    signs: list[dict[str, Any]] = []
+    for found in (elements, lines):
+        for tag, row in list(found.items()):
+            found[tag], sign = _split_sign(row, hidden)
+            alone = not found[tag].keys() - {"label"}
+            if alone and GLYPH.field in row.get(NOTATION, {}):
+                if sign and found is elements:
+                    # Kept where its rule is among the others.
+                    found[tag] = {**row, NOTATION: {GLYPH.field: sign}}
+                    continue
+                del found[tag]
+            if sign and row.get("label"):
+                swatch = {"kind": "element", "cue": True, "label": row["label"]}
+                signs.append({**swatch, NOTATION: {GLYPH.field: sign}})
     boundary = {"shape": "Boundary", "stroke": KIND_COLOURS["boundary"]}
-    return [
+    rows = [
         *(
             {
                 "kind": "element",
@@ -985,6 +986,25 @@ def _cue_entries(
             if row.get("label")
         ),
     ]
+    return _one_row_a_caption([*rows, *signs])
+
+
+def _one_row_a_caption(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rows with one label made into one, showing every rule's swatch.
+
+    A box and a line can both be "In scope": two rows that say so read as a
+    mistake (PP-406). ``also`` holds the swatches after the first.
+    """
+    merged: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        first = merged.setdefault(row["label"], row)
+        if first is row:
+            continue
+        swatch = {k: v for k, v in row.items() if k != "label"}
+        shown = [{k: v for k, v in first.items() if k not in ("label", "also")}]
+        if swatch not in [*shown, *first.get("also", ())]:
+            first.setdefault("also", []).append(swatch)
+    return list(merged.values())
 
 
 #: The tags only a boundary's rule can have (see `boundary_tags`).

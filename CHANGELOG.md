@@ -36,6 +36,8 @@ extension is versioned and released separately.
   such as `+` and `~` can show only in the view about the change.
 - `c4studio.type`, on an element or in a style, replaces the line under a name:
   `L4 function` is drawn as `[L4 function]` where it said `[Software System]`.
+- A key in `cues` mode never has two rows with one label: rules that share a
+  caption share a row, with a swatch for each.
 
 ## 0.9.2 (2026-12-29)
 

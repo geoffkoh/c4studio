@@ -1095,3 +1095,13 @@ workspace {
     assert ">[Container: Java]</text>" in svg
     # The boundary round the web container has it too.
     assert "Software System" not in svg and " [L4 function]</tspan>" in svg
+
+
+@pytest.mark.parametrize(
+    "key", ["Context", "Containers", "Traceability", "Today", "Interim"]
+)
+def test_a_key_of_cues_says_nothing_twice(key: str) -> None:
+    svg = _render("features/notation/workspace.dsl", key)
+    legend = svg[svg.rindex('rx="6" fill="#ffffff"') :]
+    said = re.findall(r'font-size="11"[^>]*>([^<]+)<', legend)
+    assert said and len(set(said)) == len(said)

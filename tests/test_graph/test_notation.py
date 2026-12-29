@@ -979,3 +979,47 @@ def test_mermaid_has_the_same_type_line() -> None:
     workspace = _workspace(_properties(type="L4 function"))
     chart = FlowchartGenerator(workspace).generate_view(workspace.views[0])
     assert "Shop<br/>[L4 function]" in chart
+
+
+def _captions(*rules: tuple[str, str]) -> list[dict[str, Any]]:
+    """The key of cues where each ``(selector, body)`` rule says "Shared"."""
+    tags = ",".join(f"T{i}" for i in range(len(rules)))
+    written = "\n".join(
+        f'{kind} "T{i}" {{\n{body}\n{_properties(legend="Shared")}\n}}'
+        for i, (kind, body) in enumerate(rules)
+    )
+    workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        a = softwareSystem "A" "" "{tags}"
+        b = softwareSystem "B"
+        a -> b "Calls" "" "{tags}"
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+            {_properties(**{"legend.mode": "cues"})}
+        }}
+        styles {{
+            {written}
+        }}
+    }}
+}}
+""")
+    legend: list[dict[str, Any]] = react_flow_graph(workspace, workspace.views[0])[
+        "legend"
+    ]
+    return legend
+
+
+def test_rules_with_one_caption_are_one_row_with_each_swatch() -> None:
+    [row] = _captions(
+        ("element", "strokeWidth 4"),
+        ("element", "background #eeeeee"),
+        ("relationship", "thickness 4"),
+        ("element", "background #eeeeee"),
+    )
+    assert (row["label"], row["strokeWidth"]) == ("Shared", 4)
+    fill, line = row["also"]
+    assert fill["colour"] == "#eeeeee" and "strokeWidth" not in fill
+    assert (line["kind"], line["thickness"]) == ("relationship", 4)
