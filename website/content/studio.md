@@ -53,7 +53,15 @@ In both modes you can still arrange a diagram. Positions, routes and collapsed g
 
 ## Editing
 
-The source editor is a CodeMirror panel on the right of the diagram. Open it with the **Source** button in the top bar or the `e` key. *Show definition* on any element jumps straight to the line that declares it. A ● on the Source button marks unsaved work behind a closed editor.
+The source editor is a CodeMirror panel beside the diagram. Open it with the **Source** button in the top bar or the `e` key. *Show definition* on any element jumps straight to the line that declares it. A ● on the Source button marks unsaved work behind a closed editor.
+
+While it is open, three buttons beside **Source** choose how the two share the page:
+
+- **Side by side**, the diagram on the left. Good for editing the text and watching the diagram change.
+- **Diagram above source**, for wide diagrams and long lines.
+- **Tabs**, one at a time at full size. `e` switches between them.
+
+Drag the divider to resize, or double-click it to even up. Changing the layout keeps your zoom, your selection and unsaved text, and the browser remembers it. A window with no room for both shows tabs until there is.
 
 - **Highlighting and autocomplete** for DSL keywords, your own element identifiers and your view keys, drawn from the loaded workspace.
 - **Find and replace** with ⌘/Ctrl-F in the editor, including matches far below what is on screen, which the browser's own find cannot reach. Enter steps to the next match, Shift-Enter to the previous one, and other occurrences of the selected text are highlighted.

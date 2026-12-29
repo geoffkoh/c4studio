@@ -83,6 +83,9 @@ extension is versioned and released separately.
   languages to compare.
 - The Studio's file list says what each file is written in: DSL, JSON
   (Structurizr's) or CALM. Only CALM files were marked.
+- The Studio's diagram and source editor can be side by side, one above the
+  other, or tabs, chosen with three buttons beside **Source**. A window with
+  no room for both shows tabs, where it showed a rail.
 
 ## 0.9.1 (2026-12-25)
 

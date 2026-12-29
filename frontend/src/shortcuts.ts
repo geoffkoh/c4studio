@@ -11,6 +11,12 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** Whether the diagram is behind the editor's tab (PP-394), where its keys
+    would change something out of sight. */
+export function isDiagramBehind(): boolean {
+  return document.querySelector(".split__pane--behind .react-flow") !== null;
+}
+
 /** Mouse gestures shown by the `?` help overlay alongside the keys. */
 export const GESTURES: readonly { keys: string; action: string }[] = [
   { keys: "Drag", action: "Pan, or select in a box — whichever mode is on" },
@@ -39,7 +45,7 @@ export const GESTURES: readonly { keys: string; action: string }[] = [
 export const SHORTCUTS: readonly { keys: string; action: string }[] = [
   { keys: "j / k", action: "Next / previous view" },
   { keys: "u", action: "Up one level (breadcrumb)" },
-  { keys: "e", action: "Show / hide the source editor" },
+  { keys: "e", action: "Show / hide the source editor, or switch tabs" },
   { keys: "⌘ / Ctrl + F", action: "Find (and replace) in the source editor" },
   {
     keys: "⌘ ⌥ [ / ] (Ctrl ⇧ [ / ])",

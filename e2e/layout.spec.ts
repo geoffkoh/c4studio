@@ -178,11 +178,10 @@ test.describe("narrow surfaces", () => {
     expect(editor?.width ?? 0).toBeGreaterThan(100);
     expect(editor?.height ?? 0).toBeGreaterThan(100);
 
-    // The other pane is reachable, which my first attempt at this got
-    // wrong — the rail called setOpen on something already open.
-    await page.getByRole("button", { name: "diagram", exact: true }).click();
+    // The other pane is reachable, and so is the way back.
+    await page.getByRole("button", { name: "Diagram", exact: true }).click();
     await expect(page.locator(".graph")).toBeVisible();
-    await expect(page.locator(".rail--right")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Source", exact: true }).last()).toBeVisible();
   });
 
   test("the sidebar starts collapsed where there is no room", async ({
@@ -294,7 +293,8 @@ test.describe("appearance", () => {
       // what this test is about. By class, not by side: the sides swapped
       // in PP-214, and masking `--right` would now hide the editor.
       await expect(page).toHaveScreenshot(`source-${name}.png`, {
-        mask: [page.locator(".graph")],
+        // Behind the editor's tab it is not in the picture.
+        mask: [page.locator(".split__pane:not(.split__pane--behind) > .graph")],
       });
     });
   }

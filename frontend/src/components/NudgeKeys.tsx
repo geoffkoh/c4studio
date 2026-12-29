@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useStoreApi } from "reactflow";
 
-import { isTypingTarget } from "../shortcuts";
+import { isDiagramBehind, isTypingTarget } from "../shortcuts";
 
 const DIRECTIONS: Record<string, { x: number; y: number; name: string }> = {
   ArrowLeft: { x: -1, y: 0, name: "left" },
@@ -36,7 +36,7 @@ export function NudgeKeys({ onNudge }: NudgeKeysProps) {
     const nudge = (event: KeyboardEvent) => {
       const direction = DIRECTIONS[event.key];
       if (!direction || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.target) || isDiagramBehind()) return;
       const step = event.shiftKey ? 10 : 1;
       const at = onNudge(direction.x * step, direction.y * step);
       if (!at) return;
