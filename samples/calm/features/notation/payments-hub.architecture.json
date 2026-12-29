@@ -44,7 +44,8 @@
           "New system",
           "In scope"
         ],
-        "c4studio.glyph": "+"
+        "c4studio.glyph": "+",
+        "c4studio.group": "Office network"
       }
     },
     {
@@ -65,7 +66,8 @@
         "c4studio.badges": [
           "ASM-008"
         ],
-        "c4studio.glyph": "~"
+        "c4studio.glyph": "~",
+        "c4studio.group": "Payments network"
       }
     },
     {
@@ -80,7 +82,8 @@
           "New system",
           "In scope"
         ],
-        "c4studio.label.id": true
+        "c4studio.label.id": true,
+        "c4studio.group": "Payments network"
       }
     },
     {
@@ -94,7 +97,8 @@
           "Queue",
           "In scope"
         ],
-        "c4studio.proposed": true
+        "c4studio.proposed": true,
+        "c4studio.group": "Payments network"
       }
     },
     {
@@ -110,7 +114,8 @@
         ],
         "c4studio.badges": [
           "OPN-004"
-        ]
+        ],
+        "c4studio.group": "Payments network"
       }
     },
     {
@@ -164,6 +169,147 @@
           "OPN-007"
         ],
         "c4studio.type": "Supplier service"
+      }
+    },
+    {
+      "unique-id": "clear",
+      "node-type": "capability",
+      "name": "Clear payments",
+      "description": "The capability this change serves.",
+      "metadata": {
+        "c4studio.tags": [
+          "Function",
+          "New function",
+          "In scope"
+        ]
+      }
+    },
+    {
+      "unique-id": "payment",
+      "node-type": "data-concept",
+      "name": "Payment",
+      "description": "One instruction to move money.",
+      "metadata": {
+        "c4studio.tags": [
+          "Data",
+          "Data concept",
+          "New data"
+        ]
+      }
+    },
+    {
+      "unique-id": "contract",
+      "node-type": "data-contract",
+      "name": "Payment event contract",
+      "description": "Fields, owner and freshness of a payment event.",
+      "metadata": {
+        "c4studio.tags": [
+          "Data",
+          "Data contract",
+          "New data"
+        ],
+        "c4studio.proposed": true
+      }
+    },
+    {
+      "unique-id": "same-day",
+      "node-type": "requirement",
+      "name": "Same-day clearing",
+      "description": "Every payment is cleared the day it arrives.",
+      "metadata": {
+        "c4studio.tags": [
+          "Record",
+          "Requirement"
+        ],
+        "c4studio.label.id": "REQ-014"
+      }
+    },
+    {
+      "unique-id": "cut-off",
+      "node-type": "test",
+      "name": "Cut-off test",
+      "description": "A payment at 16:59 clears the same day.",
+      "metadata": {
+        "c4studio.tags": [
+          "Record",
+          "Test"
+        ],
+        "c4studio.label.id": "TST-031"
+      }
+    },
+    {
+      "unique-id": "arrives",
+      "node-type": "process-step",
+      "name": "Payment arrives",
+      "description": "A customer or a file sends an instruction.",
+      "metadata": {
+        "c4studio.tags": [
+          "Function",
+          "Event"
+        ]
+      }
+    },
+    {
+      "unique-id": "receive",
+      "node-type": "process-step",
+      "name": "Receive payment",
+      "description": "Take the instruction in.",
+      "metadata": {
+        "c4studio.tags": [
+          "Function",
+          "Process step"
+        ]
+      }
+    },
+    {
+      "unique-id": "check",
+      "node-type": "process-step",
+      "name": "Check payment",
+      "description": "Score it and match it.",
+      "metadata": {
+        "c4studio.tags": [
+          "Function",
+          "Process step",
+          "New function",
+          "In scope"
+        ]
+      }
+    },
+    {
+      "unique-id": "matched",
+      "node-type": "process-step",
+      "name": "Matched?",
+      "description": "Whether the payment matches an account.",
+      "metadata": {
+        "c4studio.tags": [
+          "Function",
+          "Decision"
+        ]
+      }
+    },
+    {
+      "unique-id": "settle",
+      "node-type": "process-step",
+      "name": "Settle payment",
+      "description": "Send it and book it.",
+      "metadata": {
+        "c4studio.tags": [
+          "Function",
+          "Process step"
+        ]
+      }
+    },
+    {
+      "unique-id": "booked",
+      "node-type": "process-step",
+      "name": "Payment booked",
+      "description": "The ledger has it.",
+      "metadata": {
+        "c4studio.tags": [
+          "Function",
+          "Event",
+          "End event"
+        ]
       }
     },
     {
@@ -442,12 +588,284 @@
           "Retiring line"
         ]
       }
+    },
+    {
+      "unique-id": "realises",
+      "description": "Realises",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "hub"
+          },
+          "destination": {
+            "node": "clear"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Realises"
+        ]
+      }
+    },
+    {
+      "unique-id": "implements",
+      "description": "Implements",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "clear"
+          },
+          "destination": {
+            "node": "same-day"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Realises"
+        ]
+      }
+    },
+    {
+      "unique-id": "verifies",
+      "description": "Verifies",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "cut-off"
+          },
+          "destination": {
+            "node": "same-day"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Realises"
+        ]
+      }
+    },
+    {
+      "unique-id": "produces",
+      "description": "Produces",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "hub"
+          },
+          "destination": {
+            "node": "payment"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Uses"
+        ]
+      }
+    },
+    {
+      "unique-id": "describes",
+      "description": "Describes",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "contract"
+          },
+          "destination": {
+            "node": "payment"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Uses"
+        ]
+      }
+    },
+    {
+      "unique-id": "step-1",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "arrives"
+          },
+          "destination": {
+            "node": "receive"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Sequence"
+        ]
+      }
+    },
+    {
+      "unique-id": "step-2",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "receive"
+          },
+          "destination": {
+            "node": "check"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Sequence"
+        ]
+      }
+    },
+    {
+      "unique-id": "step-3",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "check"
+          },
+          "destination": {
+            "node": "matched"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Sequence"
+        ]
+      }
+    },
+    {
+      "unique-id": "step-4",
+      "description": "Yes",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "matched"
+          },
+          "destination": {
+            "node": "settle"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Sequence"
+        ]
+      }
+    },
+    {
+      "unique-id": "step-5",
+      "relationship-type": {
+        "connects": {
+          "source": {
+            "node": "settle"
+          },
+          "destination": {
+            "node": "booked"
+          }
+        }
+      },
+      "metadata": {
+        "c4studio.tags": [
+          "Sequence"
+        ]
+      }
     }
   ],
   "metadata": {
     "name": "Payments hub",
     "description": "The house notation, from CALM metadata: hue is the layer, fill is whose it is, weight is scope.",
     "c4studio.calm.theme": "notation.theme.json",
-    "c4studio.legend.mode": "cues"
+    "c4studio.legend.mode": "cues",
+    "c4studio.glyphs.hide": "+, ~, -",
+    "c4studio.calm.viewFamilies": [
+      "containers",
+      "deployment"
+    ],
+    "c4studio.calm.views": [
+      {
+        "key": "landscape",
+        "type": "landscape",
+        "title": "Payments, end to end",
+        "include": [
+          "tag:System",
+          "analyst"
+        ]
+      },
+      {
+        "key": "context-hub",
+        "type": "context",
+        "scope": "hub",
+        "title": "Payments hub: system context",
+        "include": [
+          "*"
+        ],
+        "exclude": [
+          "clear",
+          "payment"
+        ],
+        "direction": "lr"
+      },
+      {
+        "key": "containers-hub",
+        "type": "containers",
+        "scope": "hub",
+        "title": "Payments hub: containers, by network",
+        "include": [
+          "*"
+        ],
+        "exclude": [
+          "clear",
+          "payment"
+        ],
+        "direction": "lr"
+      },
+      {
+        "key": "change",
+        "type": "containers",
+        "scope": "hub",
+        "title": "Payments hub: what changes",
+        "include": [
+          "*",
+          "tag:Retiring"
+        ],
+        "exclude": [
+          "clear",
+          "payment"
+        ],
+        "direction": "lr",
+        "properties": {
+          "c4studio.glyphs.hide": "none"
+        }
+      },
+      {
+        "key": "traceability",
+        "type": "landscape",
+        "title": "Payments hub: from requirement to test",
+        "include": [
+          "hub",
+          "clear",
+          "payment",
+          "contract",
+          "tag:Record"
+        ],
+        "direction": "lr"
+      },
+      {
+        "key": "process",
+        "type": "landscape",
+        "title": "Clearing a payment",
+        "include": [
+          "tag:Process step",
+          "tag:Event",
+          "matched"
+        ],
+        "direction": "lr"
+      }
+    ]
   }
 }

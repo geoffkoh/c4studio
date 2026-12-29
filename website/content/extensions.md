@@ -47,6 +47,8 @@ c4studio reads the standard Structurizr DSL. This page covers what it adds on to
 | Dynamic perspectives | Behaviour | A perspective's `url` supplies its value live, when you allow it. |
 | `c4studio.calm.mappingFile` | CALM architecture metadata | Draws a FINOS CALM architecture with your own C4 mapping file instead of FINOS's default. |
 | `c4studio.calm.viewFamilies` | CALM architecture metadata | Which of the created views a CALM architecture gets. |
+| `c4studio.calm.views` | CALM architecture metadata | [Views of your own](calm-mapping.html#views-of-your-own-c4studiocalmviews), beside the created ones. |
+| `c4studio.group` | CALM node metadata | The [zone or other group](calm-mapping.html#zones-and-other-groups-c4studiogroup) a node is drawn in. |
 | `c4studio.calm.theme` | CALM architecture metadata | Styles a CALM architecture with Structurizr theme files, such as a house theme shared with your DSL workspaces. |
 | `c4studio.tags` | CALM node or relationship metadata | Gives a node or relationship [tags](calm-mapping.html#tags-and-settings-of-your-own-c4studiotags) for theme rules to match. |
 | `c4studio.calm.docs`, `c4studio.calm.adrs`, `c4studio.calm.adrsFormat` | CALM architecture metadata | Adds Markdown documentation and decision records to a CALM architecture. |
@@ -301,6 +303,7 @@ Seven keys in a CALM architecture's top-level `metadata` change how it is drawn 
 | --- | --- |
 | `c4studio.calm.mappingFile` | Names a C4 mapping file, in FINOS's own format, that maps node types your own way. |
 | `c4studio.calm.viewFamilies` | Lists the views to create, from `landscape`, `context`, `containers`, `components`, `deployment` and `flows`. |
+| `c4studio.calm.views` | Defines [views of your own](calm-mapping.html#views-of-your-own-c4studiocalmviews): a list of `{key, type, scope, include}`. |
 | `c4studio.calm.theme` | Names a Structurizr theme file, or a list of them, whose styles match the `CALM:<node-type>` and `CALM:control:<id>` tags. |
 | `c4studio.calm.docs` | Names a folder of Markdown documentation, or a list of them, as `!docs` does in DSL. |
 | `c4studio.calm.adrs` | Names a folder of decision records, or a list of them, as `!adrs` does in DSL. |

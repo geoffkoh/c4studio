@@ -74,7 +74,7 @@ A CALM file names no views; c4studio works them out from the model.
 | Sample | What it shows | Elements | Views |
 | --- | --- | --- | --- |
 | [start-here/internet-banking](calm/start-here/internet-banking/) | The same model as the Structurizr sample | 13 | 5 |
-| [features/notation](calm/features/notation/) | The same notation as the Structurizr sample, from CALM metadata | 18 | 8 |
+| [features/notation](calm/features/notation/) | The same notation as the Structurizr sample, from CALM metadata, with zones and views of its own | 29 | 7 |
 | [finos](calm/finos/) | Unmodified copies of FINOS's own examples: five steps of CALM's architecture, a larger platform, and the CALM tutorial. See [the CALM notes](calm/README.md) | 6 to 21 | 2 to 16 |
 
 Arranging a view in the Studio writes a `<name>.layout.json` beside the file.

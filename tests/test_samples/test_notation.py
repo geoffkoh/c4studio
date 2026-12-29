@@ -89,11 +89,7 @@ def test_every_setting_is_drawn_from_dsl(dsl: dict[str, dict[str, Any]]) -> None
 
 
 def test_every_setting_is_drawn_from_calm(calm: dict[str, dict[str, Any]]) -> None:
-    # No node in it is a process step, a record or a machine.
-    assert _unused(calm, "nodes", "notation", ELEMENT_STYLE) == {
-        "c4studio.shape",
-        "c4studio.label.position",
-    }
+    assert _unused(calm, "nodes", "notation", ELEMENT_STYLE) == set()
     assert _unused(calm, "nodes", "marks", ELEMENT_MARKS) == set()
     assert _unused(calm, "edges", "notation", RELATIONSHIP_STYLE) == set()
     assert _unused(calm, "edges", "marks", RELATIONSHIP_MARKS) == set()
@@ -132,6 +128,56 @@ def test_the_views_the_notation_was_asked_for() -> None:
     for view in workspace.views:
         written.update(view.properties)
     assert {setting.key for setting in VIEW_SETTINGS} <= written.keys()
+
+
+def test_calm_defines_the_views_it_does_not_get() -> None:
+    workspace = load_workspace(CALM)
+    assert {view.key for view in workspace.views} == {
+        "landscape",
+        "context-hub",
+        "containers-hub",
+        "change",
+        "deployment",
+        "traceability",
+        "process",
+    }
+
+
+@pytest.mark.parametrize(
+    ("theirs", "ours"),
+    [
+        ("containers-hub", "Containers"),
+        ("traceability", "Traceability"),
+        ("process", "Process"),
+    ],
+)
+def test_the_same_boxes_and_zones_from_either_language(
+    theirs: str,
+    ours: str,
+    dsl: dict[str, dict[str, Any]],
+    calm: dict[str, dict[str, Any]],
+) -> None:
+    def boxes(payload: dict[str, Any]) -> set[tuple[str, str]]:
+        names = {node["id"]: node["data"]["label"] for node in payload["nodes"]}
+        return {
+            (name, names.get(node.get("parentId", ""), ""))
+            for node in payload["nodes"]
+            for name in [names[node["id"]]]
+        }
+
+    assert boxes(calm[theirs]) == boxes(dsl[ours])
+
+
+def test_only_the_change_view_marks_what_changed(
+    calm: dict[str, dict[str, Any]],
+) -> None:
+    marked = {
+        key
+        for key, payload in calm.items()
+        for node in payload["nodes"]
+        if "change" in node["data"].get("marks", {}).get("glyph", {})
+    }
+    assert marked == {"change"}
 
 
 def test_a_box_is_drawn_the_same_from_either_language(
