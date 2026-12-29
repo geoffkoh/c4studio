@@ -8,13 +8,25 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
-## Unreleased
+## 0.9.2 (2026-12-29)
 
-- The arrow keys move a clicked element by 1px, or 10px with Shift, as
-  documented. They moved it by 5px or 20px. With Ctrl, Alt or ⌘ held they
-  no longer move it without saving.
-- Moving a box while the diagram is still animating keeps the move. It was
-  undone, and every box was saved half way to its place.
+A house notation: diagrams that say what is new, whose it is and what is
+still open, in the DSL and in FINOS CALM. And the Studio's diagram and editor
+can share the page three ways. Nothing here is drawn unless a model asks for
+it, apart from what the [upgrade guide](docs/MIGRATION.md) lists.
+
+**The Studio**
+
+- The Studio can show a diagram in greyscale or with a colour-vision deficiency
+  (**View ▾ › Seen in**). Exports keep their colours.
+- The Studio's file list says what each file is written in: DSL, JSON
+  (Structurizr's) or CALM. Only CALM files were marked.
+- The Studio's diagram and source editor can be side by side, one above the
+  other, or tabs, chosen with three buttons beside **Source**. A window with
+  no room for both shows tabs, where it showed a rail.
+
+**Drawing**
+
 - In a FINOS CALM architecture, `c4studio.*` keys in a node's or
   relationship's `metadata` work as the same properties do in DSL, and
   `c4studio.tags` gives it tags for a theme's rules to match.
@@ -53,13 +65,9 @@ extension is versioned and released separately.
   per style rule in use, each showing only what that rule sets.
 - A view's title can include its own or the workspace's properties, as in
   `title "${scope}: ${moment}"`.
-- A theme file with rules for relationships is no longer listed, or opened, as
-  a FINOS CALM architecture.
 - `c4 render --panels a,b,c` draws several views side by side as one SVG, a
   heading over each. `c4studio.panels.<name>` names such a set, which
   `c4 publish` also gives a page.
-- The Studio can show a diagram in greyscale or with a colour-vision deficiency
-  (**View ▾ › Seen in**). Exports keep their colours.
 - `c4 render` and `c4 publish` take a CALM timeline: one panel for each moment,
   headed by its name and date.
 - `c4studio.arrowhead` in a relationship style ends its lines in a `filled`,
@@ -72,6 +80,19 @@ extension is versioned and released separately.
 - `WebBrowser` and `Window` are drawn as one window: the border goes round
   the title bar too, the bar is a darker shade of the element's own colour,
   and a browser has an address bar. Their size is unchanged.
+
+**Fixes**
+
+- The arrow keys move a clicked element by 1px, or 10px with Shift, as
+  documented. They moved it by 5px or 20px. With Ctrl, Alt or ⌘ held they
+  no longer move it without saving.
+- Moving a box while the diagram is still animating keeps the move. It was
+  undone, and every box was saved half way to its place.
+- A theme file with rules for relationships is no longer listed, or opened, as
+  a FINOS CALM architecture.
+
+**Samples**
+
 - The repository's samples are grouped by purpose, one folder each:
   `samples/structurizr/start-here/`, `features/`, `complete/` and
   `rendering-checks/`, and `samples/calm/features/`. Links to the old paths
@@ -81,11 +102,6 @@ extension is versioned and released separately.
   `complete/insurance-claims/`.
   `samples/README.md` lists them all, and internet banking is there in both
   languages to compare.
-- The Studio's file list says what each file is written in: DSL, JSON
-  (Structurizr's) or CALM. Only CALM files were marked.
-- The Studio's diagram and source editor can be side by side, one above the
-  other, or tabs, chosen with three buttons beside **Source**. A window with
-  no room for both shows tabs, where it showed a rail.
 
 ## 0.9.1 (2026-12-25)
 

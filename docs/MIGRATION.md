@@ -17,7 +17,30 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
-## Unreleased
+## 0.9.2: a house notation
+
+New drawing settings, all opt-in (see [House notation](../website/content/notation.md)).
+Three things can look or read differently without being asked for.
+
+### Styles now apply to boundaries
+
+A style for a tag on a software system, container or deployment node, or for
+`Boundary` or `Group`, was ignored when that element was drawn as a boundary
+round others. It is now drawn, so its fill and border colours appear on the
+boundary. **Only workspaces that style such a tag are affected.** To style
+only the boxes, give them a tag of their own.
+
+### Browser and window shapes are redrawn
+
+`WebBrowser` and `Window` have one outline round the title bar and the box,
+and a bar in the element's own colour. They are the same size, so no layout
+moves.
+
+### Fractional widths are reported
+
+`strokeWidth 1.5` and `thickness 1.5` were cut down to a whole number without
+a word. They still are, as Structurizr takes only whole numbers, and are now
+reported. `c4studio.strokeWidth` and `c4studio.thickness` take fractions.
 
 ### Modules moved inside the Python package
 
