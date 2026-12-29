@@ -11867,6 +11867,15 @@ var LEGEND_OFFSET = 48;
 function nodeSize(node) {
 	return nodeBox(node.data ?? {});
 }
+/** The box as it is drawn. */
+function drawnSize(node) {
+	const data = node.data ?? {};
+	const width = nodeWidth(data);
+	return {
+		width,
+		height: nodeDrawnBox(data, width).height
+	};
+}
 var LAYOUT_ENGINES = ["dagre", "elk"];
 /** A layout engine name from untrusted input, or undefined if it is none. */
 function asLayoutEngine(value) {
@@ -11892,6 +11901,50 @@ function dagreLevel(items, edges, direction, spacing) {
 		});
 	}
 	return positions;
+}
+var GRID_ASPECT = 1.6;
+var LONGEST_LINE = 3;
+/**
+* Place boxes nothing joins in rows, in the order given (PP-409). An engine
+* that ranks by relationships has one rank to put them in: a single line.
+*/
+function gridLevel(items, gap, left) {
+	const tracksOf = (columns) => {
+		const widths = [];
+		const heights = [];
+		items.forEach(({ size }, index) => {
+			const [column, row] = [index % columns, Math.floor(index / columns)];
+			widths[column] = Math.max(widths[column] ?? 0, size.width);
+			heights[row] = Math.max(heights[row] ?? 0, size.height);
+		});
+		return {
+			widths,
+			heights
+		};
+	};
+	const total = (tracks) => tracks.reduce((a, b) => a + b, gap * (tracks.length - 1));
+	const misfit = (columns) => {
+		const { widths, heights } = tracksOf(columns);
+		const ratio = total(widths) / total(heights) / GRID_ASPECT;
+		return Math.max(ratio, 1 / ratio);
+	};
+	let columns = 1;
+	for (let more = 2; more <= items.length; more += 1) if (misfit(more) < misfit(columns)) columns = more;
+	const { widths, heights } = tracksOf(columns);
+	const start = (tracks, index) => tracks.slice(0, index).reduce((a, b) => a + b + gap, 0);
+	return new Map(items.map(({ id, size }, index) => {
+		const column = index % columns;
+		const inset = left ? 0 : (widths[column] - size.width) / 2;
+		return [id, {
+			x: start(widths, column) + inset,
+			y: start(heights, Math.floor(index / columns))
+		}];
+	}));
+}
+/** Whether a relationship joins two of the boxes, so there is an order to show. */
+function anyJoined(nodes, edges) {
+	const ids = new Set(nodes.map((node) => node.id));
+	return edges.some((e) => e.source !== e.target && ids.has(e.source) && ids.has(e.target));
 }
 /** Parent/child indices over the node list. */
 function buildHierarchy(nodes) {
@@ -11928,12 +11981,16 @@ function ancestorAtLevel(id, parentId, parentOf) {
 * the automatic ones.
 */
 async function layoutGraphWithRoutes(nodes, edges, direction = "TB", options) {
+	if (!anyJoined(nodes, edges)) return {
+		nodes: layoutByLevel(nodes, [], direction, options, true),
+		routes: /* @__PURE__ */ new Map()
+	};
 	if (options?.engine === "elk") {
 		const placed = await layoutWithElk(nodes, edges, direction, options);
 		if (placed) return placed;
 	}
 	return {
-		nodes: await layoutWithDagre(nodes, edges, direction, options),
+		nodes: layoutByLevel(nodes, edges, direction, options),
 		routes: /* @__PURE__ */ new Map()
 	};
 }
@@ -12044,20 +12101,22 @@ async function layoutWithElk(nodes, edges, direction, options) {
 		routes: elkRoutes(placement, nodes, edges)
 	};
 }
-async function layoutWithDagre(nodes, edges, direction, spacing) {
+/** dagre one level at a time or, with nothing joined, a `grid` at each. */
+function layoutByLevel(nodes, edges, direction, spacing, grid = false) {
 	const { parentOf, childrenOf } = buildHierarchy(nodes);
 	const positions = /* @__PURE__ */ new Map();
 	const groupSizes = /* @__PURE__ */ new Map();
 	const byId = new Map(nodes.map((node) => [node.id, node]));
-	const sizeOf = (node) => groupSizes.get(node.id) ?? nodeSize(node);
+	const boxOf = grid ? drawnSize : nodeSize;
+	const sizeOf = (node) => groupSizes.get(node.id) ?? boxOf(node);
 	const labelWidthOf = (id) => {
 		const boundary = id === void 0 ? void 0 : byId.get(id);
 		return boundary ? boundaryMinWidth(boundary.data ?? {}) : 0;
 	};
-	function levelDirection(parentId) {
-		if (parentId === void 0) return direction;
+	function hintOf(parentId) {
+		if (parentId === void 0) return void 0;
 		const hint = (byId.get(parentId)?.data)?.rankDirection;
-		return hint === "TB" || hint === "BT" || hint === "LR" || hint === "RL" ? hint : direction;
+		return hint === "TB" || hint === "BT" || hint === "LR" || hint === "RL" ? hint : void 0;
 	}
 	function edgesAtLevel(parentId) {
 		const seen = /* @__PURE__ */ new Set();
@@ -12080,10 +12139,12 @@ async function layoutWithDagre(nodes, edges, direction, spacing) {
 	function layoutLevel(parentId) {
 		const children = childrenOf.get(parentId) ?? [];
 		for (const child of children) if (childrenOf.has(child.id)) groupSizes.set(child.id, layoutLevel(child.id));
-		const laidOut = dagreLevel(children.map((c) => ({
+		const items = children.map((c) => ({
 			id: c.id,
 			size: sizeOf(c)
-		})), edgesAtLevel(parentId), levelDirection(parentId), spacing);
+		}));
+		const hint = hintOf(parentId);
+		const laidOut = grid && !hint && children.length > LONGEST_LINE ? gridLevel(items, spacing?.nodeSeparation ?? DEFAULT_NODE_SEPARATION, children.some((child) => childrenOf.has(child.id))) : dagreLevel(items, edgesAtLevel(parentId), hint ?? direction, spacing);
 		let maxX = 0;
 		let maxY = 0;
 		let minX = Number.POSITIVE_INFINITY;

@@ -37,7 +37,12 @@ from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.layout_sidecar import read_routing
 from c4studio.lint.rules import InvalidLayoutEngine
 from c4studio.models import View, Workspace
-from c4studio.render import RenderError, node_executable, renderer_script
+from c4studio.render import (
+    RenderError,
+    node_executable,
+    render_view,
+    renderer_script,
+)
 from c4studio.webapp.server import create_app
 
 DSL = """
@@ -390,3 +395,60 @@ class TestRoutes:
         assert len(routed) == 1
         assert _is_orthogonal(routed[0])
         assert "999" in routed[0]
+
+
+def _places(body: str, engine: str) -> dict[str, tuple[float, float]]:
+    """The centre of each box, by name, in a view of the whole ``body``."""
+    workspace = parse_dsl(f"""
+workspace {{
+    model {{
+        {body}
+    }}
+    views {{
+        systemLandscape V {{
+            include *
+            autoLayout lr
+        }}
+    }}
+}}
+""")
+    svg = render_view(workspace, workspace.views[0], layout_engine=engine)
+    found = re.findall(
+        r'<text x="([-\d.]+)" y="([-\d.]+)"[^>]*font-size="13"[^>]*>([^<]+)<', svg
+    )
+    return {name: (float(x), float(y)) for x, y, name in found}
+
+
+def _systems(count: int, prefix: str = "S") -> str:
+    return "\n".join(f'softwareSystem "{prefix}{i}"' for i in range(count))
+
+
+@needs_node
+@pytest.mark.parametrize("engine", ["dagre", "elk"])
+class TestNothingJoined:
+    """A view with no relationships is a grid, not one line (PP-409)."""
+
+    def test_boxes_are_in_rows_in_the_order_written(self, engine: str) -> None:
+        places = _places(_systems(9), engine)
+        assert sorted(places, key=lambda n: places[n][::-1]) == [
+            f"S{i}" for i in range(9)
+        ]
+        columns, rows = (len({at[axis] for at in places.values()}) for axis in (0, 1))
+        assert columns > 1 and rows > 1 and columns * rows - 9 < columns
+
+    def test_so_are_the_boxes_in_a_group(self, engine: str) -> None:
+        body = f'group "G" {{\n{_systems(6)}\n}}\ngroup "H" {{\n{_systems(5, "T")}\n}}'
+        places = _places(body, engine)
+        for prefix in "ST":
+            inside = [at for name, at in places.items() if name.startswith(prefix)]
+            assert len({x for x, _ in inside}) > 1 and len({y for _, y in inside}) > 1
+
+    def test_a_few_stay_a_line_the_way_the_view_goes(self, engine: str) -> None:
+        places = _places(_systems(3), engine)
+        assert len({y for _, y in places.values()}) == 3
+        assert len({x for x, _ in places.values()}) == 1
+
+    def test_one_relationship_is_an_order_to_show(self, engine: str) -> None:
+        joined = _systems(5) + '\na = softwareSystem "A"\nb = softwareSystem "B"\n'
+        places = _places(joined + 'a -> b "Calls"', engine)
+        assert places["A"][0] < places["B"][0]

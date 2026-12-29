@@ -132,6 +132,7 @@ workspace "Engines" {
 ```
 
 - `autoLayout` direction and spacing apply under either engine, and so do `c4studio.autolayout` hints.
+- Both engines order boxes by the relationships between them. A view where nothing is joined, such as a map of capabilities or a list of systems, is laid out as a grid instead, in the order the model has them, and so is each group in it. Up to three boxes stay in a line, and a boundary with `c4studio.autolayout` keeps to its direction.
 - The engine only places what has no saved position. To see a view you have already arranged under the other engine, use **Reset layout → With dagre** (or **With ELK**) in the Studio, or `c4 render --no-layout --layout-engine dagre`.
 - A value other than `dagre` or `elk` falls back to ELK, and `c4 lint` reports it.
 - ELK's lines are saved with the layout, and `c4 render` draws them too. A line keeps ELK's route until you move or resize a box at either end of it; it then follows the toolbar's line style again. Choosing a line style hands every line back to that style. A route you drag into shape yourself is yours, and stays.
