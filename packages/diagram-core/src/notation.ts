@@ -22,6 +22,9 @@ export interface ElementNotation {
   labelPosition?: string;
   /** "hatch" | "none", over the fill. */
   fillPattern?: string;
+  /** In a key's row, the sign its rule gives (PP-403); on a box or a line
+      the server puts it with the marks. */
+  glyph?: GlyphMarks;
   /** Where a boundary's label sits; the bottom left when absent. */
   boundaryLabel?: string;
   /** "zone" for a place: a wash, a thin line and a tab with the name. */
@@ -66,6 +69,8 @@ export interface RelationshipMarks {
 /** The drawing settings a relationship style can carry. */
 export interface RelationshipNotation {
   thickness?: number;
+  /** As an element's. */
+  glyph?: GlyphMarks;
   /** `c4studio.label.color`: a colour, or "line" for the line's (PP-381). */
   labelColor?: string;
   /** "filled" | "open" | "hollow" | "none" (PP-366). */

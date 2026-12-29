@@ -67,7 +67,7 @@ import { dashMarkup, dashPaint, escapeXml, FONT, swatchDash, round, textPrim, to
 import { fitMono, MONO } from "./badges";
 import { ringPrim } from "./ring";
 import { labelBox, lineMarkPrims } from "./lineMarks";
-import { cueSwatchPrims, isCue } from "./legendCue";
+import { cueSwatchPrims, isCue, signPrims } from "./legendCue";
 import { tagRowPrims } from "./tags";
 import { HATCH_FILL, hatchPattern, isHatched } from "./hatch";
 import { inkOnCanvas } from "./colour";
@@ -949,6 +949,10 @@ const LEGEND_LINE_MAX_WIDTH = 3;
  * row does not depend on a marker def existing for this colour.
  */
 function legendLineSwatch(entry: LegendEntry, x: number, y: number): string {
+  return lineSwatch(entry, x, y) + toMarkup(signPrims(entry.notation?.glyph, x + 9, y + 6));
+}
+
+function lineSwatch(entry: LegendEntry, x: number, y: number): string {
   const colour = entry.colour || EDGE_COLOUR;
   const width = Math.min(entry.thickness ?? EDGE_WIDTH, LEGEND_LINE_MAX_WIDTH);
   // Swatch-scale dashes, not the edge's width-scaled ones: an 18px line

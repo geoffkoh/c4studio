@@ -827,3 +827,76 @@ def test_an_unknown_key_mode_is_reported() -> None:
 )
 def test_badge_colours(value: str, read: object) -> None:
     assert notation.BADGES_COLOUR.read(value) == read
+
+
+@pytest.mark.parametrize(
+    ("styled", "own", "drawn"),
+    [
+        ("cross", None, {"state": "cross"}),
+        (None, "+", {"change": "+"}),
+        ("cross", "hourglass", {"state": "hourglass"}),
+        ("cross", "-", {"state": "cross", "change": "-"}),
+        ("cross", "none", None),
+        ("none", "~", {"change": "~"}),
+        ("none", None, None),
+    ],
+)
+def test_an_elements_sign_wins_over_its_styles(
+    styled: str | None, own: str | None, drawn: dict[str, str] | None
+) -> None:
+    def body(value: str | None) -> str:
+        return _properties(glyph=value) if value else ""
+
+    payload = react_flow_graph(
+        workspace := parse_dsl(f"""
+workspace {{
+    model {{
+        a = softwareSystem "A" {{ {body(own)} }}
+        b = softwareSystem "B"
+        a -> b "Calls" {{ {body(own)} }}
+    }}
+    views {{
+        systemLandscape V {{ include * }}
+        styles {{
+            element "Element" {{ {body(styled)} }}
+            relationship "Relationship" {{ {body(styled)} }}
+        }}
+    }}
+}}
+"""),
+        workspace.views[0],
+    )
+    node = next(n["data"] for n in payload["nodes"] if n["id"] == "a")
+    [edge] = payload["edges"]
+    for item in (node, edge):
+        assert item.get("marks", {}).get("glyph") == drawn
+        assert "glyph" not in item.get("notation", {})
+
+
+def test_a_rule_that_only_gives_a_sign_has_it_in_the_key() -> None:
+    workspace = parse_dsl("""
+workspace {
+    model {
+        a = softwareSystem "A" "" "Going"
+    }
+    views {
+        systemLandscape V {
+            include *
+            properties {
+                "c4studio.legend.mode" "cues"
+            }
+        }
+        styles {
+            element "Going" {
+                properties {
+                    "c4studio.glyph" "cross"
+                    "c4studio.legend" "Retiring"
+                }
+            }
+        }
+    }
+}
+""")
+    [row] = react_flow_graph(workspace, workspace.views[0])["legend"]
+    assert row["label"] == "Retiring"
+    assert row["notation"] == {"glyph": {"state": "cross"}}

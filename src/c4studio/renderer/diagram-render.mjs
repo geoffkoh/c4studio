@@ -12647,11 +12647,15 @@ function cueSwatchPrims(entry, x, y, size) {
 		fill: attrs.fill ?? paint.fill
 	}));
 	const prims = isHatched(entry) ? hatched(outline, paint.fill) : outline;
+	const sign = signPrims(entry.notation?.glyph, x + size / 2, y + size / 2);
+	if (sign.length) return !entry.colour && !entry.stroke && !entry.shape && !entry.border && !entry.strokeWidth && !isHatched(entry) ? sign : [...prims, ...sign];
 	return entry.textColour && !entry.colour && !entry.stroke && !entry.shape && !entry.border ? [...prims, textPrim("a", x + size / 2, y + size / 2 + 3, 10, entry.textColour, {
 		fontWeight: 600,
 		textAnchor: "middle"
 	})] : prims;
 }
+/** The sign a row's rule gives; of two, the state's. */
+var signPrims = (glyph, cx, cy) => glyph?.state ? stateGlyph(glyph, cx, cy) : changeGlyph(glyph, cx, cy);
 function shapeOf(shape, { x, y, width, height }, size) {
 	const own = outlineOf(shape);
 	if (own) {
@@ -13169,6 +13173,9 @@ var LEGEND_LINE_MAX_WIDTH = 3;
 * row does not depend on a marker def existing for this colour.
 */
 function legendLineSwatch(entry, x, y) {
+	return lineSwatch(entry, x, y) + toMarkup(signPrims(entry.notation?.glyph, x + 9, y + 6));
+}
+function lineSwatch(entry, x, y) {
 	const colour = entry.colour || "#707070";
 	const width = Math.min(entry.thickness ?? 2, LEGEND_LINE_MAX_WIDTH);
 	const dash = dashMarkup(swatchDash(asEdgeLineStyle(entry.lineStyle), width));

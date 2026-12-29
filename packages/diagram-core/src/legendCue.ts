@@ -4,7 +4,8 @@
 
 import { prim, swatchDash, textPrim, type Prim } from "./drawing";
 import { hatched, isHatched } from "./hatch";
-import type { ElementNotation } from "./notation";
+import { changeGlyph, stateGlyph } from "./glyphs";
+import type { ElementNotation, GlyphMarks } from "./notation";
 import { outlineOf } from "./outlines";
 
 export interface CueEntry {
@@ -44,6 +45,12 @@ export function cueSwatchPrims(entry: CueEntry, x: number, y: number, size: numb
     prim(tag, { ...attrs, ...paint, fill: attrs.fill ?? paint.fill }),
   );
   const prims = isHatched(entry) ? hatched(outline, paint.fill) : outline;
+  const sign = signPrims(entry.notation?.glyph, x + size / 2, y + size / 2);
+  if (sign.length) {
+    // On a box that shows what else the rule sets, or on its own.
+    const alone = !entry.colour && !entry.stroke && !entry.shape && !entry.border && !entry.strokeWidth;
+    return alone && !isHatched(entry) ? sign : [...prims, ...sign];
+  }
   // A rule that sets nothing but the text's colour has only that to show.
   const onlyText =
     entry.textColour && !entry.colour && !entry.stroke && !entry.shape && !entry.border;
@@ -57,6 +64,10 @@ export function cueSwatchPrims(entry: CueEntry, x: number, y: number, size: numb
       ]
     : prims;
 }
+
+/** The sign a row's rule gives; of two, the state's. */
+export const signPrims = (glyph: GlyphMarks | undefined, cx: number, cy: number): Prim[] =>
+  glyph?.state ? stateGlyph(glyph, cx, cy) : changeGlyph(glyph, cx, cy);
 
 type Shape = [tag: string, attrs: Record<string, string | number | undefined>];
 

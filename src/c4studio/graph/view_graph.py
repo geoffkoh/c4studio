@@ -23,6 +23,7 @@ from c4studio.graph.notation import (
     ELEMENT_MARKS,
     ELEMENT_STYLE,
     FILL_PATTERN,
+    GLYPH,
     LABEL_POSITION,
     LEGEND_MODE,
     MARKS,
@@ -31,6 +32,7 @@ from c4studio.graph.notation import (
     RELATIONSHIP_STYLE,
     SIZED_SHAPES,
     apply_style,
+    over_sign,
     read_settings,
     with_identifier,
 )
@@ -1447,10 +1449,32 @@ def _attach_marks(workspace: Workspace, nodes: list[GraphNode]) -> None:
     index = _properties_by_element(workspace)
     for node in nodes:
         found = read_settings(ELEMENT_MARKS, index.get(node["id"], {}))
-        # What is switched off is not there.
-        marks = {field: value for field, value in found.items() if value}
+        # What is switched off is not there; a sign's `none` also undoes a
+        # style's, which `_settle_signs` sees to.
+        marks = {k: v for k, v in found.items() if v or k == GLYPH.field}
         if marks:
             node["data"][MARKS] = marks
+
+
+def _settle_signs(data: GraphData) -> None:
+    """Move the signs styles give to the marks, under the item's own.
+
+    Both ways of asking for one then draw the same thing (PP-403).
+    """
+    for item in (*data["nodes"], *data["edges"]):
+        facts = item["data"]
+        styled = facts.get(NOTATION, {}).pop(GLYPH.field, None)
+        if not facts.get(NOTATION, True):
+            del facts[NOTATION]
+        marks = facts.get(MARKS, {})
+        own = marks.pop(GLYPH.field, None)
+        sign = styled if own is None else over_sign(styled, own)
+        if sign:
+            marks[GLYPH.field] = sign
+        if marks:
+            facts[MARKS] = marks
+        else:
+            facts.pop(MARKS, None)
 
 
 def _edge_text(styles: list[RelationshipStyle], rel: Relationship) -> tuple[str, str]:
@@ -1966,6 +1990,7 @@ def build_view_graph(
         data["legend"] = legend_entries(data["nodes"], data["edges"])
     _attach_perspectives(workspace, data)
     _attach_marks(workspace, data["nodes"])
+    _settle_signs(data)
     _key_references(data)
     settings = {**workspace.properties, **view.properties}
     if read_settings((LEGEND_MODE,), settings).get(LEGEND_MODE.field) == "cues":

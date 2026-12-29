@@ -1036,7 +1036,7 @@ not know. Nothing here changes the grammar.
 | `c4studio.panels.<name>` | On the workspace, or in the `views` block | The keys of the views to show side by side, comma separated. `c4 render --panels <name>` draws them as one SVG, and `c4 publish` gives the set a page. |
 | `c4studio.timeline.view` | In a CALM **timeline's** `metadata` | The key of the view `c4 render` and `c4 publish` draw of every moment. Without it, each architecture's first. |
 | `c4studio.badges` | On an element or a relationship | Short texts, comma separated, drawn as pills on the box's top right edge or after the line's label. Three or more show as `FIRST +n`. |
-| `c4studio.glyph` | On an element or a relationship | A sign in a top corner: `?`, `hourglass` or `cross` in a disc on the right, `+`, `~` or `-` in a square on the left, or one of each, comma separated. |
+| `c4studio.glyph` | On an element or a relationship, or in a style's `properties` | A sign in a top corner: `?`, `hourglass` or `cross` in a disc on the right, `+`, `~` or `-` in a square on the left, or one of each, comma separated. An element's own wins over its style's, corner by corner; `none` removes both. |
 | `c4studio.label.position` | In an **element** style's `properties` | `below`: the text goes under the shape, which takes the style's `width` and `height` (72 by 48 without them). `inside` keeps it in a `Circle`, `Ellipse` or `Diamond` that has a size; without either, it goes below when it does not fit. |
 | `c4studio.badges.color` | In an element or relationship style's `properties` | Their colour; `#b3261e` without it. `ASM: #e8741c` colours the badges starting `ASM`, alone or after the colour for the rest. Badges in the plain colour come first. |
 

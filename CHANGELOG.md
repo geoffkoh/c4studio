@@ -30,6 +30,8 @@ extension is versioned and released separately.
 - The `Diamond` shape is a diamond, where it was a rounded box. It is 56 pixels
   across unless the style has a `width` and `height`, with its text under it
   when there is no room inside.
+- `c4studio.glyph` can be set in a style, for every element or relationship with
+  a tag. An element's own sign wins, and `none` removes it.
 
 ## 0.9.2 (2026-12-29)
 
