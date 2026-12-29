@@ -1540,6 +1540,8 @@ var shadePrims = (own, box, scale) => (own.shades?.(box, scale) ?? []).map(({ d,
 }));
 /** `.node--mobile-*`'s thick sides, 7px of translucent black. */
 var DEVICE_FRAME = 7;
+/** How far a window's title bar rises above its box. */
+var TITLE_BAR = 13;
 /**
 * The box outline, drawn as the Studio's CSS draws each shape. `box` is the
 * box itself; a cap, tab or title bar goes in the room above it. The
@@ -1637,28 +1639,56 @@ function shapePrims(data, box, fill) {
 		}
 		case "WebBrowser":
 		case "Window": {
-			const bar = roundedRect(x, y - 13, width, 14, [
+			const top = y - TITLE_BAR;
+			const line = data.strokeWidth ?? 1;
+			const middle = y - TITLE_BAR / 2;
+			const window = roundedRect(x, top, width, height + TITLE_BAR, corners(6, 6));
+			const bar = roundedRect(x, top, width, TITLE_BAR, [
 				[6, 6],
 				[6, 6],
 				[0, 0],
 				[0, 0]
 			]);
+			const light = {
+				fill: "#ffffff",
+				fillOpacity: .85
+			};
+			const first = x + 9;
+			const address = first + 21;
 			return [
-				rect({
-					rx: 6,
-					ry: 6
-				}),
+				path(window, fillPaint(data, fill)),
 				path(bar, {
 					fill: "#000000",
-					fillOpacity: "0.22"
+					fillOpacity: .22
 				}),
-				prim("text", {
-					x: x + 8,
-					y: y - 3.5,
-					fontSize: 7,
-					fill: "#ffffff",
-					fillOpacity: "0.85"
-				}, "• • •")
+				...[
+					0,
+					6,
+					12
+				].map((dx) => prim("circle", {
+					cx: round(first + dx),
+					cy: middle,
+					r: 1.75,
+					...light
+				})),
+				...data.shape === "WebBrowser" ? [prim("rect", {
+					x: round(address),
+					y: middle - 3,
+					width: round(x + width - 9 - address),
+					height: 6,
+					rx: 3,
+					ry: 3,
+					...light
+				})] : [],
+				path(`M ${round(x)} ${round(y)} H ${round(x + width)}`, {
+					stroke: data.stroke || "rgba(0,0,0,0.12)",
+					strokeWidth: Math.min(line, 1.5)
+				}),
+				path(window, {
+					...paint,
+					fill: "none",
+					fillOpacity: void 0
+				})
 			];
 		}
 		case "MobileDevicePortrait":
