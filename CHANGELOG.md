@@ -12,6 +12,9 @@ extension is versioned and released separately.
 
 - In documentation on a published site, `\|` in a table is a pipe, as on GitHub.
   It split the cell, and the rest of the row moved along.
+- A view in `c4studio.calm.views` can leave out a relationship: `exclude` takes
+  its `unique-id`, and `tag:Name` now matches relationships as well as nodes.
+  If a view already excludes a tag that relationships have, those lines go too.
 
 ## 0.9.4 (2027-01-01)
 

@@ -28,7 +28,7 @@ the standard set does not show, under :data:`OWN_VIEWS_KEY` (PP-410).
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -52,6 +52,7 @@ from c4studio.models import (
     ViewType,
     Workspace,
 )
+from c4studio.models.replication import replicated_relationships
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]+")
 
@@ -410,6 +411,39 @@ def add_own_views(projection: Projection, written: Any, report: Report) -> None:
         _place(workspace, view)
 
 
+def _lines(
+    term: str, projection: Projection, all_nodes: Mapping[str, _Node]
+) -> list[str]:
+    """The model relationships one ``exclude`` term names (PP-430).
+
+    A relationship's id, or ``tag:<tag>``. A node's id is the node, whose
+    lines go with it.
+    """
+    if term in all_nodes:
+        return []
+    if term in projection.relationship_ids:
+        return projection.relationship_ids[term]
+    kind, _, name = (part.strip() for part in term.partition(":"))
+    if kind != "tag" or not name:
+        return []
+    return [r.id for r in projection.workspace.relationships if r.id and name in r.tags]
+
+
+def _instance_pairs(
+    workspace: Workspace, environment: str, left_out: Collection[str]
+) -> list[tuple[str, str]]:
+    """The lines between deployed copies that go when ``left_out`` does.
+
+    A deployment view draws one line between two instances however many
+    relationships they have, so it goes only when all of them do.
+    """
+    pairs: dict[tuple[str, str], bool] = {}
+    for copy in replicated_relationships(workspace, environment):
+        gone = copy.relationship.id in left_out
+        pairs[copy.pair] = pairs.get(copy.pair, True) and gone
+    return [pair for pair, gone in pairs.items() if gone]
+
+
 def _own_view(
     entry: dict[str, Any],
     index: int,
@@ -417,6 +451,8 @@ def _own_view(
     nodes: Mapping[str, _Node],
     report: Report,
 ) -> View | None:
+    workspace = projection.workspace
+
     def text(name: str) -> str:
         value = entry.get(name, "")
         if isinstance(value, str):
@@ -480,18 +516,31 @@ def _own_view(
     else:
         report((index, "properties"), "must be an object")
 
+    left_out_lines: dict[str, None] = {}
+
     def ids(name: str) -> tuple[bool, list[str]]:
         """Whether ``*`` is among the terms, and what the others draw."""
         terms = entry.get(name, [])
         terms = terms.split(",") if isinstance(terms, str) else terms
         if not isinstance(terms, list) or not all(isinstance(t, str) for t in terms):
-            report((index, name), "must be a list of node ids, tag:… and group:…")
+            report((index, name), "must be a list of ids, tag:… and group:…")
             return False, []
         everything = False
         found: dict[str, None] = {}
+        lines: list[str] = []
         for term in filter(None, map(str.strip, terms)):
             if term == "*":
                 everything = True
+                continue
+            if name == "exclude":
+                lines = _lines(term, projection, nodes)
+                left_out_lines.update(dict.fromkeys(lines))
+            elif term in projection.relationship_ids and term not in nodes:
+                report(
+                    (index, name),
+                    f"'{term}' is a relationship; one is drawn when both its "
+                    "ends are, so include those",
+                )
                 continue
             matched = [
                 eid
@@ -500,7 +549,7 @@ def _own_view(
                     nodes[nid].deployed if kind == "deployment" else nodes[nid].static
                 )
             ]
-            if not matched:
+            if not matched and not lines:
                 report((index, name), f"'{term}' matches nothing this view can show")
             found.update(dict.fromkeys(matched))
         return everything, list(found)
@@ -513,6 +562,11 @@ def _own_view(
     left_out, view.excluded_ids = ids("exclude")
     if left_out:
         report((index, "exclude"), "'*' would leave nothing; ignored")
+    view.excluded_relationship_ids = list(left_out_lines)
+    if kind == "deployment" and left_out_lines:
+        view.excluded_instance_pairs = _instance_pairs(
+            workspace, view.environment, left_out_lines
+        )
     return view
 
 

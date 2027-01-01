@@ -269,6 +269,33 @@ def test_every_workspace_in_the_docs_and_tests_is_the_same(tmp_path: Path) -> No
     assert equal >= 190
 
 
+def test_calm_views_leave_out_the_same_relationships(tmp_path: Path) -> None:
+    shop = ROOT / "samples" / "online-shop" / "shop.architecture.json"
+    architecture = json.loads(shop.read_text("utf-8"))
+    connects = [
+        r for r in architecture["relationships"] if "connects" in r["relationship-type"]
+    ]
+    connects[0].setdefault("metadata", {})["c4studio.tags"] = ["Quiet"]
+    # Two between one pair: a deployment draws a line while either is left.
+    twin = {**copy.deepcopy(connects[0]), "unique-id": "twin", "metadata": {}}
+    architecture["relationships"].append(twin)
+    everything = [r["unique-id"] for r in architecture["relationships"]]
+    terms = [*([x] for x in everything), ["tag:Quiet"], ["tag:Quiet", "twin"]]
+    terms += [everything, ["nope"]]
+    del architecture["metadata"]["c4studio.calm.theme"]
+    architecture["metadata"]["c4studio.calm.views"] = [
+        {"key": f"{kind}-{n}", "type": kind, "exclude": term}
+        for kind in ("landscape", "containers", "deployment")
+        for n, term in enumerate(terms)
+    ]
+    path = tmp_path / "shop.architecture.json"
+    path.write_text(json.dumps(architecture), "utf-8")
+    problems, refused, equal = _compare([path])
+    assert not problems, "\n".join(problems)
+    assert not refused
+    assert equal >= 3 * len(terms)
+
+
 @pytest.mark.parametrize(
     "theme",
     ["theme default", 'theme "https://x.test/t.json"', 'theme "gone.json"', "theme x"],
