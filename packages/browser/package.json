@@ -1,11 +1,28 @@
 {
-  "name": "@c4studio/browser",
-  "private": true,
+  "name": "c4studio",
   "version": "0.1.0",
   "type": "module",
-  "description": "c4studio in a page: reads Structurizr DSL and FINOS CALM in the browser and draws them with diagram-core. Its readers mirror the Python ones, and tests/test_browser_reader.py holds the two together.",
+  "description": "Draws C4 architecture diagrams in a web page from Structurizr DSL or FINOS CALM, with no server.",
+  "keywords": ["c4", "c4-model", "architecture", "diagram", "diagrams-as-code", "structurizr", "calm", "finos"],
+  "homepage": "https://geoffkoh.github.io/c4studio/",
+  "bugs": "https://github.com/geoffkoh/c4studio/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geoffkoh/c4studio.git",
+    "directory": "packages/browser"
+  },
+  "license": "MIT AND EPL-2.0",
+  "author": "Geoffrey Koh",
+  "jsdelivr": "dist/c4studio.js",
+  "unpkg": "dist/c4studio.js",
+  "files": [
+    "dist/c4studio.js",
+    "dist/elk.bundled.js",
+    "dist/elkjs-LICENSE.md"
+  ],
   "scripts": {
-    "build": "tsc --noEmit && vite build && vite build --mode reader && node scripts/demo.mjs"
+    "build": "tsc --noEmit && vite build && vite build --mode reader && node scripts/demo.mjs",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

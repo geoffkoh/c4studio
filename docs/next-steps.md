@@ -63,7 +63,11 @@ it is for — it is the thing you read *first*, so it has to stay short.
 - **`packages/browser`** reads the DSL and CALM in TypeScript and draws them in
   a page. CI compares it with Python, so a change to the reader or the graph
   now has two halves. The notes are in `module-notes.md`.
-- **Not shipped**: no npm package, not in the wheel, not on the site. Next, if
+- **Ready for npm, not published** (PP-429). The owner publishes `0.1.0` by
+  hand, then names `browser-publish.yml` as the package's trusted publisher on
+  npmjs.com, allowing `npm publish`. After that a `browser-v<version>` tag does
+  it. Until then the README's links do not work.
+- **Not in the wheel, not on the site.** Next, if
   wanted: a browser extension that draws the blocks on GitHub, then a
   Confluence macro (Forge). ELK is most of the download.
 

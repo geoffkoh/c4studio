@@ -168,8 +168,12 @@ jobs:
         env:
           C4STUDIO_BROWSER_CHECK: "1"
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install the browsers
+        # Firefox and WebKit are for the browser library only.
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: The browser library in Chromium, Firefox and WebKit
+        run: npm run test:browsers
 
       - name: Layout assertions
         # --ignore-snapshots on purpose. The screenshot baselines are
