@@ -119,14 +119,14 @@ the file still loads.
 
 | Keyword | Support | Notes |
 | --- | --- | --- |
-| `styles { element … }` | ◐ | Every property parses. Painted: `background`, `color`, `shape`, `icon`, `border`, `stroke`, `strokeWidth`, `opacity`, `metadata`, `description`. Parsed and exported but **not** painted: `width`, `height`, `fontSize`, `iconPosition` — each warns (`ignored-style-property`), as does an unrecognised property name (`unknown-style-property`). `height` matters less than it looks: a node is already sized to fit its own text (see below) |
+| `styles { element … }` | ◐ | Every property parses. Painted: `background`, `color`, `shape`, `icon`, `border`, `stroke`, `strokeWidth`, `opacity`, `metadata`, `description`, and `width` and `height` for a `Circle`, `Ellipse` or `Diamond`, or with `c4studio.label.position` `below`. Parsed and exported but **not** painted: `fontSize`, `iconPosition`, and `width` and `height` on any other shape — each warns (`ignored-style-property`), as does an unrecognised property name (`unknown-style-property`). `height` matters less than it looks: a node is already sized to fit its own text (see below) |
 | `styles { relationship … }` | ◐ | Every property parses and exports. Painted: `color`, `style` / `dashed` (solid/dashed/dotted; `style` wins when both are set), `thickness`, `opacity`, `metadata`, `description`. `routing Orthogonal` draws the line with the step router, on the canvas and in `c4 render`, whatever the toolbar's line style; `Direct` and `Curved` leave the toolbar's style in charge, and a later rule overrides an earlier one. Parsed and exported but **not** painted: `jump`, `position`, `width`, `fontSize`. Unstyled relationships render dashed, 2px, `#707070` (slightly lighter than Structurizr's `#444444`), so mark special edges with `style dotted`/`style solid` or a colour, not `dashed true`. Every styled tag in use becomes a legend row named after it, so the tag is the wording the reader sees — or the `c4studio.legend` property when the tag is not enough |
 | `styles { … properties { … } }` | ✅ | Valid in both element and relationship styles, and round-tripped through JSON. c4studio reads its own keys here, such as `c4studio.legend` for a style's legend label; Structurizr ignores them |
 | `light { … }` / `dark { … }` | ◐ | Colour-scheme variants parse; the viewer renders one scheme |
 | `theme <url\|default\|file>` | ✅ | A URL is fetched, cached and merged; workspace styles win. A file is read relative to the workspace and inlined at parse time, icons as `data:` URIs, so it needs no network. Structurizr lets declaration order decide between a file theme and the workspace's styles; here the workspace always wins, the same rule as a URL theme |
 | `themes <url\|file> <url\|file…>` | ✅ | URLs and files mix freely |
 | `branding { … }` | ✅ | Logo and font, including the font URL |
-| `terminology { … }` | ✅ | |
+| `terminology { … }` | ◐ | Parsed and exported; nothing drawn uses it, so a box still says `[Container]` |
 
 ### How much text a node shows
 

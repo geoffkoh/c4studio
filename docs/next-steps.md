@@ -45,8 +45,8 @@ folded into Diagrams as an editor panel (PP-214).
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on Windows and Python 3.14, and on macOS after each merge only (PP-389) |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | Nothing waiting for PyPI since 0.9.5. The browser library is on npm, 0.2.0, versioned on its own (PP-429). Next: the owner's 1.0 review |
-| Open `PP` tickets | PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
+| Next release | Nothing waiting for PyPI since 0.9.5. The browser library is on npm, 0.2.0, versioned on its own (PP-429). Next: 0.10, the first half of the 1.0 plan (`1.0-plan.md`) |
+| Open `PP` tickets | The 1.0 plan (PP-434) and its PP-435, PP-436, PP-437; PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Five live examples, all with `architecture-portal` (PP-422): `example/` (this codebase), `example-bank/`, `example-shop/` and `example-shop-calm/` (what the tutorials build, `samples/online-shop/`), and `example-calm/` (the notation sample) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
 
@@ -435,6 +435,8 @@ time, and the sample landed last.
 
 ## Open now
 
+- **The 1.0 plan** (`1.0-plan.md`, PP-434): 0.10 first, then outside use,
+  then 1.0. Start with PP-435, custom views and custom elements.
 - **The 0.9 plan** (`0.9-plan.md`): released as 0.9.0 (PP-337). Only
   PP-335, the extension, is open: it needs the owner's publisher account. After it, the owner reviews and makes the
   first cut for 1.0, and goes through the folder structure for redundant
