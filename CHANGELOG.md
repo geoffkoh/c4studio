@@ -8,7 +8,7 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
-## Unreleased
+## 0.9.5 (2027-01-01)
 
 - In documentation on a published site, `\|` in a table is a pipe, as on GitHub.
   It split the cell, and the rest of the row moved along.
