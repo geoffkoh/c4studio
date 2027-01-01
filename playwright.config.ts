@@ -22,6 +22,8 @@ export const NOTATION_URL = `http://127.0.0.1:${NOTATION_PORT}/`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // In three browsers instead, by playwright.browser.config.ts.
+  testIgnore: "browser-library.spec.ts",
   // Layout is deterministic; a retry here would only hide a flake worth
   // knowing about.
   retries: 0,

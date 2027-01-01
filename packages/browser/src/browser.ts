@@ -112,16 +112,24 @@ export async function mount(element: HTMLElement, block: string, options: { read
   await show(0);
 }
 
+/** Draws every block on the page that is not drawn yet. */
 export async function run(): Promise<void> {
   const files: Files = Object.create(null);
   for (const f of document.querySelectorAll<HTMLElement>('script[type="application/c4studio-file"]')) files[f.dataset.name ?? ""] = f.textContent ?? "";
+  const top = document.body.firstChild;
   for (const source of document.querySelectorAll<HTMLElement>('script[type="application/c4studio"]')) {
+    if ("drawn" in source.dataset) continue;
+    source.dataset.drawn = "";
     const figure = document.createElement("figure"), view = source.dataset.view;
-    source.after(figure);
+    // Scripts before any content are in the head, where nothing shows.
+    if (source.closest("head")) document.body.insertBefore(figure, top);
+    else source.after(figure);
     // `data-view` does what the header's `view` does, for a block with no header.
     const text = source.textContent ?? "", headed = /^\s*---/.test(text);
     await mount(figure, view && !headed ? `---\nview: ${view}\n---\n${text}` : text, { readFile: (path) => files[path] });
   }
   document.documentElement.dataset.c4studio = "done";
 }
-document.addEventListener("DOMContentLoaded", () => void run());
+// A script loaded late, by `async` or by another script, has missed the event.
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => void run());
+else void run();

@@ -1,0 +1,54 @@
+name: Publish the browser library
+
+# packages/browser ships on its own, as `c4studio` on npm (PP-429). A tag
+# `browser-v<version>` matching its package.json publishes that version.
+#
+# There is no token: npm trusts this workflow by name (trusted publishing),
+# which needs `id-token: write`, npm 11.5.1 or later and a GitHub-hosted
+# runner. It can only be set up for a package that exists, so the first
+# version is published by hand; see docs/module-notes.md.
+
+on:
+  push:
+    tags: ["browser-v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: The tag names the version being published
+        run: |
+          version="$(node -p "require('./packages/browser/package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "browser-v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: uv sync --extra dev
+      - run: npm run build --workspace c4studio
+
+      - name: The readers must match Python's
+        run: uv run pytest -q tests/test_browser_reader.py
+        env:
+          C4STUDIO_BROWSER_CHECK: "1"
+
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browsers
+
+      - name: Publish
+        run: npm publish --workspace c4studio --access public

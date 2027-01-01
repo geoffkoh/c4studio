@@ -7,8 +7,9 @@
     "frontend"
   ],
   "scripts": {
-    "build": "npm run build --workspace @c4studio/diagram-core && npm run build --workspace c4studio-frontend && npm run build --workspace @c4studio/viewer && npm run build --workspace @c4studio/browser",
+    "build": "npm run build --workspace @c4studio/diagram-core && npm run build --workspace c4studio-frontend && npm run build --workspace @c4studio/viewer && npm run build --workspace c4studio",
     "test:visual": "playwright test",
+    "test:browsers": "playwright test -c playwright.browser.config.ts",
     "test:visual:update": "playwright test --update-snapshots"
   },
   "devDependencies": {

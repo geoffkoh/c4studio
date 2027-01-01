@@ -17,8 +17,7 @@ const json = (value) => JSON.stringify(value).replaceAll("<", "\\u003c");
 
 const out = at("../dist/demo/");
 mkdirSync(out, { recursive: true });
-copyFileSync(at("../dist/c4studio.js"), `${out}c4studio.js`);
-for (const name of ["elk.bundled.js", "elkjs-LICENSE.md"]) copyFileSync(at(`../../../src/c4studio/renderer/${name}`), out + name);
+for (const name of ["c4studio.js", "elk.bundled.js", "elkjs-LICENSE.md"]) copyFileSync(at(`../dist/${name}`), out + name);
 
 const dsl = shop("workspace.dsl"), calm = shop("shop.architecture.json"), theme = shop("shop.theme.json");
 writeFileSync(`${out}editor.html`, template("editor.html", { SAMPLES: json({ dsl, calm, theme }) }));
