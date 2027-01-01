@@ -21,7 +21,7 @@ A CALM architecture is one JSON file with four lists:
 | `flows` | A journey across relationships, step by step |
 | `controls` | A rule something must meet, on a node, a relationship or the whole file |
 
-You do not write views. CALM has none, so c4studio creates the usual C4 diagrams from what is in the file.
+CALM has no views, so c4studio creates the usual C4 diagrams from what is in the file. [Step 9](#step-9-choose-your-views) shows how to choose your own.
 
 ## Step 1: a person and a system
 
@@ -91,7 +91,9 @@ Add three nodes to `nodes`. Technology goes in a node's `metadata`, because CALM
 }
 ```
 
-A node does not say where it belongs. A `composed-of` relationship does. Add it to `relationships`:
+If you save now, the diagram shows **two** shops, and the new parts are in the wrong one. A node does not say which system it belongs to, so c4studio puts parts without one in a stand-in system. That takes the file's name, which here is Acme Shop too. Your own `shop` node is still empty.
+
+A `composed-of` relationship says where the parts belong. Add it to `relationships`:
 
 ```json
 {
@@ -102,7 +104,7 @@ A node does not say where it belongs. A `composed-of` relationship does. Add it 
 }
 ```
 
-Save, and a container view of the shop appears.
+Save. The stand-in goes, the parts are inside your own shop, and it has a container view.
 
 ## Step 3: connect them
 
@@ -195,7 +197,7 @@ CALM has no tags. `c4studio.tags` in `metadata` adds some, and the next step use
 
 ## Step 5: colours
 
-Colours live in a theme file, not in the architecture, so many architectures can share them. Save this as `shop/shop.theme.json`:
+Colours live in a theme file, not in the architecture, so many architectures can share them. To make one in the Studio, right-click `shop.architecture.json` in the file list, choose **New file…** and name it `shop.theme.json`. Paste this in and save, or use your own editor and save it as `shop/shop.theme.json`:
 
 ```json
 {
@@ -210,13 +212,15 @@ Colours live in a theme file, not in the architecture, so many architectures can
 }
 ```
 
-Name it in the `metadata` at the top of the architecture:
+Then open the architecture again, and name the theme in the `metadata` at the top:
 
 ```json
 { "c4studio.calm.theme": "shop.theme.json" }
 ```
 
 Every node has a tag for its type, such as `CALM:database`. A later rule wins, so an external system is grey and the shop is blue. `c4studio.legend` is what the diagram's key says. A theme can do much more: see [Your own notation](notation.html).
+
+To change a colour later, click a box, then **Details**, then **Edit style**. That edits the same theme, for every node of that type. With no theme yet, it makes one and names it for you.
 
 ## Step 6: a flow
 
@@ -350,7 +354,44 @@ Then say what runs on each, in `relationships`:
 
 A deployment view appears.
 
-## Step 9: check it
+## Step 9: choose your views
+
+c4studio has made a view for everything, including a context view for each system you do not own. Keep the ones you want with two settings in the `metadata` at the top of the file:
+
+```json
+"c4studio.calm.viewFamilies": ["deployment", "flows"],
+"c4studio.calm.views": [
+  {
+    "key": "overview",
+    "type": "context",
+    "scope": "shop",
+    "title": "The shop and what it depends on"
+  },
+  {
+    "key": "inside",
+    "type": "containers",
+    "scope": "shop",
+    "title": "Inside the shop"
+  },
+  {
+    "key": "payment",
+    "type": "containers",
+    "scope": "shop",
+    "title": "Taking a payment",
+    "include": ["web", "api", "payments"],
+    "direction": "lr"
+  }
+]
+```
+
+- **`c4studio.calm.viewFamilies`** says which automatic views to keep: any of `landscape`, `context`, `containers`, `components`, `deployment` and `flows`. An empty list, `[]`, keeps none.
+- **`c4studio.calm.views`** adds views of your own. `key` is a short name for links and file names, and `scope` is the node the view is about.
+- **`include`** says what to show. Leave it out for everything a view of that type normally shows.
+- **A flow is not written here.** It gets its view from the `flows` list, so keep `flows` in the first setting.
+
+Save. The shop has five views now: your three, the checkout and the deployment. [Views of your own](calm-mapping.html#views-of-your-own-c4studiocalmviews) has every option.
+
+## Step 10: check it
 
 ```bash
 c4 check shop/shop.architecture.json     # is it well formed? Each problem at its line
@@ -369,7 +410,7 @@ Try it: change `"node": "db"` to `"node": "database"` in `api-uses-db`, and run 
 ## Mistakes everyone makes once
 
 - **A missing comma.** JSON needs one between items and none after the last. The Studio marks the place as you type.
-- **A node that is drawn on its own.** It needs a `composed-of` relationship to be inside a system.
+- **A second system named after the file.** It holds the nodes that no system does. Add them to a `composed-of` relationship.
 - **One id used twice.** Every node, relationship and flow needs its own.
 - **Colours in the architecture.** They belong in the theme.
 

@@ -56,6 +56,8 @@ def _built_by_the_calm_tutorial() -> dict[str, Any]:
             part = json.loads("{" + text + "}")
             if "controls" in part:
                 next(n for n in built["nodes"] if n["unique-id"] == "db").update(part)
+            elif "c4studio.calm.views" in part:
+                built["metadata"].update(part)
             else:
                 built.update(part)
         elif text.startswith("{"):
@@ -113,3 +115,17 @@ def test_both_languages_have_the_same_shop() -> None:
             "Superseded",
             "Accepted",
         ]
+
+
+def test_a_part_with_no_system_goes_in_the_stand_in(tmp_path: Path) -> None:
+    """What step 2 of the CALM tutorial says the reader sees half way."""
+    built = _built_by_the_calm_tutorial()
+    built["relationships"] = []
+    del built["flows"], built["metadata"]["c4studio.calm.views"]
+    path = tmp_path / "shop.architecture.json"
+    path.write_text(json.dumps(built), encoding="utf-8")
+    elements = ModelIndex(load_workspace(path)).elements
+    assert [e.id for e in elements if e.name == "Acme Shop"] == [
+        "calm:architecture",
+        "shop",
+    ]

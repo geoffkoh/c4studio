@@ -4,6 +4,29 @@
     "name": "Acme Shop",
     "description": "How Acme sells online",
     "c4studio.calm.theme": "shop.theme.json",
+    "c4studio.calm.viewFamilies": ["deployment", "flows"],
+    "c4studio.calm.views": [
+      {
+        "key": "overview",
+        "type": "context",
+        "scope": "shop",
+        "title": "The shop and what it depends on"
+      },
+      {
+        "key": "inside",
+        "type": "containers",
+        "scope": "shop",
+        "title": "Inside the shop"
+      },
+      {
+        "key": "payment",
+        "type": "containers",
+        "scope": "shop",
+        "title": "Taking a payment",
+        "include": ["web", "api", "payments"],
+        "direction": "lr"
+      }
+    ],
     "c4studio.calm.docs": "docs",
     "c4studio.calm.adrs": "decisions",
     "c4studio.publish.template": "architecture-portal"

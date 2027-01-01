@@ -247,7 +247,7 @@ async function shootSite() {
   await page.screenshot({ path: join(IMAGES, "publish-midnight.jpg"), ...jpeg });
 
   // A badge's record, open beside the diagram that has the badge.
-  await go("shop", "views/containers-shop.html");
+  await go("shop", "views/inside.html");
   await page.locator('g.c4-badges text', { hasText: "RSK-001" }).first().click();
   await page.mouse.move(5, 5);
   await page.waitForTimeout(900);
