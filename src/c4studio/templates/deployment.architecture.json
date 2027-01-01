@@ -1,0 +1,133 @@
+{
+  "$schema": "https://calm.finos.org/release/1.4/meta/calm.json",
+  "metadata": {
+    "name": "My Workspace",
+    "description": "Containers mapped onto the infrastructure that runs them."
+  },
+  "nodes": [
+    {
+      "unique-id": "customer",
+      "node-type": "actor",
+      "name": "Customer",
+      "description": "Uses the product."
+    },
+    {
+      "unique-id": "system",
+      "node-type": "system",
+      "name": "My System",
+      "description": "The system being described."
+    },
+    {
+      "unique-id": "web",
+      "node-type": "webclient",
+      "name": "Web Application",
+      "description": "Serves the UI.",
+      "metadata": { "technology": "TypeScript, React" }
+    },
+    {
+      "unique-id": "api",
+      "node-type": "service",
+      "name": "API Application",
+      "description": "Business logic and endpoints.",
+      "metadata": { "technology": "Python, FastAPI" }
+    },
+    {
+      "unique-id": "database",
+      "node-type": "database",
+      "name": "Database",
+      "description": "Stores orders and customers.",
+      "metadata": { "technology": "PostgreSQL" }
+    },
+    {
+      "unique-id": "region",
+      "node-type": "network",
+      "name": "eu-west-1",
+      "description": "The AWS region.",
+      "metadata": { "technology": "AWS" }
+    },
+    {
+      "unique-id": "cluster",
+      "node-type": "network",
+      "name": "Kubernetes Cluster",
+      "description": "Runs the services.",
+      "metadata": { "technology": "EKS" }
+    },
+    {
+      "unique-id": "managed-database",
+      "node-type": "network",
+      "name": "Managed Database",
+      "description": "Managed instance.",
+      "metadata": { "technology": "RDS for PostgreSQL" }
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "system-is-made-of",
+      "relationship-type": {
+        "composed-of": {
+          "container": "system",
+          "nodes": ["web", "api", "database"]
+        }
+      }
+    },
+    {
+      "unique-id": "customer-uses-web",
+      "description": "Places orders using",
+      "relationship-type": {
+        "interacts": {
+          "actor": "customer",
+          "nodes": ["web"]
+        }
+      }
+    },
+    {
+      "unique-id": "web-to-api",
+      "description": "Calls",
+      "protocol": "HTTPS",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "web" },
+          "destination": { "node": "api" }
+        }
+      }
+    },
+    {
+      "unique-id": "api-to-database",
+      "description": "Reads from and writes to",
+      "protocol": "JDBC",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "api" },
+          "destination": { "node": "database" }
+        }
+      }
+    },
+    {
+      "unique-id": "region-runs",
+      "relationship-type": {
+        "deployed-in": {
+          "container": "region",
+          "nodes": ["cluster", "managed-database"]
+        }
+      }
+    },
+    {
+      "unique-id": "cluster-runs",
+      "relationship-type": {
+        "deployed-in": {
+          "container": "cluster",
+          "nodes": ["web", "api"]
+        }
+      }
+    },
+    {
+      "unique-id": "managed-database-runs",
+      "relationship-type": {
+        "deployed-in": {
+          "container": "managed-database",
+          "nodes": ["database"]
+        }
+      }
+    }
+  ]
+}

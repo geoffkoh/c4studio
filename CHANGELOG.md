@@ -8,6 +8,13 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
+## Unreleased
+
+- **+ New** in the Studio asks whether to write Structurizr DSL or FINOS CALM,
+  with the same four starters in each. `c4 new` does the same with
+  `--format calm`, or a file name ending in `.json`, into which it used to
+  write DSL.
+
 ## 0.9.3 (2026-12-29)
 
 - The key says each `c4studio.legend` text once for a colour and outline. It

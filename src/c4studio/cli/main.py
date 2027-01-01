@@ -1177,7 +1177,17 @@ def list_perspectives(input_file: Path, as_json: bool) -> None:
 
 
 @cli.command("new")
-@click.argument("output", type=click.Path(path_type=Path), default="workspace.dsl")
+@click.argument("output", type=click.Path(path_type=Path), required=False)
+@click.option(
+    "--format",
+    "format_name",
+    type=click.Choice(list(templates.SUFFIXES)),
+    default=None,
+    help=(
+        "The language to write: Structurizr DSL or FINOS CALM. Without it, "
+        "CALM when OUTPUT ends in .json, else DSL."
+    ),
+)
 @click.option(
     "--template",
     "template_name",
@@ -1203,20 +1213,35 @@ def list_perspectives(input_file: Path, as_json: bool) -> None:
     help="Overwrite OUTPUT if it already exists.",
 )
 def new(
-    output: Path,
+    output: Path | None,
+    format_name: str | None,
     template_name: str,
     workspace_name: str | None,
     list_only: bool,
     force: bool,
 ) -> None:
-    """Write a starter workspace to OUTPUT (default: workspace.dsl)."""
+    """Write a starter workspace to OUTPUT.
+
+    OUTPUT is workspace.dsl, or workspace.architecture.json with
+    ``--format calm``, when it is not given.
+    """
+    language = format_name or templates.format_of(output.name if output else "")
     if list_only:
-        for template in templates.list_templates():
+        for template in templates.list_templates(language):
             click.echo(f"{template.name:<16} {template.summary}")
         return
 
+    if output is None:
+        output = Path(f"workspace{templates.SUFFIXES[language]}")
+    elif templates.format_of(output.name) != language:
+        raise click.BadParameter(
+            f"{output.name} is not a name for a {language} file: "
+            f"it should end in {templates.SUFFIXES[language]}",
+            param_hint="OUTPUT",
+        )
+
     try:
-        content = templates.render(template_name, workspace_name)
+        content = templates.render(template_name, workspace_name, language)
     except templates.TemplateError as exc:
         raise click.BadParameter(str(exc), param_hint="--template") from exc
 

@@ -40,6 +40,7 @@ c4 --version
 
 ```bash
 c4 new shop.dsl --template full-c4 --name "Acme Shop"
+c4 new shop.architecture.json # the same starters in FINOS CALM
 c4 new --list                 # what is available
 ```
 

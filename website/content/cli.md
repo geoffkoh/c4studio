@@ -9,7 +9,7 @@ c4 <command> --help
 
 | I want to… | Command |
 | --- | --- |
-| Start a new Structurizr DSL workspace | `c4 new` |
+| Start a new model, in Structurizr DSL or FINOS CALM | `c4 new`, `c4 new --format calm` |
 | Edit a model and see it | `c4 webapp` |
 | Know whether a file parses | `c4 check` |
 | Hold a model to standards | `c4 lint` |

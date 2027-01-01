@@ -355,19 +355,29 @@ def delete_folder(
 
 @router.get("/api/templates")
 def list_starter_templates() -> list[dict[str, str]]:
-    """List the starter workspaces shipped with the package.
+    """List the starter workspaces shipped with the package, in each language.
 
     A read, and not gated: knowing what exists is harmless, and Viewer
     is stopped at the write it would need to use one.
     """
     return [
-        {"name": template.name, "summary": template.summary}
-        for template in templates.list_templates()
+        {
+            "name": template.name,
+            "summary": template.summary,
+            "format": format_name,
+            "suffix": suffix,
+        }
+        for format_name, suffix in templates.SUFFIXES.items()
+        for template in templates.list_templates(format_name)
     ]
 
 
 @router.get("/api/templates/{name}")
-def read_starter_template(name: str, workspace: str | None = None) -> dict[str, str]:
+def read_starter_template(
+    name: str,
+    workspace: str | None = None,
+    format: str = templates.DEFAULT_FORMAT,
+) -> dict[str, str]:
     """Render one starter workspace, optionally renamed.
 
     Rendering stays here rather than in the client so the name
@@ -378,7 +388,7 @@ def read_starter_template(name: str, workspace: str | None = None) -> dict[str, 
     Viewer guard for free.
     """
     try:
-        content = templates.render(name, workspace)
+        content = templates.render(name, workspace, format)
     except templates.TemplateError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return {"name": name, "content": content}
