@@ -8,7 +8,7 @@ open right now, and what to do next.
 **Keep it current.** It is only worth reading if it is true, so update it
 when you finish a run of work, not when you remember.
 
-Last updated: **29 December 2026**, after the notation extension
+Last updated: **1 January 2027**, after the browser library (PP-427); before that **29 December 2026**, after the notation extension
 (PP-399 … PP-414); earlier the same day, after the house-notation run
 (`docs/notation-plan.md`: PP-362 … PP-388), the organised samples and editor
 layouts (PP-390 … PP-394) and the 0.9.2 release that carries them (PP-395); before that **25 December 2026**, after a code review of the whole repo and the 0.9.1 release that fixed what it found (PP-338 … PP-353); before that **22 December 2026**, after the 0.9 run (`docs/0.9-plan.md`: PP-329 … PP-337); earlier the same day, after CALM editing in the Studio (PP-321 … PP-326, `docs/calm-editing-plan.md`), fresh doc screenshots (PP-320, `node scripts/doc-screenshots.mjs`) and the 0.8.1 release (PP-327);
@@ -57,6 +57,15 @@ folded into Diagrams as an editor panel (PP-214).
 The last run only. Older entries are in the tickets and in git;
 keeping them here turned this file into a changelog, which is not what
 it is for — it is the thing you read *first*, so it has to stay short.
+
+### A browser library (PP-427)
+
+- **`packages/browser`** reads the DSL and CALM in TypeScript and draws them in
+  a page. CI compares it with Python, so a change to the reader or the graph
+  now has two halves. The notes are in `module-notes.md`.
+- **Not shipped**: no npm package, not in the wheel, not on the site. Next, if
+  wanted: a browser extension that draws the blocks on GitHub, then a
+  Confluence macro (Forge). ELK is most of the download.
 
 ### Records, documents and tutorials (PP-418 … PP-422)
 

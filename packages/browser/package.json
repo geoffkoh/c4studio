@@ -1,0 +1,14 @@
+{
+  "name": "@c4studio/browser",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "c4studio in a page: reads Structurizr DSL and FINOS CALM in the browser and draws them with diagram-core. Its readers mirror the Python ones, and tests/test_browser_reader.py holds the two together.",
+  "scripts": {
+    "build": "tsc --noEmit && vite build && vite build --mode reader && node scripts/demo.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

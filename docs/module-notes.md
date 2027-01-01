@@ -79,6 +79,29 @@ The assistant (PP-301): a chat with Claude Opus 5.5 (`MODEL`), opt-in, lazily im
 
 The viewer an interactive `c4 publish` site loads (PP-314): dependency-free TypeScript, built by Vite to a **committed** classic-script IIFE plus stylesheet, `src/c4studio/publish/assets/viewer.js` / `viewer.css` (CI's staleness check covers them; `tests/test_publish/test_sitedata.py` holds a size ceiling and checks the script names no URL but the SVG namespace and calls no `fetch`). It hydrates the SVG the page already has through the renderer's `data-c4-*` hooks: `camera.ts` (zoom and pan by moving the `viewBox`; fit never enlarges past `MAX_FIT`, insets keep the toolbar and player clear), `diagram.ts` (hover, select, keyboard, the tools), `drawer.ts` (built from `model.js` with `textContent` only), `lens.ts` (capability halos behind leaf boxes, stripes for several), `player.ts` (dynamic-view steps), `search.ts`. Defaults in `viewer.css` sit under `:where(:root)` so a theme's tokens win. `e2e/publish-viewer.spec.ts` publishes `architecture_view` with the bundled `architecture-portal` template and drives it over `file://`. The lens never dims a box the drawing already fades (`<g opacity>`).
 
+## `packages/browser/`
+
+A library a page loads to draw a model with no server (PP-427), for a site's own pages and, later, hosts such as a browser extension or a Confluence macro. TypeScript, built by Vite to `dist/c4studio.js` (a classic script, global `c4studio`, about 76 KB gzipped); the page loads `elk.bundled.js` (about 480 KB) before it. Neither is committed or published anywhere yet.
+
+**It is a second implementation, on purpose.** Python in the browser (Pyodide) needs no second reader but is a download of many megabytes, which no host would take. The price is that every rule exists twice, so `tests/test_browser_reader.py` gives both the same sources and compares the graph of every view, value by value. A difference fails. Where the library cannot do something it throws `Unsupported`, naming it, and never draws a guess; the samples that meet one are listed in `SAMPLES_REFUSED`. Today that is icons kept as image files, `workspace extends`, a few `!` directives, custom and image views, and Structurizr JSON: search for `new Unsupported`. Every theme named by a web address is replaced by one fixed theme on both sides, so the test never uses the network.
+
+The parts follow Python's: `preprocess.ts` and `dsl.ts` (`languages/structurizr/dsl/`), `calm.ts` (`languages/calm/`), `model.ts` (`models/`), `styles.ts` (`themes.py`, `style_json.py`), `notation.ts`, `graph.ts` and `key.ts` (`graph/`). `read.ts` is the readers with no DOM, which is what the test runs in Node; `browser.ts` is the rest, and the only file that touches a page.
+
+**The block** (`block.ts`) is what an author writes, in a code block or a `<script type="application/c4studio">`: an optional `---` header, then the model.
+
+```text
+---
+source: docs/workspace.dsl
+view: Context, Containers
+---
+```
+
+`source` names a file in the repository, and then there is no model below. `view` names one view or several; without it, all. One view is a picture, several are tabs. An unknown key is an error, so that a new one can be added later without changing what an old document means.
+
+**The library never fetches.** A file reaches it only through the `readFile(path)` its host gives. Reading is retried as each missing file is named, so the host needs to know nothing about includes, themes or mappings; web addresses, absolute paths and paths above the repository are refused before the host is asked. With no `readFile`, a block with its own model still draws and one with `source` says why it cannot. This is what lets a host that gives a diagram only its own text adopt the format, and files later.
+
+`scripts/demo.mjs` writes `dist/demo/` from the online shop. `github.html` puts each block in a sandboxed frame with no network and passes files by `postMessage`. It imitates how GitHub is understood to isolate Mermaid; nobody has checked it against GitHub. `e2e/browser-library.spec.ts` drives all three pages offline and compares the drawings with `c4 render`, in Chromium only.
+
 ## `frontend/src/`
 
 The SPA.

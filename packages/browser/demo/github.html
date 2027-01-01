@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Blocks as GitHub would draw them</title><style>
+body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#1f2933;background:#f5f6f8}#bar{position:sticky;top:0;background:#fff;border-bottom:1px solid #d9dee5;padding:10px 20px;font-size:14px}#bar label{font-weight:600}
+main{max-width:900px;margin:20px auto 60px;background:#fff;border:1px solid #d9dee5;border-radius:8px;padding:8px 32px 32px}iframe{width:100%;border:0;display:block;height:60px}
+.src{font-size:13px;color:#52606d;margin-bottom:6px}pre{background:#f5f6f8;padding:10px;border-radius:6px;overflow:auto;max-height:260px}</style>
+<div id="bar"><label><input type="checkbox" id="give" checked> The site gives files to diagrams</label><br>Off is how GitHub treats Mermaid blocks today: a block gets its own text and nothing else.</div><main>{{BLOCKS}}</main>
+<script type="application/json" id="frame">{{FRAME}}</script><script type="application/json" id="repo">{{REPOSITORY}}</script><script>
+// A stand-in for GitHub. Each frame is sandboxed, so all it can do is send messages.
+const repo = new Map(Object.entries(JSON.parse(document.getElementById("repo").textContent))), give = document.getElementById("give");
+const frames = [...document.querySelectorAll("iframe")];
+let drawn = 0;
+const send = (f) => f.contentWindow.postMessage({ block: f.dataset.block, files: give.checked }, "*");
+addEventListener("message", ({ data, source }) => {
+  const frame = frames.find((f) => f.contentWindow === source);
+  if (!frame) return;
+  if (data.ready) send(frame);
+  if (data.height) frame.style.height = `${data.height + 2}px`;
+  if (data.readFile) source.postMessage({ id: data.id, file: give.checked ? (repo.get(data.readFile) ?? null) : null }, "*");
+  if (data.drawn) document.documentElement.dataset.drawn = String(++drawn);
+});
+give.onchange = () => { drawn = 0; delete document.documentElement.dataset.drawn; frames.forEach(send); };
+const frame = JSON.parse(document.getElementById("frame").textContent);
+frames.forEach((f) => (f.srcdoc = frame));
+</script>
+</html>

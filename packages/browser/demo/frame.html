@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8">
+<!-- One block, as GitHub would draw it: no network, no access to the page around it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'">
+<style>body{margin:0}</style><div id="c4"></div>
+{{LIBRARY}}
+<script>
+const box = document.getElementById("c4"), waiting = new Map();
+let asked = 0;
+// The one thing GitHub would add for `source`: an answer to "give me this file".
+const readFile = (path) => new Promise((done) => { waiting.set(++asked, done); parent.postMessage({ readFile: path, id: asked }, "*"); });
+addEventListener("message", async ({ data, source }) => {
+  if (source !== parent) return;
+  if ("file" in data) { waiting.get(data.id)?.(data.file); return waiting.delete(data.id); }
+  window.block = data.block; window.options = data.files ? { readFile } : {};
+  await c4studio.mount(box, data.block, window.options);
+  fit(); // a frame out of sight is not told of its own size
+  parent.postMessage({ drawn: true }, "*");
+});
+const fit = () => parent.postMessage({ height: Math.ceil(box.getBoundingClientRect().height) }, "*");
+new ResizeObserver(fit).observe(box);
+parent.postMessage({ ready: true }, "*");
+</script>
