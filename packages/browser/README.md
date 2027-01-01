@@ -17,8 +17,8 @@ c4studio`). The two draw the same pictures.
 Load two scripts, ELK first, and write the model in the page:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/c4studio@0.1.0/dist/elk.bundled.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/c4studio@0.1.0/dist/c4studio.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2.0/dist/elk.bundled.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2.0/dist/c4studio.js"></script>
 
 <script type="application/c4studio">
 workspace {
@@ -56,8 +56,8 @@ To host the files yourself, run `npm install c4studio` and copy
 Start the block with a header. `view` names one view, or several:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/c4studio@0.1.0/dist/elk.bundled.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/c4studio@0.1.0/dist/c4studio.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2.0/dist/elk.bundled.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2.0/dist/c4studio.js"></script>
 
 <script type="application/c4studio">
 ---
@@ -90,8 +90,8 @@ itself, so `mount` takes a function that gives it a file's text, or `null`
 when there is no such file:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/c4studio@0.1.0/dist/elk.bundled.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/c4studio@0.1.0/dist/c4studio.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2.0/dist/elk.bundled.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2.0/dist/c4studio.js"></script>
 
 <div id="diagram"></div>
 <script>
@@ -112,12 +112,41 @@ This reads `/models/docs/workspace.dsl`. Files the model names, such as an
 `!include` or a theme, are asked for in the same way. A page opened from disk
 cannot `fetch`, so this needs a web server.
 
+## Show the source
+
+Readers can see and copy the model behind a diagram, if you let them. Add
+`data-show-source` to the block:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2.0/dist/elk.bundled.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2.0/dist/c4studio.js"></script>
+
+<script type="application/c4studio" data-show-source>
+workspace {
+    model {
+        customer = person "Customer"
+        shop = softwareSystem "Shop"
+        customer -> shop "Buys from"
+    }
+    views {
+        systemContext shop "People" "Who uses the shop" {
+            include *
+        }
+    }
+}
+</script>
+```
+
+With `mount`, pass `showSource: true`. For a block with `source`, it shows that
+file, and not the files it includes. It cannot be edited: for that, use the
+Studio (`c4 webapp`).
+
 ## Functions
 
 | | |
 |---|---|
-| `c4studio.mount(element, block, { readFile })` | Draws a block into an element. A mistake is shown there as a message. |
-| `c4studio.load(block, { readFile })` | Resolves to `{ views, warnings }`. Each view has a `key`, a `title` and `svg()`, which resolves to the SVG text. Rejects on a mistake. |
+| `c4studio.mount(element, block, { readFile, showSource })` | Draws a block into an element. A mistake is shown there as a message. |
+| `c4studio.load(block, { readFile })` | Resolves to `{ views, warnings, source }`. `source` has the model's `text`, and its `path` when it came from a file. Each view has a `key`, a `title` and `svg()`, which resolves to the SVG text. Rejects on a mistake. |
 | `c4studio.run()` | Draws the blocks on the page that are not drawn yet. It runs by itself when the page loads; call it after adding blocks. |
 
 ## What it does not do

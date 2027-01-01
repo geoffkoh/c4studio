@@ -14,6 +14,8 @@ import { readSource } from "./read";
 
 /** Gives a file's text by its path from the top of the repository, or nothing when there is no such file. */
 export type ReadFile = (path: string) => Promise<string | null | undefined> | string | null | undefined;
+/** The model as written: a file's text and its path, or the block's own with no path. */
+export interface Source { text: string; path: string }
 export interface Block { source: string; views: string[]; model: string }
 
 const MOST_FILES = 50;
@@ -45,7 +47,7 @@ export function parseBlock(text: string): Block {
 }
 
 /** The block's model and the views it asks for, its files read through `readFile`. */
-export async function loadBlock(text: string, readFile?: ReadFile): Promise<{ workspace: Workspace; views: View[] }> {
+export async function loadBlock(text: string, readFile?: ReadFile): Promise<{ workspace: Workspace; views: View[]; source: Source }> {
   const block = parseBlock(text);
   const outside = (path: string) => /^([/\\]|[a-z][a-z0-9+.-]*:)/i.test(path);
   const fetch = async (path: string): Promise<string> => {
@@ -76,5 +78,6 @@ export async function loadBlock(text: string, readFile?: ReadFile): Promise<{ wo
   for (const v of block.views) if (!has.includes(v)) throw new SourceError(`there is no view '${v}'; there is ${has.join(", ") || "none"}`);
   const views = block.views.length ? [...new Set(block.views)].map((k) => workspace.views.find((v) => v.key === k)!) : workspace.views;
   if (!views.length) throw new SourceError("this model has no views");
-  return { workspace, views };
+  // Without the header's place, which is blank lines.
+  return { workspace, views, source: { text: model.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd(), path: block.source ? at : "" } };
 }

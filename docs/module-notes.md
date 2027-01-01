@@ -96,7 +96,7 @@ view: Context, Containers
 ---
 ```
 
-`source` names a file in the repository, and then there is no model below. `view` names one view or several; without it, all. One view is a picture, several are tabs. An unknown key is an error, so that a new one can be added later without changing what an old document means.
+`source` names a file in the repository, and then there is no model below. `view` names one view or several; without it, all. One view is a picture, several are tabs. An unknown key is an error, so that a new one can be added later without changing what an old document means. Whether a reader can see the source (`showSource`, PP-432) is the page's choice and so not a key.
 
 **The library never fetches.** A file reaches it only through the `readFile(path)` its host gives. Reading is retried as each missing file is named, so the host needs to know nothing about includes, themes or mappings; web addresses, absolute paths and paths above the repository are refused before the host is asked. A theme that cannot be had or read is left out with a warning, as in Python (PP-428), so `theme default` never costs the drawing; anything else missing is an error. With no `readFile`, a block with its own model still draws and one with `source` says why it cannot. This is what lets a host that gives a diagram only its own text adopt the format, and files later.
 
