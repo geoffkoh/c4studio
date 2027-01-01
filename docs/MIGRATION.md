@@ -17,6 +17,14 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
+## 0.9.4: new files in FINOS CALM
+
+Nothing needs action. `c4 new` with a file name ending in `.json` writes a FINOS
+CALM architecture. It used to write Structurizr DSL into that file, which
+nothing could open.
+
+---
+
 ## 0.9.3: more notation, and records behind badges
 
 The new settings are opt-in. These things look or report differently without

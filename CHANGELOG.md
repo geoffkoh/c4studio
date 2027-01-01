@@ -8,7 +8,7 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
-## Unreleased
+## 0.9.4 (2027-01-01)
 
 - **+ New** in the Studio asks whether to write Structurizr DSL or FINOS CALM,
   with the same four starters in each. `c4 new` does the same with
