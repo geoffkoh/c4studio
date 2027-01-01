@@ -55,19 +55,53 @@ test.describe("the npm package", () => {
       { tabs: 2, picture: "Who uses the shop" },
       { tabs: 0, picture: "Who uses the shop" },
       { tabs: 0, picture: "What runs inside the shop" },
+      { tabs: 0, picture: "Who uses the shop", source: true },
     ];
     expect(examples).toHaveLength(expected.length);
-    for (const [i, { tabs, picture }] of expected.entries()) {
+    for (const [i, { tabs, picture, source }] of expected.entries()) {
       await page.unrouteAll();
       const other = await show(page, examples[i]);
       await expect(page.locator("img")).toHaveAttribute("alt", picture);
       await expect(page.locator("img")).toBeVisible();
       await expect(page.getByRole("tab")).toHaveCount(tabs);
-      await expect(page.locator("[role=alert], details")).toHaveCount(0);
+      await expect(page.locator("[role=alert], .warnings")).toHaveCount(0);
+      await expect(page.locator(".source")).toHaveCount(source ? 1 : 0);
       // Really drawn, not a broken image.
       expect(await page.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(200);
       expect(other).toEqual([]);
     }
+  });
+
+  test("the source is shown when asked, as text, and can be copied", async ({ page }) => {
+    await show(page, `<div id="d"></div><script src="${CDN}dist/elk.bundled.js"></script><script src="${CDN}dist/c4studio.js"></script>`);
+    const model = 'workspace {\n    model {\n        a = person "<img src=x onerror=window.ran=1>"\n    }\n    views {\n        systemLandscape "L" {\n            include *\n        }\n    }\n}';
+    const mount = (block: string, files: Record<string, string> = {}) => page.evaluate(([text, given]) =>
+      (window as unknown as { c4studio: { mount(e: Element, b: string, o: object): Promise<void> } }).c4studio
+        .mount(document.getElementById("d")!, text, { showSource: true, readFile: (name: string) => given[name] }), [block, files] as const);
+    const pre = page.locator("pre"), copy = page.getByRole("button", { name: /Copy|Copied|Selected/ });
+
+    // The block's own model, without its header.
+    await mount(`---\nview: L\n---\n\n${model}\n`);
+    await expect(pre).toBeHidden();
+    await page.getByText("View source", { exact: true }).click();
+    await expect(pre).toBeVisible();
+    expect(await pre.textContent()).toBe(model);
+    expect(await page.evaluate(() => "ran" in window)).toBe(false);
+
+    // With a clipboard, and with none.
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => { (window as unknown as { kept: string }).kept = t; } } }));
+    await copy.click();
+    await expect(copy).toHaveText("Copied");
+    expect(await page.evaluate(() => (window as unknown as { kept: string }).kept)).toBe(model);
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
+    await copy.click();
+    await expect(copy).toHaveText("Selected");
+    await expect(pre).toBeFocused();
+
+    // A file's, by its path.
+    await mount("---\nsource: docs/../docs/a.dsl\n---", { "docs/a.dsl": model });
+    await page.getByText("View source: docs/a.dsl").click();
+    expect(await pre.textContent()).toBe(model);
   });
 
   test("a script that arrives late still draws, and nothing is drawn twice", async ({ page }) => {

@@ -23,7 +23,7 @@ const dsl = shop("workspace.dsl"), calm = shop("shop.architecture.json"), theme 
 writeFileSync(`${out}editor.html`, template("editor.html", { SAMPLES: json({ dsl, calm, theme }) }));
 
 const header = (...lines) => `---\n${lines.join("\n")}\n---\n`;
-const block = (...lines) => `<script type="application/c4studio">\n${header(...lines)}</script>`;
+const block = (...lines) => `<script type="application/c4studio" data-show-source>\n${header(...lines)}</script>`;
 const files = { "docs/workspace.dsl": dsl, "docs/shop.architecture.json": calm, "docs/shop.theme.json": theme };
 writeFileSync(`${out}document.html`, template("document.html", {
   FILES: Object.entries(files).map(([name, text]) => `<script type="application/c4studio-file" data-name="${name}">${text.replaceAll("</", "<\\/")}</script>`).join("\n"),
