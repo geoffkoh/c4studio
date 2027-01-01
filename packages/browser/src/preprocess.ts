@@ -16,8 +16,9 @@ export function expandIncludes(source: string, files: Files, folder = "", stack:
     if (!m) return line;
     const path = resolve(folder, m[1].replaceAll('"', ""));
     if (stack.includes(path)) throw new SourceError(`'${path}' includes itself`);
-    if (files[path] === undefined) throw new MissingFile(path, "included file");
-    return expandIncludes(files[path], files, path.split("/").slice(0, -1).join("/"), [...stack, path]);
+    const text = files[path];
+    if (text == null) throw new MissingFile(path, "included file");
+    return expandIncludes(text, files, path.split("/").slice(0, -1).join("/"), [...stack, path]);
   }).join("\n");
 }
 

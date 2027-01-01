@@ -179,9 +179,10 @@ function mapping(name: unknown, files: Files, seen: string[] = []): Map<string, 
   if (name === undefined || (typeof name === "string" && IS_DEFAULT.test(name))) return new Map(DEFAULT);
   if (typeof name !== "string" || !name) throw new SourceError("c4studio.calm.mappingFile must be the path of a file");
   if (seen.includes(name)) throw new SourceError(`the C4 mapping '${name}' extends itself`);
-  if (files[name] === undefined) throw new MissingFile(name, "C4 mapping");
+  const text = files[name];
+  if (text == null) throw new MissingFile(name, "C4 mapping");
   let data: Json;
-  try { data = object(JSON.parse(files[name])); } catch { throw new SourceError(`the C4 mapping '${name}' is not valid JSON`); }
+  try { data = object(JSON.parse(text)); } catch { throw new SourceError(`the C4 mapping '${name}' is not valid JSON`); }
   const types = data.extends === undefined ? new Map<string, Entry>() : mapping(data.extends, files, [...seen, name]);
   for (const [type, e] of Object.entries(object(data["node-types"]))) types.set(type, isObject(e) ? entry(e.kind, e.external === true) : entry(e));
   return types;
@@ -387,8 +388,8 @@ export function readCalm(source: string, files: Files = {}, fileName = "Architec
 
   const theme = metadata["c4studio.calm.theme"];
   for (const name of Array.isArray(theme) ? theme : theme === undefined ? [] : [theme]) {
-    if (/^https?:/.test(name)) warn(`the theme ${name} is a web address, and is not fetched`);
-    else readTheme(name, files, ws.theme);
+    // Never fetched, even by a host that would: Python does not either.
+    readTheme(name, /^https?:/.test(name) ? { [name]: null } : files, ws.theme, warn);
   }
   return ws;
 }
