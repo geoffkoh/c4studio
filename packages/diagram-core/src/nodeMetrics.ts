@@ -334,6 +334,8 @@ const KIND_LABELS: Record<string, string> = {
 export function metaLine(data: NodeTextData): string | null {
   if (data.showMetadata === false) return null;
   if (data.marks?.type) return `[${data.marks.type}]`;
+  // A custom element is no C4 kind: the line is its own metadata, or nothing.
+  if (data.kind === "custom") return data.technology ? `[${data.technology}]` : null;
   const kindLabel = KIND_LABELS[data.kind ?? ""] ?? data.kind ?? "";
   if (!kindLabel) return null;
   return data.technology ? `[${kindLabel}: ${data.technology}]` : `[${kindLabel}]`;

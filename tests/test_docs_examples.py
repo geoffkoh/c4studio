@@ -153,9 +153,9 @@ def test_every_reference_example_parses_cleanly(block: str, tmp_path: Path) -> N
         # A diagnostic also warns; the assertion below is the check.
         warnings.simplefilter("ignore")
         workspace = parse_dsl_file(source)
-    assert workspace.diagnostics == [], [
-        (d.code, d.message) for d in workspace.diagnostics
-    ]
+    # The reference shows an image view, and says it is not drawn.
+    found = [d for d in workspace.diagnostics if d.code != "view-not-drawn"]
+    assert found == [], [(d.code, d.message) for d in found]
 
 
 def _site_blocks() -> list[tuple[str, str]]:

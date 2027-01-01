@@ -98,9 +98,10 @@ workspace "NorthWind Logistics" "Parcel network: booking, routing, tracking and 
         payments   = softwareSystem "Payment Gateway" "Card and invoice payments for postage" "External System"
         smsGateway = softwareSystem "SMS Gateway" "Delivery notifications by text message" "External System"
 
-        // A custom element: parsed and round-tripped, though the built-in
-        // views do not draw it (docs/dsl-support.md, `element`).
+        // Custom elements: what is not software. `include *` leaves them out
+        // of the C4 views; the custom view below is made of them.
         telematics = element "Telematics Unit" "IoT Device" "Vehicle-mounted GPS and scanner hardware" "IoT"
+        scanner    = element "Handheld Scanner" "IoT Device" "Reads the barcode on each parcel" "IoT"
 
         // People and channels.
         shipper  -> portal "Books pickups and prints labels with"
@@ -118,6 +119,7 @@ workspace "NorthWind Logistics" "Parcel network: booking, routing, tracking and 
         routing -> maps "Pulls routing graphs and traffic from" "HTTPS"
         routing -> eventBus "Publishes route plans to" "Kafka" "Async"
         courierApp -> eventBus "Streams scan events to" "Kafka" "Async"
+        scanner -> telematics "Sends scans to" "Bluetooth"
         telematics -> eventBus "Streams vehicle positions to" "MQTT" "Async"
 
         // A relationship with a body: tags, url, properties and
@@ -198,6 +200,11 @@ workspace "NorthWind Logistics" "Parcel network: booking, routing, tracking and 
         }
 
         filtered NetworkLandscape exclude "External System" InternalLandscape "NorthWind – Internal Systems"
+
+        custom VehicleHardware "NorthWind – What a van carries" {
+            include *
+            autoLayout lr
+        }
 
         systemContext platform PlatformContext "Delivery Platform – System Context" {
             include *

@@ -55,6 +55,7 @@ _SUPPORTED_TYPES = frozenset(
         ViewType.DYNAMIC,
         ViewType.DEPLOYMENT,
         ViewType.FILTERED,
+        ViewType.CUSTOM,
     }
 )
 
@@ -74,9 +75,8 @@ def is_supported(view: View) -> bool:
         view: The view to check.
 
     Returns:
-        ``True`` for ``systemLandscape``, ``systemContext``, ``container``,
-        ``component``, ``dynamic``, ``deployment`` and ``filtered`` views;
-        ``False`` otherwise.
+        ``True`` for every type but ``image``, which shows a picture made
+        elsewhere.
     """
     return view.type in _SUPPORTED_TYPES
 

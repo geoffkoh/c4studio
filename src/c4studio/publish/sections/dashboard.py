@@ -31,6 +31,7 @@ VIEW_RANK = {
     ViewType.DYNAMIC: 3,
     ViewType.DEPLOYMENT: 4,
     ViewType.COMPONENT: 5,
+    ViewType.CUSTOM: 6,
 }
 
 #: How many views the dashboard offers as cards.

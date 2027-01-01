@@ -53,6 +53,7 @@ export type NodeKind =
   | "system-external"
   | "container"
   | "component"
+  | "custom"
   | "boundary"
   | "infrastructure"
   | "container-instance"

@@ -63,7 +63,10 @@ def test_groups_land_on_people_and_containers(workspace: Workspace) -> None:
 
 def test_the_custom_element_round_trips(workspace: Workspace) -> None:
     custom = workspace.model.custom_elements
-    assert [(e.name, e.metadata) for e in custom] == [("Telematics Unit", "IoT Device")]
+    assert [(e.name, e.metadata) for e in custom] == [
+        ("Telematics Unit", "IoT Device"),
+        ("Handheld Scanner", "IoT Device"),
+    ]
 
 
 def test_this_arrow_creates_the_relationship(workspace: Workspace) -> None:

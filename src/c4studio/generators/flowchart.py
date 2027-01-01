@@ -45,9 +45,9 @@ from c4studio.graph.view_graph import (
 )
 from c4studio.models import Shape, View, ViewType, Workspace
 
-# Custom and image views hold author-supplied content rather than model
-# elements, so there is nothing to lay out.
-_UNSUPPORTED: frozenset[ViewType] = frozenset({ViewType.CUSTOM, ViewType.IMAGE})
+# An image view holds a picture rather than model elements, so there is
+# nothing to lay out.
+_UNSUPPORTED: frozenset[ViewType] = frozenset({ViewType.IMAGE})
 
 _Delimiters = tuple[str, str]
 
@@ -290,6 +290,8 @@ class FlowchartGenerator:
             kind_label = None
         if kind_label:
             parts.append(f"[{_type_line(node_data, kind_label)}]")
+        elif node_data.get("kind") == "custom" and node_data.get("technology"):
+            parts.append(f"[{_escape(str(node_data['technology']))}]")
         description = _escape(str(node_data.get("description", "")))
         if description:
             parts.append(description)

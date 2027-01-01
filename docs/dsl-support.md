@@ -57,7 +57,7 @@ the file still loads.
 | `softwareSystem <name> [description] [tags]` | ✅ | |
 | `container <name> [description] [technology] [tags]` | ✅ | |
 | `component <name> [description] [technology] [tags]` | ✅ | |
-| `element <name> [metadata] [description] [tags]` | ✅ | Custom elements parse and round-trip; not shown in the built-in views |
+| `element <name> [metadata] [description] [tags]` | ✅ | Drawn in a `custom` view, and in any other view that names it; `include *` adds none to the built-in views, as upstream. The bracketed line is its metadata |
 | `<identifier> -> <identifier> [description] [technology] [tags]` | ✅ | Including `this ->` and implicit-source forms |
 | `<identifier> -/> <identifier>` | ⛔ | Relationship removal is not implemented |
 | `archetypes { … }` | ⛔ | A newer Structurizr feature; the whole block is skipped |
@@ -104,8 +104,8 @@ the file still loads.
 | `component <container> [key] { … }` | ✅ | |
 | `dynamic <scope> [key] { … }` | ✅ | Ordered steps, animated in the viewer |
 | `deployment <scope> <environment> [key] { … }` | ✅ | |
-| `custom [key] [title] { … }` | ◐ | Parses and round-trips; **not rendered** in the viewer or by `render` |
-| `image <scope> [key] { … }` | ◐ | Same |
+| `custom [key] [title] [description] { … }` | ✅ | Holds custom elements only, as upstream; naming anything else warns (`not-in-custom-view`) and leaves it out |
+| `image <scope> [key] { … }` | ◐ | Parses and round-trips; **not drawn**, with a warning (`view-not-drawn`) |
 | `filtered <baseKey> <include\|exclude> <tags>` | ✅ | |
 | `include` / `exclude` | ✅ | Wildcards, identifiers, relationship expressions and `element.tag==` predicates |
 | `autoLayout [rankDirection] [rankSep] [nodeSep]` | ✅ | Direction *and* separations are honoured by the viewer and by `render` |

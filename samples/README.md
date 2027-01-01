@@ -47,7 +47,7 @@ c4 webapp samples/
 | --- | --- | --- | --- |
 | [marking-change](structurizr/features/marking-change/) | Marking what is new, existing and being retired. Left unfinished on purpose, so `c4 lint` has remarks | 8 | 2 |
 | [network-security](structurizr/features/network-security/) | Firewall rules and proxy routes on a deployment diagram, checked by a model schema | 27 | 3 |
-| [full-dsl-tour](structurizr/features/full-dsl-tour/) | The wide end of the language: groups, deployment groups, health checks, animation, perspectives, branding | 34 | 8 |
+| [full-dsl-tour](structurizr/features/full-dsl-tour/) | The wide end of the language: groups, deployment groups, health checks, animation, perspectives, branding, a custom view | 35 | 9 |
 
 ### Complete
 

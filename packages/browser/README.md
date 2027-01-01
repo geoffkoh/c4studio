@@ -153,7 +153,7 @@ Studio (`c4 webapp`).
 
 - **Import as a module.** It is a classic script with a global, `c4studio`.
 - **Everything the DSL has.** Icons kept as image files, `workspace extends`,
-  custom and image views, and Structurizr JSON are refused with a message.
+  image views, and Structurizr JSON are refused with a message.
 - **Load themes from the web.** They are left out with a warning. A theme file
   that `readFile` gives works.
 

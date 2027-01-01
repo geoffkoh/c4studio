@@ -22,6 +22,7 @@ _TITLE_PREFIXES: dict[ViewType, str] = {
     ViewType.COMPONENT: "Component Diagram",
     ViewType.DYNAMIC: "Dynamic Diagram",
     ViewType.DEPLOYMENT: "Deployment Diagram",
+    ViewType.CUSTOM: "Custom View",
 }
 
 _INVALID_ID_CHARS = re.compile(r"[^0-9A-Za-z_]")

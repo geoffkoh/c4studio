@@ -48,7 +48,7 @@ def _views(tmp_path: Path, text: str = WITH_DEFAULT) -> list[dict[str, object]]:
         cli, ["list-views", str(_write(tmp_path, text)), "--json"]
     )
     assert result.exit_code == 0, result.output
-    parsed: list[dict[str, object]] = json.loads(result.output)
+    parsed: list[dict[str, object]] = json.loads(result.stdout)
     return parsed
 
 

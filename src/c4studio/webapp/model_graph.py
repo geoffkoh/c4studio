@@ -31,10 +31,6 @@ from c4studio.graph.view_graph import (
 )
 from c4studio.models import Workspace
 
-# Custom elements never appear in curated view graphs, so the shared kind
-# palette has no entry for them; the explorer gives them their own colour.
-_CUSTOM_COLOUR = "#7b1fa2"
-
 # Abstraction levels the explorer can render the model at. Each level shows
 # everything the previous one does, exploding elements that have children
 # at the new level into boundary group nodes.
@@ -154,11 +150,9 @@ def model_graph(workspace: Workspace, level: str = "containers") -> dict[str, An
         _node(person.id, person, _person_kind(person)) for person in workspace.people
     )
 
-    for custom in workspace.custom_elements:
-        custom_node = _node(custom.id, custom, "custom")
-        if custom.metadata:
-            custom_node["data"]["technology"] = custom.metadata
-        nodes.append(custom_node)
+    nodes.extend(
+        _node(custom.id, custom, "custom") for custom in workspace.custom_elements
+    )
 
     for system in workspace.software_systems:
         if show_containers and system.containers:
@@ -196,8 +190,7 @@ def model_graph(workspace: Workspace, level: str = "containers") -> dict[str, An
     for graph_node in nodes:
         data = dict(graph_node["data"])
         kind = data.get("kind", "")
-        fallback = _CUSTOM_COLOUR if kind == "custom" else KIND_COLOURS.get(kind)
-        data["color"] = data.get("background") or fallback
+        data["color"] = data.get("background") or KIND_COLOURS.get(kind)
         rf_node: dict[str, Any] = {"id": graph_node["id"], "data": data}
         if "parentId" in graph_node:
             rf_node["parentId"] = graph_node["parentId"]
