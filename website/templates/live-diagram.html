@@ -1,0 +1,29 @@
+<div class="live">
+<label for="live-source">Structurizr DSL, edit it here</label>
+<textarea id="live-source" spellcheck="false" autocapitalize="off" autocomplete="off" rows="25">workspace {
+    model {
+        customer = person "Customer"
+        shop = softwareSystem "Shop" {
+            web = container "Web App" "Takes orders" "React"
+            db = container "Database" "Keeps orders" "PostgreSQL"
+        }
+        customer -> web "Buys from"
+        web -> db "Saves to"
+    }
+    views {
+        systemContext shop "Context" "Who uses the shop" {
+            include *
+            autoLayout lr
+        }
+        container shop "Containers" "Inside the shop" {
+            include *
+            autoLayout lr
+        }
+    }
+}</textarea>
+<div id="live-diagram" class="live-out" aria-live="polite"><p>Loading the library…</p></div>
+<p class="live-note">Drawn in your browser by c4studio.js {{version}}, which this page loads from jsDelivr. What you type stays on this page.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@{{version}}/dist/elk.bundled.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@{{version}}/dist/c4studio.js" defer></script>
+<script src="assets/live-diagram.js" defer></script>

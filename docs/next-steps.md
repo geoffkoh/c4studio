@@ -68,7 +68,8 @@ it is for — it is the thing you read *first*, so it has to stay short.
   `browser-publish.yml` as the trusted publisher, allowing `npm publish`, just
   before the next version (npm wants it used within two days). Then a
   `browser-v<version>` tag publishes, which is untested until then.
-- **Not in the wheel, not on the site.** Next, if
+- **On the site** as *Diagrams in a web page*, with a live diagram (PP-433).
+- **Not in the wheel.** Next, if
   wanted: a browser extension that draws the blocks on GitHub, then a
   Confluence macro (Forge). ELK is most of the download.
 

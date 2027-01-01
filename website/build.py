@@ -12,6 +12,8 @@ cannot drift from the product the way a hand-kept copy would:
   the list the Studio's own help overlay shows;
 - code is highlighted with the vocabulary in ``frontend/src/highlight.ts``,
   the SPA's one copy of it, rather than a second list;
+- the browser library's guide is the README of its npm package, whose
+  examples the browser tests run;
 - the live examples are ``c4 publish`` of samples: the model of this
   codebase, a retail bank, and what the tutorials build.
 
@@ -128,6 +130,12 @@ EXAMPLES = tuple(
 #: Marker lines in a content page, replaced before it is rendered.
 CLI_MARKER = "{{cli-reference}}"
 SHORTCUTS_MARKER = "{{shortcuts}}"
+BROWSER_GUIDE_MARKER = "{{browser-guide}}"
+#: Replaced after rendering, since the Markdown renderer shows HTML as text.
+LIVE_DIAGRAM_MARKER = "{{live-diagram}}"
+
+#: The browser library, whose own README is the guide to it.
+BROWSER_LIBRARY = ROOT / "packages" / "browser"
 
 
 @dataclass(frozen=True)
@@ -228,6 +236,14 @@ PAGES: tuple[Page, ...] = (
         "Guide",
         "The c4studio VS Code extension: highlighting, diagnostics and a C4 "
         "diagram preview.",
+    ),
+    Page(
+        "web-page",
+        "Diagrams in a web page",
+        CONTENT / "web-page.md",
+        "Guide",
+        "Draw C4 diagrams in your own web page with c4studio.js, from "
+        "Structurizr DSL or FINOS CALM, with two script tags and no server.",
     ),
     Page(
         "python-api",
@@ -779,10 +795,28 @@ def sidebar(current: str) -> str:
     return "".join(out)
 
 
+def browser_guide() -> str:
+    """The sections of the browser library's README that say how to use it."""
+    readme = (BROWSER_LIBRARY / "README.md").read_text(encoding="utf-8")
+    start, end = readme.find("## Draw a model\n"), readme.find("## Licence\n")
+    if not 0 <= start < end:
+        raise SiteBuildError("packages/browser/README.md has lost a section")
+    return readme[start:end]
+
+
+def live_diagram() -> str:
+    """The diagram a reader can edit, drawn by the library's own version."""
+    package = json.loads((BROWSER_LIBRARY / "package.json").read_text(encoding="utf-8"))
+    template = (TEMPLATES / "live-diagram.html").read_text(encoding="utf-8")
+    return template.replace("{{version}}", package["version"])
+
+
 def page_source(page: Page) -> str:
     """A page's Markdown, with its generated sections filled in."""
     text = page.source.read_text(encoding="utf-8")
     text = text.replace(CLI_MARKER, cli_markdown())
+    if BROWSER_GUIDE_MARKER in text:
+        text = text.replace(BROWSER_GUIDE_MARKER, browser_guide())
     return text.replace(SHORTCUTS_MARKER, shortcuts_markdown())
 
 
@@ -794,6 +828,9 @@ def render_page(
     fragment, headings = add_heading_ids(fragment)
     fragment = rewrite_links(fragment, page.source, page_for)
     fragment = wrap_tables(highlight_code(fragment, highlighter))
+    marker = f"<p>{LIVE_DIAGRAM_MARKER}</p>"
+    if marker in fragment:
+        fragment = fragment.replace(marker, live_diagram())
 
     index = PAGES.index(page)
     previous = PAGES[index - 1] if index else None

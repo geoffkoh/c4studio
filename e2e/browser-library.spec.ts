@@ -104,6 +104,25 @@ test.describe("the npm package", () => {
     expect(await pre.textContent()).toBe(model);
   });
 
+  test("the website's guide draws what a reader types, and keeps their tab", async ({ page }) => {
+    const site = mkdtempSync(join(tmpdir(), "c4-site-"));
+    execFileSync("uv", ["run", "python", "website/build.py", "--no-example", "-o", site], { cwd: resolve(__dirname, "..") });
+    await page.route(/^https?:/, (route) => {
+      const url = route.request().url();
+      if (url.startsWith(CDN)) return route.fulfill({ path: join(PACKAGE, url.slice(CDN.length)), contentType: "text/javascript" });
+      return route.abort();
+    });
+    await page.goto(pathToFileURL(join(site, "web-page.html")).href);
+    const picture = page.locator("#live-diagram img"), source = page.getByLabel("Structurizr DSL, edit it here");
+    await expect(picture).toHaveAttribute("alt", "Who uses the shop");
+    await page.getByRole("tab", { name: "Inside the shop" }).click();
+    await expect(picture).toHaveAttribute("alt", "Inside the shop");
+    await source.fill((await source.inputValue()).replace("Inside the shop", "What it is made of"));
+    await expect(picture).toHaveAttribute("alt", "What it is made of");
+    await source.fill("workspace {");
+    await expect(page.locator("#live-diagram").getByRole("alert")).toBeVisible();
+  });
+
   test("a script that arrives late still draws, and nothing is drawn twice", async ({ page }) => {
     const block = examples[1].slice(examples[1].indexOf('<script type="application/c4studio">'));
     await show(page, block);
