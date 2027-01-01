@@ -17,6 +17,18 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
+## 0.9.5: a CALM view can leave out relationships
+
+**Check any view in `c4studio.calm.views` whose `exclude` has a `tag:Name`.** It
+now leaves out the relationships with that tag as well as the nodes, so if
+relationships in your architecture have the tag, their lines go from that view.
+To keep them, name the nodes by their `unique-id` in place of the tag.
+
+Published documentation: a table cell with `\|` in it shows a pipe, where it
+split into two cells.
+
+---
+
 ## 0.9.4: new files in FINOS CALM
 
 Nothing needs action. `c4 new` with a file name ending in `.json` writes a FINOS
