@@ -45,7 +45,7 @@ folded into Diagrams as an editor panel (PP-214).
 | VS Code extension | **0.3.1**, packaged as `.vsix` only. Not on the Marketplace, and versioned independently of the Python package |
 | `main` | Green. CI: Python gate, bundle + layout, VS Code extension packaging, the `render` dogfood, and (PP-334) pytest on Windows and Python 3.14, and on macOS after each merge only (PP-389) |
 | Open PRs | **#204** (PP-171, VS Code embed mode): CI green when last run, but conflicting with `main` since September; needs a rebase or a decision |
-| Next release | Nothing waiting for PyPI since 0.9.5. The browser library is ready for npm and not published (PP-429). Next: the owner's 1.0 review |
+| Next release | Nothing waiting for PyPI since 0.9.5. The browser library is on npm, 0.2.0, versioned on its own (PP-429). Next: the owner's 1.0 review |
 | Open `PP` tickets | PP-335 (extension to the Marketplace: prep merged, needs the owner), the icon queue (PP-240, PP-241, PP-236, PP-235), PP-192 (drive the `.vsix` for a day — needs a human), PP-213 (picomatch, no fix published), PP-211 (parked) — see *Open now* |
 | Site | **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**, built by `website/build.py`, deployed by `pages.yml` on merge (PP-217). Five live examples, all with `architecture-portal` (PP-422): `example/` (this codebase), `example-bank/`, `example-shop/` and `example-shop-calm/` (what the tutorials build, `samples/online-shop/`), and `example-calm/` (the notation sample) |
 | Frontend runtime | React **19**, TypeScript **7**, Vite **8**, marked **18**. `reactflow` stays on **11** — see below |
@@ -63,10 +63,11 @@ it is for — it is the thing you read *first*, so it has to stay short.
 - **`packages/browser`** reads the DSL and CALM in TypeScript and draws them in
   a page. CI compares it with Python, so a change to the reader or the graph
   now has two halves. The notes are in `module-notes.md`.
-- **Ready for npm, not published** (PP-429). The owner publishes the first
-  version by hand, then names `browser-publish.yml` as the package's trusted publisher on
-  npmjs.com, allowing `npm publish`. After that a `browser-v<version>` tag does
-  it. Until then the README's links do not work.
+- **On npm as `c4studio`** since 1 Jan 2027: 0.1.0, then 0.2.0 with View source
+  (PP-432), both published by hand. Still to do, by the owner on npmjs.com: name
+  `browser-publish.yml` as the trusted publisher, allowing `npm publish`, just
+  before the next version (npm wants it used within two days). Then a
+  `browser-v<version>` tag publishes, which is untested until then.
 - **Not in the wheel, not on the site.** Next, if
   wanted: a browser extension that draws the blocks on GitHub, then a
   Confluence macro (Forge). ELK is most of the download.
