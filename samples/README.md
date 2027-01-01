@@ -79,7 +79,7 @@ build, with documentation, decisions, a requirement and records. See
 | Sample | What it shows | Elements | Views |
 | --- | --- | --- | --- |
 | [workspace.dsl](online-shop/workspace.dsl) | The finished shop in Structurizr DSL | 12 | 4 |
-| [shop.architecture.json](online-shop/shop.architecture.json) | The same shop in FINOS CALM | 12 | 7 |
+| [shop.architecture.json](online-shop/shop.architecture.json) | The same shop in FINOS CALM, with views of its own | 12 | 5 |
 
 ## A house notation
 
