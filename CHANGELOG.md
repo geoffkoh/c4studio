@@ -8,6 +8,11 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
+## Unreleased
+
+- In documentation on a published site, `\|` in a table is a pipe, as on GitHub.
+  It split the cell, and the rest of the row moved along.
+
 ## 0.9.4 (2027-01-01)
 
 - **+ New** in the Studio asks whether to write Structurizr DSL or FINOS CALM,

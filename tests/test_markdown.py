@@ -53,6 +53,17 @@ class TestBlocks:
         assert "<th>A</th>" in rendered
         assert "<td>2</td>" in rendered
 
+    def test_an_escaped_pipe_stays_in_its_cell(self) -> None:
+        rendered = render("| A | B |\n| --- | --- |\n| `<x\\|y>` | p \\| q |")
+        assert "<td><code>&lt;x|y&gt;</code></td><td>p | q</td>" in rendered
+
+    def test_every_row_is_as_wide_as_the_header(self) -> None:
+        rendered = render("| A | B |\n| --- | --- |\n| 1 |\n| 1 | 2 | 3 |\n| | 2 |")
+        assert rendered.count("<td>") == 6
+        assert "<tr><td>1</td><td></td></tr>" in rendered
+        assert "<tr><td></td><td>2</td></tr>" in rendered
+        assert "3" not in rendered
+
     def test_pipes_without_a_divider_are_just_text(self) -> None:
         assert render("a | b") == "<p>a | b</p>"
 
