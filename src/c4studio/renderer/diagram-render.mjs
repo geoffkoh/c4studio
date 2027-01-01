@@ -1087,6 +1087,7 @@ var KIND_LABELS = {
 function metaLine(data) {
 	if (data.showMetadata === false) return null;
 	if (data.marks?.type) return `[${data.marks.type}]`;
+	if (data.kind === "custom") return data.technology ? `[${data.technology}]` : null;
 	const kindLabel = KIND_LABELS[data.kind ?? ""] ?? data.kind ?? "";
 	if (!kindLabel) return null;
 	return data.technology ? `[${kindLabel}: ${data.technology}]` : `[${kindLabel}]`;

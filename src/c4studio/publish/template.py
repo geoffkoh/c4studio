@@ -101,9 +101,7 @@ STYLESHEET_FILE = "site.css"
 #: punctuation: ``systemContext``, ``SystemContext`` and
 #: ``system-context`` are one type.
 _TYPES = {
-    re.sub(r"[^a-z]", "", t.value.lower()): t
-    for t in ViewType
-    if t not in (ViewType.CUSTOM, ViewType.IMAGE)
+    re.sub(r"[^a-z]", "", t.value.lower()): t for t in ViewType if t != ViewType.IMAGE
 }
 
 

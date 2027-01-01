@@ -14,6 +14,7 @@ const TYPE_LABELS: Record<string, string> = {
   component: "Components",
   deployment: "Deployment",
   dynamic: "Dynamic",
+  custom: "Custom",
 };
 
 function findView(

@@ -8,6 +8,13 @@ in [Compatibility](docs/compatibility.md).
 Versions follow [semantic versioning](https://semver.org/). The VS Code
 extension is versioned and released separately.
 
+## Unreleased
+
+- Custom views are drawn, in the Studio, `c4 render`, `c4 publish` and Mermaid.
+- A custom element named in any other view has its box. It was missing, and its
+  relationship pointed at nothing.
+- An `image` view, which is not drawn, now gives a warning.
+
 ## 0.9.5 (2027-01-01)
 
 - In documentation on a published site, `\|` in a table is a pipe, as on GitHub.

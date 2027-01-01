@@ -89,9 +89,11 @@ class Impact:
 
 
 def nodes(workspace: Workspace) -> Iterator[Node]:
-    """Every person, system, container and component."""
+    """Every person, custom element, system, container and component."""
     for person in workspace.model.people:
         yield Node(person.id, person.name, "person")
+    for custom in workspace.model.custom_elements:
+        yield Node(custom.id, custom.name, "element")
     for system in workspace.model.software_systems:
         yield Node(system.id, system.name, "softwareSystem")
         for container in system.containers:

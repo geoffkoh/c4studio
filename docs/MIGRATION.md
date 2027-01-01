@@ -17,6 +17,19 @@ pipx upgrade c4studio        # or: pip install --upgrade c4studio
 
 ---
 
+## Unreleased: custom views are drawn
+
+**Look again at any view that names a custom element** (`element "…"`). Its box is
+now drawn; before, the box was missing and a line could be left pointing at
+nothing. Custom views, which were left out of every output, are drawn too, so
+`c4 render` and `c4 publish` write files for them.
+
+An `image` view is still not drawn, and now says so (`view-not-drawn`). If your CI
+runs `c4 check --strict` on a workspace that has one, it fails until the view
+is removed.
+
+---
+
 ## 0.9.5: a CALM view can leave out relationships
 
 **Check any view in `c4studio.calm.views` whose `exclude` has a `tag:Name`.** It

@@ -165,7 +165,7 @@ class ViewsParser(Identifiers, StylesParser):
         source, ``kroki <format> <source>``, and ``title``. A source that is
         a file path must be quoted.
         """
-        self._advance()  # consume 'image'
+        token = self._advance()  # consume 'image'
         element_id = ""
         if self._match(WILDCARD):
             self._advance()
@@ -181,6 +181,13 @@ class ViewsParser(Identifiers, StylesParser):
             type=ViewType.IMAGE,
             key=key or element_id or "image",
             element_id=element_id,
+        )
+        self._warn(
+            f"image view {view.key!r} is read and exported, but not drawn",
+            line=token.line,
+            column=token.column,
+            end_column=token.end_column,
+            code="view-not-drawn",
         )
         if self._match(LBRACE):
             self._expect(LBRACE)
@@ -293,7 +300,10 @@ class ViewsParser(Identifiers, StylesParser):
                         self._advance()
                         view.include_all = True
                     elif self._match(IDENT):
-                        view.included_ids.extend(self._idents_on_line(line))
+                        ids = self._idents_on_line(line)
+                        view.included_ids.extend(ids)
+                        if view.type == ViewType.CUSTOM:
+                            self._check_custom(ids, line)
                     else:
                         break
                 return
@@ -364,6 +374,21 @@ class ViewsParser(Identifiers, StylesParser):
         # view, taking every statement after it with it. That is what
         # `parallel` used to do (PP-186).
         self._skip_unknown(f"{view.type.value} view")
+
+    def _check_custom(self, ids: list[str], line: int) -> None:
+        """Say so when a custom view names what it cannot hold."""
+        if self._ws is None:
+            return
+        custom = {element.id for element in self._ws.model.custom_elements}
+        for eid in ids:
+            element = self._ws.find_element(eid)
+            if element is not None and eid not in custom:
+                self._warn(
+                    f"{getattr(element, 'name', eid)!r} is left out: a custom "
+                    "view holds custom elements only",
+                    line=line,
+                    code="not-in-custom-view",
+                )
 
     def _parse_parallel(self, view: View) -> None:
         """Parse ``parallel { … }``: every step inside shares one number.

@@ -396,14 +396,15 @@ class Parser {
     if (kw.endsWith("instance")) return this.instance(kw, alias, parent, t.line);
     const name = this.string();
     if (!name) throw new SourceError(`${t.value} requires a name`, t.line);
-    if (kw === "element") this.string();
+    // What a custom element shows where the others have their technology.
+    const metadata = kw === "element" ? this.string() : undefined;
     const description = this.string();
     const technical = ["container", "component", "deploymentnode", "infrastructurenode"].includes(kw);
-    const technology = technical ? this.string() : "", tags = this.string();
+    const technology = metadata ?? (technical ? this.string() : undefined), tags = this.string();
     if (kw === "deploymentnode" && this.is("NUMBER", "STRING")) this.next();
     if (kw === "deploymentgroup") { this.deploymentGroups.add(name); if (alias) this.deploymentGroups.add(alias); return; }
     const made: Element = {
-      type: KIND[kw], id: this.claim(alias, name), name, description, ...(technical ? { technology } : {}),
+      type: KIND[kw], id: this.claim(alias, name), name, description, ...(technology === undefined ? {} : { technology }),
       tags: tags ? tags.split(",").map((x) => x.trim()) : [], properties: {}, perspectives: [],
       group: this.groups.filter(Boolean).join("/"), external: false,
     };

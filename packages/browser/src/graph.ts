@@ -17,7 +17,7 @@ interface Graph { nodes: Node[]; edges: Edge[]; legend: Data[]; notes: Data[] }
 
 const COLOURS: Record<string, string> = {
   person: "#0d47a1", "person-external": "#546e7a", system: "#1976d2", "system-external": "#90a4ae", container: "#43a047",
-  component: "#fb8c00", boundary: "#90a4ae", group: "#78909c", infrastructure: "#607d8b",
+  component: "#fb8c00", custom: "#7b1fa2", boundary: "#90a4ae", group: "#78909c", infrastructure: "#607d8b",
   "container-instance": "#43a047", "system-instance": "#1976d2",
 };
 const IMPLICIT: Record<string, string> = {
@@ -27,7 +27,7 @@ const IMPLICIT: Record<string, string> = {
 };
 const INSTANCE_BASE: Record<string, string> = { "container-instance": "Container", "system-instance": "Software System" };
 const KIND_NAMES: Record<string, string> = {
-  ...IMPLICIT, "person-external": "Person (external)", "system-external": "Software System (external)",
+  ...IMPLICIT, custom: "Custom Element", "person-external": "Person (external)", "system-external": "Software System (external)",
 };
 const LEGEND = "c4studio.legend";
 const BOUNDARY = { kind: "element", label: "Boundary", colour: COLOURS.boundary, shape: "Boundary", border: "Dashed" };
@@ -107,7 +107,7 @@ class Builder {
       }
       return new Set([...own, ...(scope ? this.peers(scope, new Set(allowed), false) : allowed)]);
     }
-    return new Set();
+    return new Set(ws.custom.map((c) => c.id));
   }
 
   // --- a static view ---------------------------------------------------
@@ -117,6 +117,7 @@ class Builder {
     const visible = new Set(view.included);
     if (view.includeAll || !visible.size) for (const id of this.defaults(view)) visible.add(id);
     for (const id of view.excluded) visible.delete(id);
+    if (view.type === "custom") for (const id of [...visible]) if (this.elements.get(id)?.element.type !== "custom") visible.delete(id);
 
     let nodes: Node[] = [];
     let enterprise: string | undefined;
@@ -148,6 +149,7 @@ class Builder {
         for (const x of c.components) draw(x, inside(x.id), 0);
       }
     }
+    for (const c of ws.custom) draw(c, undefined, 0);
     nodes = this.inGroups(nodes);
     this.styleNodes(nodes);
     return withLegend(nodes, this.staticEdges(visible, new Set(view.excludedRelationships), nodes));
@@ -224,7 +226,7 @@ class Builder {
     const add = (id: string): boolean => {
       if (seen.has(id)) return true;
       const e = this.elements.get(id)?.element;
-      if (!e || !["person", "system", "container", "component"].includes(e.type)) return false;
+      if (!e || !["person", "system", "container", "component", "custom"].includes(e.type)) return false;
       seen.add(id);
       nodes.push(makeNode(e, kindOf(e)));
       return true;
@@ -299,6 +301,7 @@ class Builder {
       n.children.forEach((c) => emit(c, n.id, chain));
     };
     ws.deployment.forEach((n) => emit(n, undefined, []));
+    for (const c of ws.custom) if (included.has(c.id) && !excluded.has(c.id)) { nodes.push(makeNode(c, "custom")); leaves.add(c.id); }
 
     const edges: Edge[] = [], seen = new Set<string>(), count = new Counter();
     const add = (src: string, dst: string, rel: Relationship) => {
@@ -345,7 +348,7 @@ class Builder {
     for (const { data } of nodes) {
       if (data.kind === "boundary") { styleBoundary(data, byTag, themed); continue; }
       const implicit = IMPLICIT[data.kind], base = INSTANCE_BASE[data.kind];
-      const ordered = ["Element", ...(base ? [base, implicit] : [implicit]), ...data.tags];
+      const ordered = ["Element", ...(base ? [base, implicit] : implicit ? [implicit] : []), ...data.tags];
       const matched: string[] = [], origins: Data = {}, size: Data = {};
       let tint = "", showMetadata = true, showDescription = true;
       for (const [index, s] of ordered.flatMap((t) => byTag.get(t) ?? [])) {
@@ -478,7 +481,7 @@ class Builder {
   }
 
   build(view: View): Graph {
-    if (view.type === "custom" || view.type === "image") throw new Unsupported(`a ${view.type} view is not drawn`);
+    if (view.type === "image") throw new Unsupported("an image view is not drawn");
     const data = view.type === "deployment" ? this.deploymentGraph(view)
       : view.type === "dynamic" ? this.dynamicGraph(view)
       : view.type === "filtered" ? this.filteredGraph(view) : this.staticGraph(view);

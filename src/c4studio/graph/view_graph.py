@@ -103,6 +103,7 @@ KIND_COLOURS: dict[str, str] = {
     "system-external": "#90a4ae",
     "container": "#43a047",
     "component": "#fb8c00",
+    "custom": "#7b1fa2",
     "boundary": "#90a4ae",
     "group": "#78909c",
     "infrastructure": "#607d8b",
@@ -265,6 +266,9 @@ def _default_ids(workspace: Workspace, view: View, parents: dict[str, str]) -> s
             ids.update(allowed)
         return ids
 
+    if view.type == ViewType.CUSTOM:
+        return {c.id for c in workspace.custom_elements}
+
     return set()
 
 
@@ -275,10 +279,16 @@ def _visible_ids(workspace: Workspace, view: View) -> set[str]:
     it adds them, as upstream's ``StaticViewContentParser`` does. Elements
     named on their own are the whole view; a view that includes nothing
     falls back to the defaults. Exclusions always apply last.
+
+    A custom view holds custom elements only, whatever it names, as
+    upstream's ``CustomView.checkElementCanBeAdded`` has it. Any other view
+    holds the custom elements it names; ``include *`` adds none there.
     """
     visible = set(view.included_ids)
     if view.include_all or not visible:
         visible |= _default_ids(workspace, view, _parent_ids(workspace))
+    if view.type == ViewType.CUSTOM:
+        visible &= {c.id for c in workspace.custom_elements}
     return visible - set(view.excluded_ids)
 
 
@@ -303,13 +313,20 @@ def _node(
     Positions are stored under ``style.x``/``style.y``; when absent the
     frontend layout engine places the node. ``parentId`` marks the node as a
     child of a boundary group node.
+
+    A custom element's ``metadata`` travels as its ``technology``: it is the
+    bracketed line, where the others have their kind and technology.
     """
     node: GraphNode = {
         "id": eid,
         "data": {
             "label": element.name,
             "kind": kind,
-            "technology": getattr(element, "technology", ""),
+            "technology": (
+                element.metadata
+                if isinstance(element, CustomElement)
+                else getattr(element, "technology", "")
+            ),
             "description": element.description,
             "tags": list(element.tags),
         },
@@ -691,13 +708,14 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
             _apply_boundary_styles(data, by_tag, len(themed))
             continue
         implicit = _IMPLICIT_TAGS.get(data.get("kind", ""))
-        if implicit is None:
+        # A custom element has no tag for its kind, only `Element`.
+        if implicit is None and data.get("kind") != "custom":
             continue
         base = _INSTANCE_BASE_TAGS.get(data.get("kind", ""), ())
         ordered = [
             "Element",
-            *(base or (implicit,)),
-            *((implicit,) if base else ()),
+            *base,
+            *((implicit,) if implicit else ()),
             *data.get("tags", []),
         ]
         show_metadata = True
@@ -812,6 +830,7 @@ _KIND_NAMES: dict[str, str] = {
     "system-external": "Software System (external)",
     "container": "Container",
     "component": "Component",
+    "custom": "Custom Element",
     "infrastructure": "Infrastructure Node",
     "container-instance": "Container Instance",
     "system-instance": "Software System Instance",
@@ -1812,6 +1831,11 @@ def _deployment_data(workspace: Workspace, view: View) -> GraphData:
 
     for dn in workspace.deployment_nodes:
         emit(dn, None)
+    # A custom element is drawn beside them when the view names it.
+    for custom in workspace.custom_elements:
+        if custom.id in included - excluded:
+            nodes.append(place(_node(custom.id, custom, "custom")))
+            leaf_ids.add(custom.id)
 
     edges: list[GraphEdge] = []
     seen: set[tuple[str, str]] = set()
@@ -1865,6 +1889,8 @@ def _element_kind(element: object) -> str:
         return _system_kind(element)
     if isinstance(element, Container):
         return "container"
+    if isinstance(element, CustomElement):
+        return "custom"
     return "component"
 
 
@@ -1896,7 +1922,7 @@ def _dynamic_data(workspace: Workspace, view: View) -> GraphData:
             return True
         element = workspace.find_element(eid)
         if element is None or not isinstance(
-            element, Person | SoftwareSystem | Container | Component
+            element, Person | SoftwareSystem | Container | Component | CustomElement
         ):
             return False
         seen_nodes.add(eid)
@@ -2465,6 +2491,11 @@ def _view_graph_data(
                     nodes.append(
                         _node(comp.id, comp, "component", x, y, child_of(comp.id))
                     )
+
+    for custom in workspace.custom_elements:
+        if custom.id in visible:
+            x, y = pos(custom.id)
+            nodes.append(_node(custom.id, custom, "custom", x, y))
 
     nodes = _insert_group_boundaries(workspace, nodes)
     _apply_styles(workspace, nodes)

@@ -257,8 +257,8 @@ s = softwareSystem "Platform" "Does the work" {
     worker = container "Worker" "" "Python"
 }
 
-// A custom element: free metadata instead of a C4 type. Parsed and
-// exported, but not drawn in the built-in views.
+// A custom element: free metadata instead of a C4 type. Drawn in a
+// `custom` view, and in any other view that names it: `include * note`.
 note = element "Assumption" "Note" "Traffic doubles at peak"
 ```
 
@@ -531,8 +531,8 @@ stable key is worth writing, because saved layout is keyed by it.
 | Dynamic | `dynamic <scope\|*> [key] [title] { … }` |
 | Deployment | `deployment <scope\|*> <environment> [key] [title] { … }` |
 | Filtered | `filtered <baseKey> <include\|exclude> <tags> [key] [title]` |
-| Custom | `custom [key] [title] { … }` |
-| Image | `image <scope\|*> [key] { … }` |
+| Custom | `custom [key] [title] [description] { … }` holds custom elements only |
+| Image | `image <scope\|*> [key] { … }` is read and exported, but not drawn |
 
 ```dsl
 workspace "Views" {
@@ -1217,7 +1217,7 @@ what makes output identical on a machine that has no layout file.
 
 **Notes and captions.** Structurizr has no note, annotation or caption
 keyword. The nearest options are a view `title`, an element `description`,
-a custom `element` used as a callout (parsed but not drawn here), or
+a custom `element` used as a callout (`include * note` in the view), or
 `!docs` prose.
 
 ---

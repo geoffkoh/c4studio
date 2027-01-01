@@ -36,6 +36,7 @@ _DIAGRAM_TYPES: dict[ViewType, str] = {
     ViewType.SYSTEM_CONTEXT: "C4Context",
     ViewType.CONTAINER: "C4Container",
     ViewType.COMPONENT: "C4Component",
+    ViewType.CUSTOM: "C4Context",
 }
 
 # Boundary macro per the graph's ``boundaryLabel``. Group boundaries and
