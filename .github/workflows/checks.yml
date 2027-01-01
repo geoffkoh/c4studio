@@ -160,6 +160,14 @@ jobs:
             exit 1
           fi
 
+      - name: The browser's readers must match Python's
+        # packages/browser reads the DSL and CALM a second time, in
+        # TypeScript. This needs the build above, so the Python gate skips
+        # it; here the variable turns a skip into a failure.
+        run: uv run pytest -q tests/test_browser_reader.py
+        env:
+          C4STUDIO_BROWSER_CHECK: "1"
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
