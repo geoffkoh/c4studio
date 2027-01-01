@@ -24,11 +24,12 @@ def _node(uid: str, kind: str = "system", **own: Any) -> dict[str, Any]:
     }
 
 
-def _connects(source: str, target: str) -> dict[str, Any]:
+def _connects(source: str, target: str, **own: Any) -> dict[str, Any]:
     ends = {"source": {"node": source}, "destination": {"node": target}}
     return {
         "unique-id": f"{source}-{target}",
         "relationship-type": {"connects": ends},
+        "metadata": {f"c4studio.{key}": value for key, value in own.items()},
     }
 
 
@@ -57,6 +58,7 @@ def _load(views: Any = None, **metadata: Any) -> Workspace:
             _holds("deployed-in", "rack", "web", "db"),
             _connects("web", "api"),
             _connects("api", "bank"),
+            _connects("web", "db", tags=["New"]),
         ],
         "metadata": metadata,
     }
@@ -72,6 +74,11 @@ def _drawn(workspace: Workspace, key: str) -> set[str]:
     return {
         node["id"] for node in payload["nodes"] if node["data"]["kind"] != "boundary"
     }
+
+
+def _lines(workspace: Workspace, key: str) -> set[tuple[str, str]]:
+    edges = react_flow_graph(workspace, _view(workspace, key))["edges"]
+    return {(edge["source"], edge["target"]) for edge in edges}
 
 
 def _problems(workspace: Workspace) -> list[str]:
@@ -118,6 +125,36 @@ def test_a_view_shows_what_it_includes(view: dict[str, Any], drawn: set[str]) ->
     workspace = _load([{"key": "mine", **view}])
     assert _problems(workspace) == []
     assert _drawn(workspace, "mine") == drawn
+
+
+@pytest.mark.parametrize(
+    ("view", "lines"),
+    [
+        ({"type": "containers"}, {("web", "api"), ("api", "bank"), ("web", "db")}),
+        (
+            {"type": "containers", "exclude": ["web-api"]},
+            {("api", "bank"), ("web", "db")},
+        ),
+        # A tag leaves out the relationships that have it, and the nodes.
+        ({"type": "containers", "exclude": "tag:New"}, {("web", "api")}),
+        # A landscape draws it between the systems, and leaves it out too.
+        ({"type": "landscape"}, {("shop", "bank")}),
+        ({"type": "landscape", "exclude": ["api-bank"]}, set()),
+        ({"type": "deployment"}, {("web@rack", "db@rack")}),
+        ({"type": "deployment", "exclude": ["web-db"]}, set()),
+    ],
+)
+def test_a_view_leaves_out_relationships(
+    view: dict[str, Any], lines: set[tuple[str, str]]
+) -> None:
+    workspace = _load([{"key": "mine", **view}])
+    assert _problems(workspace) == []
+    assert _lines(workspace, "mine") == lines
+
+
+def test_the_ends_of_a_relationship_left_out_are_still_drawn() -> None:
+    workspace = _load([{"key": "k", "type": "containers", "exclude": ["web-api"]}])
+    assert _drawn(workspace, "k") == {"web", "api", "db", "bank"}
 
 
 def test_a_view_has_its_title_direction_and_properties() -> None:
@@ -186,6 +223,10 @@ def test_a_view_that_cannot_be_drawn_is_left_out(views: Any, says: str) -> None:
         ({"include": ["bank"], "direction": "up"}, "must be one of tb"),
         ({"include": ["bank"], "properties": []}, "must be an object"),
         ({"include": ["bank"], "exclude": ["*"]}, "would leave nothing"),
+        ({"include": ["bank"], "exclude": ["nope"]}, "'nope' matches nothing"),
+        # What holds what is a boundary, not a line.
+        ({"include": ["bank"], "exclude": ["composed-of-shop"]}, "matches nothing"),
+        ({"include": ["bank", "web-api"]}, "'web-api' is a relationship; one is"),
     ],
 )
 def test_one_bad_part_does_not_lose_the_view(extra: Any, says: str) -> None:

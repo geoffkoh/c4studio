@@ -1,6 +1,6 @@
 /** FINOS CALM to the model: `languages/calm/` (`reader.py`, `mapping.py`, `project.py`, `views.py`). */
 import {
-  applyImplied, newView, newWorkspace, MissingFile, SourceError, VIEW_ORDER,
+  applyImplied, newView, newWorkspace, pair, replicated, MissingFile, SourceError, VIEW_ORDER,
   type Container, type DeploymentNode, type Element, type Files, type Kind, type Perspective, type Props, type System,
   type View, type ViewType, type Workspace,
 } from "./model";
@@ -383,7 +383,7 @@ export function readCalm(source: string, files: Files = {}, fileName = "Architec
       }
     }
   }
-  if (ownViews !== undefined) addOwnViews(ws, ownViews, environment, warn);
+  if (ownViews !== undefined) addOwnViews(ws, ownViews, environment, made, warn);
   ws.views.sort((a, b) => VIEW_ORDER.indexOf(a.type) - VIEW_ORDER.indexOf(b.type));
 
   const theme = metadata["c4studio.calm.theme"];
@@ -419,7 +419,7 @@ const TYPES: Record<string, ViewType> = {
 const ALIASES: Record<string, string> = { systemlandscape: "landscape", systemcontext: "context", container: "containers", component: "components" };
 interface Match { tags: string[]; group: string; level: number; still: string[]; deployed: string[] }
 
-function addOwnViews(ws: Workspace, written: unknown, environment: string | undefined, warn: (m: string) => void): void {
+function addOwnViews(ws: Workspace, written: unknown, environment: string | undefined, made: Map<string, string[]>, warn: (m: string) => void): void {
   if (!Array.isArray(written)) return warn(`${OWN_VIEWS} must be a list of views`);
   const nodes = new Map<string, Match>(), seen = new Set<string>();
   const add = (e: Element, level: number) => void nodes.set(e.id, { tags: e.tags, group: e.group, level, still: [e.id], deployed: [] });
@@ -451,6 +451,10 @@ function addOwnViews(ws: Workspace, written: unknown, environment: string | unde
     })();
     if (scope === undefined) { warn(`${OWN_VIEWS}: '${name}' has a scope it cannot be of; left out`); continue; }
     const deepest = ({ landscape: 1, context: 1, containers: 2 } as Record<string, number>)[kind] ?? 3;
+    // The lines an `exclude` names, by a relationship's id or a tag. A node's id is the node.
+    const without = new Set<string>();
+    const lines = (term: string, tag: string | undefined): string[] => nodes.has(term) ? []
+      : made.get(term) ?? (tag ? ws.relationships.filter((r) => r.id && r.tags.includes(tag)).map((r) => r.id) : []);
     const select = (k: string): { everything: boolean; ids: string[] } => {
       const raw = given[k] ?? [], terms: string[] = (typeof raw === "string" ? raw.split(",") : Array.isArray(raw) ? raw : []).map((t: unknown) => String(t).trim()).filter(Boolean);
       const ids = terms.filter((t) => t !== "*").flatMap((term) => {
@@ -458,7 +462,10 @@ function addOwnViews(ws: Workspace, written: unknown, environment: string | unde
         const hits = nodes.has(term) ? [nodes.get(term)!] : [...nodes.values()].filter((n) => n.level <= deepest && what &&
           ((by === "tag" && n.tags.includes(what)) || (by === "group" && `${n.group}/`.startsWith(`${what}/`))));
         const found = hits.flatMap((n) => (kind === "deployment" ? n.deployed : n.still));
-        if (!found.length) warn(`${OWN_VIEWS}: '${term}' matches nothing '${name}' can show`);
+        const cut = k === "exclude" ? lines(term, by === "tag" ? what : undefined) : [];
+        for (const id of cut) without.add(id);
+        if (k === "include" && made.has(term) && !nodes.has(term)) warn(`${OWN_VIEWS}: '${term}' is a relationship; one is drawn when both its ends are, so include those`);
+        else if (!found.length && !cut.length) warn(`${OWN_VIEWS}: '${term}' matches nothing '${name}' can show`);
         return found;
       });
       return { everything: terms.includes("*"), ids: [...new Set(ids)] };
@@ -471,6 +478,16 @@ function addOwnViews(ws: Workspace, written: unknown, environment: string | unde
       properties: Object.fromEntries(Object.entries(object(given.properties)).filter(([, v]) => !isObject(v))
         .map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : String(v)])),
     });
+    view.excludedRelationships = [...without];
+    if (kind === "deployment" && without.size) {
+      // One line stands for every relationship between two instances, so it goes only when they all do.
+      const gone = new Map<string, boolean>();
+      for (const { source, target, rel } of replicated(ws, view.environment)) {
+        const key = pair(source, target);
+        gone.set(key, (gone.get(key) ?? true) && without.has(rel.id));
+      }
+      view.excludedPairs = [...gone].filter(([, all]) => all).map(([key]) => key);
+    }
     if (!view.includeAll && !view.included.length) { warn(`${OWN_VIEWS}: '${name}' has nothing to show; left out`); continue; }
     if (seen.has(name)) { warn(`${OWN_VIEWS}: '${name}' is already used; left out`); continue; }
     seen.add(name);
