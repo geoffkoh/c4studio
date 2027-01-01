@@ -557,9 +557,10 @@ class Parser {
     else if (kw === "theme" || kw === "themes") {
       const { line } = this.next();
       while (this.sameLine(line, "STRING", "IDENT")) {
-        const t = this.next();
-        if (t.type === "STRING" && text(t)) readTheme(text(t), this.files, ws.theme);
-        else if (t.value.toLowerCase() === "default") readTheme("https://static.structurizr.com/themes/default/theme.json", this.files, ws.theme);
+        const t = this.next(), warn = (message: string) => void ws.warnings.push(`line ${t.line}: ${message}`);
+        if (t.type === "STRING") { if (text(t)) readTheme(text(t), this.files, ws.theme, warn); }
+        else if (t.value.toLowerCase() === "default") readTheme("https://static.structurizr.com/themes/default/theme.json", this.files, ws.theme, warn);
+        else warn(`there is no theme called ${t.value}; put a file's name in quotes`);
       }
     } else if (kw === "branding" || kw === "terminology") { this.next(); if (this.is("LBRACE")) this.skipBlock(); }
     else if (kw === "properties") { this.next(); Object.assign(ws.viewProperties, this.properties()); }

@@ -31,6 +31,7 @@ import pytest
 from c4studio import themes
 from c4studio.graph.titles import shown_title
 from c4studio.languages.structurizr.dsl.errors import UnsupportedFeatureWarning
+from c4studio.models import Styles
 from c4studio.render import (
     RenderError,
     _payload_with_layout,
@@ -126,10 +127,11 @@ def _given(path: Path) -> dict[str, Any]:
     return {"source": source, "files": files, "name": path.name.split(".")[0]}
 
 
-def _browser(paths: list[Path]) -> list[dict[str, Any]]:
+def _run(given: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What the browser's readers make of each source, run in Node."""
     done = subprocess.run(
         [node_executable(), str(PACKAGE / "scripts" / "payloads.mjs")],
-        input=json.dumps([_given(path) for path in paths]),
+        input=json.dumps(given),
         capture_output=True,
         encoding="utf-8",
         timeout=120,
@@ -172,7 +174,7 @@ def _compare(paths: list[Path]) -> tuple[list[str], dict[Path, str], int]:
     problems: list[str] = []
     refused: dict[Path, str] = {}
     equal = 0
-    for path, browser in zip(paths, _browser(paths), strict=True):
+    for path, browser in zip(paths, _run([_given(p) for p in paths]), strict=True):
         python = _python(path)
         if browser.get("crash"):
             problems.append(f"{path}: the browser crashed: {browser['crash']}")
@@ -265,6 +267,24 @@ def test_every_workspace_in_the_docs_and_tests_is_the_same(tmp_path: Path) -> No
         for problem in problems[:5]
     )
     assert equal >= 190
+
+
+@pytest.mark.parametrize(
+    "theme",
+    ["theme default", 'theme "https://x.test/t.json"', 'theme "gone.json"', "theme x"],
+)
+def test_a_theme_that_cannot_be_had_is_left_out(
+    theme: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(themes, "_fetch", lambda url: Styles())
+    path = tmp_path / "w.dsl"
+    shop = (ROOT / "samples" / "online-shop" / "workspace.dsl").read_text("utf-8")
+    path.write_text(shop.replace("views {", f"views {{\n{theme}", 1), "utf-8")
+    given = _given(path)
+    given["files"] = {**dict.fromkeys(given["files"]), "gone.json": None}
+    browser = _run([given])[0]
+    assert browser["views"]
+    assert _differences(_python(path), browser) == []
 
 
 def test_the_comparison_sees_a_difference() -> None:

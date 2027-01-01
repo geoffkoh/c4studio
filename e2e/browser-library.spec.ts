@@ -23,7 +23,7 @@ function rendered(file: string): Record<string, string> {
 }
 
 declare const c4studio: {
-  load(block: string, options?: object): Promise<{ views: { key: string; svg(): Promise<string> }[] }>;
+  load(block: string, options?: object): Promise<{ views: { key: string; svg(): Promise<string> }[]; warnings: string[] }>;
 };
 
 test.use({ offline: true });
@@ -116,7 +116,12 @@ test("headers and files: what is accepted, refused and asked for", async ({ page
     [source("/etc/passwd"), {}, /not a file in this repository/, []],
     [source("https://x.test/a.dsl"), {}, /not a file in this repository/, []],
     [source("docs/a.dsl"), { "docs/a.dsl": "workspace {\n!include ../../x.dsl\n}" }, /not a file in this repository/, ["docs/a.dsl"]],
-    [source("a.dsl"), { "a.dsl": 'workspace { views { theme "https://x.test/t.json"\n } }' }, /not a file in this repository/, ["a.dsl"]],
+    // A theme that cannot be had is left out with a warning, and a web address is never asked for.
+    [model.replace("views {", "views { theme default\n"), null, /^L \| line 1: the theme 'https:.* is left out: web addresses/, []],
+    [model.replace("views {", 'views { theme "t.json"\n'), null, /^L \| line 1: the theme 't\.json' is left out/, []],
+    [source("d/a.dsl"), { "d/a.dsl": model.replace("views {", 'views { theme "https://x.test/t.json"\n theme "t.json"\n') },
+      /^L \| .*web addresses.* \| .*not found here/, ["d/a.dsl", "d/t.json"]],
+    [source("a.dsl"), { "a.dsl": model.replace("views {", 'views { theme "t.json"\n'), "t.json": "{" }, /^L \| .*not a JSON object/, ["a.dsl", "t.json"]],
     // Files that name themselves end.
     [source("a.dsl"), { "a.dsl": "workspace {\n!include b.dsl\n}", "b.dsl": "!include b.dsl" }, /includes itself/, ["a.dsl", "b.dsl"]],
     [source("a.json"), { "a.json": '{"metadata":{"c4studio.calm.mappingFile":"m.json"},"nodes":[]}', "m.json": '{"unique-id":"m","extends":"m.json"}' },
@@ -126,7 +131,10 @@ test("headers and files: what is accepted, refused and asked for", async ({ page
     const got = await page.evaluate(async ([text, given]) => {
       const names: string[] = [];
       const options = given ? { readFile: (name: string) => { names.push(name); return given[name]; } } : {};
-      try { return { said: (await c4studio.load(text, options)).views.map((v) => v.key).join(), names }; }
+      try { 
+        const { views, warnings } = await c4studio.load(text, options);
+        return { said: [views.map((v) => v.key).join(), ...warnings].join(" | "), names };
+      }
       catch (e) { return { said: (e as Error).message, names }; }
     }, [block, files] as const);
     expect(got.said, block).toMatch(answer);

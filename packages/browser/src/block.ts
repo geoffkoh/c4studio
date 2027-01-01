@@ -47,8 +47,9 @@ export function parseBlock(text: string): Block {
 /** The block's model and the views it asks for, its files read through `readFile`. */
 export async function loadBlock(text: string, readFile?: ReadFile): Promise<{ workspace: Workspace; views: View[] }> {
   const block = parseBlock(text);
+  const outside = (path: string) => /^([/\\]|[a-z][a-z0-9+.-]*:)/i.test(path);
   const fetch = async (path: string): Promise<string> => {
-    if (/^[a-z][a-z0-9+.-]*:/i.test(path) || /^[/\\]/.test(path) || path.split("/")[0] === "..")
+    if (outside(path) || path.split("/")[0] === "..")
       throw new Unsupported(`'${path}' is not a file in this repository`);
     if (!readFile) throw new Unsupported(`this block needs the file '${path}', and this site does not give files to diagrams. Put the model in the block instead`);
     const content = await readFile(path);
@@ -56,7 +57,7 @@ export async function loadBlock(text: string, readFile?: ReadFile): Promise<{ wo
     return content;
   };
   const at = resolve("", block.source), folder = at.split("/").slice(0, -1).join("/");
-  const model = block.source ? await fetch(/^([/\\]|[a-z][a-z0-9+.-]*:)/i.test(block.source) ? block.source : at) : block.model;
+  const model = block.source ? await fetch(outside(block.source) ? block.source : at) : block.model;
   const name = at.split("/").pop()!.split(".")[0] || undefined;
   // Which files a model needs is known only by reading it, so each one missed is read and the model tried again.
   const files: Files = Object.create(null);
@@ -66,8 +67,9 @@ export async function loadBlock(text: string, readFile?: ReadFile): Promise<{ wo
     catch (e) {
       if (!(e instanceof MissingFile) || e.path in files) throw e;
       if (Object.keys(files).length >= MOST_FILES) throw new Unsupported(`this model needs more than ${MOST_FILES} files`);
-      const outside = /^([/\\]|[a-z][a-z0-9+.-]*:)/i.test(e.path);
-      files[e.path] = await fetch(outside ? e.path : resolve(folder, e.path));
+      const path = outside(e.path) ? e.path : resolve(folder, e.path);
+      // A drawing can do without a theme, and not without the rest.
+      files[e.path] = e.what === "theme" ? await fetch(path).catch(() => null) : await fetch(path);
     }
   }
   const has = workspace.views.map((v) => v.key);

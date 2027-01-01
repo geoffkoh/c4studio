@@ -42,14 +42,14 @@ export interface Workspace {
   people: Element[]; systems: System[]; custom: Element[]; deployment: DeploymentNode[];
   relationships: Relationship[]; views: View[]; styles: Styles; theme: Styles; warnings: string[];
 }
-/** Files a workspace names, by the path it names them with: a page has no folder to read. */
-export type Files = Record<string, string>;
+/** Files a workspace names, by the path it names them with: a page has no folder to read. `null` is one that cannot be had. */
+export type Files = Record<string, string | null>;
 
 /** Valid, but not something this reader does. Never drawn wrongly instead. */
 export class Unsupported extends Error {}
 /** A file the source names that has not been given. */
 export class MissingFile extends Unsupported {
-  constructor(readonly path: string, what: string) { super(`the ${what} '${path}' was not given to the page`); }
+  constructor(readonly path: string, readonly what: "theme" | "included file" | "C4 mapping") { super(`the ${what} '${path}' was not given to the page`); }
 }
 /** A mistake in the source. */
 export class SourceError extends Error {

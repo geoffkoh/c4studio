@@ -1,5 +1,5 @@
 /** Theme files and the words styles may use: `style_json.py`, `themes.py`, `models/enums.py`. */
-import { MissingFile, SourceError, Unsupported, type Files, type Style, type Styles } from "./model";
+import { MissingFile, Unsupported, type Files, type Style, type Styles } from "./model";
 
 const words = (...names: string[]) => new Map(names.map((n) => [n.toLowerCase(), n]));
 export const SHAPES = words("Box", "RoundedBox", "Circle", "Ellipse", "Hexagon", "Diamond", "Cylinder", "Bucket", "Pipe",
@@ -31,13 +31,16 @@ function style(data: Record<string, any>, base: string): Style {
   };
 }
 
-export function readTheme(name: string, files: Files, into: Styles): void {
+/** Adds a theme's styles. One that cannot be had or read is left out with a warning, as in Python: the rest still draws. */
+export function readTheme(name: string, files: Files, into: Styles, warn: (message: string) => void): void {
   const text = files[name];
+  if (text === null) return warn(`the theme '${name}' is left out: ${/^https?:/.test(name) ? "web addresses are not fetched" : "the file was not found here"}`);
   if (text === undefined) throw new MissingFile(name, "theme");
   const base = /^https?:/.test(name) ? name : "";
   let data: any;
-  try { data = JSON.parse(text); } catch { throw new SourceError(`the theme '${name}' is not valid JSON`); }
+  try { data = JSON.parse(text); } catch { /* said below */ }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return warn(`the theme '${name}' is left out: it is not a JSON object`);
   const rules = (list: unknown) => (Array.isArray(list) ? list.filter((r) => r && typeof r === "object").map((r) => style(r, base)) : []);
-  into.elements.push(...rules(data?.elements));
-  into.relationships.push(...rules(data?.relationships));
+  into.elements.push(...rules(data.elements));
+  into.relationships.push(...rules(data.relationships));
 }
