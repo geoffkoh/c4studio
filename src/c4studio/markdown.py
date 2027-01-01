@@ -34,6 +34,8 @@ _RULE = re.compile(r"^\s*([-*_])\s*(\1\s*){2,}$")
 _FENCE = re.compile(
     r"^\s*(?P<mark>`{3,}|~{3,})\s*(?P<language>[A-Za-z0-9_+#.-]*)[^`]*$"
 )
+#: A pipe that ends a table cell, rather than one written ``\|``.
+_CELL_END = re.compile(r"(?<!\\)\|")
 _TABLE_DIVIDER = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 
 _CODE_SPAN = re.compile(r"`([^`]+)`")
@@ -118,14 +120,23 @@ def _inline(text: str) -> str:
 
 
 def _table(rows: list[str]) -> str:
-    """Render a pipe table whose second line is the divider."""
+    """Render a pipe table whose second line is the divider.
+
+    As on GitHub, ``\\|`` is a pipe in a cell, in code too, and every row has
+    as many cells as the header: a short one is filled, a long one cut.
+    """
 
     def cells(line: str) -> list[str]:
-        stripped = line.strip().strip("|")
-        return [cell.strip() for cell in stripped.split("|")]
+        parts = _CELL_END.split(line.strip())
+        if len(parts) > 1 and not parts[0]:
+            del parts[0]
+        if len(parts) > 1 and not parts[-1]:
+            del parts[-1]
+        return [part.strip().replace("\\|", "|") for part in parts]
 
     header = cells(rows[0])
-    body = [cells(row) for row in rows[2:]]
+    width = len(header)
+    body = [(cells(row) + [""] * width)[:width] for row in rows[2:]]
     out = ["<table>", "<thead>", "<tr>"]
     out.extend(f"<th>{_inline(cell)}</th>" for cell in header)
     out.extend(["</tr>", "</thead>", "<tbody>"])
