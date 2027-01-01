@@ -205,6 +205,7 @@ uv run pytest tests/test_webapp    # web app tests only
 ```bash
 uv run c4 new                             # workspace.dsl, minimal
 uv run c4 new arch.dsl --template full-c4 --name "Acme Platform"
+uv run c4 new arch.architecture.json      # the same starters in FINOS CALM
 uv run c4 new --list                      # what is available
 ```
 

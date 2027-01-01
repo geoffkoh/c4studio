@@ -1900,6 +1900,15 @@ button {
   gap: 4px;
 }
 
+/* The two languages, side by side. */
+.template-list--row {
+  flex-direction: row;
+}
+
+.template-list--row .template-list__item {
+  flex: 1;
+}
+
 .template-list__item {
   display: flex;
   align-items: flex-start;

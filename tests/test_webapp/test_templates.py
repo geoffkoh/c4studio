@@ -25,8 +25,10 @@ def client(tmp_path: Path) -> TestClient:
 
 def test_lists_every_shipped_template(client: TestClient) -> None:
     listed = client.get("/api/templates").json()
-    assert [entry["name"] for entry in listed] == [
-        t.name for t in templates.list_templates()
+    assert [(entry["format"], entry["name"]) for entry in listed] == [
+        (format, t.name)
+        for format in templates.SUFFIXES
+        for t in templates.list_templates(format)
     ]
     assert all(entry["summary"] for entry in listed), "each needs a one-liner"
 
@@ -40,6 +42,23 @@ def test_renders_with_a_workspace_name(client: TestClient) -> None:
     body = client.get("/api/templates/minimal", params={"workspace": "Acme"}).json()
     assert '"Acme"' in body["content"]
     assert templates.DEFAULT_NAME not in body["content"]
+
+
+def test_a_calm_template_is_created_and_loads(client: TestClient) -> None:
+    content = client.get(
+        "/api/templates/minimal", params={"workspace": "Acme", "format": "calm"}
+    ).json()["content"]
+    path = "acme.architecture.json"
+    saved = client.put(
+        "/api/source", json={"path": path, "content": content, "fingerprint": None}
+    )
+    assert saved.status_code == 200
+    assert client.post("/api/load", json={"path": path}).json()["name"] == "Acme"
+
+
+def test_unknown_format_is_404(client: TestClient) -> None:
+    response = client.get("/api/templates/minimal", params={"format": "yaml"})
+    assert response.status_code == 404
 
 
 def test_unknown_template_is_404(client: TestClient) -> None:

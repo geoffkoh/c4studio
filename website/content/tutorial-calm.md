@@ -25,7 +25,7 @@ You do not write views. CALM has none, so c4studio creates the usual C4 diagrams
 
 ## Step 1: a person and a system
 
-Save this as `shop/shop.architecture.json`:
+In the Studio, click **+ New**, choose **FINOS CALM**, and name the file `shop.architecture.json`. Replace what is in it with this, and save. Or use your own editor, and save this as `shop/shop.architecture.json`:
 
 ```json
 {

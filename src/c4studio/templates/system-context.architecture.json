@@ -1,0 +1,88 @@
+{
+  "$schema": "https://calm.finos.org/release/1.4/meta/calm.json",
+  "metadata": {
+    "name": "My Workspace",
+    "description": "A system in its context: who uses it, and what it depends on."
+  },
+  "nodes": [
+    {
+      "unique-id": "customer",
+      "node-type": "actor",
+      "name": "Customer",
+      "description": "Uses the product."
+    },
+    {
+      "unique-id": "staff",
+      "node-type": "actor",
+      "name": "Support Staff",
+      "description": "Handles queries."
+    },
+    {
+      "unique-id": "system",
+      "node-type": "system",
+      "name": "My System",
+      "description": "The system being described."
+    },
+    {
+      "unique-id": "email",
+      "node-type": "system",
+      "name": "Email System",
+      "description": "Sends notifications.",
+      "metadata": {
+        "c4studio.tags": ["External"]
+      }
+    },
+    {
+      "unique-id": "payments",
+      "node-type": "system",
+      "name": "Payment Provider",
+      "description": "Takes payments.",
+      "metadata": {
+        "c4studio.tags": ["External"]
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "customer-uses-system",
+      "description": "Places orders using",
+      "relationship-type": {
+        "interacts": {
+          "actor": "customer",
+          "nodes": ["system"]
+        }
+      }
+    },
+    {
+      "unique-id": "staff-uses-system",
+      "description": "Answers queries with",
+      "relationship-type": {
+        "interacts": {
+          "actor": "staff",
+          "nodes": ["system"]
+        }
+      }
+    },
+    {
+      "unique-id": "system-to-email",
+      "description": "Sends mail via",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "system" },
+          "destination": { "node": "email" }
+        }
+      }
+    },
+    {
+      "unique-id": "system-to-payments",
+      "description": "Charges cards via",
+      "protocol": "HTTPS",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "system" },
+          "destination": { "node": "payments" }
+        }
+      }
+    }
+  ]
+}

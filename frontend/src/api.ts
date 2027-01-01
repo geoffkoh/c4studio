@@ -23,6 +23,7 @@ import type {
   SaveSourceResult,
   SingleFile,
   SourceEntry,
+  TemplateFormat,
   TemplateInfo,
   SourceResult,
   ModelChecks,
@@ -346,13 +347,13 @@ export function listTemplates(): Promise<TemplateInfo[]> {
     save path, which is why creating a workspace needs no route of its own. */
 export function getTemplate(
   name: string,
+  format: TemplateFormat,
   workspaceName?: string,
 ): Promise<{ name: string; content: string }> {
-  const query = workspaceName
-    ? `?workspace=${encodeURIComponent(workspaceName)}`
-    : "";
+  const query = new URLSearchParams({ format });
+  if (workspaceName) query.set("workspace", workspaceName);
   return request<{ name: string; content: string }>(
-    `/api/templates/${encodeURIComponent(name)}${query}`,
+    `/api/templates/${encodeURIComponent(name)}?${query}`,
   );
 }
 

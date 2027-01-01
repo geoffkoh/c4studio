@@ -5,8 +5,8 @@ This page teaches the Structurizr DSL from nothing, one step at a time. By the e
 Keep the Studio open while you read: save each step into a file and watch the diagram change.
 
 ```bash
-c4 new shop.dsl          # a starting file, if you want one
-c4 webapp shop.dsl       # opens the Studio in your browser
+c4 new workspace.dsl     # a starting file, if you want one
+c4 webapp workspace.dsl  # opens the Studio in your browser
 ```
 
 ## The idea in two minutes
@@ -273,10 +273,10 @@ In your shop, write `shop` and `customer` where this has `s` and `u`. Each step 
 ## Step 8: check it, and share it
 
 ```bash
-c4 check shop.dsl     # does the file parse? Points at the line if not
-c4 lint shop.dsl      # is it a good model? Missing descriptions, orphans, ...
-c4 render shop.dsl -o diagrams/     # one SVG per view
-c4 publish shop.dsl -o site/        # a small website of every view
+c4 check workspace.dsl     # does the file parse? Points at the line if not
+c4 lint workspace.dsl      # is it a good model? Missing descriptions, orphans, ...
+c4 render workspace.dsl -o diagrams/     # one SVG per view
+c4 publish workspace.dsl -o site/        # a small website of every view
 ```
 
 `c4 lint` is how you keep a model honest over time, and it can check your own house rules too, such as "every database has an owner". See [Linting and model rules](linting.html).

@@ -570,7 +570,13 @@ export interface AssistantChatRequest {
 export interface TemplateInfo {
   name: string;
   summary: string;
+  /** Its language. A name is in the list once for each. */
+  format: TemplateFormat;
+  /** What a new file of that language ends in. */
+  suffix: string;
 }
+
+export type TemplateFormat = "dsl" | "calm";
 
 /** One entry from GET /api/files.
 

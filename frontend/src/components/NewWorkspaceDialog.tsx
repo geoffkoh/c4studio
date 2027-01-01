@@ -1,25 +1,30 @@
 import { useEffect, useState } from "react";
 
 import { ApiError, getTemplate, listTemplates } from "../api";
-import type { TemplateInfo } from "../types";
+import type { TemplateFormat, TemplateInfo } from "../types";
 
 interface NewWorkspaceDialogProps {
   /** Folders already in the tree, offered as the place to put it. */
   folders: string[];
-  /** Writes the rendered DSL. The caller supplies the write so this
+  /** Writes the rendered file. The caller supplies the write so this
       dialog never learns the save path — creation is a normal save. */
   onCreate: (path: string, content: string) => Promise<void>;
   onClose: () => void;
 }
 
+const LANGUAGES: { format: TemplateFormat; label: string; summary: string }[] = [
+  { format: "dsl", label: "Structurizr DSL", summary: "A compact language, written by hand" },
+  { format: "calm", label: "FINOS CALM", summary: "The FINOS standard, in JSON" },
+];
+
 /** `My Workspace` -> `my-workspace.dsl`, so the filename follows the name. */
-function suggestFilename(workspaceName: string): string {
+function suggestFilename(workspaceName: string, suffix: string): string {
   const slug = workspaceName
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return `${slug || "workspace"}.dsl`;
+  return `${slug || "workspace"}${suffix}`;
 }
 
 /**
@@ -37,6 +42,7 @@ export function NewWorkspaceDialog({
   onClose,
 }: NewWorkspaceDialogProps) {
   const [available, setAvailable] = useState<TemplateInfo[] | null>(null);
+  const [format, setFormat] = useState<TemplateFormat>("dsl");
   const [template, setTemplate] = useState("minimal");
   const [name, setName] = useState("My Workspace");
   const [folder, setFolder] = useState("");
@@ -49,7 +55,10 @@ export function NewWorkspaceDialog({
     listTemplates()
       .then((entries) => {
         setAvailable(entries);
-        if (entries.length > 0) setTemplate(entries[0].name);
+        if (entries.length > 0) {
+          setFormat(entries[0].format);
+          setTemplate(entries[0].name);
+        }
       })
       .catch(() => setAvailable([]));
   }, []);
@@ -62,11 +71,29 @@ export function NewWorkspaceDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [busy, onClose]);
 
+  const offered = available?.filter((entry) => entry.format === format) ?? [];
+  const suffixOf = (wanted: TemplateFormat) =>
+    available?.find((entry) => entry.format === wanted)?.suffix ?? ".dsl";
+
+  // A file name of the user's own keeps its stem; only the ending changes,
+  // because the ending is what says which language a file is in.
+  const changeFormat = (wanted: TemplateFormat) => {
+    const before = suffixOf(format);
+    setFormat(wanted);
+    setFilename((current) =>
+      current.endsWith(before) ? current.slice(0, -before.length) + suffixOf(wanted) : current,
+    );
+    const names = available?.filter((entry) => entry.format === wanted) ?? [];
+    if (names.length && !names.some((entry) => entry.name === template)) {
+      setTemplate(names[0].name);
+    }
+  };
+
   // The filename follows the workspace name until the user edits it, at
   // which point it is theirs and stops moving under them.
   const changeName = (value: string) => {
     setName(value);
-    if (!touchedFilename) setFilename(suggestFilename(value));
+    if (!touchedFilename) setFilename(suggestFilename(value, suffixOf(format)));
   };
 
   const path = folder ? `${folder}/${filename}` : filename;
@@ -75,7 +102,7 @@ export function NewWorkspaceDialog({
     if (busy || !filename.trim()) return;
     setBusy(true);
     setError(null);
-    getTemplate(template, name.trim() || undefined)
+    getTemplate(template, format, name.trim() || undefined)
       .then((rendered) => onCreate(path, rendered.content))
       .then(onClose)
       .catch((err: unknown) => {
@@ -100,6 +127,34 @@ export function NewWorkspaceDialog({
       >
         <div className="dialog__title">New workspace</div>
 
+        <div className="dialog__field" role="radiogroup" aria-label="Language">
+          <span className="dialog__label">Language</span>
+          <div className="template-list template-list--row">
+            {LANGUAGES.map((entry) => (
+              <label
+                key={entry.format}
+                className={
+                  "template-list__item" +
+                  (entry.format === format ? " template-list__item--active" : "")
+                }
+              >
+                <input
+                  type="radio"
+                  name="language"
+                  value={entry.format}
+                  checked={entry.format === format}
+                  disabled={busy || !available?.length}
+                  onChange={() => changeFormat(entry.format)}
+                />
+                <span>
+                  <strong>{entry.label}</strong>
+                  <span className="template-list__summary">{entry.summary}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
         <div className="dialog__field">
           <span className="dialog__label">Template</span>
           {available === null ? (
@@ -108,7 +163,7 @@ export function NewWorkspaceDialog({
             <p className="muted">No templates available on this server.</p>
           ) : (
             <div className="template-list">
-              {available.map((entry) => (
+              {offered.map((entry) => (
                 <label
                   key={entry.name}
                   className={

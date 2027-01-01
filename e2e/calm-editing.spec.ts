@@ -241,3 +241,34 @@ test("the diagram can still be arranged, and the arrangement is saved", async ({
   await page.mouse.up();
   await expect.poll(() => saves.at(-1)?.positions?.[id]).toBeDefined();
 });
+
+test("New offers both languages, and the file name follows", async ({ page }) => {
+  // Nothing may reach the samples folder: the save is answered here.
+  let saved: { path: string; content: string } | undefined;
+  await page.route("**/api/source*", async (route) => {
+    if (route.request().method() !== "PUT") return route.continue();
+    saved = route.request().postDataJSON();
+    await route.fulfill({ status: 409, json: { detail: "exists" } });
+  });
+  await page.goto(CALM_URL);
+  await page.getByRole("button", { name: "+ New" }).click();
+  const dialog = page.getByRole("dialog", { name: "New workspace" });
+  const file = dialog.getByLabel("File", { exact: true });
+  await expect(file).toHaveValue("my-workspace.dsl");
+
+  await dialog.getByRole("radio", { name: /FINOS CALM/ }).check();
+  await expect(file).toHaveValue("my-workspace.architecture.json");
+  await dialog.getByLabel("Workspace name").fill("Acme Shop");
+  await expect(file).toHaveValue("acme-shop.architecture.json");
+  await dialog.getByRole("radio", { name: /^full-c4/ }).check();
+  await dialog.getByRole("button", { name: "Create" }).click();
+
+  await expect(dialog.getByText("already exists")).toBeVisible();
+  expect(saved?.path).toBe("acme-shop.architecture.json");
+  expect(JSON.parse(saved!.content).metadata.name).toBe("Acme Shop");
+
+  // A name of the user's own keeps its stem.
+  await file.fill("mine.architecture.json");
+  await dialog.getByRole("radio", { name: /Structurizr DSL/ }).check();
+  await expect(file).toHaveValue("mine.dsl");
+});

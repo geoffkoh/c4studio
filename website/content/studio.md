@@ -70,7 +70,7 @@ Drag the divider to resize, or double-click it to even up. Changing the layout k
 - **Diagnostics as you type**, from the same parser the CLI uses. Invalid DSL still saves: an editor that refuses to save halfway through a thought gets in the way.
 - **⌘S or Ctrl+S saves**, and the diagram redraws from the text.
 - **Conflict detection.** If the file changed on disk after you opened it, the save stops and shows you both versions rather than overwriting.
-- **A searchable file tree** covering every source under the root, including `!include` fragments. Right-click to create, rename or delete. **+ New** starts a workspace from a template.
+- **A searchable file tree** covering every source under the root, including `!include` fragments. Right-click to create, rename or delete. **+ New** starts a workspace from a template, in Structurizr DSL or FINOS CALM.
 
 The diagram is a preview of the text, never the other way round. c4studio never generates DSL from the model, so your comments, formatting and `!include` structure are always yours. Editing a file in another editor works too: the Studio reloads when the file changes.
 

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://calm.finos.org/release/1.4/meta/calm.json",
+  "metadata": {
+    "name": "My Workspace",
+    "description": "The smallest thing that draws: one person, one system and one relationship."
+  },
+  "nodes": [
+    {
+      "unique-id": "user",
+      "node-type": "actor",
+      "name": "User",
+      "description": "Someone who uses the system."
+    },
+    {
+      "unique-id": "system",
+      "node-type": "system",
+      "name": "My System",
+      "description": "What you are building."
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "user-uses-system",
+      "description": "Uses",
+      "relationship-type": {
+        "interacts": {
+          "actor": "user",
+          "nodes": ["system"]
+        }
+      }
+    }
+  ]
+}

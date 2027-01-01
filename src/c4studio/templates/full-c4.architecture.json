@@ -1,0 +1,166 @@
+{
+  "$schema": "https://calm.finos.org/release/1.4/meta/calm.json",
+  "metadata": {
+    "name": "My Workspace",
+    "description": "A system, the containers inside it and the components inside one of them."
+  },
+  "nodes": [
+    {
+      "unique-id": "customer",
+      "node-type": "actor",
+      "name": "Customer",
+      "description": "Uses the product."
+    },
+    {
+      "unique-id": "system",
+      "node-type": "system",
+      "name": "My System",
+      "description": "The system being described."
+    },
+    {
+      "unique-id": "web",
+      "node-type": "webclient",
+      "name": "Web Application",
+      "description": "Serves the UI.",
+      "metadata": { "technology": "TypeScript, React" }
+    },
+    {
+      "unique-id": "api",
+      "node-type": "service",
+      "name": "API Application",
+      "description": "Business logic and endpoints.",
+      "metadata": { "technology": "Python, FastAPI" }
+    },
+    {
+      "unique-id": "controller",
+      "node-type": "service",
+      "name": "Order Controller",
+      "description": "Handles order requests.",
+      "metadata": { "technology": "FastAPI router" }
+    },
+    {
+      "unique-id": "service",
+      "node-type": "service",
+      "name": "Order Service",
+      "description": "Applies the order rules.",
+      "metadata": { "technology": "Python" }
+    },
+    {
+      "unique-id": "repository",
+      "node-type": "service",
+      "name": "Order Repository",
+      "description": "Reads and writes orders.",
+      "metadata": { "technology": "SQLAlchemy" }
+    },
+    {
+      "unique-id": "database",
+      "node-type": "database",
+      "name": "Database",
+      "description": "Stores orders and customers.",
+      "metadata": { "technology": "PostgreSQL" }
+    },
+    {
+      "unique-id": "payments",
+      "node-type": "system",
+      "name": "Payment Provider",
+      "description": "Takes payments.",
+      "metadata": {
+        "c4studio.tags": ["External"]
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "unique-id": "system-is-made-of",
+      "relationship-type": {
+        "composed-of": {
+          "container": "system",
+          "nodes": ["web", "api", "database"]
+        }
+      }
+    },
+    {
+      "unique-id": "api-is-made-of",
+      "relationship-type": {
+        "composed-of": {
+          "container": "api",
+          "nodes": ["controller", "service", "repository"]
+        }
+      }
+    },
+    {
+      "unique-id": "customer-uses-web",
+      "description": "Places orders using",
+      "relationship-type": {
+        "interacts": {
+          "actor": "customer",
+          "nodes": ["web"]
+        }
+      }
+    },
+    {
+      "unique-id": "web-to-api",
+      "description": "Calls",
+      "protocol": "HTTPS",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "web" },
+          "destination": { "node": "api" }
+        }
+      }
+    },
+    {
+      "unique-id": "api-to-database",
+      "description": "Reads from and writes to",
+      "protocol": "JDBC",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "api" },
+          "destination": { "node": "database" }
+        }
+      }
+    },
+    {
+      "unique-id": "api-to-payments",
+      "description": "Charges cards via",
+      "protocol": "HTTPS",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "api" },
+          "destination": { "node": "payments" }
+        }
+      }
+    },
+    {
+      "unique-id": "controller-to-service",
+      "description": "Delegates to",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "controller" },
+          "destination": { "node": "service" }
+        }
+      }
+    },
+    {
+      "unique-id": "service-to-repository",
+      "description": "Loads and stores orders with",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "service" },
+          "destination": { "node": "repository" }
+        }
+      }
+    },
+    {
+      "unique-id": "repository-to-database",
+      "description": "Queries",
+      "protocol": "JDBC",
+      "relationship-type": {
+        "connects": {
+          "source": { "node": "repository" },
+          "destination": { "node": "database" }
+        }
+      }
+    }
+  ]
+}
