@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import html
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -245,3 +246,17 @@ def test_python_api_examples_run(
 
 def test_python_api_has_examples_to_run() -> None:
     assert len(_python_blocks()) >= 6
+
+
+def test_the_web_page_guide_is_the_library_s_readme(site: Path) -> None:
+    """Its examples are the ones the browser tests run, at one version."""
+    page = (site / "web-page.html").read_text(encoding="utf-8")
+    package = ROOT / "packages" / "browser"
+    version = json.loads((package / "package.json").read_text("utf-8"))["version"]
+    readme = (package / "README.md").read_text(encoding="utf-8")
+    examples = re.findall(r"```html\n(.*?)```", readme, re.DOTALL)
+    assert examples
+    for example in examples:
+        assert html.escape(example.strip(), quote=False) in page.replace("&quot;", '"')
+    assert set(re.findall(r"npm/c4studio@([\d.]+)/", page)) == {version}
+    assert "{{" not in page

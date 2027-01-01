@@ -651,6 +651,22 @@ cd editors/vscode && npm install && npm run package
 code --install-extension c4studio-vscode-*.vsix
 ```
 
+## Diagrams in your own web page
+The npm package, also called `c4studio`, draws C4 diagrams in a web page from
+Structurizr DSL or FINOS CALM, with two script tags and no server:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2/dist/elk.bundled.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/c4studio@0.2/dist/c4studio.js"></script>
+<script type="application/c4studio">
+  ...your workspace, or a CALM architecture...
+</script>
+```
+
+**[Diagrams in a web page](https://geoffkoh.github.io/c4studio/web-page.html)**
+has a diagram you can edit there, and the whole guide. To get the `c4` command
+and the Studio, install the Python package instead: `pipx install c4studio`.
+
 ## Documentation
 The full guide is at **[geoffkoh.github.io/c4studio](https://geoffkoh.github.io/c4studio/)**:
 a [Structurizr tutorial](https://geoffkoh.github.io/c4studio/tutorial.html),
