@@ -36,6 +36,8 @@ function previewFields(
       // A one-colour icon is drawn in the text colour, as the server
       // paints it once written (PP-239).
       return { icon: value, iconTint: tint ? (was?.iconTint ?? was?.textColor ?? "#ffffff") : was?.iconTint };
+    case "iconPosition":
+      return { iconPosition: value };
     default:
       return { stroke: value };
   }

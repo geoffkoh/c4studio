@@ -48,6 +48,7 @@ REQUIRED = "C4STUDIO_BROWSER_CHECK"
 SAMPLES_REFUSED = {
     "samples/structurizr/features/full-dsl-tour/workspace.dsl": "icon",
     "samples/structurizr/rendering-checks/icons-and-groups/workspace.dsl": "icon",
+    "samples/structurizr/rendering-checks/icon-positions/workspace.dsl": "icon",
 }
 
 #: Stands in for every theme named by a web address, on both sides: a test
@@ -56,7 +57,12 @@ WEB_THEME = json.dumps(
     {
         "elements": [
             {"tag": "Element", "stroke": "#123456"},
-            {"tag": "Container", "icon": "box.png", "strokeWidth": 3},
+            {
+                "tag": "Container",
+                "icon": "box.png",
+                "strokeWidth": 3,
+                "iconPosition": "Left",
+            },
         ],
         "relationships": [{"tag": "Relationship", "thickness": 3}],
     }

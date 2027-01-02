@@ -211,7 +211,7 @@ def set_rule_property(
         if tok.type == LBRACE:
             i = _matching(tokens, i) + 1
             continue
-        if tok.type == IDENT and tok.value.lower() == prop:
+        if tok.type == IDENT and tok.value.lower() == prop.lower():
             last = i
             while last + 1 < close and tokens[last + 1].line == tok.line:
                 if tokens[last + 1].type in (LBRACE, RBRACE):

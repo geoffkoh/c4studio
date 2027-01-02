@@ -52,6 +52,15 @@ them.
 
 ---
 
+## Unreleased: `iconPosition` is drawn
+
+**Look again at any diagram whose styles set `iconPosition` to `Bottom` or
+`Left`.** It was ignored, with a warning, and every icon was over the name. The
+icon is now where the style says. A style without it keeps its icon at the top,
+which is not Structurizr's default: that is `Bottom`.
+
+---
+
 ## 0.9.5: a CALM view can leave out relationships
 
 **Check any view in `c4studio.calm.views` whose `exclude` has a `tag:Name`.** It

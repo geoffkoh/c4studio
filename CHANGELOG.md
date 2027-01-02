@@ -17,6 +17,11 @@ extension is versioned and released separately.
 - `fontSize`, `width` and `height` in an element style are drawn, and `fontSize`
   and `width` in a relationship style. They are in proportion to Structurizr's
   defaults, and a box is never smaller than its text.
+- `iconPosition` in an element style is drawn: `Top`, as before, `Bottom` or
+  `Left`. The details card has a choice for it.
+- A cylinder, folder or browser window that was resized, or placed by a workspace
+  JSON layout, is as tall in the Studio as its size says. It was drawn taller by
+  its cap, and its text sat in another place than `c4 render` put it.
 - `position` and `jump` in a relationship style, which are not drawn, now give a
   warning.
 

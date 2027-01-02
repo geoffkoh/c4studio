@@ -88,9 +88,8 @@ workspace "Delta Release" "Marking what is new, existing and being retired on a 
              * `border` and `opacity` are honoured too (PP-107) and are the
              * conventional way to say "planned" and "going away".
              *
-             * Avoid `width`, `height`, `fontSize` and `iconPosition` — they
-             * parse and export, but no renderer draws them, and `c4 check`
-             * will tell you so (PP-108).
+             * `width`, `height` and `fontSize` make a box or its text larger,
+             * which says "important" rather than "changing": leave them alone.
              */
 
             element "Existing" {

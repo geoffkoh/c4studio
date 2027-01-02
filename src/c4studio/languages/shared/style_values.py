@@ -11,12 +11,13 @@ import re
 #: The style properties the card edits, by rule kind. ``style`` is the
 #: relationship's dash pattern (Solid, Dashed, Dotted).
 EDITABLE: dict[str, frozenset[str]] = {
-    "element": frozenset({"background", "color", "stroke", "icon"}),
+    "element": frozenset({"background", "color", "stroke", "icon", "iconPosition"}),
     "relationship": frozenset({"color", "style"}),
 }
 
 _HEX = re.compile(r"#[0-9A-Fa-f]{6}")
 _DASH = frozenset({"solid", "dashed", "dotted"})
+_ICON_POSITIONS = frozenset({"top", "bottom", "left"})
 
 
 class StyleEditError(Exception):
@@ -40,6 +41,12 @@ def check_value(kind: str, prop: str, value: str | None) -> str | None:
         if not value or any(c in value for c in '"\\\n\r'):
             raise StyleEditError(f"icon must be a path or a URL: {value!r}")
         return f'"{value}"'
+    if prop == "iconPosition":
+        if value.lower() not in _ICON_POSITIONS:
+            raise StyleEditError(
+                f"icon position must be top, bottom or left: {value!r}"
+            )
+        return value.capitalize()
     if prop == "style":
         if value.lower() not in _DASH:
             raise StyleEditError(

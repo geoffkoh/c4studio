@@ -79,6 +79,8 @@ import {
   ICON_MARGIN_BOTTOM,
   ICON_MARGIN_TOP,
   ICON_SIZE,
+  iconRoom,
+  nodeInsets,
   NODE_PAD_TOP,
   NODE_WIDTH,
   PERSON_PAD_TOP,
@@ -130,6 +132,7 @@ export interface GraphPayloadNode {
     showMetadata?: boolean;
     /** A `data:` URI — the Python side embeds theme icons before render. */
     icon?: string;
+    iconPosition?: string;
     /** Paint the icon in this one colour (`c4studio.iconTint`, PP-234). */
     iconTint?: string;
     /** Outline properties from the element style: "Solid" | "Dashed" | "Dotted". */
@@ -512,8 +515,10 @@ function paintNode(node: Placed): string {
   const body: Placed = { ...node, ...shapeBox(node.data, node) };
   parts.push(toMarkup(nodeShapePrims(node.data, body, fill)));
 
-  const centreX = node.x + node.width / 2;
   const innerWidth = textWidth(node.data, node.width);
+  // An icon at the left of the text moves the text's middle with it.
+  const beside = iconRoom(node.data);
+  const centreX = node.x + (node.width + beside) / 2;
   const type = nodeTypography(node.data);
   // The box was measured to fit these lines, so each field gets its full
   // allowance. The description used to be handed whatever vertical room a
@@ -546,13 +551,19 @@ function paintNode(node: Placed): string {
   const padTop = node.isPerson ? PERSON_PAD_TOP : NODE_PAD_TOP;
   // The baselines below were tuned from the padding's edge, inside the
   // 1px border the Studio's text also sits within.
-  let cursor = node.textTop !== undefined ? node.y + node.textTop - 1 : body.y + padTop;
+  const { border, padTop: over, padBottom } = nodeInsets(node.data);
+  let cursor = node.textTop !== undefined ? node.y + node.textTop - 1 : body.y + border + over - 1;
   if (below) cursor = body.y + body.height + UNDER_GAP - 1;
   else if (sized) cursor = body.y + (body.height - textHeight(node.data, innerWidth)) / 2 - 1;
+  else if (beside && node.textTop === undefined) {
+    // Sized by hand, with the text still level with its icon.
+    const room = body.height - 2 * border - over - padBottom;
+    cursor += Math.max(0, (room - textHeight(node.data, innerWidth)) / 2);
+  }
   // A box Structurizr sized keeps its text centred in it, as Structurizr
   // draws it (PP-228); every other box grew to fit its text, top down.
   else if (node.data.fontSize) {
-    const icon = node.data.icon?.startsWith("data:") ? ICON_ALLOWANCE : 0;
+    const icon = node.data.icon?.startsWith("data:") && !beside ? ICON_ALLOWANCE : 0;
     const text =
       icon +
       labelLines.length * type.labelLeading +
@@ -571,13 +582,22 @@ function paintNode(node: Placed): string {
   if (icon && icon.startsWith("data:")) {
     const tint = node.data.iconTint ? ` filter="url(#${tintFilterId(node.data.iconTint)})"` : "";
     const size = below ? underIcon(body) : ICON_SIZE;
-    const top = below ? body.y + (body.height - size) / 2 : cursor + ICON_MARGIN_TOP;
+    const position = below ? "Inside" : node.data.iconPosition;
+    const left = position === "Left" ? centreX - innerWidth / 2 - beside : centreX - size / 2;
+    const top =
+      position === "Inside"
+        ? body.y + (body.height - size) / 2
+        : position === "Left"
+          ? body.y + (body.height + over - padBottom - size) / 2
+          : position === "Bottom"
+            ? cursor + textHeight(node.data, innerWidth) - ICON_MARGIN_TOP - size
+            : cursor + ICON_MARGIN_TOP;
     parts.push(
-      `<image x="${round(centreX - size / 2)}" y="${round(top)}" ` +
+      `<image x="${round(left)}" y="${round(top)}" ` +
         `width="${round(size)}" height="${round(size)}" preserveAspectRatio="xMidYMid meet" ` +
         `href="${escapeXml(icon)}"${tint}/>`,
     );
-    if (!below) cursor += ICON_MARGIN_TOP + ICON_SIZE + ICON_MARGIN_BOTTOM;
+    if (!position || position === "Top") cursor += ICON_MARGIN_TOP + ICON_SIZE + ICON_MARGIN_BOTTOM;
   }
   const { labelId } = node.data.marks ?? {};
   if (labelId) {

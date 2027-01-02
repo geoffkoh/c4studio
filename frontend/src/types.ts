@@ -109,9 +109,11 @@ export interface GNode {
         rule matched (PP-231). */
     kindTag?: string;
     /** Which rule set each colour the card edits (PP-231). */
-    styleOrigins?: Partial<Record<"background" | "color" | "stroke" | "icon", GStyleOrigin>>;
+    styleOrigins?: Partial<Record<"background" | "color" | "stroke" | "icon" | "iconPosition", GStyleOrigin>>;
     /** The icon drawn: a `data:` URI for a file, else a theme's URL. */
     icon?: string;
+    /** `Bottom` or `Left`; over the text without it (PP-235). */
+    iconPosition?: string;
     /** The style's `icon` as written; `icon` is the embedded image (PP-232). */
     iconSource?: string;
     /** The icon drawn in this one colour (`c4studio.iconTint`, PP-234). */

@@ -39,16 +39,7 @@ def _codes(workspace: Workspace) -> list[str]:
     return [d.code for d in workspace.diagnostics]
 
 
-class TestUnpaintedProperties:
-    def test_it_is_reported(self) -> None:
-        workspace = _workspace('element "Element" { iconPosition top }')
-        assert _codes(workspace) == ["ignored-style-property"]
-        diagnostic = workspace.diagnostics[0]
-        assert diagnostic.severity is Severity.WARNING
-        # The message must name both halves, or it is not actionable.
-        assert "'iconposition'" in diagnostic.message
-        assert "'Element'" in diagnostic.message
-
+class TestPaintedProperties:
     def test_painted_properties_stay_silent(self) -> None:
         workspace = _workspace(
             """
@@ -62,6 +53,7 @@ class TestUnpaintedProperties:
                 width 300
                 height 200
                 fontSize 18
+                iconPosition top
                 shape Cylinder
                 metadata false
                 description false
@@ -126,5 +118,6 @@ class TestRelationshipStyles:
     def test_each_undrawn_property_is_reported(self) -> None:
         workspace = _workspace('relationship "Relationship" { position 40 jump true }')
         assert _codes(workspace) == ["ignored-style-property"] * 2
+        assert workspace.diagnostics[0].severity is Severity.WARNING
         assert "'position'" in workspace.diagnostics[0].message
         assert "relationship style" in workspace.diagnostics[0].message

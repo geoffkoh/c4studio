@@ -88,6 +88,11 @@ def test_bad_values_and_missing_rules_are_refused() -> None:
         add_rule("{ not json", "element", "A", "color", "#000000")
 
 
+def test_an_icons_position_is_spelled_as_a_theme_does() -> None:
+    edited = add_rule(THEME, "element", "A", "iconPosition", "left")
+    assert json.loads(edited)["elements"][-1] == {"tag": "A", "iconPosition": "Left"}
+
+
 def test_a_new_theme_and_its_reference() -> None:
     assert json.loads(new_theme("t", "element", "A", "icon", "icons/a.svg")) == {
         "name": "t",
