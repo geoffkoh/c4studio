@@ -325,9 +325,9 @@ Tests alone are not sufficient for webapp or parser changes. Before opening a PR
      verify by reading the source next to it, and the only sample with
      component views for more than one container.
    - `rendering-checks/` (`shapes/`, `line-styles/`, `icons-and-groups/`,
-     `deployment-flow/`) each stress one area where `c4 render` and the
+     `deployment-flow/`, `sizes/`) each stress one area where `c4 render` and the
      Studio could draw differently (PP-255): every shape, every
-     relationship style, icons and groups, deployment and dynamic views.
+     relationship style, icons and groups, styles that set sizes, deployment and dynamic views.
      Render one and put it beside the Studio when touching `svg.ts`,
      `nodeMetrics.ts` or a node component.
    - `features/network-security/` is the reference for network policy on a

@@ -168,10 +168,39 @@ export interface NodeTextData {
   /** Structurizr's base text size, for an element a workspace JSON layout
       placed (PP-228); absent, the node uses c4studio's own type. */
   fontSize?: number;
+  /** The style's `fontSize` as written, in Structurizr's units. */
+  styleFontSize?: number;
   marks?: ElementMarks;
   notation?: ElementNotation;
-  /** The style's `width` and `height`, for a shape drawn at its own size. */
+  /** The style's `width` and `height` as written: pixels for a shape drawn at
+      its own size, and for any other the least it is, in Structurizr's units. */
   styleSize?: { width?: number; height?: number };
+}
+
+/**
+ * What Structurizr draws without a style (PP-436). A size in a style is in
+ * proportion to these, as a diagram here is smaller than one of
+ * Structurizr's: `fontSize 24` and `width 450` ask for what every box has,
+ * and `fontSize 36` for text half as large again.
+ */
+const USUAL_FONT_SIZE = 24;
+const USUAL_WIDTH = 450;
+const USUAL_LINE_WIDTH = 200;
+
+/** How many times the usual size a style's `fontSize` makes the text. */
+const textScale = (fontSize: number | undefined): number =>
+  fontSize ? fontSize / USUAL_FONT_SIZE : 1;
+
+/** The least width and height a style gives a box that grows with its text. */
+function leastSize(data: NodeTextData): { width: number; height: number } {
+  const { width = 0, height = 0 } = data.styleSize ?? {};
+  const unit = NODE_WIDTH / USUAL_WIDTH;
+  // Larger text has a box wider in proportion, so its lines end where they did.
+  const text = data.fontSize ? 1 : Math.max(1, textScale(data.styleFontSize));
+  return {
+    width: Math.round(Math.max(NODE_WIDTH * text, width * unit)),
+    height: Math.round(height * unit),
+  };
 }
 
 /** What a glyph in a top corner takes from the name's column, on each side
@@ -285,6 +314,23 @@ export const DEFAULT_TYPOGRAPHY: NodeTypography = {
   descriptionGap: DESC_GAP,
 };
 
+/** c4studio's own type, larger or smaller as a style's `fontSize` asks. */
+function scaledTypography(scale: number): NodeTypography {
+  if (scale === 1) return DEFAULT_TYPOGRAPHY;
+  const label = Math.round(LABEL_SIZE * scale * 10) / 10;
+  const small = Math.round(SMALL_SIZE * scale * 10) / 10;
+  return {
+    label,
+    labelLeading: label * 1.25,
+    meta: small,
+    metaLeading: small * 1.3,
+    description: small,
+    descriptionLeading: small * 1.35,
+    metaGap: META_GAP * scale,
+    descriptionGap: DESC_GAP * scale,
+  };
+}
+
 /**
  * The type a node is drawn in (PP-228).
  *
@@ -295,7 +341,7 @@ export const DEFAULT_TYPOGRAPHY: NodeTypography = {
  */
 export function nodeTypography(data: NodeTextData): NodeTypography {
   const base = data.fontSize;
-  if (!base) return DEFAULT_TYPOGRAPHY;
+  if (!base) return scaledTypography(textScale(data.styleFontSize));
   // To a tenth of a pixel: 24 × 0.7 is 16.799999999999997 in floating
   // point, which would otherwise be written into every exported file.
   const label = Math.round(base * 14) / 10;
@@ -530,12 +576,13 @@ const GROWING = new Set(["Pill"]);
 export function nodeWidth(data: NodeTextData): number {
   const size = shapeSize(data);
   if (size) return textBelow(data) ? Math.max(size.width, UNDER_WIDTH) : size.width;
-  if (!GROWING.has(data.shape ?? "")) return NODE_WIDTH;
+  const least = leastSize(data).width;
+  if (!GROWING.has(data.shape ?? "")) return least;
   const beside = NODE_WIDTH - textWidth(data, NODE_WIDTH);
   const name =
     measureText(data.label ?? "", nodeTypography(data).label, true) * MEASURE_MARGIN +
     ringRoom(data);
-  return Math.min(NODE_MAX_WIDTH, Math.max(NODE_WIDTH, Math.ceil(name + beside)));
+  return Math.max(least, Math.min(NODE_MAX_WIDTH, Math.ceil(name + beside)));
 }
 
 /** Width of the text column inside a node of the given shape: `.node`'s
@@ -667,7 +714,7 @@ export function nodeInsets(
     padTop: person ? PERSON_PAD_TOP : (css.padTop ?? NODE_PAD_TOP),
     padBottom: css.padBottom ?? NODE_PAD_BOTTOM,
     above,
-    minHeight: css.minHeight ?? 0,
+    minHeight: Math.max(css.minHeight ?? 0, leastSize(data).height - above),
   };
 }
 
@@ -737,7 +784,7 @@ export function nodeHeight(data: NodeTextData, width: number = nodeWidth(data)):
   const floor =
     (isPersonNode(data) ? PERSON_MIN_HEIGHT : NODE_MIN_HEIGHT) +
     (data.icon ? ICON_ALLOWANCE : 0);
-  return Math.max(floor, nodeContentHeight(data, width));
+  return Math.max(floor, leastSize(data).height, nodeContentHeight(data, width));
 }
 
 /** The full box a node occupies in the layout. */
@@ -787,21 +834,52 @@ export const EDGE_LABEL_LEADING = 12;
  * padding. `c4 render` paints exactly this box, and the ELK layout engine
  * reserves it between ranks so labels have somewhere to go (PP-277).
  */
-export function edgeLabelBox(text: string): {
+export function edgeLabelBox(
+  text: string,
+  { size, leading, maxWidth }: EdgeLabelType,
+): {
   lines: string[];
   width: number;
   height: number;
 } {
-  const lines = wrap(
-    text,
-    EDGE_LABEL_MAX_WIDTH - 2 * EDGE_LABEL_INSET_X,
-    EDGE_LABEL_SIZE,
-    Number.POSITIVE_INFINITY,
-  );
-  const widest = Math.max(...lines.map((line) => measureText(line, EDGE_LABEL_SIZE)));
+  const lines = wrap(text, maxWidth - 2 * EDGE_LABEL_INSET_X, size, Number.POSITIVE_INFINITY);
+  const widest = Math.max(...lines.map((line) => measureText(line, size)));
   return {
     lines,
     width: widest + 2 * EDGE_LABEL_INSET_X,
-    height: lines.length * EDGE_LABEL_LEADING + 4,
+    height: lines.length * leading + 4,
+  };
+}
+
+/** The text a line's label is drawn in, and how wide it grows before it wraps. */
+export interface EdgeLabelType {
+  size: number;
+  leading: number;
+  maxWidth: number;
+}
+
+/**
+ * The same, as a relationship style's `fontSize` and `width` have it (PP-436).
+ * The leading is never less than the usual, which badges beside the text fit.
+ */
+export function edgeLabelType(data: {
+  label?: string;
+  styleFontSize?: number;
+  styleWidth?: number;
+}): EdgeLabelType {
+  if (!data.styleFontSize && !data.styleWidth) {
+    return { size: EDGE_LABEL_SIZE, leading: EDGE_LABEL_LEADING, maxWidth: EDGE_LABEL_MAX_WIDTH };
+  }
+  const scale = textScale(data.styleFontSize);
+  const size = Math.round(EDGE_LABEL_SIZE * scale * 10) / 10;
+  // No word is cut, however narrow the label is asked to be.
+  const words = (data.label ?? "").split(/\s+/).map((word) => measureText(word, size));
+  return {
+    size,
+    leading: Math.max(EDGE_LABEL_LEADING, Math.round(EDGE_LABEL_LEADING * scale)),
+    maxWidth: Math.max(
+      Math.round((EDGE_LABEL_MAX_WIDTH * (data.styleWidth ?? USUAL_LINE_WIDTH)) / USUAL_LINE_WIDTH),
+      Math.ceil(Math.max(...words) * MEASURE_MARGIN) + 2 * EDGE_LABEL_INSET_X,
+    ),
   };
 }

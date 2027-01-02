@@ -30,6 +30,28 @@ is removed.
 
 ---
 
+## Unreleased: sizes in styles are drawn
+
+**Look again at any diagram whose styles set `fontSize`, `width` or `height`** on an
+element, or `fontSize` or `width` on a relationship. They were ignored, with a
+warning for the element ones, and are now drawn.
+
+They are in proportion to Structurizr's defaults. `fontSize 24`, `width 450` and,
+on a relationship, `width 200` change nothing. `fontSize 22` is text slightly
+smaller than usual, and `width 600` a box a third wider. `width` and `height` are
+the least a box is, so text is never cut off and no box is narrower than before.
+`height 300` makes a short box taller. To go back, remove the property.
+
+A `Circle`, `Ellipse` or `Diamond`, and a shape with its text below it, keep the
+`width` and `height` they had, in pixels. A workspace JSON file that
+Structurizr laid out keeps its boxes too; its relationship labels do change.
+
+`position` and `jump` in a relationship style are still not drawn, and now say so
+(`ignored-style-property`), so `c4 check --strict` fails on a workspace that has
+them.
+
+---
+
 ## 0.9.5: a CALM view can leave out relationships
 
 **Check any view in `c4studio.calm.views` whose `exclude` has a `tag:Name`.** It

@@ -364,6 +364,7 @@ class Builder {
         if (s.shape) data.shape = s.shape;
         if (s.width && s.width > 0) size.width = s.width;
         if (s.height && s.height > 0) size.height = s.height;
+        if (s.fontSize && s.fontSize > 0) data.styleFontSize = s.fontSize;
         if (s.icon) {
           data.icon = s.icon;
           if (s.iconSource) data.iconSource = s.iconSource; else delete data.iconSource;
@@ -377,7 +378,7 @@ class Builder {
         showDescription = s.description ?? showDescription;
       }
       if (matched.length) data.matchedStyles = matched;
-      if (has(size) && (["Circle", "Ellipse", "Diamond"].includes(data.shape) || data.notation?.labelPosition === "below")) data.styleSize = size;
+      if (has(size)) data.styleSize = size;
       if (has(origins)) data.styleOrigins = origins;
       const colour = tint.toLowerCase() === "true" ? data.textColor || "#ffffff" : HEX.test(tint) ? tint : "";
       if (colour && data.icon) data.iconTint = colour;
@@ -407,6 +408,8 @@ class Builder {
       if (s.color) paint.color = s.color;
       if (s.thickness !== undefined) paint.thickness = s.thickness;
       if (s.opacity !== undefined) paint.opacity = s.opacity;
+      if (s.fontSize && s.fontSize > 0) paint.styleFontSize = s.fontSize;
+      if (s.width && s.width > 0) paint.styleWidth = s.width;
       if (s.style) paint.lineStyle = s.style.toLowerCase();
       else if (s.dashed !== undefined) paint.lineStyle = s.dashed ? "dashed" : "solid";
       applyStyle(paint, RELATIONSHIP_STYLE, s.properties, { thickness: s.thickness });
@@ -503,7 +506,7 @@ class Builder {
     const edges = data.edges.map((e) => {
       const edge: Data = { id: e.id, source: e.source, target: e.target, label: e.data.label };
       if (e.previousIds) edge.previousIds = e.previousIds;
-      for (const field of ["order", "color", "lineStyle", "thickness", "opacity", "styleRouting", "notation", "marks", "perspectives", "matchedStyles", "styleOrigins", "note", "muted"])
+      for (const field of ["order", "color", "lineStyle", "thickness", "opacity", "styleRouting", "styleFontSize", "styleWidth", "notation", "marks", "perspectives", "matchedStyles", "styleOrigins", "note", "muted"])
         if (field in e.data) edge[field] = e.data[field];
       let rels = ws.relationships.filter((r) => !r.linked && r.source === e.source && r.target === e.target);
       if (rels.length > 1) rels = rels.filter((r) => r.description === e.data.label);

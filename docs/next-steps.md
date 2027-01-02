@@ -436,7 +436,7 @@ time, and the sample landed last.
 ## Open now
 
 - **The 1.0 plan** (`1.0-plan.md`, PP-434): 0.10 first, then outside use,
-  then 1.0. PP-435 is done; PP-436, the style sizes, is next. The Studio's
+  then 1.0. PP-435 and PP-436 are done; PP-235, `iconPosition`, is next. The Studio's
   element tree does not list custom elements yet.
 - **The 0.9 plan** (`0.9-plan.md`): released as 0.9.0 (PP-337). Only
   PP-335, the extension, is open: it needs the owner's publisher account. After it, the owner reviews and makes the

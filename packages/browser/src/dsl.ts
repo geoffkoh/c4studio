@@ -687,6 +687,8 @@ class Parser {
       const whole = /^\d+$/.test(v) ? Number(v) : undefined;
       if (prop === "color" || prop === "colour") s.color = v;
       else if (prop === "opacity") s.opacity = whole ?? s.opacity;
+      else if (prop === "fontsize") s.fontSize = whole ?? s.fontSize;
+      else if (prop === "width") s.width = whole ?? s.width;
       else if (prop === "metadata") s.metadata = low === "true";
       else if (prop === "description") s.description = low === "true";
       else if (element) {
@@ -696,7 +698,6 @@ class Parser {
         else if (prop === "shape") s.shape = SHAPES.get(low);
         else if (prop === "border") s.border = BORDERS.get(low);
         else if (prop === "icon") { s.icon = usableIcon(v); s.iconSource = v; }
-        else if (prop === "width") s.width = whole ?? s.width;
         else if (prop === "height") s.height = whole ?? s.height;
       } else if (prop === "thickness") s.thickness = whole ?? s.thickness;
       else if (prop === "dashed") s.dashed = low === "true";

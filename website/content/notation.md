@@ -269,7 +269,28 @@ styles {
 | `below` | The identifier, name, type, tags and description are under the shape, in a readable colour. An icon stays in it. Lines end on the shape. |
 | `inside` | They stay inside a circle or diamond that has a size, which grows taller if it must. |
 
-Any other shape uses `width` and `height` only when its text is `below`; without them it is 72 by 48. Everywhere else `c4 check` says that the size is not drawn.
+Any other shape is that exact size only when its text is `below`; without a `width` and `height` it is 72 by 48.
+
+## Larger boxes and text: `width`, `height` and `fontSize`
+
+These are Structurizr's own style properties, and c4studio reads them in proportion to Structurizr's defaults: a `width` of 450 and a `fontSize` of 24 are what every box has without a style. So `width 900` is a box twice as wide, and `fontSize 36` is text half as large again. A `height` is on the same scale as the `width`.
+
+```dsl
+// in: views
+styles {
+    element "Gateway" {
+        width 700
+        height 400
+        fontSize 30
+    }
+    relationship "Main flow" {
+        fontSize 30
+        width 300
+    }
+}
+```
+
+A box is never smaller than its text needs, nor narrower than usual, whatever its style says. Resizing a box in the Studio wins over its style. On a relationship, `fontSize` is the label's text, and `width` is how wide the label grows before it wraps, where 200 is usual.
 
 ## Arrowheads: `c4studio.arrowhead`
 

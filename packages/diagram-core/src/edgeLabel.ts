@@ -8,9 +8,10 @@ import { changeGlyph, GLYPH_SIZE, stateGlyph } from "./glyphs";
 import {
   EDGE_LABEL_INSET_X,
   EDGE_LABEL_LEADING,
-  EDGE_LABEL_SIZE,
   edgeLabelBox,
+  edgeLabelType,
   measureText,
+  type EdgeLabelType,
 } from "./nodeMetrics";
 import type { RelationshipMarks, RelationshipNotation } from "./notation";
 
@@ -21,6 +22,9 @@ export interface EdgeLabelData {
   label?: string;
   marks?: RelationshipMarks;
   notation?: RelationshipNotation;
+  /** The style's `fontSize` and `width`, as written. */
+  styleFontSize?: number;
+  styleWidth?: number;
 }
 
 /** The colour the style chose for the label's words, if it did. */
@@ -57,6 +61,7 @@ export interface EdgeLabelLayout {
   marked: boolean;
   /** A glyph alone, which is drawn on the line without a box. */
   bare: boolean;
+  type: EdgeLabelType;
   lines: string[];
   /** How wide what follows the first line is, its gap included. */
   after: number;
@@ -67,11 +72,13 @@ export interface EdgeLabelLayout {
 }
 
 export function edgeLabelLayout(data: EdgeLabelData): EdgeLabelLayout {
+  const type = edgeLabelType(data);
   if (data.marks?.glyph && !data.label && !data.marks.badges?.length) {
     const alone = glyphRow(data.marks, 1);
     return {
       marked: true,
       bare: true,
+      type,
       lines: [""],
       after: alone.width,
       afterPrims: alone.prims,
@@ -80,17 +87,18 @@ export function edgeLabelLayout(data: EdgeLabelData): EdgeLabelLayout {
     };
   }
   const box = data.label
-    ? edgeLabelBox(data.label)
-    : { lines: [""], width: 2 * EDGE_LABEL_INSET_X, height: EDGE_LABEL_LEADING + 4 };
+    ? edgeLabelBox(data.label, type)
+    : { lines: [""], width: 2 * EDGE_LABEL_INSET_X, height: type.leading + 4 };
   const row = badgeRow(data.marks?.badges, LINE_PILL, data.notation);
   const signs = glyphRow(data.marks, SMALL);
   const gap = (row.width || signs.width) && data.label ? LABEL_GAP : 0;
   const between = row.width && signs.width ? GLYPH_GAP : 0;
   const after = gap + signs.width + between + row.width;
-  const first = measureText(box.lines[0], EDGE_LABEL_SIZE) + after;
+  const first = measureText(box.lines[0], type.size) + after;
   return {
     marked: after > 0,
     bare: false,
+    type,
     lines: box.lines,
     after,
     afterPrims: (x, y) => [

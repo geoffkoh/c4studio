@@ -119,8 +119,8 @@ the file still loads.
 
 | Keyword | Support | Notes |
 | --- | --- | --- |
-| `styles { element … }` | ◐ | Every property parses. Painted: `background`, `color`, `shape`, `icon`, `border`, `stroke`, `strokeWidth`, `opacity`, `metadata`, `description`, and `width` and `height` for a `Circle`, `Ellipse` or `Diamond`, or with `c4studio.label.position` `below`. Parsed and exported but **not** painted: `fontSize`, `iconPosition`, and `width` and `height` on any other shape — each warns (`ignored-style-property`), as does an unrecognised property name (`unknown-style-property`). `height` matters less than it looks: a node is already sized to fit its own text (see below) |
-| `styles { relationship … }` | ◐ | Every property parses and exports. Painted: `color`, `style` / `dashed` (solid/dashed/dotted; `style` wins when both are set), `thickness`, `opacity`, `metadata`, `description`. `routing Orthogonal` draws the line with the step router, on the canvas and in `c4 render`, whatever the toolbar's line style; `Direct` and `Curved` leave the toolbar's style in charge, and a later rule overrides an earlier one. Parsed and exported but **not** painted: `jump`, `position`, `width`, `fontSize`. Unstyled relationships render dashed, 2px, `#707070` (slightly lighter than Structurizr's `#444444`), so mark special edges with `style dotted`/`style solid` or a colour, not `dashed true`. Every styled tag in use becomes a legend row named after it, so the tag is the wording the reader sees — or the `c4studio.legend` property when the tag is not enough |
+| `styles { element … }` | ◐ | Every property parses. Painted: `background`, `color`, `shape`, `icon`, `border`, `stroke`, `strokeWidth`, `opacity`, `metadata`, `description`, `fontSize`, `width` and `height` (see *How much text a node shows*). Parsed and exported but **not** painted: `iconPosition`, which warns (`ignored-style-property`), as does an unrecognised property name (`unknown-style-property`) |
+| `styles { relationship … }` | ◐ | Every property parses and exports. Painted: `color`, `style` / `dashed` (solid/dashed/dotted; `style` wins when both are set), `thickness`, `opacity`, `metadata`, `description`, `fontSize` and `width` (the label's text, and how wide it grows before it wraps). `routing Orthogonal` draws the line with the step router, on the canvas and in `c4 render`, whatever the toolbar's line style; `Direct` and `Curved` leave the toolbar's style in charge, and a later rule overrides an earlier one. Parsed and exported but **not** painted: `jump` and `position`, which warn (`ignored-style-property`). Unstyled relationships render dashed, 2px, `#707070` (slightly lighter than Structurizr's `#444444`), so mark special edges with `style dotted`/`style solid` or a colour, not `dashed true`. Every styled tag in use becomes a legend row named after it, so the tag is the wording the reader sees — or the `c4studio.legend` property when the tag is not enough |
 | `styles { … properties { … } }` | ✅ | Valid in both element and relationship styles, and round-tripped through JSON. c4studio reads its own keys here, such as `c4studio.legend` for a style's legend label; Structurizr ignores them |
 | `light { … }` / `dark { … }` | ◐ | Colour-scheme variants parse; the viewer renders one scheme |
 | `theme <url\|default\|file>` | ✅ | A URL is fetched, cached and merged; workspace styles win. A file is read relative to the workspace and inlined at parse time, icons as `data:` URIs, so it needs no network. Structurizr lets declaration order decide between a file theme and the workspace's styles; here the workspace always wins, the same rule as a URL theme |
@@ -142,8 +142,13 @@ any bundled sample clips, but a diagram is a poor place for prose — put the
 long version in `!docs` and keep the description to a sentence.
 
 Width is deliberately not part of this: equal-width boxes are most of what
-makes rows easy to scan. Structurizr's `width`/`height` element-style
-properties are not used for DSL workspaces.
+makes rows easy to scan. An element style's `width` and `height` make a box
+larger, never smaller than that, and its `fontSize` scales the text. All three
+are in proportion to Structurizr's defaults, 450, 300 and 24: `width 900` is a
+box twice as wide as the usual one, and `width 450` changes nothing. Text
+larger than usual widens its box to match, so its lines end where they did.
+A `Circle`, `Ellipse` or `Diamond`, and any shape with its text below it, takes
+its `width` and `height` as pixels instead. A boundary's label keeps its size.
 
 ### Per-boundary layout hints (`c4studio.autolayout`)
 

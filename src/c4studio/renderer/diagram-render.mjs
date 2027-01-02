@@ -971,6 +971,27 @@ var SHAPE_EXTRA_PAD_X = {
 	Card: 3,
 	Node: 5
 };
+/**
+* What Structurizr draws without a style (PP-436). A size in a style is in
+* proportion to these, as a diagram here is smaller than one of
+* Structurizr's: `fontSize 24` and `width 450` ask for what every box has,
+* and `fontSize 36` for text half as large again.
+*/
+var USUAL_FONT_SIZE = 24;
+var USUAL_WIDTH = 450;
+var USUAL_LINE_WIDTH = 200;
+/** How many times the usual size a style's `fontSize` makes the text. */
+var textScale = (fontSize) => fontSize ? fontSize / USUAL_FONT_SIZE : 1;
+/** The least width and height a style gives a box that grows with its text. */
+function leastSize(data) {
+	const { width = 0, height = 0 } = data.styleSize ?? {};
+	const unit = 200 / USUAL_WIDTH;
+	const text = data.fontSize ? 1 : Math.max(1, textScale(data.styleFontSize));
+	return {
+		width: Math.round(Math.max(200 * text, width * unit)),
+		height: Math.round(height * unit)
+	};
+}
 /** What a glyph in a top corner takes from the name's column, on each side
 so the name stays centred (PP-368). */
 var GLYPH_ROOM = 9;
@@ -1042,6 +1063,22 @@ var DEFAULT_TYPOGRAPHY = {
 	metaGap: 3,
 	descriptionGap: 5
 };
+/** c4studio's own type, larger or smaller as a style's `fontSize` asks. */
+function scaledTypography(scale) {
+	if (scale === 1) return DEFAULT_TYPOGRAPHY;
+	const label = Math.round(13 * scale * 10) / 10;
+	const small = Math.round(10 * scale * 10) / 10;
+	return {
+		label,
+		labelLeading: label * 1.25,
+		meta: small,
+		metaLeading: small * 1.3,
+		description: small,
+		descriptionLeading: small * 1.35,
+		metaGap: 3 * scale,
+		descriptionGap: 5 * scale
+	};
+}
 /**
 * The type a node is drawn in (PP-228).
 *
@@ -1052,7 +1089,7 @@ var DEFAULT_TYPOGRAPHY = {
 */
 function nodeTypography(data) {
 	const base = data.fontSize;
-	if (!base) return DEFAULT_TYPOGRAPHY;
+	if (!base) return scaledTypography(textScale(data.styleFontSize));
 	const label = Math.round(base * 14) / 10;
 	const meta = Math.round(base * 7) / 10;
 	return {
@@ -1239,10 +1276,11 @@ var GROWING = /* @__PURE__ */ new Set(["Pill"]);
 function nodeWidth(data) {
 	const size = shapeSize(data);
 	if (size) return textBelow(data) ? Math.max(size.width, UNDER_WIDTH) : size.width;
-	if (!GROWING.has(data.shape ?? "")) return 200;
+	const least = leastSize(data).width;
+	if (!GROWING.has(data.shape ?? "")) return least;
 	const beside = 200 - textWidth(data, 200);
 	const name = measureText(data.label ?? "", nodeTypography(data).label, true) * MEASURE_MARGIN + ringRoom(data);
-	return Math.min(320, Math.max(200, Math.ceil(name + beside)));
+	return Math.max(least, Math.min(320, Math.ceil(name + beside)));
 }
 /** Width of the text column inside a node of the given shape: `.node`'s
 width less its padding and border, as `box-sizing: border-box` has it. */
@@ -1346,7 +1384,7 @@ function nodeInsets(data) {
 		padTop: person ? 20 : css.padTop ?? 10,
 		padBottom: css.padBottom ?? 10,
 		above,
-		minHeight: css.minHeight ?? 0
+		minHeight: Math.max(css.minHeight ?? 0, leastSize(data).height - above)
 	};
 }
 /** How tall a node's lines of text are, at the CSS line-heights, which the
@@ -1413,7 +1451,7 @@ function nodeDrawnBox(data, width = nodeWidth(data)) {
 */
 function nodeHeight(data, width = nodeWidth(data)) {
 	const floor = (isPersonNode(data) ? 150 : 110) + (data.icon ? 36 : 0);
-	return Math.max(floor, nodeContentHeight(data, width));
+	return Math.max(floor, leastSize(data).height, nodeContentHeight(data, width));
 }
 /** The full box a node occupies in the layout. */
 function nodeBox(data) {
@@ -1432,12 +1470,31 @@ function nodeBox(data) {
 * padding. `c4 render` paints exactly this box, and the ELK layout engine
 * reserves it between ranks so labels have somewhere to go (PP-277).
 */
-function edgeLabelBox(text) {
-	const lines = wrap(text, 148, 10, Number.POSITIVE_INFINITY);
+function edgeLabelBox(text, { size, leading, maxWidth }) {
+	const lines = wrap(text, maxWidth - 12, size, Number.POSITIVE_INFINITY);
 	return {
 		lines,
-		width: Math.max(...lines.map((line) => measureText(line, 10))) + 12,
-		height: lines.length * 12 + 4
+		width: Math.max(...lines.map((line) => measureText(line, size))) + 12,
+		height: lines.length * leading + 4
+	};
+}
+/**
+* The same, as a relationship style's `fontSize` and `width` have it (PP-436).
+* The leading is never less than the usual, which badges beside the text fit.
+*/
+function edgeLabelType(data) {
+	if (!data.styleFontSize && !data.styleWidth) return {
+		size: 10,
+		leading: 12,
+		maxWidth: 160
+	};
+	const scale = textScale(data.styleFontSize);
+	const size = Math.round(10 * scale * 10) / 10;
+	const words = (data.label ?? "").split(/\s+/).map((word) => measureText(word, size));
+	return {
+		size,
+		leading: Math.max(12, Math.round(12 * scale)),
+		maxWidth: Math.max(Math.round(160 * (data.styleWidth ?? USUAL_LINE_WIDTH) / USUAL_LINE_WIDTH), Math.ceil(Math.max(...words) * MEASURE_MARGIN) + 12)
 	};
 }
 // src/outlines.ts
@@ -2237,11 +2294,13 @@ function glyphRow(marks, scale) {
 /** Whether the line has a label to draw, words or not. */
 var hasLabel = (data) => Boolean(data.label || data.marks?.badges?.length || data.marks?.glyph);
 function edgeLabelLayout(data) {
+	const type = edgeLabelType(data);
 	if (data.marks?.glyph && !data.label && !data.marks.badges?.length) {
 		const alone = glyphRow(data.marks, 1);
 		return {
 			marked: true,
 			bare: true,
+			type,
 			lines: [""],
 			after: alone.width,
 			afterPrims: alone.prims,
@@ -2249,20 +2308,21 @@ function edgeLabelLayout(data) {
 			height: 16
 		};
 	}
-	const box = data.label ? edgeLabelBox(data.label) : {
+	const box = data.label ? edgeLabelBox(data.label, type) : {
 		lines: [""],
 		width: 12,
-		height: 16
+		height: type.leading + 4
 	};
 	const row = badgeRow(data.marks?.badges, LINE_PILL, data.notation);
 	const signs = glyphRow(data.marks, SMALL);
 	const gap = (row.width || signs.width) && data.label ? 6 : 0;
 	const between = row.width && signs.width ? GLYPH_GAP : 0;
 	const after = gap + signs.width + between + row.width;
-	const first = measureText(box.lines[0], 10) + after;
+	const first = measureText(box.lines[0], type.size) + after;
 	return {
 		marked: after > 0,
 		bare: false,
+		type,
 		lines: box.lines,
 		after,
 		afterPrims: (x, y) => [...signs.prims(x + gap, y), ...row.width ? [group({}, row.prims(x + gap + signs.width + between, y))] : []],
@@ -13087,7 +13147,7 @@ function paintNode(node) {
 		})]));
 		cursor += 12;
 	}
-	if (node.data.fontSize) {
+	if (type !== DEFAULT_TYPOGRAPHY) {
 		const fields = [
 			[
 				labelLines,
@@ -13265,12 +13325,13 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	const cy = geometry.labelY + (edge.labelOffset?.[1] ?? 0);
 	const box = edgeLabelLayout(edge);
 	const { lines, height } = box;
+	const { size, leading } = box.type;
 	const badge = edge.perspectiveBadge;
-	const badgeWidth = badge ? measureText(badge, 10, true) + 10 : 0;
+	const badgeWidth = badge ? measureText(badge, size, true) + 10 : 0;
 	const last = lines.length - 1;
 	const ink = labelColour(edge, colour) ?? EDGE_LABEL_COLOUR;
 	const rows = lines.map((line, i) => {
-		const text = measureText(line, 10);
+		const text = measureText(line, size);
 		const after = i === 0 ? box.after : 0;
 		const pill = badge && i === last ? EDGE_BADGE_GAP + badgeWidth : 0;
 		return {
@@ -13283,16 +13344,16 @@ function paintEdge(edge, placed, lineStyle, curveOffset) {
 	});
 	const width = Math.max(box.width, ...rows.map((row) => row.width + 12));
 	const top = cy - height / 2;
-	const middle = (i) => top + 2 + 12 * i + 6;
-	const baseline = (i) => middle(i) + 3.5;
+	const middle = (i) => top + 2 + leading * i + leading / 2;
+	const baseline = (i) => middle(i) + .35 * size;
 	const label = (box.bare && !badge ? "" : `<rect x="${round(cx - width / 2)}" y="${round(top)}" width="${round(width)}" height="${round(height)}" rx="4" ry="4" fill="${EDGE_LABEL_BG}" stroke="${EDGE_LABEL_BORDER}"/>`) + rows.map((row, i) => {
-		if (!row.after && !row.pill) return textLine(row.line, cx, baseline(i), 10, ink);
+		if (!row.after && !row.pill) return textLine(row.line, cx, baseline(i), size, ink);
 		const left = cx - row.width / 2;
-		return row.line ? textLine(row.line, left, baseline(i), 10, ink, 1, 400, "start") : "";
+		return row.line ? textLine(row.line, left, baseline(i), size, ink, 1, 400, "start") : "";
 	}).join("") + toMarkup(box.afterPrims(cx - rows[0].width / 2 + rows[0].text, middle(0))) + (badge ? (() => {
 		const row = rows[last];
 		const x = cx - row.width / 2 + row.text + row.after + EDGE_BADGE_GAP;
-		return `<rect x="${round(x)}" y="${round(top + 2 + 12 * last)}" width="${round(badgeWidth)}" height="12" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` + textLine(badge, x + badgeWidth / 2, baseline(last), 10, EDGE_BADGE_COLOUR, 1, 600);
+		return `<rect x="${round(x)}" y="${round(top + 2 + leading * last)}" width="${round(badgeWidth)}" height="${leading}" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` + textLine(badge, x + badgeWidth / 2, baseline(last), size, EDGE_BADGE_COLOUR, 1, 600);
 	})() : "");
 	extent.push({
 		x: cx - width / 2,
@@ -13496,7 +13557,9 @@ function toFlow(payload) {
 			data: {
 				label: e.label,
 				marks: e.marks,
-				notation: e.notation
+				notation: e.notation,
+				styleFontSize: e.styleFontSize,
+				styleWidth: e.styleWidth
 			}
 		}))
 	};

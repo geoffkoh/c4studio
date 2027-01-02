@@ -23,7 +23,7 @@ function style(data: Record<string, any>, base: string): Style {
   return {
     tag: data.tag ?? "", background: data.background ?? "", color: data.color ?? "", stroke: data.stroke ?? "",
     strokeWidth: given("strokeWidth"), shape: member(SHAPES, data.shape), border: member(BORDERS, data.border),
-    icon: usableIcon(data.icon && base ? new URL(data.icon, base).href : (data.icon ?? "")), opacity: given("opacity"), width: given("width"), height: given("height"),
+    icon: usableIcon(data.icon && base ? new URL(data.icon, base).href : (data.icon ?? "")), opacity: given("opacity"), fontSize: given("fontSize"), width: given("width"), height: given("height"),
     metadata: given("metadata"), description: given("description"), dark: data.colorScheme === "Dark",
     thickness: given("thickness"), dashed: given("dashed"), style: member(LINE_STYLES, data.style),
     routing: member(ROUTINGS, data.routing),

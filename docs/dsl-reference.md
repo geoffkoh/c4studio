@@ -709,11 +709,34 @@ styles {
 
 **Element style properties.** Painted: `background`, `color`, `shape`,
 `icon`, `border`, `stroke`, `strokeWidth`, `opacity`, `metadata`,
-`description`. `width` and `height` are drawn for a `Circle`, an `Ellipse` or a
-`Diamond` (56 by 56 without them), and for any shape with `c4studio.label.position` `below`; every other box
-follows its text, and says so with `ignored-style-property`. `fontSize` and
-`iconPosition` are parsed and exported but **not drawn**, with the same
-warning. An
+`description`, `fontSize`, `width` and `height`. `iconPosition` is parsed and
+exported but **not drawn**, and says so with `ignored-style-property`.
+
+Sizes are in proportion to Structurizr's defaults, because a diagram here is
+drawn smaller than one of Structurizr's: `fontSize` to 24, `width` to 450. So
+`fontSize 24` and `width 450` change nothing, `fontSize 36` is text half as
+large again, and `width 900` a box twice as wide. `height 300` is two thirds of
+the usual box's width. `width` and `height` are the **least** a box is: it still
+grows to hold its text, and is never narrower than usual. Resizing a box in
+the Studio wins over both.
+
+```dsl
+// in: views
+styles {
+    element "Gateway" {
+        width 700
+        fontSize 30
+    }
+    relationship "Main flow" {
+        fontSize 30
+        width 300
+    }
+}
+```
+
+A `Circle`, an `Ellipse` and a `Diamond` (56 by 56 without them), and any shape
+with `c4studio.label.position` `below`, are drawn at exactly their `width` and
+`height`, in pixels. An
 unrecognised name warns with `unknown-style-property`.
 
 **`icon` takes a URL or a file**. A path that is not a URL is
@@ -760,8 +783,9 @@ element "Workspace:Icon" {
 
 **Relationship style properties.** Painted: `color`, `style`
 (`Solid`/`Dashed`/`Dotted`), `thickness`, `opacity`, `metadata`,
-`description`. Parsed but not drawn: `routing`, `position`, `width`,
-`fontSize`.
+`description`, `routing Orthogonal`, and for the label `fontSize` (24 is usual)
+and `width` (200 is usual), how wide it grows before it wraps. Parsed but not
+drawn, with an `ignored-style-property` warning: `position`, `jump`.
 
 **Shapes:** `Box`, `RoundedBox`, `Circle`, `Ellipse`, `Hexagon`, `Diamond`,
 `Cylinder`, `Bucket`, `Pipe`, `Person`, `Robot`, `Folder`, `WebBrowser`,
@@ -1253,7 +1277,7 @@ file, line and column.
 | `unknown-identifier` | A relationship end that names no element; kept, but drawn nowhere. |
 | `duplicate-identifier` | An alias given to a second element; references then mean the later one. |
 | `unclosed-block` | A `{` with no matching `}`. |
-| `unknown-style-property` / `ignored-style-property` | Unknown, or known but not drawn. |
+| `unknown-style-property` / `ignored-style-property` | Unknown, or known but not drawn: `iconPosition` on an element, `jump` and `position` on a relationship. |
 | `unknown-relationship-property` | Something other than tags/url/properties/perspectives in a relationship body. |
 | `unknown-relationship-alias` / `no-relationships-matched` | A `!relationship(s)` target that resolved to nothing. |
 | `invalid-perspective` / `duplicate-perspective` | A malformed or repeated perspective. |

@@ -34,6 +34,7 @@ import {
   nodeInsets,
   nodeTooltip,
   nodeTypography,
+  shapeSize,
   textWidth,
   labelInset,
   shapeBox,
@@ -103,6 +104,7 @@ export interface ElementNodeData {
   /** Structurizr's base text size for an element its JSON layout placed
       (PP-228); absent, the stylesheet's sizes apply. */
   fontSize?: number;
+  styleFontSize?: number;
   /** The style's own size, where the shape keeps it (PP-401). */
   styleSize?: { width?: number; height?: number };
   /** Wired by a surface that saves layouts: the node can then be resized
@@ -321,7 +323,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
 
   // An element Structurizr placed is drawn in its type, centred in the
   // box, as Structurizr draws it (PP-228); the rest keep the stylesheet's.
-  const type = data.fontSize ? nodeTypography(data) : null;
+  const type = data.fontSize || data.styleFontSize ? nodeTypography(data) : null;
   // The width its text has, for what is drawn among it.
   const column = textWidth(data, size?.width ?? nodeWidth(data));
   const typeStyle = (fontSize?: number, marginTop?: number): CSSProperties | undefined =>
@@ -373,7 +375,13 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
       }
       style={{
         ...(drawn
-          ? drawnStyle(data, size?.width ?? nodeWidth(data), isPerson, measured)
+          ? // A size of its own replaces the least its style asks for.
+            drawnStyle(
+              size && !shapeSize(data) ? { ...data, styleSize: undefined } : data,
+              size?.width ?? nodeWidth(data),
+              isPerson,
+              measured,
+            )
           : { background }),
         color: below ? inkOnCanvas(data.textColor) : data.textColor || undefined,
         ...outline,
@@ -387,7 +395,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
               boxSizing: "border-box" as const,
             }
           : {}),
-        ...(type && !below
+        ...(data.fontSize && !below
           ? {
               display: "flex",
               flexDirection: "column" as const,

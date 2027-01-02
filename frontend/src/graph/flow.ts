@@ -102,6 +102,8 @@ export async function toFlow(
         waypoints: e.waypoints,
         routing: e.routing,
         styleRouting: e.styleRouting,
+        styleFontSize: e.styleFontSize,
+        styleWidth: e.styleWidth,
         sides: e.sides,
         labelOffset: e.labelOffset,
         perspectives: e.perspectives,

@@ -35,6 +35,7 @@ const VIEWS: [file: string, key: string][] = [
   ["rendering-checks/shapes/workspace.dsl", "Machines"],
   ["rendering-checks/line-styles/workspace.dsl", "Containers"],
   ["rendering-checks/icons-and-groups/workspace.dsl", "Containers"],
+  ["rendering-checks/sizes/workspace.dsl", "sizes"],
   ["rendering-checks/deployment-flow/workspace.dsl", "LiveDeployment"],
   ["rendering-checks/deployment-flow/workspace.dsl", "BookARide"],
 ];
