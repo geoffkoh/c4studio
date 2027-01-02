@@ -125,7 +125,7 @@ the file still loads.
 | `light { … }` / `dark { … }` | ◐ | Colour-scheme variants parse; the viewer renders one scheme |
 | `theme <url\|default\|file>` | ✅ | A URL is fetched, cached and merged; workspace styles win. A file is read relative to the workspace and inlined at parse time, icons as `data:` URIs, so it needs no network. Structurizr lets declaration order decide between a file theme and the workspace's styles; here the workspace always wins, the same rule as a URL theme |
 | `themes <url\|file> <url\|file…>` | ✅ | URLs and files mix freely |
-| `branding { … }` | ✅ | Logo and font, including the font URL |
+| `branding { … }` | ◐ | **Deprecated**: read and exported, not drawn, and warns (`deprecated`). Structurizr removed it in 6.0.0. Use an `element "Workspace:Icon"` style for a logo |
 | `terminology { … }` | ◐ | Parsed and exported; nothing drawn uses it, so a box still says `[Container]` |
 
 ### How much text a node shows

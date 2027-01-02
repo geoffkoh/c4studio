@@ -52,6 +52,27 @@ them.
 
 ---
 
+## Unreleased: `branding` is deprecated
+
+`branding { logo … font … }` still loads and is still exported, in DSL and in
+workspace JSON, but now gives a warning (`deprecated`). **It will be removed in
+1.0.** It has not been drawn since c4studio took the logo from a style, and
+Structurizr removed it in 6.0.0. Replace the logo with a style:
+
+```dsl
+// in: views
+styles {
+    element "Workspace:Icon" {
+        icon "https://example.com/logo.png"
+    }
+}
+```
+
+Nothing replaces the font. If your CI runs `c4 check --strict`, it fails until
+the block is gone.
+
+---
+
 ## Unreleased: `iconPosition` is drawn
 
 **Look again at any diagram whose styles set `iconPosition` to `Bottom` or

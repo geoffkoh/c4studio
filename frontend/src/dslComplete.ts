@@ -10,7 +10,7 @@
 
 import type { Completion, CompletionContext, CompletionResult } from "@codemirror/autocomplete";
 
-import { DSL_KEYWORDS, DSL_PROPERTIES } from "./highlight";
+import { DSL_DEPRECATED, DSL_KEYWORDS, DSL_PROPERTIES } from "./highlight";
 import type { ViewInfo, Workspace } from "./types";
 
 /** What the loaded workspace contributes: identifiers and view keys. */
@@ -44,7 +44,7 @@ const IDENTIFIER_DIRECTIVES = new Set([
 ]);
 
 const KEYWORDS: Completion[] = [
-  ...[...DSL_KEYWORDS].map(
+  ...[...DSL_KEYWORDS].filter((word) => !DSL_DEPRECATED.has(word)).map(
     (label): Completion => ({ label, type: "keyword" }),
   ),
   ...[...DSL_PROPERTIES].map(

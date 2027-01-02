@@ -97,8 +97,7 @@ class ViewsParser(Identifiers, StylesParser):
         elif kw == "filtered":
             ws.views.append(self._parse_filtered_view())
         elif kw == "branding":
-            self._advance()
-            self._parse_branding(ws)
+            self._parse_branding(ws, self._advance())
         elif kw == "terminology":
             self._advance()
             self._parse_terminology(ws)

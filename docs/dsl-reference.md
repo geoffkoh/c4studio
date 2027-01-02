@@ -33,7 +33,7 @@ Workspace
 │           └── container / software system instances
 └── views
     ├── one block per diagram
-    └── configuration: styles, themes, branding, terminology
+    └── configuration: styles, themes, terminology
 ```
 
 The **model** is the truth; a **view** is a window onto part of it. An
@@ -56,7 +56,7 @@ workspace "Name" "Description" {
     }
 
     views {
-        // one block per diagram, then styles / themes / branding
+        // one block per diagram, then styles / themes / terminology
     }
 }
 ```
@@ -852,17 +852,12 @@ row saying "Datastore"; `c4studio.legend` overrides that with a sentence
 
 ---
 
-## 7. Themes, branding, terminology
+## 7. Themes, terminology
 
 ```dsl
 // in: views
 theme default
 themes "https://static.structurizr.com/themes/amazon-web-services-2023.01.31/theme.json"
-
-branding {
-    logo "https://example.com/logo.png"
-    font "Inter" "https://example.com/inter.css"
-}
 
 terminology {
     person "Actor"
@@ -891,9 +886,14 @@ report a theme's tags that match nothing — a theme is a library.
 A file that is missing or is not theme JSON is a warning
 (`theme-not-found`, `invalid-theme`), and the diagram renders without it.
 
-> **Not yet applied:** `branding` and `terminology` are parsed and exported
-> faithfully, but nothing in the viewer or the renderer reads them. Element
-> metadata lines still say `[Container]`, and no logo is drawn.
+> **Not yet applied:** `terminology` is parsed and exported faithfully, but
+> nothing in the viewer or the renderer reads it. Element metadata lines
+> still say `[Container]`.
+
+> **Deprecated:** `branding { logo … font … }` is still read and exported, but
+> not drawn, and warns with `deprecated`. It will be removed in 1.0;
+> Structurizr removed it in 6.0.0. For a logo, use a style for the tag
+> `Workspace:Icon` (§6). Nothing replaces the font.
 
 ---
 
@@ -1272,7 +1272,8 @@ Nothing below stops a parse. Each is skipped whole, recorded in
 | `!docs`/`!adrs`/`!decisions` naming a Java importer | Reads nothing, with `unsupported-importer`. |
 | `archetypes { … }` | Skipped with `unsupported-block`. |
 | `paperSize <size>` | Stored and exported; nothing here draws to a page size. An unrecognised value warns with `unknown-paper-size`. |
-| `branding`, `terminology` | Parsed and exported, but nothing reads them (§7). |
+| `terminology` | Parsed and exported, but nothing reads it (§7). |
+| `branding` | Deprecated: parsed and exported, not drawn, with `deprecated` (§7). |
 | Any unrecognised block | Skipped brace-balanced with `unsupported-block`, so its contents cannot leak into the enclosing scope. |
 
 ### Diagnostic codes
@@ -1292,6 +1293,7 @@ file, line and column.
 | `duplicate-identifier` | An alias given to a second element; references then mean the later one. |
 | `unclosed-block` | A `{` with no matching `}`. |
 | `unknown-style-property` / `ignored-style-property` | Unknown, or known but not drawn: `jump` and `position` on a relationship. |
+| `deprecated` | Something still read that a later release will not; the message names what to use. |
 | `unknown-relationship-property` | Something other than tags/url/properties/perspectives in a relationship body. |
 | `unknown-relationship-alias` / `no-relationships-matched` | A `!relationship(s)` target that resolved to nothing. |
 | `invalid-perspective` / `duplicate-perspective` | A malformed or repeated perspective. |

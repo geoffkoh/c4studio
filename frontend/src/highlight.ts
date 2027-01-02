@@ -53,6 +53,9 @@ export const DSL_KEYWORDS: ReadonlySet<string> = new Set([
   "perspective",
 ]);
 
+/** Still read and coloured, but not offered: on their way out (PP-236). */
+export const DSL_DEPRECATED: ReadonlySet<string> = new Set(["branding"]);
+
 export const DSL_PROPERTIES: ReadonlySet<string> = new Set([
   "include",
   "exclude",

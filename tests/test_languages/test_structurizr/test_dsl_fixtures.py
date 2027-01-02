@@ -34,11 +34,11 @@ def test_highlighting_fixture_parses() -> None:
     assert shop.properties == {"owner": "platform-team"}
 
     # The fixture exercises the whole grammar, so it deliberately sets style
-    # properties no renderer draws, and an image view (both warn by design). Any
+    # properties no renderer draws, an image view and `branding` (which warn). Any
     # other warning means the parser stopped understanding the fixture.
     unexpected = [
         d
         for d in workspace.diagnostics
-        if d.code not in ("ignored-style-property", "view-not-drawn")
+        if d.code not in ("ignored-style-property", "view-not-drawn", "deprecated")
     ]
     assert unexpected == []
