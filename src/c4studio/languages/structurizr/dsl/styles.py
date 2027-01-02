@@ -65,9 +65,6 @@ _ELEMENT_STYLE_PROPS = frozenset(
 
 #: Recognised, stored, and round-tripped through JSON export — but no
 #: renderer draws them. Setting one has no visible effect, so it warns.
-_UNPAINTED_ELEMENT_STYLE_PROPS = frozenset({"iconposition"})
-
-#: The same, of a relationship style.
 _UNPAINTED_RELATIONSHIP_STYLE_PROPS = frozenset({"position", "jump"})
 
 
@@ -390,8 +387,6 @@ class StylesParser(Bodies):
                     column=prop_token.column,
                     end_column=prop_token.end_column,
                 )
-            elif prop in _UNPAINTED_ELEMENT_STYLE_PROPS:
-                self._warn_not_drawn("element", style.tag, prop_token)
         self._expect(RBRACE)
         return variants
 
@@ -450,14 +445,14 @@ class StylesParser(Bodies):
             elif prop == "description":
                 style.description = value.lower() == "true"
             if prop in _UNPAINTED_RELATIONSHIP_STYLE_PROPS:
-                self._warn_not_drawn("relationship", style.tag, prop_token)
+                self._warn_not_drawn(style.tag, prop_token)
         self._expect(RBRACE)
         return variants
 
-    def _warn_not_drawn(self, kind: str, tag: str, prop: Token) -> None:
+    def _warn_not_drawn(self, tag: str, prop: Token) -> None:
         """Say that a style property is kept but changes no drawing."""
         self._warn(
-            f"{kind} style property {prop.value.lower()!r} on tag {tag!r} "
+            f"relationship style property {prop.value.lower()!r} on tag {tag!r} "
             "is parsed and exported but not drawn by any renderer",
             line=prop.line,
             code="ignored-style-property",

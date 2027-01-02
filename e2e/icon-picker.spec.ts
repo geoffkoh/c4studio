@@ -506,3 +506,30 @@ test("each row of tiles is a group named after its section (PP-251)", async ({ p
   await picker.getByRole("searchbox", { name: "Search icons" }).fill("queue");
   await expect(picker.getByRole("group", { name: /^\d+ matches$/ }).first()).toBeVisible();
 });
+
+test("where an icon goes is chosen from a list, and written for the tag (PP-235)", async ({ page }) => {
+  const saved = await open(page);
+  const editor = page.getByLabel("Edit style", { exact: true });
+  // Nothing to place until there is an icon.
+  await expect(editor.getByRole("combobox", { name: "Icon at" })).toHaveCount(0);
+
+  const bus = page.locator(".react-flow__node-element", { hasText: "Event Bus" });
+  await bus.click();
+  const position = editor.getByRole("combobox", { name: "Icon at" });
+  await expect(position).toHaveValue("top");
+  const place = () =>
+    bus.evaluate((node) => {
+      const icon = node.querySelector(".node__icon")!.getBoundingClientRect();
+      const name = node.querySelector(".node__label")!.getBoundingClientRect();
+      return { under: icon.top >= name.bottom, left: icon.right <= name.left };
+    });
+  expect(await place()).toEqual({ under: false, left: false });
+
+  await position.selectOption("left");
+  await expect.poll(place).toEqual({ under: false, left: true });
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0]).toMatch(/iconPosition Left\n/);
+
+  await position.selectOption("bottom");
+  await expect.poll(place).toEqual({ under: true, left: false });
+});

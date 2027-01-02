@@ -709,8 +709,7 @@ styles {
 
 **Element style properties.** Painted: `background`, `color`, `shape`,
 `icon`, `border`, `stroke`, `strokeWidth`, `opacity`, `metadata`,
-`description`, `fontSize`, `width` and `height`. `iconPosition` is parsed and
-exported but **not drawn**, and says so with `ignored-style-property`.
+`description`, `fontSize`, `width`, `height` and `iconPosition`.
 
 Sizes are in proportion to Structurizr's defaults, because a diagram here is
 drawn smaller than one of Structurizr's: `fontSize` to 24, `width` to 450. So
@@ -759,6 +758,21 @@ icons/aws/Arch_AWS-Lambda_48.svg
 ```text
 element "AWS Lambda" {
     icon "icons/aws/Arch_AWS-Lambda_48.svg"
+}
+```
+
+`iconPosition` says where the icon goes: `Top`, over the name; `Bottom`, under
+the description; or `Left`, beside the text, which then has a narrower column.
+Without it the icon is at the `Top`, where Structurizr puts it at the `Bottom`.
+In a shape whose text is below it, the icon is always in the middle.
+
+```dsl
+// in: views
+styles {
+    element "Serverless" {
+        icon "https://example.com/lambda.png"
+        iconPosition Left
+    }
 }
 ```
 
@@ -1277,7 +1291,7 @@ file, line and column.
 | `unknown-identifier` | A relationship end that names no element; kept, but drawn nowhere. |
 | `duplicate-identifier` | An alias given to a second element; references then mean the later one. |
 | `unclosed-block` | A `{` with no matching `}`. |
-| `unknown-style-property` / `ignored-style-property` | Unknown, or known but not drawn: `iconPosition` on an element, `jump` and `position` on a relationship. |
+| `unknown-style-property` / `ignored-style-property` | Unknown, or known but not drawn: `jump` and `position` on a relationship. |
 | `unknown-relationship-property` | Something other than tags/url/properties/perspectives in a relationship body. |
 | `unknown-relationship-alias` / `no-relationships-matched` | A `!relationship(s)` target that resolved to nothing. |
 | `invalid-perspective` / `duplicate-perspective` | A malformed or repeated perspective. |

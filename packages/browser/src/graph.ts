@@ -350,10 +350,10 @@ class Builder {
       const implicit = IMPLICIT[data.kind], base = INSTANCE_BASE[data.kind];
       const ordered = ["Element", ...(base ? [base, implicit] : implicit ? [implicit] : []), ...data.tags];
       const matched: string[] = [], origins: Data = {}, size: Data = {};
-      let tint = "", showMetadata = true, showDescription = true;
+      let position: string | undefined, tint = "", showMetadata = true, showDescription = true;
       for (const [index, s] of ordered.flatMap((t) => byTag.get(t) ?? [])) {
         if (!matched.includes(s.tag)) matched.push(s.tag);
-        for (const field of ["background", "color", "stroke", "icon"] as const)
+        for (const field of ["background", "color", "stroke", "icon", "iconPosition"] as const)
           if (s[field]) origins[field] = { tag: s.tag, theme: index < themed };
         if (s.tag !== "Element") data.styleTag = s.tag;
         if (s.properties[LEGEND]) data.styleLabel = s.properties[LEGEND];
@@ -369,6 +369,7 @@ class Builder {
           data.icon = s.icon;
           if (s.iconSource) data.iconSource = s.iconSource; else delete data.iconSource;
         }
+        position = s.iconPosition ?? position;
         if (s.border) data.border = s.border;
         if (s.stroke) data.stroke = s.stroke;
         if (s.strokeWidth !== undefined) data.strokeWidth = s.strokeWidth;
@@ -382,6 +383,7 @@ class Builder {
       if (has(origins)) data.styleOrigins = origins;
       const colour = tint.toLowerCase() === "true" ? data.textColor || "#ffffff" : HEX.test(tint) ? tint : "";
       if (colour && data.icon) data.iconTint = colour;
+      if (data.icon && position && position !== "Top") data.iconPosition = position;
       if (!showMetadata) { data.showMetadata = false; data.technology = ""; }
       if (!showDescription) data.description = "";
     }

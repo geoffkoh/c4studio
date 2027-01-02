@@ -41,6 +41,9 @@ import {
   textBelow,
   UNDER_GAP,
   underIcon,
+  iconRoom,
+  ICON_MARGIN_BOTTOM,
+  ICON_MARGIN_TOP,
 } from "../nodeMetrics";
 
 /** The active perspective as it applies to one item (PP-173). */
@@ -67,6 +70,8 @@ export interface ElementNodeData {
   showMetadata?: boolean;
   /** Icon image URL (e.g. a cloud-provider service logo from a theme). */
   icon?: string;
+  /** `Bottom` or `Left`; over the text without it (PP-235). */
+  iconPosition?: string;
   /** Paint the icon in this one colour (PP-234), keeping its shape. */
   iconTint?: string;
   /** Outline from the element style: "Solid" | "Dashed" | "Dotted". */
@@ -226,11 +231,12 @@ function drawnStyle(
   const { border, padBottom, above, minHeight, ...rest } = nodeInsets(data);
   // Under the shape, however tall a resize has made it.
   const padTop = shape && textBelow(data) ? shape.height + UNDER_GAP : rest.padTop;
-  const side = (width - textWidth(data, width)) / 2;
+  const beside = iconRoom(data);
+  const side = (width - textWidth(data, width) - beside) / 2;
   const controls = outlineOf(data.shape)?.controls;
   return {
     width,
-    padding: `${border + padTop}px ${side}px ${border + padBottom}px`,
+    padding: `${border + padTop}px ${side}px ${border + padBottom}px ${side + beside}px`,
     ...(isPerson ? {} : { marginTop: above }),
     // What the corner buttons keep clear of (`index.css`).
     ...(controls
@@ -243,6 +249,18 @@ function drawnStyle(
     ...(minHeight
       ? { minHeight, display: "flex", flexDirection: "column", justifyContent: "center" }
       : {}),
+  };
+}
+
+/** An icon at the left of the text, level with its middle (PP-235). */
+function besideStyle(data: ElementNodeData, width: number, room: number): CSSProperties {
+  const { border, padTop, padBottom } = nodeInsets(data);
+  return {
+    position: "absolute",
+    margin: "auto 0",
+    left: (width - textWidth(data, width) - room) / 2,
+    top: border + padTop,
+    bottom: border + padBottom,
   };
 }
 
@@ -333,6 +351,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
   const second: CSSProperties | undefined = secondary
     ? { color: below ? inkOnCanvas(secondary) : secondary, opacity: 1 }
     : undefined;
+  const beside = iconRoom(data);
   // In the shape, when the text is under it.
   const iconSize = below && measured ? underIcon(measured) : 0;
   const iconStyle: CSSProperties | undefined = below && measured
@@ -344,7 +363,11 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         left: measured.x + (measured.width - iconSize) / 2,
         top: measured.y + (measured.height - iconSize) / 2,
       }
-    : undefined;
+    : beside
+      ? besideStyle(data, size?.width ?? nodeWidth(data), beside)
+      : data.iconPosition === "Bottom"
+        ? { margin: `${ICON_MARGIN_BOTTOM}px auto ${ICON_MARGIN_TOP}px` }
+        : undefined;
 
   const handleExpand = (event: MouseEvent) => {
     event.stopPropagation();
@@ -361,6 +384,18 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
     event.stopPropagation();
     data.onShowDetails?.(id);
   };
+
+  const icon =
+    data.icon && data.iconTint ? (
+      // The image is the mask, the tint its fill: a one-colour glyph
+      // takes the box's colour instead of staying black (PP-234).
+      <span
+        className="node__icon node__icon--tint"
+        style={{ ...tintStyle(data.icon, data.iconTint), ...iconStyle }}
+      />
+    ) : data.icon ? (
+      <img className="node__icon" src={data.icon} alt="" loading="lazy" style={iconStyle} />
+    ) : null;
 
   const box = (
     <div
@@ -395,7 +430,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
               boxSizing: "border-box" as const,
             }
           : {}),
-        ...(data.fontSize && !below
+        ...((data.fontSize || beside) && !below
           ? {
               display: "flex",
               flexDirection: "column" as const,
@@ -407,16 +442,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
     >
       {measured ? <DrawnShape data={data} box={measured} fill={background} /> : null}
       <Handle type="target" position={Position.Top} />
-      {data.icon && data.iconTint ? (
-        // The image is the mask, the tint its fill: a one-colour glyph
-        // takes the box's colour instead of staying black (PP-234).
-        <span
-          className="node__icon node__icon--tint"
-          style={{ ...tintStyle(data.icon, data.iconTint), ...iconStyle }}
-        />
-      ) : data.icon ? (
-        <img className="node__icon" src={data.icon} alt="" loading="lazy" style={iconStyle} />
-      ) : null}
+      {data.iconPosition === "Bottom" ? null : icon}
       {data.marks?.labelId ? (
         <div
           className="node__id"
@@ -455,6 +481,7 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
           {data.description}
         </div>
       ) : null}
+      {data.iconPosition === "Bottom" ? icon : null}
       {drillable ? <div className="node__drill export-hidden">⊕</div> : null}
       {data.perspective ? (
         // Absolutely placed on the border, so it never changes the size

@@ -886,6 +886,8 @@ var GLYPH_WIDTHS = {
 		.5645
 	]
 };
+/** What an icon beside the text takes from its column: itself and a gap. */
+var ICON_BESIDE = 38;
 /**
 * Character width as a fraction of font size, for a character the glyph
 * table does not hold. Erring high keeps text inside the box rather than
@@ -992,6 +994,12 @@ function leastSize(data) {
 		height: Math.round(height * unit)
 	};
 }
+/** The room over or under the text for an icon, or beside it (PP-235). */
+var iconTall = (data) => data.icon && data.iconPosition !== "Left" ? 36 : 0;
+var iconWide = (data) => data.icon && data.iconPosition === "Left" ? ICON_BESIDE : 0;
+/** What an icon at the left takes from the text's column; none when the
+text is under the shape, where every icon is in the middle of it. */
+var iconRoom = (data) => textBelow(data) ? 0 : iconWide(data);
 /** What a glyph in a top corner takes from the name's column, on each side
 so the name stays centred (PP-368). */
 var GLYPH_ROOM = 9;
@@ -1228,7 +1236,7 @@ function textBelow(data) {
 	const size = styledSize(data);
 	if (!size) return false;
 	const share = INSCRIBED[data.shape ?? ""];
-	const column = size.width * share;
+	const column = size.width * share - iconWide(data);
 	return Object.values(nodeTextLines(data, column)).flat().some((line) => line.endsWith("…")) || textHeight(data, column) > size.height * share;
 }
 /** The size a node's shape has whatever its text; undefined for a box that
@@ -1286,8 +1294,8 @@ function nodeWidth(data) {
 width less its padding and border, as `box-sizing: border-box` has it. */
 function textWidth(data, width = nodeWidth(data)) {
 	if (textBelow(data)) return width;
-	if (styledSize(data)) return width * INSCRIBED[data.shape ?? ""];
-	return width - 2 * (13 + (SHAPE_EXTRA_PAD_X[data.shape ?? ""] ?? 0));
+	if (styledSize(data)) return width * INSCRIBED[data.shape ?? ""] - iconWide(data);
+	return width - 2 * (13 + (SHAPE_EXTRA_PAD_X[data.shape ?? ""] ?? 0)) - iconWide(data);
 }
 /** The wrapped lines a node will show, each already capped and ellipsised,
 in a column `inner` wide. */
@@ -1312,12 +1320,13 @@ function nodeContentHeight(data, width = nodeWidth(data)) {
 	}
 	const lines = nodeTextLines(data, textWidth(data, width) / MEASURE_MARGIN);
 	const type = nodeTypography(data);
-	let height = (person ? 20 : 10) + 10;
-	if (data.icon) height += 36;
+	let height = iconTall(data);
 	height += lines.label.length * type.labelLeading;
 	if (lines.meta.length) height += type.metaGap + lines.meta.length * type.metaLeading;
 	if (lines.description.length) height += type.descriptionGap + lines.description.length * type.descriptionLeading;
 	height += tagRoom(data, textWidth(data, width)) + idRoom(data);
+	if (iconWide(data)) height = Math.max(height, 30);
+	height += (person ? 20 : 10) + 10;
 	height += SHAPE_EXTRA_HEIGHT[data.shape ?? ""] ?? 0;
 	height += HEIGHT_SLACK;
 	return Math.ceil(height);
@@ -1379,12 +1388,15 @@ function nodeInsets(data) {
 			minHeight: below ? 0 : insideHeight(data, size, size.width)
 		};
 	}
+	const border = outlined ? data.strokeWidth ?? 1 : css.border ?? 1;
+	const padTop = person ? 20 : css.padTop ?? 10;
+	const padBottom = css.padBottom ?? 10;
 	return {
-		border: outlined ? data.strokeWidth ?? 1 : css.border ?? 1,
-		padTop: person ? 20 : css.padTop ?? 10,
-		padBottom: css.padBottom ?? 10,
+		border,
+		padTop,
+		padBottom,
 		above,
-		minHeight: Math.max(css.minHeight ?? 0, leastSize(data).height - above)
+		minHeight: Math.max(css.minHeight ?? 0, leastSize(data).height - above, iconWide(data) ? 2 * border + padTop + padBottom + 30 : 0)
 	};
 }
 /** How tall a node's lines of text are, at the CSS line-heights, which the
@@ -1392,14 +1404,14 @@ leadings above round to whole pixels. */
 function textHeight(data, column, icon = true) {
 	const lines = nodeTextLines(data, column);
 	const type = nodeTypography(data);
-	let text = icon && data.icon ? 36 : 0;
+	let text = icon ? iconTall(data) : 0;
 	text += lines.label.length * type.label * 1.25;
 	if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
 	if (lines.description.length) text += type.descriptionGap + lines.description.length * type.description * 1.35;
 	return text + tagRoom(data, column) + idRoom(data);
 }
 /** A sized shape told to keep its text grows taller only when it must. */
-var insideHeight = (data, size, width) => Math.max(size.height, textHeight(data, textWidth(data, width)) / INSCRIBED[data.shape ?? ""]);
+var insideHeight = (data, size, width) => Math.max(size.height, Math.max(textHeight(data, textWidth(data, width)), iconWide(data) && 30) / INSCRIBED[data.shape ?? ""]);
 /**
 * The node exactly as the Studio's CSS draws it, for an element with no
 * size of its own (PP-257).
@@ -1450,7 +1462,7 @@ function nodeDrawnBox(data, width = nodeWidth(data)) {
 * it, which is the whole point.
 */
 function nodeHeight(data, width = nodeWidth(data)) {
-	const floor = (isPersonNode(data) ? 150 : 110) + (data.icon ? 36 : 0);
+	const floor = (isPersonNode(data) ? 150 : 110) + iconTall(data);
 	return Math.max(floor, leastSize(data).height, nodeContentHeight(data, width));
 }
 /** The full box a node occupies in the layout. */
@@ -13105,8 +13117,9 @@ function paintNode(node) {
 		...shapeBox(node.data, node)
 	};
 	parts.push(toMarkup(nodeShapePrims(node.data, body, fill)));
-	const centreX = node.x + node.width / 2;
 	const innerWidth = textWidth(node.data, node.width);
+	const beside = iconRoom(node.data);
+	const centreX = node.x + (node.width + beside) / 2;
 	const type = nodeTypography(node.data);
 	const { label: labelLines, meta: metaLines, description: descriptionLines } = nodeTextLines(node.data, innerWidth);
 	const tags = node.data.marks?.tags;
@@ -13125,17 +13138,24 @@ function paintNode(node) {
 	let cursor = node.textTop !== void 0 ? node.y + node.textTop - 1 : body.y + padTop;
 	if (below) cursor = body.y + body.height + 6 - 1;
 	else if (sized) cursor = body.y + (body.height - textHeight(node.data, innerWidth)) / 2 - 1;
-	else if (node.data.fontSize) {
-		const text = (node.data.icon?.startsWith("data:") ? 36 : 0) + labelLines.length * type.labelLeading + (metaLines.length ? type.metaGap + metaLines.length * type.metaLeading : 0) + (descriptionLines.length ? type.descriptionGap + descriptionLines.length * type.descriptionLeading : 0) + (tags ? 4 + tagsTall : 0) + (node.data.marks?.labelId ? 12 : 0);
+	else if (beside && node.textTop === void 0) {
+		const { border, padTop: over, padBottom } = nodeInsets(node.data);
+		const room = body.height - 2 * border - over - padBottom;
+		cursor = body.y + border + over + Math.max(0, (room - textHeight(node.data, innerWidth)) / 2) - 1;
+	} else if (node.data.fontSize) {
+		const text = (node.data.icon?.startsWith("data:") && !beside ? 36 : 0) + labelLines.length * type.labelLeading + (metaLines.length ? type.metaGap + metaLines.length * type.metaLeading : 0) + (descriptionLines.length ? type.descriptionGap + descriptionLines.length * type.descriptionLeading : 0) + (tags ? 4 + tagsTall : 0) + (node.data.marks?.labelId ? 12 : 0);
 		cursor = body.y + Math.max(padTop, (body.height - text) / 2);
 	}
 	const icon = node.data.icon;
 	if (icon && icon.startsWith("data:")) {
 		const tint = node.data.iconTint ? ` filter="url(#${tintFilterId(node.data.iconTint)})"` : "";
 		const size = below ? underIcon(body) : 30;
-		const top = below ? body.y + (body.height - size) / 2 : cursor + 2;
-		parts.push(`<image x="${round(centreX - size / 2)}" y="${round(top)}" width="${round(size)}" height="${round(size)}" preserveAspectRatio="xMidYMid meet" href="${escapeXml(icon)}"${tint}/>`);
-		if (!below) cursor += 36;
+		const position = below ? "Inside" : node.data.iconPosition;
+		const { padTop: over, padBottom } = nodeInsets(node.data);
+		const left = position === "Left" ? centreX - innerWidth / 2 - beside : centreX - size / 2;
+		const top = position === "Inside" ? body.y + (body.height - size) / 2 : position === "Left" ? body.y + (body.height + over - padBottom - size) / 2 : position === "Bottom" ? cursor + textHeight(node.data, innerWidth) - 2 - size : cursor + 2;
+		parts.push(`<image x="${round(left)}" y="${round(top)}" width="${round(size)}" height="${round(size)}" preserveAspectRatio="xMidYMid meet" href="${escapeXml(icon)}"${tint}/>`);
+		if (!position || position === "Top") cursor += 36;
 	}
 	const { labelId } = node.data.marks ?? {};
 	if (labelId) {

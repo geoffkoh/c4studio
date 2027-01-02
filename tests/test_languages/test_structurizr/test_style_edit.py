@@ -217,3 +217,14 @@ class TestIcon:
     def test_what_cannot_be_quoted_is_refused(self, value: str) -> None:
         with pytest.raises(StyleEditError):
             set_rule_property(DSL, "element", "Database", "icon", value)
+
+    def test_its_position_is_written_replaced_and_removed(self) -> None:
+        once = set_rule_property(DSL, "element", "Database", "iconPosition", "left")
+        assert "                iconPosition Left\n            }\n" in once
+        twice = set_rule_property(once, "element", "Database", "iconPosition", "bottom")
+        assert twice == once.replace("Left", "Bottom")
+        assert (
+            set_rule_property(twice, "element", "Database", "iconPosition", None) == DSL
+        )
+        with pytest.raises(StyleEditError):
+            set_rule_property(DSL, "element", "Database", "iconPosition", "right")

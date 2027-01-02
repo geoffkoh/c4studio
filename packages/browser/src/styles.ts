@@ -7,6 +7,7 @@ export const SHAPES = words("Box", "RoundedBox", "Circle", "Ellipse", "Hexagon",
   "MobileDeviceLandscape", "Component");
 export const BORDERS = words("Solid", "Dashed", "Dotted");
 export const LINE_STYLES = BORDERS;
+export const ICON_POSITIONS = words("Top", "Bottom", "Left");
 export const ROUTINGS = words("Direct", "Curved", "Orthogonal");
 
 const member = (names: Map<string, string>, value: unknown) => [...names.values()].find((n) => n === value);
@@ -24,6 +25,7 @@ function style(data: Record<string, any>, base: string): Style {
     tag: data.tag ?? "", background: data.background ?? "", color: data.color ?? "", stroke: data.stroke ?? "",
     strokeWidth: given("strokeWidth"), shape: member(SHAPES, data.shape), border: member(BORDERS, data.border),
     icon: usableIcon(data.icon && base ? new URL(data.icon, base).href : (data.icon ?? "")), opacity: given("opacity"), fontSize: given("fontSize"), width: given("width"), height: given("height"),
+    iconPosition: member(ICON_POSITIONS, data.iconPosition),
     metadata: given("metadata"), description: given("description"), dark: data.colorScheme === "Dark",
     thickness: given("thickness"), dashed: given("dashed"), style: member(LINE_STYLES, data.style),
     routing: member(ROUTINGS, data.routing),

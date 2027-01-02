@@ -58,6 +58,7 @@ from c4studio.models import (
     DeploymentNode,
     ElementStyle,
     FilterMode,
+    IconPosition,
     Location,
     Person,
     Perspective,
@@ -728,6 +729,7 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
         # once every rule has applied, since `true` means the final text
         # colour (PP-234).
         icon_tint = ""
+        icon_position: IconPosition | None = None
         size: dict[str, int] = {}
         applied = [pair for tag in ordered for pair in by_tag.get(tag, ())]
         for index, style in applied:
@@ -739,6 +741,7 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
                 ("color", style.color),
                 ("stroke", style.stroke),
                 ("icon", style.icon),
+                ("iconPosition", style.icon_position),
             ):
                 if value:
                     origins[prop] = origin
@@ -777,6 +780,7 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
                     data["iconSource"] = style.icon_source
                 else:
                     data.pop("iconSource", None)
+            icon_position = style.icon_position or icon_position
             # Outline properties. `border dashed` is the conventional way to
             # mark something as planned or new, so dropping these made the
             # legend claim a distinction the diagram never drew (PP-107).
@@ -813,6 +817,10 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
         tint_colour = _icon_tint_colour(icon_tint, data.get("textColor"))
         if tint_colour and data.get("icon"):
             data["iconTint"] = tint_colour
+        # `Top` is where an icon is when no rule says; Structurizr's own
+        # default is `Bottom`, which would move every icon (PP-235).
+        if data.get("icon") and icon_position not in (None, IconPosition.TOP):
+            data["iconPosition"] = icon_position.value
         if not show_metadata:
             data["showMetadata"] = False
             data["technology"] = ""

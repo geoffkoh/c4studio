@@ -39,6 +39,8 @@ export function isDrawn(data: ShapeData): boolean {
     // The stylesheet knows one width and no least height.
     data.styleSize !== undefined ||
     data.styleFontSize !== undefined ||
+    // Nor room beside the text.
+    (data.icon !== undefined && data.iconPosition === "Left") ||
     // CSS draws a box round its text, not over it or at a size of its own.
     shapeSize(data) !== undefined ||
     data.notation?.strokeWidth !== undefined ||

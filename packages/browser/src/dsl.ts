@@ -5,7 +5,7 @@ import {
   type Relationship, type Style, type System, type View, type ViewType, type Workspace,
 } from "./model";
 import { applyConstants, expandIncludes } from "./preprocess";
-import { BORDERS, LINE_STYLES, readTheme, ROUTINGS, SHAPES, usableIcon } from "./styles";
+import { BORDERS, ICON_POSITIONS, LINE_STYLES, readTheme, ROUTINGS, SHAPES, usableIcon } from "./styles";
 
 // --- tokens --------------------------------------------------------------
 
@@ -698,6 +698,7 @@ class Parser {
         else if (prop === "shape") s.shape = SHAPES.get(low);
         else if (prop === "border") s.border = BORDERS.get(low);
         else if (prop === "icon") { s.icon = usableIcon(v); s.iconSource = v; }
+        else if (prop === "iconposition") s.iconPosition = ICON_POSITIONS.get(low);
         else if (prop === "height") s.height = whole ?? s.height;
       } else if (prop === "thickness") s.thickness = whole ?? s.thickness;
       else if (prop === "dashed") s.dashed = low === "true";

@@ -68,6 +68,7 @@ compare `c4 render` with the Studio; they are not models to copy.
 | [shapes](structurizr/rendering-checks/shapes/) | Every shape, border and text size | 34 | 4 |
 | [line-styles](structurizr/rendering-checks/line-styles/) | Colours, dashes, thickness, routing, parallel lines, long labels | 11 | 3 |
 | [icons-and-groups](structurizr/rendering-checks/icons-and-groups/) | Icons, a logo, nested groups, a perspective | 10 | 2 |
+| [icon-positions](structurizr/rendering-checks/icon-positions/) | `iconPosition`: icons over, under and beside the text, on most shapes | 13 | 1 |
 | [sizes](structurizr/rendering-checks/sizes/) | Styles that set `fontSize`, `width` and `height`, beside the usual size | 7 | 1 |
 | [deployment-flow](structurizr/rendering-checks/deployment-flow/) | Nested deployment nodes, instances and a dynamic view | 30 | 3 |
 

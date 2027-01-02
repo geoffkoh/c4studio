@@ -17,6 +17,8 @@ extension is versioned and released separately.
 - `fontSize`, `width` and `height` in an element style are drawn, and `fontSize`
   and `width` in a relationship style. They are in proportion to Structurizr's
   defaults, and a box is never smaller than its text.
+- `iconPosition` in an element style is drawn: `Top`, as before, `Bottom` or
+  `Left`. The details card has a choice for it.
 - `position` and `jump` in a relationship style, which are not drawn, now give a
   warning.
 

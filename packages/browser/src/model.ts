@@ -21,7 +21,7 @@ export interface Relationship {
 }
 export interface Style {
   tag: string; background?: string; color?: string; stroke?: string; strokeWidth?: number; shape?: string;
-  border?: string; icon?: string; iconSource?: string; opacity?: number; fontSize?: number; width?: number; height?: number;
+  border?: string; icon?: string; iconSource?: string; iconPosition?: string; opacity?: number; fontSize?: number; width?: number; height?: number;
   metadata?: boolean; description?: boolean; dark?: boolean; properties: Props;
   thickness?: number; dashed?: boolean; style?: string; routing?: string;
 }

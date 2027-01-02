@@ -44,7 +44,11 @@ interface Row {
 
 /** Text on a box when no style sets it: the node CSS's `#fff`. */
 const DEFAULT_TEXT = "#ffffff";
-const DASHES = ["solid", "dashed", "dotted"] as const;
+/** The properties chosen from a list, and what they offer. */
+const CHOICES: Record<string, readonly string[]> = {
+  style: ["solid", "dashed", "dotted"],
+  iconPosition: ["top", "bottom", "left"],
+};
 
 /** Whether `tag` is one an earlier "only this element" made: the
     element's name, or its name and a number (`style_edit.is_own_tag`). */
@@ -76,6 +80,8 @@ export function iconName(path: string): string {
   }
   return qualifier ? `${name} (${qualifier})` : name;
 }
+
+const capital = (word: string): string => word[0].toUpperCase() + word.slice(1);
 
 /** What `<input type="color">` accepts: `#rrggbb`, lower case. */
 function asHex(value: string | null): string {
@@ -163,6 +169,17 @@ export function StyleEditor({
         value: data.iconSource ?? null,
         origin: origins.icon ?? null,
       },
+      // Where it goes, once there is one (PP-235).
+      ...(data.icon
+        ? [
+            {
+              property: "iconPosition",
+              label: "Icon at",
+              value: data.iconPosition ?? "Top",
+              origin: origins.iconPosition ?? null,
+            },
+          ]
+        : []),
     ];
   } else {
     const { edge } = target;
@@ -312,20 +329,22 @@ export function StyleEditor({
                     <img src={target.node.data.icon} alt="" />
                   ) : null}
                 </button>
-              ) : row.property === "style" ? (
+              ) : CHOICES[row.property] ? (
                 <select
                   aria-label={row.label}
                   className="style-editor__dash"
-                  value={(row.value ?? EDGE_LINE_STYLE).toLowerCase()}
+                  value={(row.value ?? "").toLowerCase()}
                   disabled={busy}
                   onChange={(event) => {
-                    preview(row.property, event.target.value);
-                    commit(row.property, event.target.value);
+                    const { value } = event.target;
+                    // As the payload spells it: `Left`, but `dashed`.
+                    preview(row.property, row.property === "style" ? value : capital(value));
+                    commit(row.property, value);
                   }}
                 >
-                  {DASHES.map((dash) => (
-                    <option key={dash} value={dash}>
-                      {dash[0].toUpperCase() + dash.slice(1)}
+                  {CHOICES[row.property].map((choice) => (
+                    <option key={choice} value={choice}>
+                      {capital(choice)}
                     </option>
                   ))}
                 </select>
@@ -343,7 +362,7 @@ export function StyleEditor({
                 className={"style-editor__origin" + (here ? " style-editor__origin--here" : "")}
                 title={row.property === "icon" ? (row.value ?? undefined) : undefined}
               >
-                {row.property === "style"
+                {CHOICES[row.property]
                   ? source
                   : row.property === "icon"
                     ? row.value

@@ -35,6 +35,8 @@ export const ICON_MARGIN_TOP = 2;
 export const ICON_MARGIN_BOTTOM = 4;
 /** Total vertical room an icon adds. */
 export const ICON_ALLOWANCE = ICON_SIZE + ICON_MARGIN_TOP + ICON_MARGIN_BOTTOM;
+/** What an icon beside the text takes from its column: itself and a gap. */
+const ICON_BESIDE = ICON_SIZE + 8;
 
 export const LABEL_SIZE = 13;
 export const LABEL_LEADING = 16;
@@ -164,6 +166,8 @@ export interface NodeTextData {
   description?: string;
   shape?: string;
   icon?: string;
+  /** The style's `iconPosition`: over the text when absent or `Top`. */
+  iconPosition?: string;
   showMetadata?: boolean;
   /** Structurizr's base text size, for an element a workspace JSON layout
       placed (PP-228); absent, the node uses c4studio's own type. */
@@ -202,6 +206,16 @@ function leastSize(data: NodeTextData): { width: number; height: number } {
     height: Math.round(height * unit),
   };
 }
+
+/** The room over or under the text for an icon, or beside it (PP-235). */
+const iconTall = (data: NodeTextData): number =>
+  data.icon && data.iconPosition !== "Left" ? ICON_ALLOWANCE : 0;
+const iconWide = (data: NodeTextData): number =>
+  data.icon && data.iconPosition === "Left" ? ICON_BESIDE : 0;
+
+/** What an icon at the left takes from the text's column; none when the
+    text is under the shape, where every icon is in the middle of it. */
+export const iconRoom = (data: NodeTextData): number => (textBelow(data) ? 0 : iconWide(data));
 
 /** What a glyph in a top corner takes from the name's column, on each side
     so the name stays centred (PP-368). */
@@ -523,7 +537,7 @@ export function textBelow(data: NodeTextData): boolean {
   const size = styledSize(data);
   if (!size) return false;
   const share = INSCRIBED[data.shape ?? ""];
-  const column = size.width * share;
+  const column = size.width * share - iconWide(data);
   const cut = Object.values(nodeTextLines(data, column))
     .flat()
     .some((line) => line.endsWith("…"));
@@ -589,9 +603,9 @@ export function nodeWidth(data: NodeTextData): number {
     width less its padding and border, as `box-sizing: border-box` has it. */
 export function textWidth(data: NodeTextData, width: number = nodeWidth(data)): number {
   if (textBelow(data)) return width;
-  if (styledSize(data)) return width * INSCRIBED[data.shape ?? ""];
+  if (styledSize(data)) return width * INSCRIBED[data.shape ?? ""] - iconWide(data);
   const extra = SHAPE_EXTRA_PAD_X[data.shape ?? ""] ?? 0;
-  return width - 2 * (NODE_PAD_X + NODE_BORDER + extra);
+  return width - 2 * (NODE_PAD_X + NODE_BORDER + extra) - iconWide(data);
 }
 
 /** The wrapped lines a node will show, each already capped and ellipsised,
@@ -635,8 +649,7 @@ export function nodeContentHeight(data: NodeTextData, width: number = nodeWidth(
   const lines = nodeTextLines(data, textWidth(data, width) / MEASURE_MARGIN);
   const type = nodeTypography(data);
 
-  let height = (person ? PERSON_PAD_TOP : NODE_PAD_TOP) + NODE_PAD_BOTTOM;
-  if (data.icon) height += ICON_ALLOWANCE;
+  let height = iconTall(data);
   height += lines.label.length * type.labelLeading;
   if (lines.meta.length) {
     height += type.metaGap + lines.meta.length * type.metaLeading;
@@ -645,6 +658,8 @@ export function nodeContentHeight(data: NodeTextData, width: number = nodeWidth(
     height += type.descriptionGap + lines.description.length * type.descriptionLeading;
   }
   height += tagRoom(data, textWidth(data, width)) + idRoom(data);
+  if (iconWide(data)) height = Math.max(height, ICON_SIZE);
+  height += (person ? PERSON_PAD_TOP : NODE_PAD_TOP) + NODE_PAD_BOTTOM;
   height += SHAPE_EXTRA_HEIGHT[data.shape ?? ""] ?? 0;
   height += HEIGHT_SLACK;
   return Math.ceil(height);
@@ -709,12 +724,20 @@ export function nodeInsets(
       minHeight: below ? 0 : insideHeight(data, size, size.width),
     };
   }
+  const border = outlined ? (data.strokeWidth ?? 1) : (css.border ?? NODE_BORDER);
+  const padTop = person ? PERSON_PAD_TOP : (css.padTop ?? NODE_PAD_TOP);
+  const padBottom = css.padBottom ?? NODE_PAD_BOTTOM;
   return {
-    border: outlined ? (data.strokeWidth ?? 1) : (css.border ?? NODE_BORDER),
-    padTop: person ? PERSON_PAD_TOP : (css.padTop ?? NODE_PAD_TOP),
-    padBottom: css.padBottom ?? NODE_PAD_BOTTOM,
+    border,
+    padTop,
+    padBottom,
     above,
-    minHeight: Math.max(css.minHeight ?? 0, leastSize(data).height - above),
+    minHeight: Math.max(
+      css.minHeight ?? 0,
+      leastSize(data).height - above,
+      // One line of text is shorter than the icon beside it.
+      iconWide(data) ? 2 * border + padTop + padBottom + ICON_SIZE : 0,
+    ),
   };
 }
 
@@ -723,7 +746,7 @@ export function nodeInsets(
 export function textHeight(data: NodeTextData, column: number, icon = true): number {
   const lines = nodeTextLines(data, column);
   const type = nodeTypography(data);
-  let text = icon && data.icon ? ICON_ALLOWANCE : 0;
+  let text = icon ? iconTall(data) : 0;
   text += lines.label.length * type.label * 1.25;
   if (lines.meta.length) text += type.metaGap + lines.meta.length * type.meta * 1.3;
   if (lines.description.length) {
@@ -734,7 +757,11 @@ export function textHeight(data: NodeTextData, column: number, icon = true): num
 
 /** A sized shape told to keep its text grows taller only when it must. */
 const insideHeight = (data: NodeTextData, size: Size, width: number): number =>
-  Math.max(size.height, textHeight(data, textWidth(data, width)) / INSCRIBED[data.shape ?? ""]);
+  Math.max(
+    size.height,
+    Math.max(textHeight(data, textWidth(data, width)), iconWide(data) && ICON_SIZE) /
+      INSCRIBED[data.shape ?? ""],
+  );
 
 /**
  * The node exactly as the Studio's CSS draws it, for an element with no
@@ -783,7 +810,7 @@ export function nodeDrawnBox(
 export function nodeHeight(data: NodeTextData, width: number = nodeWidth(data)): number {
   const floor =
     (isPersonNode(data) ? PERSON_MIN_HEIGHT : NODE_MIN_HEIGHT) +
-    (data.icon ? ICON_ALLOWANCE : 0);
+    iconTall(data);
   return Math.max(floor, leastSize(data).height, nodeContentHeight(data, width));
 }
 
