@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 
+from c4studio.diagnostics import Diagnostic, Severity
 from c4studio.languages.structurizr.dsl import parse_dsl
 from c4studio.languages.structurizr.json_reader import parse_json
 from c4studio.languages.structurizr.json_writer import export_json
@@ -81,6 +82,36 @@ def test_branding_font_keeps_its_url() -> None:
     assert branding is not None
     assert branding.font.name == "Open Sans"
     assert branding.font.url == "https://example.com/font.css"
+
+
+def _diagnostics(block: str) -> list[Diagnostic]:
+    text = "workspace {\n    views {\n" + block + "\n    }\n}\n"
+    return list(parse_dsl(text).diagnostics)
+
+
+def test_branding_warns_and_names_what_to_use() -> None:
+    (found,) = _diagnostics('        branding {\n            logo "a.png"\n        }')
+    assert (found.code, found.severity) == ("deprecated", Severity.WARNING)
+    assert (found.line, found.column, found.end_column) == (3, 9, 17)
+    assert 'element "Workspace:Icon" { icon' in found.message
+    assert "1.0" in found.message
+    assert "font" not in found.message
+
+    (found,) = _diagnostics('        branding {\n            font "Inter"\n        }')
+    assert "Workspace:Icon" not in found.message
+    assert "nothing replaces its font" in found.message
+
+
+def test_branding_in_json_warns_unless_it_is_empty() -> None:
+    def found(branding: dict[str, object]) -> list[str]:
+        configuration = {"branding": branding}
+        source = json.dumps({"model": {}, "views": {"configuration": configuration}})
+        return [d.code for d in parse_json(source).diagnostics]
+
+    assert found({"logo": "a.png"}) == ["deprecated"]
+    assert found({"font": {"name": "Inter"}}) == ["deprecated"]
+    # What Structurizr writes for a workspace that never had any.
+    assert found({}) == found({"font": {}}) == []
 
 
 def test_branding_font_without_a_url() -> None:

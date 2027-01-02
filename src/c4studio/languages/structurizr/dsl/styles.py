@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from c4studio.icons.images import MAX_ICON_BYTES, file_data_uri
+from c4studio.languages.structurizr.deprecated import DEPRECATED, branding_message
 from c4studio.languages.structurizr.dsl.bodies import Bodies
 from c4studio.languages.structurizr.dsl.tokens import (
     DOT,
@@ -227,8 +228,8 @@ class StylesParser(Bodies):
             return ""
         return embedded
 
-    def _parse_branding(self, ws: Workspace) -> None:
-        """Parse ``branding { logo <url> font <name> [url] }``."""
+    def _parse_branding(self, ws: Workspace, keyword: Token) -> None:
+        """Parse ``branding { logo <url> font <name> [url] }``, deprecated."""
         if not self._match(LBRACE):
             return
         self._expect(LBRACE)
@@ -246,6 +247,13 @@ class StylesParser(Bodies):
                 )
         self._expect(RBRACE)
         ws.views.configuration.branding = branding
+        self._warn(
+            branding_message(branding),
+            line=keyword.line,
+            column=keyword.column,
+            end_column=keyword.end_column,
+            code=DEPRECATED,
+        )
 
     def _parse_terminology(self, ws: Workspace) -> None:
         """Parse ``terminology { <element kind> <label> ... }``."""

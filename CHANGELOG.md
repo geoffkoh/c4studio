@@ -22,6 +22,8 @@ extension is versioned and released separately.
 - A cylinder, folder or browser window that was resized, or placed by a workspace
   JSON layout, is as tall in the Studio as its size says. It was drawn taller by
   its cap, and its text sat in another place than `c4 render` put it.
+- `branding` is deprecated and gives a warning. It will be removed in 1.0, as
+  Structurizr removed it. For a logo, style the tag `Workspace:Icon`.
 - `position` and `jump` in a relationship style, which are not drawn, now give a
   warning.
 

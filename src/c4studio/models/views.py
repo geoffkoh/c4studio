@@ -277,7 +277,11 @@ class Font:
 
 @dataclass
 class Branding:
-    """Custom branding configuration: font and logo URL."""
+    """Custom branding configuration: font and logo URL.
+
+    Deprecated, and removed in 1.0 (PP-236): Structurizr removed it in 6.0.0,
+    and a logo is now an element style for the tag ``Workspace:Icon``.
+    """
 
     font: Font = field(default_factory=Font)
     logo: str = ""
@@ -301,6 +305,7 @@ class Configuration:
     metadata_symbols: str = ""
     view_sort_order: ViewSortOrder | None = None
     properties: dict[str, str] = field(default_factory=dict)
+    #: Deprecated: see :class:`Branding`.
     branding: Branding | None = None
     generators_and_exporters: dict[str, str] = field(default_factory=dict)
 

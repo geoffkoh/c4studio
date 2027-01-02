@@ -4,7 +4,7 @@
 // rest of the supported language: groups, custom elements, `this ->`,
 // relationship bodies, bulk `!element`/`!elements`/`!relationships`,
 // deployment groups, software-system instances, health checks, view
-// animation/properties, branding and terminology. `docs/dsl-support.md`
+// animation/properties, the workspace's logo and terminology. `docs/dsl-support.md`
 // is the keyword-by-keyword map; tests/test_samples pins that everything
 // used here actually lands in the model.
 workspace "NorthWind Logistics" "Parcel network: booking, routing, tracking and delivery" {
@@ -300,11 +300,6 @@ workspace "NorthWind Logistics" "Parcel network: booking, routing, tracking and 
                 style dotted
                 color #7b1fa2
             }
-        }
-
-        branding {
-            logo "https://static.northwind.example/brand/logo.png"
-            font "Inter" "https://fonts.googleapis.com/css2?family=Inter"
         }
 
         terminology {

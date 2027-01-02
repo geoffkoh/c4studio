@@ -319,7 +319,7 @@ Tests alone are not sufficient for webapp or parser changes. Before opening a PR
      `start-here/saas-monitoring/` cover the common cases.
    - `features/full-dsl-tour/` exercises the wide end of the DSL (groups,
      bulk `!…` directives, deployment groups, health checks, animation,
-     branding) and is pinned keyword-by-keyword in `tests/test_samples/`.
+     a logo) and is pinned keyword-by-keyword in `tests/test_samples/`.
    - `complete/c4studio/` models this codebase itself, down to component
      level — the fastest way to check a change against a model you can
      verify by reading the source next to it, and the only sample with

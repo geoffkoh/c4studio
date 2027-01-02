@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -148,7 +149,8 @@ class StructurizrJson(Language):
             return Checked(
                 [Diagnostic(message=str(exc), path=path, code="invalid-workspace")]
             )
-        return Checked(list(workspace.diagnostics), workspace)
+        found = [replace(item, path=path) for item in workspace.diagnostics]
+        return Checked(found, workspace)
 
     def export(self, workspace: Workspace, environment: str | None = None) -> Exported:
         warnings = [

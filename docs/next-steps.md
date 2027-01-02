@@ -436,8 +436,8 @@ time, and the sample landed last.
 ## Open now
 
 - **The 1.0 plan** (`1.0-plan.md`, PP-434): 0.10 first, then outside use,
-  then 1.0. PP-435, PP-436 and PP-235 are done; PP-236, removing
-  `branding`, is next. The Studio's
+  then 1.0. PP-435, PP-436, PP-235 and the first half of PP-236
+  (`branding` warns; 1.0 removes it) are done; PP-211, the visual diff, is next. The Studio's
   element tree does not list custom elements yet.
 - **The 0.9 plan** (`0.9-plan.md`): released as 0.9.0 (PP-337). Only
   PP-335, the extension, is open: it needs the owner's publisher account. After it, the owner reviews and makes the

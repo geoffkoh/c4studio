@@ -101,7 +101,8 @@ inferring behaviour from this document when the two might disagree.
 | Workspace JSON import | ✅ | ✅ |
 | Workspace JSON export (round-trip) | ✅ | ✅ CLI `export` + `languages/structurizr/json_writer` |
 | Layout persistence | ✅ (in workspace) | ✅ (sidecar JSON next to the source). A layout stored in workspace JSON is honoured too (PP-220): element x/y, relationship vertices and Structurizr's box sizes (450×300 default, element-style `width`/`height`), boundaries fitted around their children, and a view upstream would auto-lay out (`automaticLayout`, or all elements at 0,0) laid out afresh. Text in those boxes is Structurizr's size too: 24px unless a style's `fontSize` says otherwise, name 1.4×, metadata 0.7×, centred (PP-228). Remote-theme sizes are not applied |
-| Branding / terminology from DSL | ✅ | ✅ parsed + JSON export (terminology export bug fixed) |
+| Terminology from DSL | ✅ | ✅ parsed + JSON export |
+| `branding` | removed in 6.0.0 | deprecated: read, exported and warned about, removed in 1.0 (PP-236) |
 | Workspace `configuration { scope, visibility, users }` | ✅ | ✅ parsed + JSON round-trip (informational; no auth enforcement) |
 | Multi-workspace, users, locking, branches | ✅ | ❌ (single local user by design) |
 | Mermaid export | ❌ (PlantUML et al. via structurizr-export) | ✅ CLI, two targets, both rendered from the shared view graph (`graph/view_graph.py`) so C4 visibility and endpoint lifting match the webapp exactly. `-f mermaid` emits C4 syntax for `systemLandscape`/`systemContext`/`container`/`component` (PP-88); `-f flowchart` emits `flowchart`+`subgraph` for every view type, dynamic, deployment and filtered included (PP-89) |

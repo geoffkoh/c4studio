@@ -4,7 +4,7 @@
 other samples never touch — groups, custom elements, ``this ->``,
 relationship bodies, the bulk ``!element``/``!elements``/``!relationships``
 directives, deployment groups, software-system instances, health checks,
-view animation and properties, branding and terminology. Each check here
+view animation and properties, the workspace's logo and terminology. Each check here
 pins one of those keywords to its documented effect on the model
 (``docs/dsl-support.md``), so a parser regression breaks a test instead of
 quietly hollowing out the sample.
@@ -183,7 +183,7 @@ def test_the_exclude_expression_removes_the_async_edges(workspace: Workspace) ->
     assert sync_edges < full_edges
 
 
-def test_styles_branding_and_terminology(workspace: Workspace) -> None:
+def test_styles_logo_and_terminology(workspace: Workspace) -> None:
     config = workspace.views.configuration
 
     person_styles = [s for s in config.styles.element_styles if s.tag == "Person"]
@@ -197,10 +197,8 @@ def test_styles_branding_and_terminology(workspace: Workspace) -> None:
 
     assert len(config.themes) == 2
 
-    assert config.branding is not None
-    assert config.branding.logo == "https://static.northwind.example/brand/logo.png"
-    assert config.branding.font is not None
-    assert config.branding.font.name == "Inter"
+    logo = next(s for s in config.styles.element_styles if s.tag == "Workspace:Icon")
+    assert logo.icon_source == "brand/northwind-logo.svg"
 
     assert config.terminology.person == "Actor"
     assert config.terminology.container == "Service"

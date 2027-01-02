@@ -12,6 +12,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from c4studio.diagnostics import Diagnostic, Severity
+from c4studio.languages.structurizr.deprecated import DEPRECATED, branding_message
 from c4studio.models import (
     Animation,
     AutomaticLayout,
@@ -698,6 +700,14 @@ def _parse_json_dict(data: dict[str, Any]) -> Workspace:
     )
     _exclude_unlisted_relationships(workspace, replicas)
     _size_positioned_elements(workspace)
+    branding = workspace.views.configuration.branding
+    # Structurizr writes an empty one into workspaces that never had any.
+    if branding and (branding.logo or branding.font.name):
+        message = branding_message(branding)
+        workspace.diagnostics.append(
+            Diagnostic(message=message, severity=Severity.WARNING, code=DEPRECATED)
+        )
+        workspace.parse_warnings.append(message)
     return workspace
 
 
