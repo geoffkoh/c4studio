@@ -521,15 +521,18 @@ test("where an icon goes is chosen from a list, and written for the tag (PP-235)
     bus.evaluate((node) => {
       const icon = node.querySelector(".node__icon")!.getBoundingClientRect();
       const name = node.querySelector(".node__label")!.getBoundingClientRect();
-      return { under: icon.top >= name.bottom, left: icon.right <= name.left };
+      // Beside first: it is level with the whole text, so may be below the name.
+      if (icon.right <= name.left) return "left";
+      if (icon.top >= name.bottom) return "bottom";
+      return icon.bottom <= name.top ? "top" : "over the name";
     });
-  expect(await place()).toEqual({ under: false, left: false });
+  expect(await place()).toBe("top");
 
   await position.selectOption("left");
-  await expect.poll(place).toEqual({ under: false, left: true });
+  await expect.poll(place).toBe("left");
   await expect.poll(() => saved.length).toBe(1);
   expect(saved[0]).toMatch(/iconPosition Left\n/);
 
   await position.selectOption("bottom");
-  await expect.poll(place).toEqual({ under: true, left: false });
+  await expect.poll(place).toBe("bottom");
 });
