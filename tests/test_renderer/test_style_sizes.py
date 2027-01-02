@@ -46,12 +46,12 @@ def _svg(styles: str, name: str = "API") -> str:
         }}
         """
     )
-    svg: str = render_view(workspace, next(iter(workspace.views)))
-    return svg
+    return render_view(workspace, next(iter(workspace.views)))
 
 
 def _group(svg: str, kind: str, number: int = 0) -> str:
-    return re.findall(rf'<g class="{kind}".*?</g>', svg, flags=re.DOTALL)[number]
+    found: list[str] = re.findall(rf'<g class="{kind}".*?</g>', svg, flags=re.DOTALL)
+    return found[number]
 
 
 def _box(svg: str, number: int = 0) -> tuple[float, float]:
