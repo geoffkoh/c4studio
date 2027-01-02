@@ -16,7 +16,7 @@ import {
 import type { RelationshipMarks, RelationshipNotation } from "../notation";
 import { edgeLabelLayout, hasLabel, labelColour, type EdgeLabelData } from "../edgeLabel";
 import { edgeGeometry, type EdgeRouting, type LineStyle } from "../edgePath";
-import { EDGE_LABEL_LEADING, EDGE_LABEL_MAX_WIDTH } from "../nodeMetrics";
+import { edgeLabelType } from "../nodeMetrics";
 import { labelBox, lineMarkPrims } from "../lineMarks";
 import { arrowheadMarker, asArrowhead } from "../arrowheads";
 import { EDGE_COLOUR, EDGE_WIDTH } from "../edgeDefaults";
@@ -42,6 +42,9 @@ export interface FloatingEdgeData {
   notation?: RelationshipNotation;
   /** What the relationship's own `c4studio.*` properties add. */
   marks?: RelationshipMarks;
+  /** The style's `fontSize` and `width`, as written (PP-436). */
+  styleFontSize?: number;
+  styleWidth?: number;
   /** Dragged offset from the label's computed place, in flow units. */
   labelOffset?: [number, number];
   /** Live drag updates; absent when labels are not draggable. */
@@ -275,11 +278,15 @@ function LabelText({ label }: { label: EdgeLabelData }) {
   return (
     <>
       {layout.lines.map((line, index) => (
-        <span key={index} className="edge-label__line">
+        <span
+          key={index}
+          className="edge-label__line"
+          style={{ height: layout.type.leading, lineHeight: `${layout.type.leading}px` }}
+        >
           {line}
           {index === 0 ? (
-            <svg className="edge-label__after" width={layout.after} height={EDGE_LABEL_LEADING}>
-              <Drawing prims={layout.afterPrims(0, EDGE_LABEL_LEADING / 2)} />
+            <svg className="edge-label__after" width={layout.after} height={layout.type.leading}>
+              <Drawing prims={layout.afterPrims(0, layout.type.leading / 2)} />
             </svg>
           ) : null}
         </span>
@@ -304,6 +311,7 @@ function EdgeLabel({
   onSize,
 }: EdgeLabelProps) {
   const zoom = useStore((store) => store.transform[2]);
+  const type = edgeLabelType(label);
   const box = useRef<HTMLDivElement | null>(null);
   // The label layer is inside the viewport transform, so offsetWidth is
   // already in canvas units — what the edge needs to keep a handle clear.
@@ -342,7 +350,10 @@ function EdgeLabel({
         // may be wider.
         ...(layoutMarked(label)
           ? { whiteSpace: "nowrap" as const }
-          : { maxWidth: EDGE_LABEL_MAX_WIDTH }),
+          : { maxWidth: type.maxWidth }),
+        ...(label.styleFontSize
+          ? { fontSize: type.size, lineHeight: `${type.leading}px` }
+          : {}),
       }}
       onMouseEnter={() => onHoverChange?.(id)}
       onMouseLeave={() => onHoverChange?.(null)}

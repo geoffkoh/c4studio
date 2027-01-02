@@ -35,6 +35,7 @@ const VIEWS: [file: string, key: string][] = [
   ["rendering-checks/shapes/workspace.dsl", "Machines"],
   ["rendering-checks/line-styles/workspace.dsl", "Containers"],
   ["rendering-checks/icons-and-groups/workspace.dsl", "Containers"],
+  ["rendering-checks/sizes/workspace.dsl", "sizes"],
   ["rendering-checks/deployment-flow/workspace.dsl", "LiveDeployment"],
   ["rendering-checks/deployment-flow/workspace.dsl", "BookARide"],
 ];
@@ -146,7 +147,8 @@ for (const [file, key] of VIEWS) {
     // The width is its labels' width: summed glyph by glyph here, kerned
     // in pairs by the browser, which takes a fraction of a pixel off some
     // labels ("Relationship" is 0.6px narrower on the canvas).
-    const tolerance = { x: 0.5, y: 0.5, width: 1, height: 0.5 };
+    // The width adds up two columns of words, each measured to a fraction.
+    const tolerance = { x: 0.5, y: 0.5, width: 1.5, height: 0.5 };
     for (const side of ["x", "y", "width", "height"] as const) {
       expect(Math.abs(render[side] - studio[side]), `${side}: ${render[side]} vs ${studio[side]}`).toBeLessThan(
         tolerance[side],

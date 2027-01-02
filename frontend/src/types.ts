@@ -222,6 +222,9 @@ export interface GEdge {
   /** A relationship style's `routing Orthogonal` (PP-209): drawn
       orthogonally whatever the toolbar's line style, but never saved. */
   styleRouting?: "orthogonal";
+  /** A relationship style's `fontSize` and `width` as written (PP-436). */
+  styleFontSize?: number;
+  styleWidth?: number;
   /** Sides a re-routed edge's ends are pinned to (PP-201). */
   sides?: {
     source?: "top" | "right" | "bottom" | "left";

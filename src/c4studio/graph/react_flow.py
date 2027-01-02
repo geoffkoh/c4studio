@@ -290,6 +290,8 @@ def react_flow_graph(
             "thickness",
             "opacity",
             "styleRouting",
+            "styleFontSize",
+            "styleWidth",
             NOTATION,
             MARKS,
             MUTED,

@@ -74,8 +74,6 @@ import { inkOnCanvas } from "./colour";
 import { endRect, nodeEnd, outlineOf } from "./outlines";
 import { NODE_STROKE, nodeShapePrims, shapeSwatchPrims } from "./shapes";
 import {
-  EDGE_LABEL_LEADING,
-  EDGE_LABEL_SIZE,
   ICON_ALLOWANCE,
   EDGE_LABEL_INSET_X,
   ICON_MARGIN_BOTTOM,
@@ -95,6 +93,7 @@ import {
   underIcon,
   nodeTextLines,
   nodeTypography,
+  DEFAULT_TYPOGRAPHY,
   nodeWidth,
   ID_LEADING,
   RING_GAP,
@@ -153,6 +152,9 @@ export interface GraphPayloadNode {
     /** Structurizr's base text size, for an element a workspace JSON
         layout placed (PP-228). */
     fontSize?: number;
+    /** A style's `fontSize`, `width` and `height` as written (PP-436). */
+    styleFontSize?: number;
+    styleSize?: { width?: number; height?: number };
     /** A page to open when the box is clicked: `c4 publish` links a box
         to the view that zooms into it or to its element page (PP-304).
         Wrapped as an SVG `<a>`, so the link needs no script. */
@@ -172,6 +174,9 @@ export interface GraphPayloadEdge {
   routing?: EdgeRouting;
   /** A relationship style's `routing Orthogonal` (PP-209). */
   styleRouting?: "orthogonal";
+  /** A relationship style's `fontSize` and `width` as written (PP-436). */
+  styleFontSize?: number;
+  styleWidth?: number;
   /** Sides a re-routed edge's ends are pinned to, from the sidecar's
       `sides` section (PP-201). */
   sides?: Pins;
@@ -588,8 +593,8 @@ function paintNode(node: Placed): string {
     );
     cursor += ID_LEADING;
   }
-  if (node.data.fontSize) {
-    // A box Structurizr sized lays its lines out as CSS does, in line
+  if (type !== DEFAULT_TYPOGRAPHY) {
+    // A box Structurizr sized, or one whose style sets its text, lays its lines out as CSS does, in line
     // boxes, so `c4 render` matches the Studio (PP-228). The shortcut
     // below, tuned at 10 and 13px, drifts by most of a line at 24px once
     // the fields differ in size.
@@ -842,16 +847,17 @@ function paintEdge(
   // Wrapped as the canvas wraps it, never cut (PP-222).
   const box = edgeLabelLayout(edge);
   const { lines, height } = box;
+  const { size, leading } = box.type;
   // The perspective badge follows the last line, as the canvas's inline
   // pill does, widening the box when that row is the widest (PP-272).
   const badge = edge.perspectiveBadge;
   const badgeWidth = badge
-    ? measureText(badge, EDGE_LABEL_SIZE, true) + 2 * EDGE_BADGE_PAD
+    ? measureText(badge, size, true) + 2 * EDGE_BADGE_PAD
     : 0;
   const last = lines.length - 1;
   const ink = labelColour(edge, colour) ?? EDGE_LABEL_COLOUR;
   const rows = lines.map((line, i) => {
-    const text = measureText(line, EDGE_LABEL_SIZE);
+    const text = measureText(line, size);
     // The relationship's own badges follow its first line (PP-367).
     const after = i === 0 ? box.after : 0;
     const pill = badge && i === last ? EDGE_BADGE_GAP + badgeWidth : 0;
@@ -863,8 +869,8 @@ function paintEdge(
   );
   const top = cy - height / 2;
   const middle = (i: number): number =>
-    top + 2 + EDGE_LABEL_LEADING * i + EDGE_LABEL_LEADING / 2;
-  const baseline = (i: number): number => middle(i) + 3.5;
+    top + 2 + leading * i + leading / 2;
+  const baseline = (i: number): number => middle(i) + 0.35 * size;
   const label =
     (box.bare && !badge
       ? ""
@@ -873,11 +879,11 @@ function paintEdge(
     rows
       .map((row, i) => {
         if (!row.after && !row.pill) {
-          return textLine(row.line, cx, baseline(i), EDGE_LABEL_SIZE, ink);
+          return textLine(row.line, cx, baseline(i), size, ink);
         }
         const left = cx - row.width / 2;
         return row.line
-          ? textLine(row.line, left, baseline(i), EDGE_LABEL_SIZE, ink, 1, 400, "start")
+          ? textLine(row.line, left, baseline(i), size, ink, 1, 400, "start")
           : "";
       })
       .join("") +
@@ -887,9 +893,9 @@ function paintEdge(
           const row = rows[last];
           const x = cx - row.width / 2 + row.text + row.after + EDGE_BADGE_GAP;
           return (
-            `<rect x="${round(x)}" y="${round(top + 2 + EDGE_LABEL_LEADING * last)}" width="${round(badgeWidth)}" ` +
-            `height="${EDGE_LABEL_LEADING}" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` +
-            textLine(badge, x + badgeWidth / 2, baseline(last), EDGE_LABEL_SIZE, EDGE_BADGE_COLOUR, 1, 600)
+            `<rect x="${round(x)}" y="${round(top + 2 + leading * last)}" width="${round(badgeWidth)}" ` +
+            `height="${leading}" rx="6" ry="6" fill="${EDGE_BADGE_BG}"/>` +
+            textLine(badge, x + badgeWidth / 2, baseline(last), size, EDGE_BADGE_COLOUR, 1, 600)
           );
         })()
       : "");
@@ -1256,7 +1262,13 @@ function toFlow(payload: GraphPayload): { nodes: Node[]; edges: Edge[] } {
     source: e.source,
     target: e.target,
     // The ELK engine reserves room for labels between ranks.
-    data: { label: e.label, marks: e.marks, notation: e.notation },
+    data: {
+      label: e.label,
+      marks: e.marks,
+      notation: e.notation,
+      styleFontSize: e.styleFontSize,
+      styleWidth: e.styleWidth,
+    },
   }));
   return { nodes, edges };
 }

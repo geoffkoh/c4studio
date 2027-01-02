@@ -31,13 +31,11 @@ from c4studio.graph.notation import (
     GLYPH,
     GLYPHS_HIDE,
     HIGHLIGHT,
-    LABEL_POSITION,
     LEGEND_MODE,
     MARKS,
     NOTATION,
     RELATIONSHIP_MARKS,
     RELATIONSHIP_STYLE,
-    SIZED_SHAPES,
     TAGS_PROTECTED,
     TAGS_SHOW,
     TYPE,
@@ -769,6 +767,8 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
                 data["shape"] = style.shape.value
             sides = {"width": style.width, "height": style.height}
             size.update({side: n for side, n in sides.items() if n and n > 0})
+            if style.font_size and style.font_size > 0:
+                data["styleFontSize"] = style.font_size
             if style.icon:
                 data["icon"] = style.icon
                 # The path as written, for the details card (PP-232): what
@@ -800,9 +800,9 @@ def _apply_styles(workspace: Workspace, nodes: list[GraphNode]) -> None:
                 show_description = style.description
         if matched:
             data["matchedStyles"] = matched
-        # Every other box is as big as its text needs.
-        position = data.get(NOTATION, {}).get(LABEL_POSITION.field)
-        if size and (data.get("shape") in SIZED_SHAPES or position == "below"):
+        # As written, like `styleFontSize`: what they come to on the canvas
+        # is `nodeMetrics.ts`'s to say, once for every renderer (PP-436).
+        if size:
             data["styleSize"] = size
         if origins:
             data["styleOrigins"] = origins
@@ -1211,6 +1211,10 @@ def _edge_paint(styles: list[RelationshipStyle], rel: Relationship) -> dict[str,
             paint["thickness"] = style.thickness
         if style.opacity is not None:
             paint["opacity"] = style.opacity
+        if style.font_size and style.font_size > 0:
+            paint["styleFontSize"] = style.font_size
+        if style.width and style.width > 0:
+            paint["styleWidth"] = style.width
         if style.style is not None:
             paint["lineStyle"] = style.style.value.lower()
         elif style.dashed is not None:

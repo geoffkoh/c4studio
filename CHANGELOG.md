@@ -14,6 +14,11 @@ extension is versioned and released separately.
 - A custom element named in any other view has its box. It was missing, and its
   relationship pointed at nothing.
 - An `image` view, which is not drawn, now gives a warning.
+- `fontSize`, `width` and `height` in an element style are drawn, and `fontSize`
+  and `width` in a relationship style. They are in proportion to Structurizr's
+  defaults, and a box is never smaller than its text.
+- `position` and `jump` in a relationship style, which are not drawn, now give a
+  warning.
 
 ## 0.9.5 (2027-01-01)
 
