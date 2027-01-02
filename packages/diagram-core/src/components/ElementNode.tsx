@@ -426,7 +426,8 @@ function ElementNodeComponent({ id, data, selected }: NodeProps<ElementNodeData>
         ...(size
           ? {
               width: size.width,
-              height: size.height - (isPerson ? PERSON_HEAD_DROP : 0),
+              // Less what rises above the box: a head, a cap, a title bar.
+              height: size.height - nodeInsets(data).above,
               boxSizing: "border-box" as const,
             }
           : {}),

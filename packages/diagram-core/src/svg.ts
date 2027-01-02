@@ -551,14 +551,14 @@ function paintNode(node: Placed): string {
   const padTop = node.isPerson ? PERSON_PAD_TOP : NODE_PAD_TOP;
   // The baselines below were tuned from the padding's edge, inside the
   // 1px border the Studio's text also sits within.
-  let cursor = node.textTop !== undefined ? node.y + node.textTop - 1 : body.y + padTop;
+  const { border, padTop: over, padBottom } = nodeInsets(node.data);
+  let cursor = node.textTop !== undefined ? node.y + node.textTop - 1 : body.y + border + over - 1;
   if (below) cursor = body.y + body.height + UNDER_GAP - 1;
   else if (sized) cursor = body.y + (body.height - textHeight(node.data, innerWidth)) / 2 - 1;
   else if (beside && node.textTop === undefined) {
     // Sized by hand, with the text still level with its icon.
-    const { border, padTop: over, padBottom } = nodeInsets(node.data);
     const room = body.height - 2 * border - over - padBottom;
-    cursor = body.y + border + over + Math.max(0, (room - textHeight(node.data, innerWidth)) / 2) - 1;
+    cursor += Math.max(0, (room - textHeight(node.data, innerWidth)) / 2);
   }
   // A box Structurizr sized keeps its text centred in it, as Structurizr
   // draws it (PP-228); every other box grew to fit its text, top down.
@@ -583,7 +583,6 @@ function paintNode(node: Placed): string {
     const tint = node.data.iconTint ? ` filter="url(#${tintFilterId(node.data.iconTint)})"` : "";
     const size = below ? underIcon(body) : ICON_SIZE;
     const position = below ? "Inside" : node.data.iconPosition;
-    const { padTop: over, padBottom } = nodeInsets(node.data);
     const left = position === "Left" ? centreX - innerWidth / 2 - beside : centreX - size / 2;
     const top =
       position === "Inside"

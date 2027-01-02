@@ -13135,13 +13135,13 @@ function paintNode(node) {
 		parts.push(toMarkup([ringPrim(end + 6, baseline - type.label * .35, colour)]));
 	};
 	const padTop = node.isPerson ? 20 : 10;
-	let cursor = node.textTop !== void 0 ? node.y + node.textTop - 1 : body.y + padTop;
+	const { border, padTop: over, padBottom } = nodeInsets(node.data);
+	let cursor = node.textTop !== void 0 ? node.y + node.textTop - 1 : body.y + border + over - 1;
 	if (below) cursor = body.y + body.height + 6 - 1;
 	else if (sized) cursor = body.y + (body.height - textHeight(node.data, innerWidth)) / 2 - 1;
 	else if (beside && node.textTop === void 0) {
-		const { border, padTop: over, padBottom } = nodeInsets(node.data);
 		const room = body.height - 2 * border - over - padBottom;
-		cursor = body.y + border + over + Math.max(0, (room - textHeight(node.data, innerWidth)) / 2) - 1;
+		cursor += Math.max(0, (room - textHeight(node.data, innerWidth)) / 2);
 	} else if (node.data.fontSize) {
 		const text = (node.data.icon?.startsWith("data:") && !beside ? 36 : 0) + labelLines.length * type.labelLeading + (metaLines.length ? type.metaGap + metaLines.length * type.metaLeading : 0) + (descriptionLines.length ? type.descriptionGap + descriptionLines.length * type.descriptionLeading : 0) + (tags ? 4 + tagsTall : 0) + (node.data.marks?.labelId ? 12 : 0);
 		cursor = body.y + Math.max(padTop, (body.height - text) / 2);
@@ -13151,7 +13151,6 @@ function paintNode(node) {
 		const tint = node.data.iconTint ? ` filter="url(#${tintFilterId(node.data.iconTint)})"` : "";
 		const size = below ? underIcon(body) : 30;
 		const position = below ? "Inside" : node.data.iconPosition;
-		const { padTop: over, padBottom } = nodeInsets(node.data);
 		const left = position === "Left" ? centreX - innerWidth / 2 - beside : centreX - size / 2;
 		const top = position === "Inside" ? body.y + (body.height - size) / 2 : position === "Left" ? body.y + (body.height + over - padBottom - size) / 2 : position === "Bottom" ? cursor + textHeight(node.data, innerWidth) - 2 - size : cursor + 2;
 		parts.push(`<image x="${round(left)}" y="${round(top)}" width="${round(size)}" height="${round(size)}" preserveAspectRatio="xMidYMid meet" href="${escapeXml(icon)}"${tint}/>`);
